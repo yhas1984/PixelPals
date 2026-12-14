@@ -93,7 +93,8 @@ class PetService : Service() {
 
         fun stopPet(context: Context) {
             SelectedPetStore(context).setPetEnabled(false)
-            PetCareNotificationScheduler.cancel(context)
+            // Care reminders are independent of the overlay; stopping the
+            // pet on screen does not cancel an opted-in daily reminder.
             context.stopService(Intent(context, PetService::class.java))
         }
 
@@ -176,7 +177,6 @@ class PetService : Service() {
                 if (!canDrawOverlays()) {
                     Log.w(TAG, "Overlay permission revoked; stopping pet service")
                     selectedPetStore.setPetEnabled(false)
-                    PetCareNotificationScheduler.cancel(this@PetService)
                     try {
                         removePetOverlay()
                     } catch (exception: Exception) {
@@ -243,7 +243,7 @@ class PetService : Service() {
             }
         }
         PetCareNotificationManager.createChannel(this)
-        if (selectedPetStore.isPetEnabled()) PetCareNotificationScheduler.schedule(this)
+        PetCareNotificationScheduler.schedule(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -287,7 +287,6 @@ class PetService : Service() {
             }
             ACTION_STOP -> {
                 selectedPetStore.setPetEnabled(false)
-                PetCareNotificationScheduler.cancel(this)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY

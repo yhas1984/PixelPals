@@ -12,8 +12,14 @@ object PetCareNotificationScheduler {
     private const val DEFAULT_DELAY_MILLIS: Long = 30L * 60L * 1_000L
 
     fun schedule(context: Context, delayMillis: Long = DEFAULT_DELAY_MILLIS) {
+        if (!isOptedIn(context)) return
         enqueue(context, delayMillis, ExistingWorkPolicy.REPLACE)
     }
+
+    private fun isOptedIn(context: Context): Boolean =
+        PetCareReminderPreferences(context).isEnabled(
+            PetCareNotificationManager.canNotify(context),
+        )
 
     fun scheduleAfterCurrent(context: Context, delayMillis: Long) {
         enqueue(context, delayMillis, ExistingWorkPolicy.APPEND_OR_REPLACE)

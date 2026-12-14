@@ -16,6 +16,10 @@ Todas las versiones notables se documentan aquí. El formato sigue [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+- Recordatorios de cuidado opt-in: desactivados por defecto en instalaciones nuevas, oferta tras cuidar a la mascota, máximo 1 al día, independientes del overlay y con copy sin culpa (ES/EN). Quien ya tenía el permiso concedido los conserva.
+
+
 ### Planned
 - Migración de marca a PixelPals (strings, theme, README)
 - Eliminación de doble fuente de verdad del tesoro (PetProgress → Room)

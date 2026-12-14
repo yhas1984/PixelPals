@@ -55,7 +55,16 @@ class SettingsFragment : Fragment() {
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) {
+    ) { granted ->
+        if (granted) {
+            refreshCareReminderSchedule()
+        } else if (careReminderPreferences.isEnabled()) {
+            // The user asked for reminders but declined the permission:
+            // keep the switch honest instead of silently doing nothing.
+            careReminderPreferences.setEnabled(false)
+            binding.switchCareReminders.isChecked = false
+            PetCareNotificationScheduler.cancel(requireContext())
+        }
         updatePermissionUi()
     }
 
@@ -146,9 +155,13 @@ class SettingsFragment : Fragment() {
     }
 
     private fun configureCareReminders() {
-        binding.switchCareReminders.isChecked = careReminderPreferences.isEnabled()
+        binding.switchCareReminders.isChecked =
+            careReminderPreferences.isEnabled(hasNotificationPermission())
         binding.switchCareReminders.setOnCheckedChangeListener { _, isChecked ->
             careReminderPreferences.setEnabled(isChecked)
+            if (isChecked && !hasNotificationPermission()) {
+                requestNotificationPermission()
+            }
             refreshCareReminderSchedule()
             updatePermissionUi()
             analytics.track("care_reminders_changed", mapOf("enabled" to isChecked.toString()))
@@ -156,7 +169,7 @@ class SettingsFragment : Fragment() {
     }
 
     private fun refreshCareReminderSchedule() {
-        if (careReminderPreferences.isEnabled() && selectedPetStore.isPetEnabled()) {
+        if (careReminderPreferences.isEnabled(hasNotificationPermission())) {
             PetCareNotificationScheduler.schedule(requireContext())
         } else {
             PetCareNotificationScheduler.cancel(requireContext())
@@ -309,9 +322,9 @@ class SettingsFragment : Fragment() {
             },
         )
         binding.txtCareReminderSummary.setText(if (channelBlocked) R.string.care_channel_blocked else R.string.care_reminders_summary)
-        binding.switchCareReminders.isEnabled = isGranted
-        binding.switchCareReminders.alpha = if (isGranted) 1f else 0.5f
-        binding.txtCareReminderSummary.alpha = if (isGranted) 1f else 0.5f
+        // The switch stays usable without the permission: turning it on is
+        // the opt-in and triggers the permission request.
+        binding.switchCareReminders.isEnabled = true
     }
 
     private fun updateUsageCard(isGranted: Boolean) {

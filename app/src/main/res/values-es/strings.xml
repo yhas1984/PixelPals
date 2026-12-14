@@ -159,7 +159,7 @@
     <string name="care_notification_action_later">Más tarde</string>
     <string name="care_notification_satiety_title">¡%1$s tiene hambre! 🍓</string>
     <string name="care_notification_satiety_message">Dale algo de comer a %1$s y disfruta de su reacción.</string>
-    <string name="care_notification_satiety_critical_message">¡Apúrate! %1$s necesita que lo alimentes.</string>
+    <string name="care_notification_satiety_critical_message">A %1$s le encantaría comer algo cuando tengas un momento.</string>
     <string name="care_notification_energy_title">%1$s necesita descansar un poco 🌙</string>
     <string name="care_notification_energy_message">Ayuda a %1$s a acomodarse y recuperar energía.</string>
     <string name="care_notification_hygiene_title">¿Ayudamos a %1$s a quedar reluciente? 🫧</string>
@@ -167,11 +167,15 @@
     <string name="care_notification_attention_title">%1$s quiere jugar contigo 🎾</string>
     <string name="care_notification_attention_message">Pasen un momento juntos y alegra el día de %1$s.</string>
     <string name="care_notification_risk_title">%1$s necesita un cuidado adicional 💛</string>
-    <string name="care_notification_risk_message">Visita a %1$s ahora para evitar que enferme.</string>
+    <string name="care_notification_risk_message">Un poco de cuidado pronto ayudará a %1$s a seguir bien.</string>
     <string name="care_notification_sick_title">%1$s no se siente bien 🤒</string>
     <string name="care_notification_sick_message">%1$s está a salvo y descansando. Tus cuidados ayudarán a su recuperación.</string>
     <string name="care_reminders_toggle">Recordatorios de cuidado</string>
-    <string name="care_reminders_summary">Hasta 2 avisos suaves al día, solo cuando tu mascota activa te necesite.</string>
+    <string name="care_reminders_summary">Como máximo un recordatorio suave al día, solo si lo activas. Funciona aunque la mascota no esté en pantalla.</string>
+    <string name="care_reminders_opt_in_title">¿Un saludo suave al día?</string>
+    <string name="care_reminders_opt_in_message">PixelPals puede enviarte como máximo un recordatorio suave al día cuando a %1$s le venga bien un cuidado. Sin presión, y puedes apagarlo cuando quieras en Ajustes.</string>
+    <string name="care_reminders_opt_in_accept">Activar</string>
+    <string name="care_reminders_opt_in_decline">Ahora no</string>
     <string name="care_channel_blocked">Android ha bloqueado los recordatorios de cuidados. Abre los ajustes de recordatorios para activarlos.</string>
     <string name="care_channel_settings">Abrir ajustes de recordatorios</string>
     <string name="memory_first_recovery_title">Volvió a sentirse bien</string>

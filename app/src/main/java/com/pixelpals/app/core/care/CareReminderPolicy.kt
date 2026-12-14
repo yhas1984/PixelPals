@@ -129,7 +129,7 @@ class CareReminderPolicy {
     }
 
     companion object {
-        const val MAX_NOTIFICATIONS_PER_DAY: Int = 2
+        const val MAX_NOTIFICATIONS_PER_DAY: Int = 1
         const val SNOOZE_MILLIS: Long = 2L * 60L * 60L * 1_000L
         private const val NEED_NOTIFICATION_THRESHOLD: Int = 30
         private const val CRITICAL_NOTIFICATION_THRESHOLD: Int = 15
