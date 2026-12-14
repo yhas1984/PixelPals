@@ -9,7 +9,7 @@ Todas las versiones notables se documentan aquí. El formato sigue [Keep a Chang
 
 ### Changed
 - Prepared 13+ compliance alignment: Data Safety review for AdMob/UMP/Billing/In-App Review, privacy policy ES/EN, store listings and README.
-- Added minimal Android CI for unit tests, lint and debug assembly.
+- Prepared minimal Android CI for unit tests, lint and debug assembly (workflow file pending GitHub Workflows permission to land).
 - Hardened `.gitignore` for signing material and local secrets.
 
 ## [1.9.0] — 2026-08-12
