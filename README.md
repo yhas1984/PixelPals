@@ -13,7 +13,7 @@ Cada mascota tiene lógica de movimiento propia, animaciones, interacción táct
 
 ### Características principales
 
-- **14 mascotas** con comportamientos personalizados (terrestres, voladoras, acuáticas y trepadoras de bordes).
+- **15 mascotas** con comportamientos personalizados (terrestres, voladoras, acuáticas y trepadoras de bordes).
 - Servicio en primer plano para mantener el pet activo sobre otras apps, con visibilidad por política (solo lanzador con acceso de uso).
 - Sistema de interacción táctil (tap, arrastre y fling con física por especie).
 - **Tienda**: cosméticos (tint, aura, float), mascotas premium y monedas con monedero global (Room) + Google Play Billing.
@@ -34,7 +34,7 @@ Cada mascota tiene lógica de movimiento propia, animaciones, interacción táct
 
 - `app/src/main/java/com/pixelpals/app/`: `MainActivity`, `PetSelectionActivity`, `PetService`, `PetView` y soporte del overlay (`DesktopForegroundHelper`, `ScreenStateReceiver`).
 - `app/src/main/java/com/pixelpals/app/core/`: dominio (`PetType`, `PetState`), física (`MotionEngine`, `PetBounds`, `MokiMotionController`), analytics y servicios (`AppServices`).
-- `app/src/main/java/com/pixelpals/app/feature/overlay/behavior/`: lógica por mascota (`BaseBehavior` + 14 behaviors) y contrato con la vista (`PetViewBridge`).
+- `app/src/main/java/com/pixelpals/app/feature/overlay/behavior/`: lógica por mascota (`BaseBehavior` + 15 behaviors) y contrato con la vista (`PetViewBridge`).
 - `app/src/main/java/com/pixelpals/app/feature/store/`: tienda (cosméticos, mascotas, monedas) y billing.
 - `app/src/main/java/com/pixelpals/app/feature/treasure/`: álbum de tesoros.
 - `app/src/main/java/com/pixelpals/app/data/`: catálogos, prefs y repositorios (`PixelPalsRepository`, `PetProgress`).
@@ -43,12 +43,12 @@ Cada mascota tiene lógica de movimiento propia, animaciones, interacción táct
 - `app/src/main/assets/pets/`: atlas por mascota (`*_sheet_v1.json` + PNG), referenciados desde los behaviors.
 - `tools/`: scripts de importación y validación de assets (PIL).
 
-### Versiones publicadas (referencia)
+### Versión en el repositorio (referencia)
 
 Definidas en [`app/build.gradle.kts`](app/build.gradle.kts):
 
-- `versionName`: `2.1.0`
-- `versionCode`: `16` (Play exige subir el código en cada nuevo envío)
+- `versionName`: `2.6.0`
+- `versionCode`: `25` (versión del repositorio; no necesariamente la publicada en Play. Play exige subir el código en cada nuevo envío)
 
 ### Requisitos
 
@@ -97,8 +97,8 @@ Tests:
 
 La app muestra un **App Open desde el tercer uso, como máximo una vez por proceso**, y la tienda conserva un **banner adaptativo no inmersivo** al pie (`StoreFragment`; `StoreActivity` solo redirige por compatibilidad). El App Open nunca se dispara al mostrar mascotas ni al abrir el overlay flotante. Funcionamiento por build:
 
-- **Debug**: banner habilitado con el **ID de prueba de Google**; App Open usa su ID de prueba solo cuando se activa con `-Ppixelpals.ads.debugAppOpen=true` (por defecto queda apagado para que las pruebas instrumentadas sean deterministas).
-- **Release**: App Open usa `pixelpals.admob.appOpenId` o el ID real configurado y respeta la frecuencia desde el tercer uso; el banner solo aparece si se configura su unidad.
+- **Debug**: banner y App Open están habilitados. App Open usa siempre la unidad de prueba de Google, está activo por defecto en instalaciones debug, se desactiva automáticamente al construir pruebas instrumentadas y puede controlarse con `-Ppixelpals.ads.debugAppOpen=false`. El banner usa la unidad configurada por propiedad/entorno o, si no hay ninguna, el ID de prueba de Google; no configures IDs reales para probar en tus dispositivos.
+- **Release**: los IDs de producción están configurados en el build de release; banner y App Open están habilitados cuando sus unidades están configuradas, con App Open desde el tercer uso y como máximo una vez por proceso.
 
 No existe una compra de monedas para eliminar anuncios; la tienda solo contiene mascotas premium, cosméticos y packs de monedas.
 
@@ -116,7 +116,7 @@ pixelpals.admob.appOpenId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 
 3b. **app-ads.txt**: sube el archivo [`app-ads.txt`](app-ads.txt) (en la raíz del repo) a un dominio web propio y verifícalo en AdMob (**Settings → Website verification**). En apps Android este archivo NO puede ir dentro del APK: Google lo lee desde `https://tu-dominio.com/app-ads.txt`.
 
-4. Antes de la revisión de Play: declara **Anuncios** en la ficha (Data safety) e integra el SDK UMP (consentimiento EEE/UK).
+4. Antes de cualquier envío a Play, alinea **Contiene anuncios**, Advertising ID, Data Safety, público objetivo 13+, política de privacidad y ficha con el AAB exacto según [`play-store/data-safety-review.md`](play-store/data-safety-review.md). El SDK UMP ya está integrado para el consentimiento EEE/UK.
 
 > **Importante**: durante pruebas con anuncios reales (closed testing incluida), no generar impresiones/clicks desde tus propios dispositivos (riesgo de suspensión de cuenta). Usa los test ads del build debug o [Ad Inspector](https://support.google.com/admob/answer/13072382).
 
@@ -155,7 +155,7 @@ Each pet has its own movement logic, animation set, touch interactions, equippab
 
 ### Main features
 
-- **14 pets** with custom behaviors (ground, flying, aquatic, and edge-crawling species).
+- **15 pets** with custom behaviors (ground, flying, aquatic, and edge-crawling species).
 - Foreground service to keep pets active above other apps, with policy-based visibility (launcher-only when usage access is granted).
 - Touch interactions (tap, drag, and species-aware fling physics).
 - **Store**: cosmetics (tint, aura, float), premium pets, and coins with a global wallet (Room) + Google Play Billing.
@@ -176,7 +176,7 @@ Each pet has its own movement logic, animation set, touch interactions, equippab
 
 - `app/src/main/java/com/pixelpals/app/`: `MainActivity`, `PetSelectionActivity`, `PetService`, `PetView`, and overlay support (`DesktopForegroundHelper`, `ScreenStateReceiver`).
 - `app/src/main/java/com/pixelpals/app/core/`: domain (`PetType`, `PetState`), physics (`MotionEngine`, `PetBounds`, `MokiMotionController`), analytics, and services (`AppServices`).
-- `app/src/main/java/com/pixelpals/app/feature/overlay/behavior/`: per-pet logic (`BaseBehavior` + 14 behaviors) and the view contract (`PetViewBridge`).
+- `app/src/main/java/com/pixelpals/app/feature/overlay/behavior/`: per-pet logic (`BaseBehavior` + 15 behaviors) and the view contract (`PetViewBridge`).
 - `app/src/main/java/com/pixelpals/app/feature/store/`: store (cosmetics, pets, coins) and billing.
 - `app/src/main/java/com/pixelpals/app/feature/treasure/`: treasure album.
 - `app/src/main/java/com/pixelpals/app/data/`: catalogs, prefs, and repositories (`PixelPalsRepository`, `PetProgress`).
@@ -185,12 +185,12 @@ Each pet has its own movement logic, animation set, touch interactions, equippab
 - `app/src/main/assets/pets/`: per-pet atlases (`*_sheet_v1.json` + PNG), referenced from behaviors.
 - `tools/`: asset import and validation scripts (PIL).
 
-### Published versions (reference)
+### Repository version (reference)
 
 Defined in [`app/build.gradle.kts`](app/build.gradle.kts):
 
-- `versionName`: `2.1.0`
-- `versionCode`: `16` (Play requires a higher code for each new upload)
+- `versionName`: `2.6.0`
+- `versionCode`: `25` (repository version; not necessarily the version published on Play. Play requires a higher code for each new upload)
 
 ### Requirements
 
@@ -250,8 +250,8 @@ Current Play policy requires **minimum target API 36**; this project uses `targe
 
 The app shows an **App Open ad from the third use, at most once per process**, and the store shows a **non-intrusive adaptive banner** at the bottom (`StoreFragment`; `StoreActivity` is a compatibility redirect). The App Open ad is never triggered when pets are rendered or when the floating overlay opens. Behavior per build:
 
-- **Debug**: the banner is enabled with its **Google test ID**; App Open uses its test ID only when enabled with `-Ppixelpals.ads.debugAppOpen=true` (off by default so instrumentation remains deterministic).
-- **Release**: App Open uses `pixelpals.admob.appOpenId` or the configured production unit and respects the third-use frequency; the banner is shown only when its unit is configured.
+- **Debug**: banner and App Open are enabled. App Open always uses Google's test unit, is enabled by default in debug installs, is automatically disabled when building instrumented tests, and can be controlled with `-Ppixelpals.ads.debugAppOpen=false`. The banner uses the unit configured by property/environment or, if none is configured, Google's test ID; do not configure production IDs for testing on your own devices.
+- **Release**: production IDs are configured in the release build; banner and App Open are enabled when their units are configured, with App Open from the third use and at most once per process.
 
 There is no coin purchase to remove ads; the store only contains premium pets, cosmetics, and coin packs.
 
@@ -269,7 +269,7 @@ pixelpals.admob.appOpenId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 
 3b. **app-ads.txt**: host the [`app-ads.txt`](app-ads.txt) file (repo root) on your own web domain and verify it in AdMob (**Settings → Website verification**). For Android apps this file CANNOT ship inside the APK: Google reads it from `https://your-domain.com/app-ads.txt`.
 
-4. Before Play review: declare **Ads** in the listing (Data safety) and integrate the UMP SDK (EEA/UK consent).
+4. Before any Play submission, align **Contains ads**, Advertising ID, Data Safety, target audience 13+, privacy policy and store listing with the exact AAB as described in [`play-store/data-safety-review.md`](play-store/data-safety-review.md). The UMP SDK is already integrated for EEA/UK consent.
 
 > **Important**: when testing with real ads (including closed testing), do not generate impressions/clicks from your own devices (account suspension risk). Use the debug build's test ads or [Ad Inspector](https://support.google.com/admob/answer/13072382).
 

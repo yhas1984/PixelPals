@@ -6,7 +6,7 @@ Cada mascota tiene su propio temperamento, ritmo, juguete favorito y forma de re
 
 UN HOGAR HECHO A VUESTRA MEDIDA
 
-Crea un espacio acogedor con camas, juguetes, recipientes, plantas y expositores. Coloca los objetos con el dedo, guarda distintas distribuciones y descubre ambientes pensados para la naturaleza de cada compañero. Tu mascota puede descansar, jugar y acercarse por sí sola a sus objetos favoritos.
+Crea un espacio acogedor con camas, juguetes, recipientes, plantas y expositores. Coloca los objetos con el dedo, guarda la distribución de cada compañero y descubre ambientes pensados para la naturaleza de cada compañero. Tu mascota puede descansar, jugar y acercarse por sí sola a sus objetos favoritos.
 
 AVENTURAS, TESOROS Y RECUERDOS
 
@@ -22,10 +22,12 @@ La superposición opcional permite que tu mascota camine, descanse y reaccione s
 
 TIENDA Y PERSONALIZACIÓN
 
-Previsualiza mascotas, cosméticos y decoración antes de elegir. Consigue monedas jugando y cuidando a tu compañero, desbloquea objetos con el vínculo y restaura las compras compatibles realizadas mediante Google Play. La aplicación puede mostrar anuncios y ofrecer compras integradas; no incluye suscripciones ni aceleradores de expediciones.
+Previsualiza mascotas, cosméticos y decoración antes de elegir. Consigue monedas jugando y cuidando a tu compañero, desbloquea objetos con el vínculo y restaura las compras compatibles realizadas mediante Google Play. La aplicación contiene anuncios y ofrecer compras integradas; no incluye suscripciones ni aceleradores de expediciones.
 
 LOCAL Y SIN CUENTA
 
-Tu progreso, hogares, recuerdos y preferencias se guardan en el dispositivo. No necesitas crear una cuenta ni activar analítica personal. El acceso a notificaciones ayuda con recordatorios de cuidado; el acceso de uso mejora el comportamiento opcional sobre otras aplicaciones. PixelPals explica cada permiso en contexto y puedes denegarlo o revocarlo desde Android.
+Tu progreso, hogares, recuerdos y preferencias se guardan en el dispositivo. Los anuncios y las compras los gestionan servicios de Google según la política de privacidad. No necesitas crear una cuenta ni activar analítica personal. El acceso a notificaciones ayuda con recordatorios de cuidado; el acceso de uso mejora el comportamiento opcional sobre otras aplicaciones. PixelPals explica cada permiso en contexto y puedes denegarlo o revocarlo desde Android.
+
+PixelPals está dirigida a personas de 13 años o más.
 
 Elige un compañero, prepara su hogar y deja que una pequeña personalidad cobre vida contigo cada día.

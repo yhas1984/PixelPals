@@ -6,7 +6,7 @@ Every pet has its own temperament, pace, favorite toy and way of reacting. Your 
 
 A HOME TO MAKE YOUR OWN
 
-Create a welcoming space with beds, toys, bowls, plants and displays. Place objects with your finger, save each layout and discover environments built around every companion's nature. Your pet can rest, play and approach favorite objects on its own.
+Create a welcoming space with beds, toys, bowls, plants and displays. Place objects with your finger, save each companion's layout and discover environments built around every companion's nature. Your pet can rest, play and approach favorite objects on its own.
 
 ADVENTURES, TREASURES AND MEMORIES
 
@@ -22,10 +22,12 @@ The optional overlay lets your pet walk, rest and react over other apps. PixelPa
 
 SHOP AND PERSONALIZATION
 
-Preview pets, cosmetics and decorations before choosing. Earn coins by playing and caring for your companion, unlock items through your bond and restore compatible purchases made through Google Play. The app may show ads and offer in-app purchases; there are no subscriptions or expedition speed-ups.
+Preview pets, cosmetics and decorations before choosing. Earn coins by playing and caring for your companion, unlock items through your bond and restore compatible purchases made through Google Play. The app contains ads and offer in-app purchases; there are no subscriptions or expedition speed-ups.
 
 LOCAL AND ACCOUNT-FREE
 
-Your progress, homes, memories and preferences stay on your device. No account or personal analytics is required. Notification access can provide care reminders; usage access improves optional behavior over other apps. PixelPals explains every permission in context, and you can deny or revoke it through Android.
+Your progress, homes, memories and preferences stay on your device. Ads and purchases are handled by Google services as described in the privacy policy. No account or personal analytics is required. Notification access can provide care reminders; usage access improves optional behavior over other apps. PixelPals explains every permission in context, and you can deny or revoke it through Android.
+
+PixelPals is intended for users aged 13 and older.
 
 Choose a companion, prepare a home and let a little personality come alive with you every day.

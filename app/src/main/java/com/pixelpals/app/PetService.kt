@@ -48,6 +48,20 @@ class PetService : Service() {
         private const val TAG = "PetService"
         @Volatile
         var isRunning: Boolean = false
+
+        /** True while PixelPals' own UI is foreground; overlay hides then. */
+        @Volatile
+        var isOwnAppForeground: Boolean = false
+            private set
+
+        @Volatile
+        private var foregroundListener: (() -> Unit)? = null
+
+        fun setOwnAppForeground(@Suppress("UNUSED_PARAMETER") context: Context, foreground: Boolean) {
+            if (isOwnAppForeground == foreground) return
+            isOwnAppForeground = foreground
+            foregroundListener?.invoke()
+        }
         const val CHANNEL_ID = "pixelpals_channel"
         const val NOTIFICATION_ID = 1001
         const val ACTION_HIDE = "com.pixelpals.app.ACTION_HIDE"
@@ -93,7 +107,8 @@ class PetService : Service() {
 
         fun stopPet(context: Context) {
             SelectedPetStore(context).setPetEnabled(false)
-            PetCareNotificationScheduler.cancel(context)
+            // Care reminders are independent of the overlay; stopping the
+            // pet on screen does not cancel an opted-in daily reminder.
             context.stopService(Intent(context, PetService::class.java))
         }
 
@@ -176,7 +191,6 @@ class PetService : Service() {
                 if (!canDrawOverlays()) {
                     Log.w(TAG, "Overlay permission revoked; stopping pet service")
                     selectedPetStore.setPetEnabled(false)
-                    PetCareNotificationScheduler.cancel(this@PetService)
                     try {
                         removePetOverlay()
                     } catch (exception: Exception) {
@@ -225,6 +239,7 @@ class PetService : Service() {
     override fun onCreate() {
         super.onCreate()
         isRunning = true
+        foregroundListener = { homeCheckHandler.post { refreshPetVisibilityForForeground() } }
         selectedPetStore = SelectedPetStore(this)
         currentPetType = selectedPetStore.load()
         careScope.launch {
@@ -243,7 +258,7 @@ class PetService : Service() {
             }
         }
         PetCareNotificationManager.createChannel(this)
-        if (selectedPetStore.isPetEnabled()) PetCareNotificationScheduler.schedule(this)
+        PetCareNotificationScheduler.schedule(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -287,7 +302,6 @@ class PetService : Service() {
             }
             ACTION_STOP -> {
                 selectedPetStore.setPetEnabled(false)
-                PetCareNotificationScheduler.cancel(this)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
@@ -507,7 +521,7 @@ class PetService : Service() {
         get() = expeditionVisibility.hides(currentPetType.name.lowercase())
     private var companionHomeJob: kotlinx.coroutines.Job? = null
     private fun shouldShowPetForPolicy(): Boolean {
-        if (isOnExpedition || userManuallyHidden || !isScreenOn || isCareRoomVisible) return false
+        if (isOnExpedition || userManuallyHidden || !isScreenOn || isCareRoomVisible || isOwnAppForeground) return false
         if (!DesktopForegroundHelper.hasUsageAccess(this)) return true
         return DesktopForegroundHelper.isLauncherForeground(this)
     }
@@ -521,7 +535,7 @@ class PetService : Service() {
 
     private fun applyPetOverlayVisible(visible: Boolean) {
         val v = petView ?: return
-        val effectiveVisible: Boolean = visible && !isCareRoomVisible && isScreenOn && !isOnExpedition
+        val effectiveVisible: Boolean = visible && !isCareRoomVisible && isScreenOn && !isOnExpedition && !isOwnAppForeground
         if (!effectiveVisible) careOverlay?.close()
         val already = lastAppliedPetVisible == effectiveVisible &&
             v.visibility == if (effectiveVisible) View.VISIBLE else View.GONE
@@ -721,6 +735,7 @@ class PetService : Service() {
         batteryReceiver = null
         airplaneReceiver = null
         screenReceiver = null
+        foregroundListener = null
         isRunning = false
         super.onDestroy()
     }

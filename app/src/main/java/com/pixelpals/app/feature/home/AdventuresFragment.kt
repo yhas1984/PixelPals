@@ -74,10 +74,31 @@ class AdventuresFragment : Fragment() {
                 launch { model.memories.collect { renderJournal(model.journal.value) } }
                 launch { model.error.collect { if (it) { revealDeparture = false; Toast.makeText(requireContext(), R.string.home_error, Toast.LENGTH_LONG).show(); model.error.value = false } } }
                 launch { model.reviewMoments.collect { PlayReviewLauncher(requireContext()).maybeLaunch(requireActivity(), it) } }
+                launch { model.expeditionRewards.collect { reward -> showExpeditionReward(reward) } }
                 launch { while (isActive) { model.refresh(); delay(10_000) } }
             }
         }
     }
+    private fun showExpeditionReward(reward: ExpeditionReward) {
+        if (!isAdded) return
+        val lines = mutableListOf<String>()
+        lines += getString(
+            if (reward.isNewTreasure) R.string.adventure_loot_treasure_new
+            else R.string.adventure_loot_treasure,
+            reward.treasureEmoji,
+        )
+        if (reward.coinsGained > 0) lines += getString(R.string.adventure_loot_coins, reward.coinsGained)
+        if (reward.bondGained > 0) lines += getString(R.string.adventure_loot_bond, reward.bondGained)
+        if (reward.decorationIds.isNotEmpty()) {
+            lines += getString(R.string.adventure_loot_decoration, reward.decorationIds.size)
+        }
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle(R.string.adventure_loot_title)
+            .setMessage(lines.joinToString("\n"))
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
     private fun renderTravel(world: CompanionWorld): Unit {
         val card: LinearLayout = travelCard ?: return
         val expedition = world.expedition

@@ -21,7 +21,9 @@ class PetCareWorker(
     override suspend fun doWork(): Result {
         val preferences = PetCareReminderPreferences(applicationContext)
         val selectedPetStore = SelectedPetStore(applicationContext)
-        if (!preferences.isEnabled() || !selectedPetStore.isPetEnabled()) return Result.success()
+        if (!preferences.isEnabled(PetCareNotificationManager.canNotify(applicationContext)) ||
+            !selectedPetStore.hasSavedSelection()
+        ) return Result.success()
         val petType: PetType = selectedPetStore.load()
         val repository = AppServices.repository(applicationContext)
         val snapshot: PetStatusSnapshot = repository.getStatusSnapshot(petType)

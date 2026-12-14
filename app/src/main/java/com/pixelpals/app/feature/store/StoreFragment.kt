@@ -304,13 +304,13 @@ class StoreFragment : Fragment() {
             return
         }
         updatePrivacyOptionsVisibility()
-        if (consentManager.canRequestAds) initializeMobileAds()
+        if (consentManager.canLoadAds) initializeMobileAds()
         consentManager.gatherConsent(requireActivity()) { error ->
             if (error != null) {
                 android.util.Log.w("UMP", "Consent failed: ${error.errorCode} ${error.message}")
             }
             updatePrivacyOptionsVisibility()
-            if (consentManager.canRequestAds) initializeMobileAds()
+            if (consentManager.canLoadAds) initializeMobileAds()
         }
     }
 
@@ -325,7 +325,7 @@ class StoreFragment : Fragment() {
     }
 
     private fun initializeMobileAds() {
-        if (!BuildConfig.BANNER_ADS_ENABLED || !consentManager.canRequestAds) return
+        if (!BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) return
         // UMP completes on a later main-thread callback. The store can have
         // been hidden or its view destroyed in the meantime, so never start
         // banner work without an attached view/context.

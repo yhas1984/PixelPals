@@ -37,6 +37,8 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
     val busy: MutableStateFlow<Boolean> = MutableStateFlow(false)
     private val mutableReviewMoments = MutableSharedFlow<ReviewPromptInput>(extraBufferCapacity = 1)
     val reviewMoments: SharedFlow<ReviewPromptInput> = mutableReviewMoments.asSharedFlow()
+    private val mutableExpeditionRewards = MutableSharedFlow<ExpeditionReward>(extraBufferCapacity = 1)
+    val expeditionRewards: SharedFlow<ExpeditionReward> = mutableExpeditionRewards.asSharedFlow()
 
     private val observationRevision = MutableStateFlow(0L)
 
@@ -91,15 +93,17 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
         PetService.stopPet(getApplication())
     }
     fun returnHome(expedition: CompanionExpeditionEntity, cancel: Boolean = false): Unit = perform {
-        check(repository.finishExpedition(expedition.requestId, cancel))
-        if (!cancel) {
+        val reward: ExpeditionReward? = repository.finishExpeditionWithReward(expedition.requestId, cancel)
+        check(cancel || reward != null)
+        if (!cancel && reward != null) {
+            mutableExpeditionRewards.emit(reward)
             val returnedPet: PetType = PetType.entries.first { it.name.lowercase() == expedition.petId }
             val home: CompanionHomeEntity = repository.dao.getHome(expedition.petId) ?: repository.ensureHome(returnedPet)
             val snapshot: PetStatusSnapshot = economy.getStatusSnapshot(returnedPet)
             mutableReviewMoments.emit(
                 ReviewPromptInput(
                     moment = ReviewMoment.EXPEDITION_REWARD,
-                    adoptedAt = home.adoptedAt,
+                    firstSeenAt = home.adoptedAt,
                     bond = snapshot.bond,
                     careStreakDays = snapshot.careStreakDays,
                     eventAt = System.currentTimeMillis(),

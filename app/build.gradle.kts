@@ -35,8 +35,8 @@ android {
         applicationId = "com.pixelpals.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 24
-        versionName = "2.5.2"
+        versionCode = 25
+        versionName = "2.6.0"
         // Visual approval is required before enabling new care assets in production.
         buildConfigField("boolean", "CARE_SCENES_ENABLED", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -131,6 +131,13 @@ android {
                 "ADMOB_APP_OPEN_AD_UNIT_ID",
                 "\"ca-app-pub-3940256099942544/9257395921\"",
             )
+            // Debug siempre usa la unidad de prueba, aunque gradle.properties
+            // configure IDs reales para release.
+            buildConfigField(
+                "String",
+                "ADMOB_BANNER_AD_UNIT_ID",
+                "\"ca-app-pub-3940256099942544/9214589741\"",
+            )
         }
         release {
             // Explicit candidate builds include desktop care for review without changing the production default.
@@ -159,6 +166,13 @@ android {
                 "String",
                 "ADMOB_APP_OPEN_AD_UNIT_ID",
                 "\"$releaseAdMobAppOpenId\"",
+            )
+            // Sin esto el banner de release heredaba la unidad de PRUEBA del
+            // bloque defaultConfig (visto en QA 2.6.0 en dispositivo).
+            buildConfigField(
+                "String",
+                "ADMOB_BANNER_AD_UNIT_ID",
+                "\"$releaseAdMobBannerId\"",
             )
             buildConfigField(
                 "boolean",

@@ -150,13 +150,32 @@ class PetsFragment : Fragment() {
 
     private fun handlePetAction(item: PetCatalogItem) {
         when (item.state) {
-            CatalogItemState.LOCKED -> (requireActivity() as RootNavigator).navigate(
-                PixelPalsDestination.STORE,
-                StoreSection.PREMIUM,
-            )
+            CatalogItemState.LOCKED -> showLockedPetDialog(item)
             CatalogItemState.OWNED,
             CatalogItemState.SELECTED -> item.petType?.let(::launchPet)
         }
+    }
+
+    private fun showLockedPetDialog(item: PetCatalogItem) {
+        val price: Int = item.coinPrice ?: 0
+        val balance: Int = viewModel.uiState.value.snapshot?.softCurrency ?: 0
+        val missing: Int = (price - balance).coerceAtLeast(0)
+        val message: String = if (missing > 0) {
+            getString(R.string.selection_locked_missing_format, item.displayName, price, balance, missing)
+        } else {
+            getString(R.string.selection_locked_ready_format, item.displayName, price, balance)
+        }
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle(item.displayName)
+            .setMessage(message)
+            .setPositiveButton(R.string.selection_locked_go_store) { _, _ ->
+                (requireActivity() as RootNavigator).navigate(
+                    PixelPalsDestination.STORE,
+                    StoreSection.PREMIUM,
+                )
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun launchPet(petType: PetType) {

@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.6.0] — 2026-12-14 (sin publicar)
+
+### Fixed
+- QA exhaustiva 2.6.0 en dispositivo: banner de tienda ya usa la unidad real en release (antes heredaba la de prueba), App Open no se carga ni se muestra hasta resolver el consentimiento UMP, «Abrir permisos» del overlay lleva a la ficha de PixelPals, medicina explica por qué no está disponible, desbloquear sin monedas dice cuánto falta, la expedición muestra su botín (tesoro/monedas/vínculo/decoración), la oferta de recordatorios también aparece tras cuidar en Hogar, textos de vínculo/etapa/meta unificados, «Inicia a Corgi» corregido, modo noche básico con tokens, overlay oculto dentro de la propia app, y verdad comercial en tienda («mejor valor» en el pack correcto, sin «+5 % extra» no concedido, fichas «contiene anuncios»).
+- Home care no longer depends on optional care-scene assets: if animated poses are unavailable in a normal release build, care falls back to functional automatic care instead of an assets error with disabled actions.
+- In-app review prompt could never trigger for users who never renamed their pet; eligibility now uses real moments of value (care completed, memory unlocked, bond milestones, home decorated) after at least 3 sessions on 2 days, with a 90-day cooldown and at most 2 attempts. No incentives, no pre-question, never after errors, purchases or ads.
+
+### Changed
+- Care reminders are now opt-in: off by default on new installs, offered after caring for your pet, at most 1 per day, independent of the overlay and with guilt-free copy (ES/EN). Users who already granted the permission keep them.
+- Prepared 13+ compliance alignment: Data Safety review for AdMob/UMP/Billing/In-App Review, privacy policy ES/EN, store listings and README.
+- Added minimal Android CI for unit tests, lint and debug assembly.
+- Hardened `.gitignore` for signing material and local secrets.
+
 ## [1.9.0] — 2026-08-12
 
 ### Added
@@ -14,7 +27,7 @@ Todas las versiones notables se documentan aquí. El formato sigue [Keep a Chang
 - La mascota se detiene al quitar PixelPals de recientes y no se reinicia sola.
 - El modo "Solo en el escritorio" conserva el último foreground conocido y oculta el overlay si el estado es desconocido.
 
-## [Unreleased]
+## [Backlog]
 
 ### Planned
 - Migración de marca a PixelPals (strings, theme, README)

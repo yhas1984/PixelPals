@@ -1,14 +1,82 @@
-# Data safety review for Google Play In-App Review
+# Data safety review — PixelPals
 
-PixelPals 2.5.2 adds Google Play In-App Review 2.0.2. The app requests the official Google Play review flow after a positive in-app moment; it does not receive the rating, review text or completion result.
+**Review date:** 2026-12-14  
+**App version in repo:** 2.6.0 (`versionCode` 25)  
+**Audience route prepared:** 13+  
+**Status:** Internal preparation only. Do not submit Play Console declarations from this document without checking the exact AAB, SDK versions and Play Console form preview.
 
-The eligibility state is stored only on the device in Android `SharedPreferences`:
+## SDK inventory
 
-- last request timestamp;
-- last app version requested;
-- number of review requests;
-- a short-lived pending event containing the local pet identifier and event timestamp.
+| SDK | Version in repo | Purpose |
+|---|---:|---|
+| Google Mobile Ads (AdMob) | `play-services-ads:25.4.0` | App Open and store banner advertising |
+| User Messaging Platform (UMP) | `user-messaging-platform:4.0.0` | Consent and privacy options where required |
+| Google Play Billing | `billing-ktx:9.1.0` | Coin packs and compatible premium entitlements |
+| Google Play In-App Review | `review:2.0.2`, `review-ktx:2.0.2` | Official review flow after a positive moment |
 
-PixelPals does not send this state to its own servers and does not add Firebase, advertising analytics or personal tracking. Release builds continue to use `NoOpAnalyticsTracker`; acquisition, first-open and rating metrics are read only from aggregate Google Play Console reports.
+Release builds use no first-party analytics or crash-reporting SDK. Pet progress, homes, journal, coins, cosmetics, settings and review-eligibility state are stored on the device unless a Google SDK described below transmits data.
 
-Before saving the release in Play Console, review the current Google Play SDK Index entry for `com.google.android.play:review` and confirm the Data safety form remains consistent with the declarations made for Google Play services and the existing advertising and billing SDKs.
+## Proposed Play Console declarations
+
+### Contains ads
+
+- **Yes.** The app contains third-party ads: an App Open ad and a store banner.
+- Declare Advertising ID use if the production configuration collects it through the Mobile Ads SDK. Purposes: advertising/marketing and, where applicable in the form, analytics and fraud prevention/security/compliance.
+
+### Data Safety — AdMob / UMP
+
+Google states that the Mobile Ads SDK automatically collects and shares IP address, user product interactions, diagnostic information and device/account identifiers for advertising, analytics and fraud prevention. Map that behaviour to the current form as follows and confirm each label in the form preview:
+
+| Data type | Collected | Shared | Purposes to select/evaluate | Notes |
+|---|---:|---:|---|---|
+| Location → Approximate location | Yes | Yes | Advertising/marketing; Analytics; Fraud prevention, security and compliance | Derived from IP address. PixelPals does not request GPS location. |
+| App activity → App interactions | Yes | Yes | Advertising/marketing; Analytics; Fraud prevention, security and compliance | App launches, taps and ad/product interactions handled by the SDK. |
+| App info and performance → Diagnostics | Yes | Yes | Analytics; Advertising/marketing; Fraud prevention, security and compliance | SDK/app performance, hang rate, launch time and energy diagnostics. |
+| App info and performance → Crash logs | Evaluate: likely yes | Evaluate: likely yes | Analytics; Fraud prevention, security and compliance | Current Google guidance includes crash logs in diagnostic information; confirm whether the form expects a separate declaration for this SDK/version. |
+| Device or other IDs | Yes | Yes | Advertising/marketing; Analytics; Fraud prevention, security and compliance | Advertising ID, App Set ID and, if applicable, identifiers related to signed-in accounts on the device. |
+
+For each declared type:
+
+- **Encrypted in transit:** Yes, TLS for Mobile Ads SDK traffic.
+- **Required or optional:** Do not mark optional merely because consent choices exist. Decide from the actual production flow: if ads are active and the user cannot use the relevant app experience without the SDK collecting the data, treat it as required for that functionality.
+- **Deletion:** PixelPals has no account and can delete local app data by clearing storage/uninstalling. That does not delete data Google holds for ads or purchases. Do not promise in-app deletion of Google-held ad data unless a real request process exists; explain Google controls and the privacy contact instead.
+
+### Google Play Billing
+
+- PixelPals does not receive or store card details. Payment is handled by Google Play.
+- The app receives purchase/entitlement state and purchase tokens, stores the local entitlement/balance needed to deliver the purchase, and returns tokens to Google Play to consume or acknowledge purchases.
+- **Purchase history:** evaluate in the current form. If declared, mark collected for app functionality; do not claim sharing beyond Google Play's role in completing the transaction without confirming the form's service-provider/user-initiated transfer guidance.
+- Restoring purchases only restores compatible non-consumable entitlements. Coins already spent, homes, journal and bond are local and are lost if app storage is cleared or the app is uninstalled, unless a future export/backup feature is added.
+
+### Google Play In-App Review
+
+- PixelPals requests the official review flow after a positive in-app moment.
+- The app does not receive the rating, review text or completion result.
+- Eligibility state is local: last request timestamp, last app version requested, request count and a short-lived pending local event.
+- Before submission, confirm the current Google Play SDK Index entry for `com.google.android.play:review` and update this review if it requires a declaration.
+
+### Local-only data
+
+The following are not declared as collected while they remain only on the device: selected pet, nicknames, progress, bond, homes/layouts, decorations, journal/memories, treasures, coin balance, cosmetic ownership, overlay preferences, reminder settings and review-eligibility state. They must still be explained in the privacy policy.
+
+Overlay and usage-access signals are processed locally to draw the pet and adapt visibility. PixelPals must not upload names, text or content from other apps. If that behaviour changes, this review and the privacy policy must change before release.
+
+## Release gate
+
+No release may ship until all of the following match the exact AAB:
+
+1. Contains ads declaration.
+2. Advertising ID declaration.
+3. Data Safety form and public preview.
+4. Target audience 13+ and content-rating questionnaire answers.
+5. Privacy policy ES/EN published at the URL in Play Console.
+6. Store listing ES/EN.
+7. SDK versions in this document.
+
+Any new SDK, major SDK update, new ad format, analytics/crash reporting, account system or server sync requires a fresh Data Safety and privacy review before release.
+
+## Sources
+
+- Google Mobile Ads SDK — Google Play data disclosure: https://developers.google.com/admob/android/privacy/play-data-disclosure
+- Play Console Help — Manage target audience and app content settings: https://support.google.com/googleplay/android-developer/answer/9867159
+- Play Console Help — Prepare your app for review: https://support.google.com/googleplay/android-developer/answer/9859455?hl=en-AU

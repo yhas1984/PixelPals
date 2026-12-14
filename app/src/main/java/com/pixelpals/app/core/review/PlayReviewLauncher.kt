@@ -8,6 +8,7 @@ import androidx.core.net.toUri
 import com.google.android.play.core.review.ReviewManager
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.pixelpals.app.BuildConfig
+import java.time.LocalDate
 
 interface ReviewPromptStateStore {
     fun read(): ReviewPromptState
@@ -53,15 +54,21 @@ class PendingReviewMomentStore(context: Context) {
         }
     }
 
-    fun consume(): PendingMoment? {
+    /** Reads without deleting: eligibility is checked before consuming. */
+    fun peek(): PendingMoment? {
         val moment: ReviewMoment = preferences.getString(KEY_MOMENT, null)
             ?.let { value -> ReviewMoment.entries.firstOrNull { it.name == value } }
             ?: return null
         val petId: String = preferences.getString(KEY_PET_ID, null) ?: return null
         val eventAt: Long = preferences.getLong(KEY_EVENT_AT, 0L)
-        preferences.edit { clear() }
         return PendingMoment(moment, petId, eventAt)
     }
+
+    fun clear() {
+        preferences.edit { clear() }
+    }
+
+    fun consume(): PendingMoment? = peek()?.also { clear() }
 
     private companion object {
         const val PREFERENCES: String = "pixelpals_pending_review_moment"
@@ -71,17 +78,68 @@ class PendingReviewMomentStore(context: Context) {
     }
 }
 
+/**
+ * Persists the local usage counters (first session, session count, distinct
+ * days) that [ReviewPromptPolicy] needs. Nothing leaves the device.
+ */
+class ReviewUsageStore(context: Context) {
+    private val preferences =
+        context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+
+    fun current(): ReviewUsageState = ReviewUsageState(
+        firstSessionAt = preferences.getLong(KEY_FIRST_SESSION_AT, 0L),
+        lastSessionAt = preferences.getLong(KEY_LAST_SESSION_AT, 0L),
+        sessionCount = preferences.getInt(KEY_SESSION_COUNT, 0),
+        distinctDays = preferences.getInt(KEY_DISTINCT_DAYS, 0),
+        lastDayKey = preferences.getLong(KEY_LAST_DAY_KEY, Long.MIN_VALUE),
+    )
+
+    /** Call when the app comes to the foreground; gaps decide new sessions. */
+    fun recordSession(now: Long = System.currentTimeMillis()): ReviewUsageState {
+        val next: ReviewUsageState =
+            ReviewUsageTracker.recordSession(current(), now, LocalDate.now().toEpochDay())
+        preferences.edit {
+            putLong(KEY_FIRST_SESSION_AT, next.firstSessionAt)
+            putLong(KEY_LAST_SESSION_AT, next.lastSessionAt)
+            putInt(KEY_SESSION_COUNT, next.sessionCount)
+            putInt(KEY_DISTINCT_DAYS, next.distinctDays)
+            putLong(KEY_LAST_DAY_KEY, next.lastDayKey)
+        }
+        return next
+    }
+
+    private companion object {
+        const val PREFERENCES: String = "pixelpals_review_usage"
+        const val KEY_FIRST_SESSION_AT: String = "first_session_at"
+        const val KEY_LAST_SESSION_AT: String = "last_session_at"
+        const val KEY_SESSION_COUNT: String = "session_count"
+        const val KEY_DISTINCT_DAYS: String = "distinct_days"
+        const val KEY_LAST_DAY_KEY: String = "last_day_key"
+    }
+}
+
 class PlayReviewLauncher(
     context: Context,
     private val policy: ReviewPromptPolicy = ReviewPromptPolicy(),
     private val stateStore: ReviewPromptStateStore = SharedPreferencesReviewPromptStateStore(context),
+    private val usageStore: ReviewUsageStore = ReviewUsageStore(context),
     private val manager: ReviewManager = ReviewManagerFactory.create(context.applicationContext),
     private val versionCode: Long = BuildConfig.VERSION_CODE.toLong(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     fun maybeLaunch(activity: Activity, input: ReviewPromptInput): Boolean {
         val now: Long = clock()
-        if (!policy.isEligible(input, stateStore.read(), now, versionCode)) return false
+        val usage: ReviewUsageState = usageStore.current()
+        // Callers pass what they know (adoption date, bond); usage counters
+        // and the earliest known date are filled in here, in one place.
+        val enriched: ReviewPromptInput = input.copy(
+            firstSeenAt = listOf(input.firstSeenAt, usage.firstSessionAt)
+                .filter { it > 0L }
+                .minOrNull() ?: 0L,
+            sessionCount = maxOf(input.sessionCount, usage.sessionCount),
+            distinctDays = maxOf(input.distinctDays, usage.distinctDays),
+        )
+        if (!policy.isEligible(enriched, stateStore.read(), now, versionCode)) return false
         manager.requestReviewFlow().addOnCompleteListener { request ->
             if (!request.isSuccessful) return@addOnCompleteListener
             stateStore.recordRequest(clock(), versionCode)

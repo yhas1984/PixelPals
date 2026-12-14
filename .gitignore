@@ -34,3 +34,19 @@ __pycache__/
 
 # Reproducible Play promo-video intermediates (sources and final exports stay versioned).
 /play-store/video/work/
+
+# Signing material and local secrets — never commit these.
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+key.properties
+signing.properties
+.env
+.env.*
+!.env.example
+secrets.properties
+credentials.json
+service-account*.json

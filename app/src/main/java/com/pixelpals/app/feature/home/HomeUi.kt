@@ -8,6 +8,8 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import com.pixelpals.app.R
 
 /** Shared warm surfaces for the room, adventures, and decoration shop. */
 object HomeUi {
@@ -22,24 +24,24 @@ object HomeUi {
     fun column(context: Context): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(context, 20), dp(context, 20), dp(context, 20), dp(context, 24))
-        setBackgroundColor(cream)
+        setBackgroundColor(ContextCompat.getColor(context, R.color.surface_base))
     }
     fun text(context: Context, value: CharSequence, size: Float = 16f): TextView = TextView(context).apply {
-        text = value; textSize = size; setTextColor(if (size >= 20) ink else muted)
+        text = value; textSize = size; setTextColor(ContextCompat.getColor(context, if (size >= 20) R.color.text_primary else R.color.text_secondary))
         typeface = Typeface.create(if (size >= 26) "serif" else "sans-serif", if (size >= 20) Typeface.BOLD else Typeface.NORMAL)
         setPadding(0, dp(context, 5), 0, dp(context, 7))
     }
     fun button(context: Context, value: CharSequence, primary: Boolean = false, action: () -> Unit): Button = Button(context).apply {
         text = value; isAllCaps = false; textSize = 14f
-        setTextColor(if (primary) Color.WHITE else ink)
-        background = surface(if (primary) accent else Color.rgb(236, 234, 222), dp(context, 16).toFloat())
+        setTextColor(if (primary) Color.WHITE else ContextCompat.getColor(context, R.color.text_primary))
+        background = surface(if (primary) ContextCompat.getColor(context, R.color.brand_primary) else ContextCompat.getColor(context, R.color.surface_subtle), dp(context, 16).toFloat())
         minHeight = dp(context, 48)
         setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 8); bottomMargin = dp(context, 4) }
         setOnClickListener { action() }
     }
     fun card(context: Context): LinearLayout = column(context).apply {
-        background = surface(Color.WHITE, dp(context, 22).toFloat())
+        background = surface(ContextCompat.getColor(context, R.color.surface_elevated), dp(context, 22).toFloat())
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 12) }
     }
     fun row(context: Context, vararg views: View): LinearLayout = object : LinearLayout(context) {

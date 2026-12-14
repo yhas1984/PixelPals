@@ -1,7 +1,10 @@
 package com.pixelpals.app.status
 
+import android.Manifest
 import android.content.Intent
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -9,6 +12,8 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -38,13 +43,18 @@ import com.pixelpals.app.status.PetPersonality
 import com.pixelpals.app.navigation.PixelPalsDestination
 import com.pixelpals.app.navigation.StoreSection
 import com.pixelpals.app.notifications.PetCareNotificationManager
+import com.pixelpals.app.core.care.ReminderOptInInput
+import com.pixelpals.app.core.care.ReminderOptInPolicy
 import com.pixelpals.app.notifications.PetCareNotificationScheduler
+import com.pixelpals.app.notifications.PetCareReminderPreferences
 import com.pixelpals.app.feature.treasure.TreasureAlbumActivity
 import com.pixelpals.app.feature.treasure.TreasureBadge
 import com.pixelpals.app.feature.treasure.TreasureCollectionSummary
 import com.pixelpals.app.core.review.PlayReviewLauncher
 import com.pixelpals.app.core.review.ReviewMoment
+import com.pixelpals.app.core.review.BondMilestones
 import com.pixelpals.app.core.review.ReviewPromptInput
+import com.pixelpals.app.core.review.ReviewUsageStore
 import kotlinx.coroutines.launch
 
 class PetDashboardActivity : AppCompatActivity() {
@@ -98,6 +108,20 @@ class PetDashboardActivity : AppCompatActivity() {
     private lateinit var txtCollectionGiftStatus: TextView
     private lateinit var progressCollection: ProgressBar
     private var requestedCareAction: CareAction? = null
+    private val reminderPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val preferences = PetCareReminderPreferences(this)
+        if (granted) {
+            PetCareNotificationScheduler.schedule(this)
+        } else {
+            preferences.setEnabled(false)
+        }
+        analytics.track(
+            "care_reminders_opt_in_result",
+            mapOf("granted" to granted.toString()),
+        )
+    }
     private var hasRenderedDashboard: Boolean = false
     private var careModel: CareSceneViewModel? = null
     private var carePanel: CareScenePanel? = null
@@ -137,7 +161,7 @@ class PetDashboardActivity : AppCompatActivity() {
             onResult = { result ->
                 if (result is CareSceneResult.Completed) lifecycleScope.launch {
                     refreshDashboard(applyCheckIn = false)
-                    offerReviewAfterCare(result.after)
+                    offerReviewAfterCare(result.before, result.after, memoryUnlocked = false)
                 }
             }
         }
@@ -159,6 +183,7 @@ class PetDashboardActivity : AppCompatActivity() {
 
     override fun onResume(): Unit {
         super.onResume()
+        ReviewUsageStore(this).recordSession()
         if (hasRenderedDashboard) {
             lifecycleScope.launch { refreshDashboard(applyCheckIn = false) }
         }
@@ -268,7 +293,9 @@ class PetDashboardActivity : AppCompatActivity() {
                     careBubble(action),
                     celebrate = bondGain > 0 || newMemory != null,
                 )
-                offerReviewAfterCare(after)
+                if (!offerReminderOptInAfterCare()) {
+                    offerReviewAfterCare(before, after, newMemory != null)
+                }
             }.onFailure {
                 showErrorState(getString(R.string.dashboard_error))
             }
@@ -296,13 +323,72 @@ class PetDashboardActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun offerReviewAfterCare(snapshot: PetStatusSnapshot) {
+    /**
+     * After a completed care moment, offer the daily reminder once in a
+     * while (see ReminderOptInPolicy). Returns true when the offer was
+     * shown, so the review prompt never stacks on top of it.
+     */
+    private fun offerReminderOptInAfterCare(): Boolean {
+        val preferences = PetCareReminderPreferences(this)
+        val careMoments: Int = preferences.recordCareMoment()
+        val permissionGranted: Boolean = PetCareNotificationManager.canNotify(this)
+        val shouldOffer: Boolean = ReminderOptInPolicy().shouldOffer(
+            ReminderOptInInput(
+                hasUserChoice = preferences.hasUserChoice(),
+                permissionGranted = permissionGranted,
+                careMoments = careMoments,
+                promptCount = preferences.promptCount(),
+                lastPromptAt = preferences.lastPromptAt(),
+                now = System.currentTimeMillis(),
+            ),
+        )
+        if (!shouldOffer || isFinishing || isDestroyed) return false
+        preferences.recordPrompt(System.currentTimeMillis())
+        analytics.track("care_reminders_opt_in_offered")
+        AlertDialog.Builder(this)
+            .setTitle(R.string.care_reminders_opt_in_title)
+            .setMessage(
+                getString(
+                    R.string.care_reminders_opt_in_message,
+                    getString(selectedPet.displayNameResId),
+                ),
+            )
+            .setPositiveButton(R.string.care_reminders_opt_in_accept) { _, _ ->
+                preferences.setEnabled(true)
+                analytics.track("care_reminders_opt_in_accepted")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    reminderPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    PetCareNotificationScheduler.schedule(this)
+                }
+            }
+            .setNegativeButton(R.string.care_reminders_opt_in_decline) { _, _ ->
+                analytics.track("care_reminders_opt_in_declined")
+            }
+            .show()
+        return true
+    }
+
+    private suspend fun offerReviewAfterCare(
+        before: PetStatusSnapshot,
+        snapshot: PetStatusSnapshot,
+        memoryUnlocked: Boolean,
+    ) {
         val home = AppServices.companions(this).dao.getHome(selectedPet.name.lowercase()) ?: return
         PlayReviewLauncher(this).maybeLaunch(
             this,
             ReviewPromptInput(
-                moment = ReviewMoment.CARE_STREAK,
-                adoptedAt = home.adoptedAt,
+                moment = when {
+                    memoryUnlocked -> ReviewMoment.MEMORY_UNLOCKED
+                    BondMilestones.crossed(before.bond, snapshot.bond) -> ReviewMoment.BOND_MILESTONE
+                    else -> ReviewMoment.CARE_COMPLETED
+                },
+                firstSeenAt = home.adoptedAt,
                 bond = snapshot.bond,
                 careStreakDays = snapshot.careStreakDays,
                 eventAt = System.currentTimeMillis(),
@@ -333,7 +419,7 @@ class PetDashboardActivity : AppCompatActivity() {
         )
         txtMoodSummary.text = getString(
             R.string.dashboard_bond_stage_format,
-            getString(bondStageResource(snapshot.bond)),
+            getString(BondJourney.stageResource(snapshot.bond)),
             snapshot.bond,
         )
         txtBondJourney.text = bondJourney(snapshot.bond)
@@ -516,27 +602,9 @@ class PetDashboardActivity : AppCompatActivity() {
         btnDashboardRetry.visibility = View.GONE
     }
 
-    private fun bondStageResource(bond: Int): Int {
-        return when {
-            bond >= 70 -> R.string.bond_stage_soulmates
-            bond >= 35 -> R.string.bond_stage_inseparable
-            bond >= 12 -> R.string.bond_stage_close
-            else -> R.string.bond_stage_new
-        }
-    }
-
     private fun bondJourney(bond: Int): String {
-        val goal = when {
-            bond < 12 -> R.string.bond_goal_accessory to 12
-            bond < 35 -> R.string.bond_goal_routine to 35
-            bond < 70 -> R.string.bond_goal_strong to 70
-            else -> return getString(R.string.dashboard_bond_complete)
-        }
-        return getString(
-            R.string.dashboard_next_goal_format,
-            getString(goal.first),
-            goal.second - bond,
-        )
+        val goal = BondJourney.nextGoal(bond) ?: return getString(R.string.dashboard_bond_complete)
+        return getString(R.string.dashboard_next_goal_format, getString(goal.first), goal.second)
     }
 
     private fun careBubble(action: CareAction): String {
