@@ -2,6 +2,16 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [Unreleased] — Sprint 1 P0 (not published)
+
+### Fixed
+- Home care no longer depends on optional care-scene assets: if animated poses are unavailable in a normal release build, care falls back to functional automatic care instead of an assets error with disabled actions.
+
+### Changed
+- Prepared 13+ compliance alignment: Data Safety review for AdMob/UMP/Billing/In-App Review, privacy policy ES/EN, store listings and README.
+- Added minimal Android CI for unit tests, lint and debug assembly.
+- Hardened `.gitignore` for signing material and local secrets.
+
 ## [1.9.0] — 2026-08-12
 
 ### Added
@@ -14,7 +24,7 @@ Todas las versiones notables se documentan aquí. El formato sigue [Keep a Chang
 - La mascota se detiene al quitar PixelPals de recientes y no se reinicia sola.
 - El modo "Solo en el escritorio" conserva el último foreground conocido y oculta el overlay si el estado es desconocido.
 
-## [Unreleased]
+## [Backlog]
 
 ### Planned
 - Migración de marca a PixelPals (strings, theme, README)

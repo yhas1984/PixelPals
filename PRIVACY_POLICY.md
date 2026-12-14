@@ -1,111 +1,87 @@
 # PixelPals Privacy Policy
 
-**Last updated: 2026-08-24**
+**Last updated: 2026-12-14**
 
-PixelPals is a virtual-pet app intended for a general audience aged 13 and
-older. This policy explains the local permissions and the third-party services
-used by the app.
+PixelPals is a virtual-pet app intended for users aged 13 and older. It is not directed to children under 13. This policy explains what stays on your device, which permissions PixelPals uses and which Google services process data when ads, purchases or the official review flow are used.
 
-**Developer:** Youssef Aboultaif
+**Developer:** Youssef Aboultaif  
 **Privacy contact:** [ymiy2021@gmail.com](mailto:ymiy2021@gmail.com)
 
-## Data stored on the device
+## Data stored on your device
 
-PixelPals stores pet selection, progress, cosmetic ownership, coin balance,
-album state, and overlay preferences locally in the app database and
-preferences. This data is used to run the app and is removed when the app is
-uninstalled or its storage is cleared.
+PixelPals has no account system and no first-party server for your pet. The following are stored locally in the app database and preferences: selected pet and nicknames, progress, bond, care state, homes and layouts, decorations, journal/memories, treasures, coin balance, cosmetic and premium-pet ownership, overlay and reminder preferences, language/settings and review-prompt eligibility.
+
+This local data is used to run the app. Clearing app storage or uninstalling PixelPals deletes it. Because there is no account or cloud backup, progress, homes, journal entries, coins and items bought with coins are not restored after deletion or on a new device. Compatible non-consumable Google Play purchases may be restored through Google Play.
 
 ## Permissions
 
-- **Display over other apps (`SYSTEM_ALERT_WINDOW`)** is used only to draw the
-  floating pet overlay.
-- **Notifications (`POST_NOTIFICATIONS`)** are used for the foreground-service
-  notification when overlay mode is enabled.
-- **Usage access (`PACKAGE_USAGE_STATS`)** is optional and is used to pause or
-  adapt the pet when the foreground app changes. PixelPals reads app-usage
-  event types and timestamps locally; it does not upload the names or content
-  of other apps.
+- **Display over other apps (`SYSTEM_ALERT_WINDOW`)** is optional and is used only to draw the floating pet overlay. PixelPals remains usable in the home without it.
+- **Notifications (`POST_NOTIFICATIONS`)** are used for the foreground-service notification while overlay mode is active and for care reminders if you enable them.
+- **Usage access (`PACKAGE_USAGE_STATS`)** is optional and is used locally to pause or adapt the pet when the foreground app changes. PixelPals does not upload the names, text or content of other apps and does not use this access to read messages, passwords, photos, contacts, microphone, camera or precise location.
+
+You can deny or revoke these permissions in Android Settings. Some optional overlay behaviour may stop working if you do.
 
 ## Advertising and consent
 
-The store may display a non-immersive banner and the app may display an App
-Open advertisement after the third app use, at most once per process. Ads are
-provided by Google Mobile Ads (AdMob). The User Messaging Platform (UMP) asks
-for consent where required and exposes the privacy-options form. Depending on
-consent and regional rules, the AdMob SDK may process or share IP address,
-device/account identifiers, ad interactions, diagnostics, and product
-interaction information for advertising, measurement, security, and fraud
-prevention. PixelPals does not sell personal data or use it for independent
-profiling.
+PixelPals may show a non-immersive banner in the store and an App Open advertisement after the third app use, at most once per process. Ads are provided by Google Mobile Ads (AdMob). The User Messaging Platform (UMP) asks for consent where required and provides privacy options.
+
+Depending on consent, region and ad configuration, the AdMob SDK may collect and share IP address (which may be used to estimate approximate location), device/account identifiers such as Advertising ID and App Set ID, app and ad interactions, and diagnostic information for advertising, measurement/analytics, security and fraud prevention. This data is encrypted in transit by Google.
+
+PixelPals does not sell personal data. PixelPals does not use ad data to build an independent first-party profile. Google and its advertising partners process ad data under their own policies and controls. Deleting PixelPals local data does not delete data Google holds for advertising; use Google's privacy and ad controls or contact us for guidance.
 
 ## Purchases
 
-Coin-pack purchases are processed by Google Play Billing. PixelPals stores only
-the local entitlement and balance needed to deliver the purchase. Google Play
-may retain transaction and account information under its own privacy policy.
+Purchases are processed by Google Play Billing. PixelPals does not receive or store your card details. PixelPals receives purchase and entitlement state and purchase tokens, stores the local entitlement and balance needed to deliver the purchase, and sends tokens back to Google Play to consume or acknowledge purchases. Google Play may retain transaction and account information under its own privacy policy.
 
-## Choices and contact
+## In-app review
 
-You can revoke overlay, notification, or usage-access permissions in Android
-Settings, stop the overlay in PixelPals, manage ad consent from the store's
-privacy-options action, or uninstall the app. For privacy questions, contact
-Youssef Aboultaif at [ymiy2021@gmail.com](mailto:ymiy2021@gmail.com).
+PixelPals may request Google Play's official in-app review flow after a positive moment. PixelPals does not receive your rating, review text or whether you completed the flow. The eligibility state for when to ask is stored locally.
+
+## Your choices and contact
+
+You can stop the overlay, revoke permissions, change ad privacy options where available, clear app storage or uninstall the app. For privacy questions, contact Youssef Aboultaif at [ymiy2021@gmail.com](mailto:ymiy2021@gmail.com).
 
 ---
 
 # Política de privacidad de PixelPals
 
-**Última actualización: 2026-08-24**
+**Última actualización: 2026-12-14**
 
-PixelPals es una aplicación de mascotas virtuales dirigida a público general
-de 13 años o más. Esta política explica los permisos locales y los servicios
-de terceros utilizados por la aplicación.
+PixelPals es una aplicación de mascotas virtuales dirigida a personas de 13 años o más. No está dirigida a menores de 13 años. Esta política explica qué permanece en tu dispositivo, qué permisos usa PixelPals y qué servicios de Google tratan datos cuando se usan anuncios, compras o el flujo oficial de reseñas.
 
-**Desarrollador:** Youssef Aboultaif
+**Desarrollador:** Youssef Aboultaif  
 **Contacto de privacidad:** [ymiy2021@gmail.com](mailto:ymiy2021@gmail.com)
 
-## Datos guardados en el dispositivo
+## Datos guardados en tu dispositivo
 
-PixelPals guarda localmente la mascota seleccionada, el progreso, la propiedad
-de cosméticos, el saldo de monedas, el álbum y las preferencias del overlay.
-Se usan para ejecutar la aplicación y se eliminan al desinstalarla o borrar su
-almacenamiento.
+PixelPals no tiene cuentas ni servidor propio para tu mascota. Se guardan localmente en la base de datos y preferencias de la app: mascota seleccionada y apodos, progreso, vínculo, estado de cuidados, hogares y distribuciones, decoración, diario/recuerdos, tesoros, saldo de monedas, propiedad de cosméticos y mascotas premium, preferencias de overlay y recordatorios, idioma/ajustes y elegibilidad para pedir reseña.
+
+Estos datos locales se usan para ejecutar la app. Borrar el almacenamiento o desinstalar PixelPals los elimina. Como no hay cuenta ni copia en la nube, el progreso, hogares, diario, monedas y objetos comprados con monedas no se restauran tras borrarlos ni en un dispositivo nuevo. Las compras no consumibles compatibles de Google Play pueden restaurarse mediante Google Play.
 
 ## Permisos
 
-- **Mostrar sobre otras aplicaciones (`SYSTEM_ALERT_WINDOW`)** solo dibuja la
-  mascota flotante.
-- **Notificaciones (`POST_NOTIFICATIONS`)** muestra la notificación del
-  servicio en primer plano cuando el overlay está activo.
-- **Acceso de uso (`PACKAGE_USAGE_STATS`)** es opcional y permite pausar o
-  adaptar la mascota cuando cambia la aplicación en primer plano. PixelPals
-  lee localmente tipos de eventos y marcas de tiempo; no sube nombres ni
-  contenido de otras aplicaciones.
+- **Mostrar sobre otras aplicaciones (`SYSTEM_ALERT_WINDOW`)** es opcional y solo dibuja la mascota flotante. PixelPals sigue siendo utilizable en el hogar sin este permiso.
+- **Notificaciones (`POST_NOTIFICATIONS`)** se usa para la notificación del servicio en primer plano mientras el overlay está activo y para recordatorios de cuidado si los activas.
+- **Acceso de uso (`PACKAGE_USAGE_STATS`)** es opcional y se usa localmente para pausar o adaptar la mascota cuando cambia la aplicación en primer plano. PixelPals no sube nombres, texto ni contenido de otras aplicaciones y no usa este acceso para leer mensajes, contraseñas, fotos, contactos, micrófono, cámara ni ubicación precisa.
+
+Puedes denegar o revocar estos permisos en los Ajustes de Android. Parte del comportamiento opcional del overlay puede dejar de funcionar si lo haces.
 
 ## Publicidad y consentimiento
 
-La tienda puede mostrar un banner no inmersivo y la aplicación puede mostrar
-un anuncio App Open desde el tercer uso, como máximo una vez por proceso. Los
-anuncios los proporciona Google Mobile Ads (AdMob). User Messaging Platform
-(UMP) solicita consentimiento cuando corresponde y ofrece el formulario de
-opciones de privacidad. Según el consentimiento y la región, el SDK de AdMob
-puede procesar o compartir IP, identificadores del dispositivo o cuenta,
-interacciones con anuncios, diagnósticos e interacciones con productos para
-publicidad, medición, seguridad y prevención de fraude. PixelPals no vende
-datos personales ni los usa para crear perfiles independientes.
+PixelPals puede mostrar un banner no inmersivo en la tienda y un anuncio App Open desde el tercer uso, como máximo una vez por proceso. Los anuncios los proporciona Google Mobile Ads (AdMob). User Messaging Platform (UMP) solicita consentimiento cuando corresponde y ofrece opciones de privacidad.
+
+Según el consentimiento, la región y la configuración publicitaria, el SDK de AdMob puede recoger y compartir dirección IP (que puede usarse para estimar ubicación aproximada), identificadores del dispositivo o cuenta como Advertising ID y App Set ID, interacciones con la app y los anuncios, e información de diagnóstico para publicidad, medición/analítica, seguridad y prevención de fraude. Google cifra estos datos en tránsito.
+
+PixelPals no vende datos personales. PixelPals no usa datos publicitarios para crear un perfil propio independiente. Google y sus socios publicitarios tratan los datos de anuncios según sus propias políticas y controles. Borrar los datos locales de PixelPals no elimina los datos que Google conserve para publicidad; usa los controles de privacidad y anuncios de Google o contacta con nosotros para orientarte.
 
 ## Compras
 
-Los packs de monedas se procesan con Google Play Billing. PixelPals guarda solo
-los derechos y el saldo local necesarios para entregar la compra. Google Play
-puede conservar datos de transacción y cuenta según su propia política de
-privacidad.
+Las compras se procesan con Google Play Billing. PixelPals no recibe ni guarda los datos de tu tarjeta. PixelPals recibe el estado de compra y derechos y tokens de compra, guarda los derechos y saldo locales necesarios para entregar la compra y devuelve los tokens a Google Play para consumir o reconocer compras. Google Play puede conservar datos de transacción y cuenta según su propia política de privacidad.
 
-## Opciones de control y contacto
+## Reseñas en la app
 
-Puedes revocar permisos de overlay, notificaciones o acceso de uso desde los
-Ajustes de Android, detener el overlay en PixelPals, gestionar el consentimiento
-de anuncios desde la opción de privacidad de la tienda o desinstalar la app.
-Para consultas de privacidad, contacta con Youssef Aboultaif en
-[ymiy2021@gmail.com](mailto:ymiy2021@gmail.com).
+PixelPals puede solicitar el flujo oficial de reseñas de Google Play tras un momento positivo. PixelPals no recibe tu puntuación, texto de reseña ni si completaste el flujo. El estado de elegibilidad para saber cuándo preguntar se guarda localmente.
+
+## Tus opciones y contacto
+
+Puedes detener el overlay, revocar permisos, cambiar las opciones de privacidad de anuncios cuando estén disponibles, borrar el almacenamiento de la app o desinstalarla. Para consultas de privacidad, contacta con Youssef Aboultaif en [ymiy2021@gmail.com](mailto:ymiy2021@gmail.com).

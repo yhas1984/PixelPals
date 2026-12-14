@@ -38,6 +38,9 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
     private var pendingPointer: Triple<Float, Float, Boolean>? = null
     private var loadJob: Job? = null
     private var pendingAction: Pair<CareSceneAction, CareSceneMode>? = null
+    /** Null until the care poses are known to be present or absent. */
+    private var presentation: CarePresentation? = null
+    private val isFallback: Boolean get() = presentation == CarePresentation.FALLBACK
     var onResult: ((CareSceneResult) -> Unit)? = null
     var onClose: (() -> Unit)? = null
     fun setHomeEnvironment(environment: com.pixelpals.app.feature.home.HomeEnvironment): Unit { stage.environment = environment; stage.invalidate() }
@@ -102,6 +105,7 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
             pausePresentation()
             stage.toyDecorationId = null
             stage.bedDecorationId = null
+            refreshToolDescriptions()
         }
         model = viewModel
         refreshToolIcons(viewModel.pet)
@@ -117,8 +121,10 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
     }
 
     fun start(action: CareSceneAction, mode: CareSceneMode = CareSceneMode.AUTOMATIC): Unit {
-        if (stage.pack == null) { pendingAction = action to mode; return }
-        model?.start(action, mode)
+        if (presentation == null) { pendingAction = action to mode; return }
+        // Without animated poses there is nothing to drag over: every care
+        // action completes automatically through the shared ViewModel path.
+        model?.start(action, if (isFallback) CareSceneMode.AUTOMATIC else mode)
     }
 
     fun cancel(): Unit {
@@ -128,14 +134,17 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
         model?.cancel()
         activeRequest = null
         displayedResult = null
-        message.setText(R.string.care_scene_hint)
+        message.setText(if (isFallback) R.string.care_scene_fallback_hint else R.string.care_scene_hint)
     }
 
     fun pausePresentation(): Unit {
         cancel()
         scope?.cancel()
         scope = null
+        loadJob = null
+        presentation = null
         stage.pack = null
+        stage.visibility = VISIBLE
     }
 
     fun resumePresentation(): Unit {
@@ -151,11 +160,12 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
     }
 
     private fun loadPack(): Unit {
-        if (stage.pack != null || loadJob?.isActive == true) return
+        if (presentation != null || loadJob?.isActive == true) return
         val current: CareSceneViewModel = model ?: return
         message.setText(R.string.care_scene_loading)
         retryButton.visibility = GONE
         loadJob = scope?.launch {
+            // Decorations only dress the animated stage; never let them block care.
             try {
                 val decorationDao = com.pixelpals.app.core.services.AppServices.companions(context).dao
                 val placements = decorationDao.getPlacements(current.pet.name.lowercase())
@@ -164,19 +174,57 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
                 stage.bedDecorationId = com.pixelpals.app.feature.home.CareDecorationSelection.bed(
                     placements)
                 refreshToolIcons(current.pet)
+            } catch (exception: CancellationException) { throw exception
+            } catch (_: Exception) { /* Care continues without decoration dressing. */ }
+            // Ordinary release builds do not bundle the care poses. That is a
+            // supported presentation, not an error: fall back to functional
+            // automatic care instead of disabling every action.
+            val assetsAvailable: Boolean = try {
+                CarePoseLoader.isAvailable(context.assets, current.pet)
+            } catch (_: Exception) { false }
+            if (CarePresentationPolicy.decide(assetsAvailable, loadFailed = false) ==
+                CarePresentation.FALLBACK) {
+                enterFallback(current)
+                return@launch
+            }
+            try {
                 stage.pack = CarePoseLoader.load(context.assets, current.pet)
+                presentation = CarePresentation.SCENE
+                stage.visibility = VISIBLE
+                refreshToolDescriptions()
                 render(current.state.value)
                 pendingAction?.let { (action, mode) -> pendingAction = null; current.start(action, mode) }
             } catch (exception: CancellationException) { throw exception
             } catch (_: Exception) {
-                message.setText(R.string.care_scene_assets_error)
-                retryButton.visibility = VISIBLE
+                // Corrupt or partial poses must not strand Home care either.
+                enterFallback(current)
             }
         }
     }
 
+    private fun enterFallback(current: CareSceneViewModel): Unit {
+        presentation = CarePresentation.FALLBACK
+        stage.pack = null
+        stage.visibility = GONE
+        retryButton.visibility = GONE
+        refreshToolDescriptions()
+        render(current.state.value)
+        pendingAction?.let { (action, _) ->
+            pendingAction = null
+            current.start(action, CareSceneMode.AUTOMATIC)
+        }
+    }
+
+    private fun refreshToolDescriptions(): Unit {
+        buttons.forEach { (action, button) ->
+            if (action != CareSceneAction.MEDICINE) button.contentDescription = context.getString(
+                if (isFallback) R.string.care_scene_tool_description_fallback
+                else R.string.care_scene_tool_description, button.text)
+        }
+    }
+
     private fun render(state: CareSceneUiState): Unit {
-        val ready: Boolean = stage.pack != null && !state.isLoading && !state.hasError
+        val ready: Boolean = presentation != null && !state.isLoading && !state.hasError
         buttons.forEach { (action, button) ->
             val isManualSource: Boolean = state.session?.request?.let {
                 it.mode == CareSceneMode.MANUAL && it.action == action
@@ -191,12 +239,23 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
         if (state.hasError) { message.setText(R.string.dashboard_error); retryButton.visibility = VISIBLE }
         if (session == null) {
             if (activeRequest != null) { stage.stop(); activeRequest = null }
-            if (ready && displayedResult == null) message.setText(if (state.isBusy) R.string.care_scene_busy else R.string.care_scene_hint)
+            if (ready && displayedResult == null) message.setText(when {
+                state.isBusy -> R.string.care_scene_busy
+                isFallback -> R.string.care_scene_fallback_hint
+                else -> R.string.care_scene_hint
+            })
             return
         }
-        if (activeRequest != session.request.id && session.phase == CareScenePhase.READY) beginScene(session)
+        if (activeRequest != session.request.id && session.phase == CareScenePhase.READY) {
+            if (isFallback) beginFallback(session) else beginScene(session)
+        }
         if (session.phase == CareScenePhase.COMMITTING) message.setText(R.string.care_scene_saving)
-        if (session.phase == CareScenePhase.FINISHED) finishScene(session)
+        if (session.phase == CareScenePhase.FINISHED) {
+            // Fallback has no animation to wait for, even if the session
+            // finished before this panel observed its READY phase.
+            if (isFallback) isAnimationFinished = true
+            finishScene(session)
+        }
     }
 
     private fun beginScene(session: CareSceneSession): Unit {
@@ -218,6 +277,17 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
         stage.start(scene)
         if (scene.mode == CareSceneMode.MANUAL) pendingPointer?.let { stage.sendPointer(it.first, it.second, it.third) }
         pendingPointer = null
+    }
+
+    private fun beginFallback(session: CareSceneSession): Unit {
+        activeRequest = session.request.id
+        displayedResult = null
+        isAnimationFinished = true
+        message.text = context.getString(R.string.care_scene_action_in_progress,
+            context.getString(label(session.request.action)))
+        // Same transaction as the animated scene: Room, economy and bond
+        // effects stay in the shared coordinator/ViewModel path, exactly once.
+        model?.complete(session.request.id)
     }
 
     private fun finishScene(session: CareSceneSession): Unit {
@@ -280,6 +350,7 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
     }
 
     private fun sendPointer(x: Float, y: Float, isDown: Boolean): Unit {
+        if (isFallback) return
         if (activeRequest == null) pendingPointer = Triple(x, y, isDown)
         else stage.sendPointer(x, y, isDown)
     }

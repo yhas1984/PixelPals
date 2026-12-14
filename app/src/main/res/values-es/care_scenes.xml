@@ -9,6 +9,8 @@
     <string name="care_scene_pet">Acariciar</string>
     <string name="care_scene_loading">Preparando un momento juntos…</string>
     <string name="care_scene_hint">Toca un cuidado para verlo o arrastra una herramienta hacia tu mascota.</string>
+    <string name="care_scene_fallback_hint">Toca una herramienta para completar el cuidado.</string>
+    <string name="care_scene_tool_description_fallback">%1$s. Toca para completar el cuidado.</string>
     <string name="care_scene_tool_description">%1$s. Toca para completar el cuidado automáticamente o arrastra para participar.</string>
     <string name="care_scene_pet_description">Zona de cuidados de %1$s. Usa los botones para interactuar sin arrastrar.</string>
     <string name="care_scene_assets_error">No se pudieron cargar las poses de cuidado. Inténtalo de nuevo.</string>
