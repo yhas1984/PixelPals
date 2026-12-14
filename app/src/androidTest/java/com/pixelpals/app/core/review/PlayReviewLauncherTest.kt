@@ -29,7 +29,9 @@ class PlayReviewLauncherTest {
                     activity,
                     ReviewPromptInput(
                         moment = ReviewMoment.EXPEDITION_REWARD,
-                        adoptedAt = now - TimeUnit.DAYS.toMillis(8),
+                        firstSeenAt = now - TimeUnit.DAYS.toMillis(8),
+                        sessionCount = 5,
+                        distinctDays = 4,
                         bond = 20,
                         careStreakDays = 3,
                         eventAt = now,

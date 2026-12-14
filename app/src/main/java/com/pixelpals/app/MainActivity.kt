@@ -22,6 +22,7 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.review.PendingReviewMomentStore
 import com.pixelpals.app.core.review.PlayReviewLauncher
 import com.pixelpals.app.core.review.ReviewPromptInput
+import com.pixelpals.app.core.review.ReviewUsageStore
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.databinding.ActivityRootBinding
@@ -39,6 +40,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         private const val EXTRA_STORE_SECTION: String = "root_store_section"
         private const val STATE_DESTINATION: String = "state_root_destination"
         private const val STATE_STORE_SECTION: String = "state_store_section"
+        private const val PENDING_REVIEW_MOMENT_LIFETIME_MS: Long = 24L * 60L * 60L * 1000L
 
         fun createIntent(
             context: Context,
@@ -96,6 +98,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
 
     override fun onResume() {
         super.onResume()
+        ReviewUsageStore(this).recordSession()
         consumePendingReviewMoment()
     }
 
@@ -183,21 +186,29 @@ class MainActivity : AppCompatActivity(), RootNavigator {
     }
 
     private fun consumePendingReviewMoment() {
-        val pending = PendingReviewMomentStore(this).consume() ?: return
+        val store = PendingReviewMomentStore(this)
+        // Peek first: deleting before the eligibility check used to throw
+        // away moments from users who were not eligible yet that day.
+        val pending = store.peek() ?: return
+        if (System.currentTimeMillis() - pending.eventAt > PENDING_REVIEW_MOMENT_LIFETIME_MS) {
+            store.clear()
+            return
+        }
         val pet: PetType = PetType.entries.firstOrNull { it.name.lowercase() == pending.petId } ?: return
         lifecycleScope.launch {
             val home = AppServices.companions(this@MainActivity).dao.getHome(pending.petId) ?: return@launch
             val status = AppServices.repository(this@MainActivity).getStatusSnapshot(pet)
-            PlayReviewLauncher(this@MainActivity).maybeLaunch(
+            val requested: Boolean = PlayReviewLauncher(this@MainActivity).maybeLaunch(
                 this@MainActivity,
                 ReviewPromptInput(
                     moment = pending.moment,
-                    adoptedAt = home.adoptedAt,
+                    firstSeenAt = home.adoptedAt,
                     bond = status.bond,
                     careStreakDays = status.careStreakDays,
                     eventAt = pending.eventAt,
                 ),
             )
+            if (requested) store.clear()
         }
     }
 

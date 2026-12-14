@@ -44,7 +44,9 @@ import com.pixelpals.app.feature.treasure.TreasureBadge
 import com.pixelpals.app.feature.treasure.TreasureCollectionSummary
 import com.pixelpals.app.core.review.PlayReviewLauncher
 import com.pixelpals.app.core.review.ReviewMoment
+import com.pixelpals.app.core.review.BondMilestones
 import com.pixelpals.app.core.review.ReviewPromptInput
+import com.pixelpals.app.core.review.ReviewUsageStore
 import kotlinx.coroutines.launch
 
 class PetDashboardActivity : AppCompatActivity() {
@@ -159,6 +161,7 @@ class PetDashboardActivity : AppCompatActivity() {
 
     override fun onResume(): Unit {
         super.onResume()
+        ReviewUsageStore(this).recordSession()
         if (hasRenderedDashboard) {
             lifecycleScope.launch { refreshDashboard(applyCheckIn = false) }
         }
@@ -268,7 +271,7 @@ class PetDashboardActivity : AppCompatActivity() {
                     careBubble(action),
                     celebrate = bondGain > 0 || newMemory != null,
                 )
-                offerReviewAfterCare(after)
+                offerReviewAfterCare(before, after, newMemory != null)
             }.onFailure {
                 showErrorState(getString(R.string.dashboard_error))
             }
@@ -296,13 +299,21 @@ class PetDashboardActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun offerReviewAfterCare(snapshot: PetStatusSnapshot) {
+    private suspend fun offerReviewAfterCare(
+        before: PetStatusSnapshot,
+        snapshot: PetStatusSnapshot,
+        memoryUnlocked: Boolean,
+    ) {
         val home = AppServices.companions(this).dao.getHome(selectedPet.name.lowercase()) ?: return
         PlayReviewLauncher(this).maybeLaunch(
             this,
             ReviewPromptInput(
-                moment = ReviewMoment.CARE_STREAK,
-                adoptedAt = home.adoptedAt,
+                moment = when {
+                    memoryUnlocked -> ReviewMoment.MEMORY_UNLOCKED
+                    BondMilestones.crossed(before.bond, snapshot.bond) -> ReviewMoment.BOND_MILESTONE
+                    else -> ReviewMoment.CARE_COMPLETED
+                },
+                firstSeenAt = home.adoptedAt,
                 bond = snapshot.bond,
                 careStreakDays = snapshot.careStreakDays,
                 eventAt = System.currentTimeMillis(),
