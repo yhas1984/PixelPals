@@ -419,7 +419,7 @@ class PetDashboardActivity : AppCompatActivity() {
         )
         txtMoodSummary.text = getString(
             R.string.dashboard_bond_stage_format,
-            getString(bondStageResource(snapshot.bond)),
+            getString(BondJourney.stageResource(snapshot.bond)),
             snapshot.bond,
         )
         txtBondJourney.text = bondJourney(snapshot.bond)
@@ -602,27 +602,9 @@ class PetDashboardActivity : AppCompatActivity() {
         btnDashboardRetry.visibility = View.GONE
     }
 
-    private fun bondStageResource(bond: Int): Int {
-        return when {
-            bond >= 70 -> R.string.bond_stage_soulmates
-            bond >= 35 -> R.string.bond_stage_inseparable
-            bond >= 12 -> R.string.bond_stage_close
-            else -> R.string.bond_stage_new
-        }
-    }
-
     private fun bondJourney(bond: Int): String {
-        val goal = when {
-            bond < 12 -> R.string.bond_goal_accessory to 12
-            bond < 35 -> R.string.bond_goal_routine to 35
-            bond < 70 -> R.string.bond_goal_strong to 70
-            else -> return getString(R.string.dashboard_bond_complete)
-        }
-        return getString(
-            R.string.dashboard_next_goal_format,
-            getString(goal.first),
-            goal.second - bond,
-        )
+        val goal = BondJourney.nextGoal(bond) ?: return getString(R.string.dashboard_bond_complete)
+        return getString(R.string.dashboard_next_goal_format, getString(goal.first), goal.second)
     }
 
     private fun careBubble(action: CareAction): String {

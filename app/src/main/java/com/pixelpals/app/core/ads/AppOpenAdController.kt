@@ -56,7 +56,7 @@ class AppOpenAdController private constructor(context: Context) {
             Log.d(TAG, "App Open disabled for this build")
             return
         }
-        if (consentManager.canRequestAds) initializeAndLoad()
+        if (consentManager.canLoadAds) initializeAndLoad()
     }
 
     @MainThread
@@ -68,10 +68,12 @@ class AppOpenAdController private constructor(context: Context) {
     fun onActivityResumed(activity: Activity) {
         if (!BuildConfig.APP_OPEN_ADS_ENABLED || isShowing) return
         currentActivity = WeakReference(activity)
-        if (consentManager.canRequestAds) {
+        if (consentManager.canLoadAds) {
             initializeAndLoad()
             showIfReady()
         } else {
+            // Fresh install / unresolved UMP: resolve consent first; the
+            // ad (if any) waits for a later foreground window.
             requestConsent(activity)
         }
     }
@@ -121,7 +123,7 @@ class AppOpenAdController private constructor(context: Context) {
             if (error != null) {
                 Log.w(TAG, "Consent failed: ${error.errorCode} ${error.message}")
             }
-            if (consentManager.canRequestAds) initializeAndLoad()
+            if (consentManager.canLoadAds) initializeAndLoad()
         }
     }
 
@@ -137,7 +139,7 @@ class AppOpenAdController private constructor(context: Context) {
     }
 
     private fun initializeAndLoad() {
-        if (!consentManager.canRequestAds || hasShown || isLoading || isAdAvailable()) return
+        if (!consentManager.canLoadAds || hasShown || isLoading || isAdAvailable()) return
         if (isMobileAdsInitialized) {
             loadAd()
             return
@@ -154,7 +156,7 @@ class AppOpenAdController private constructor(context: Context) {
     }
 
     private fun loadAd() {
-        if (!consentManager.canRequestAds || hasShown || isLoading || isAdAvailable()) return
+        if (!consentManager.canLoadAds || hasShown || isLoading || isAdAvailable()) return
         isLoading = true
         AppOpenAd.load(
             applicationContext,
@@ -179,6 +181,7 @@ class AppOpenAdController private constructor(context: Context) {
 
     @MainThread
     private fun showIfReady() {
+        if (!consentManager.canLoadAds) return
         if (!isAdAvailable()) return
         val activity: Activity = currentActivity?.get() ?: return
         val lifecycle = activity as? LifecycleOwner ?: return

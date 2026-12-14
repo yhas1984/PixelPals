@@ -111,17 +111,17 @@
     <string name="dashboard_energy_format">Energía %1$d%%</string>
     <string name="dashboard_hunger_format">Saciedad %1$d%%</string>
     <string name="dashboard_hygiene_format">Higiene %1$d%%</string>
-    <string name="dashboard_bond_format">Vínculo %1$d%%</string>
+    <string name="dashboard_bond_format">Vínculo %1$d / 100</string>
     <string name="dashboard_bond_stage_format">%1$s · Vínculo %2$d</string>
     <string name="dashboard_next_goal_format">Próxima meta: %1$s · faltan %2$d</string>
-    <string name="dashboard_bond_complete">Gran vínculo alcanzado · ya son inseparables</string>
+    <string name="dashboard_bond_complete">Gran vínculo alcanzado · ya son almas gemelas</string>
     <string name="bond_stage_new">Primeros pasos</string>
     <string name="bond_stage_close">Compañeros cercanos</string>
     <string name="bond_stage_inseparable">Inseparables</string>
     <string name="bond_stage_soulmates">Almas gemelas</string>
-    <string name="bond_goal_accessory">recibir sus primeros mimos</string>
-    <string name="bond_goal_routine">guardar “Rutina favorita”</string>
-    <string name="bond_goal_strong">crear un vínculo fuerte</string>
+    <string name="bond_goal_accessory">ser compañeros cercanos</string>
+    <string name="bond_goal_routine">ser inseparables</string>
+    <string name="bond_goal_strong">ser almas gemelas</string>
     <string name="dashboard_care_reward">💛 +%1$d vínculo · 💰 +%2$d</string>
     <string name="dashboard_care_received">%1$s agradece que lo cuides</string>
     <string name="dashboard_memory_unlocked">Nuevo recuerdo: %1$s</string>
@@ -253,7 +253,7 @@
     <string name="coins_pack_large_title">Pack Mega</string>
     <string name="coins_pack_large_subtitle">1000 monedas</string>
     <string name="coins_pack_mega_title">Pack Giga</string>
-    <string name="coins_pack_mega_subtitle">2500 monedas +5%% extra</string>
+    <string name="coins_pack_mega_subtitle">2500 monedas</string>
     <string name="coins_pack_best_value">Mejor valor</string>
     <string name="coins_purchase_success">¡+%1$d monedas añadidas!</string>
     <string name="store_privacy_options">Opciones de privacidad</string>
@@ -415,7 +415,7 @@
     <string name="treasure_collection_complete">Colección completa · todas las pequeñas historias son tuyas</string>
     <string name="treasure_collection_gift_available">El regalo especial de hoy está listo para %1$s</string>
     <string name="treasure_collection_gift_used">%1$s ya recibió su regalo especial de hoy</string>
-    <string name="treasure_collection_gift_inactive">Inicia a %1$s para compartir un regalo especial</string>
+    <string name="treasure_collection_gift_inactive">Activa a %1$s como compañero para compartir un regalo especial</string>
     <string name="treasure_collection_open">Abrir nuestros tesoros</string>
     <string name="treasure_badge_none">Explorador</string>
     <string name="treasure_badge_bronze">Bronce</string>
@@ -445,7 +445,7 @@
     <string name="treasure_gift_success">A %1$s le encantó %2$s · +%3$d vínculo · quedan %4$d</string>
     <string name="treasure_gift_success_max_bond">A %1$s le encantó %2$s. Su vínculo ya está completo · quedan %3$d</string>
     <string name="treasure_gift_already_today">El regalo especial de hoy ya fue entregado.</string>
-    <string name="treasure_gift_pet_inactive">Inicia a tu compañero seleccionado antes de regalar un tesoro.</string>
+    <string name="treasure_gift_pet_inactive">Activa a tu compañero seleccionado antes de regalar un tesoro.</string>
     <string name="treasure_gift_unavailable">No hay copias disponibles de ese tesoro.</string>
     <string name="treasure_gift_max_confirmation">Confirma que quieres regalarlo sin ganar puntos de vínculo.</string>
     <string name="memory_treasure_collection_title">El último tesoro</string>
@@ -533,4 +533,7 @@
     <string name="store_preview_cosmetic_named">Ver %1$s en mi mascota</string>
     <string name="store_pet_preview_description">Vista previa de %1$s</string>
     <string name="rate_pixelpals">Valorar PixelPals</string>
+    <string name="selection_locked_missing_format">%1$s cuesta %2$d monedas. Tienes %3$d, así que te faltan %4$d. Consigue monedas cuidando, con tareas diarias y expediciones, o en la tienda.</string>
+    <string name="selection_locked_ready_format">%1$s cuesta %2$d monedas y tienes %3$d. Puedes desbloquearlo en la tienda.</string>
+    <string name="selection_locked_go_store">Ir a la tienda</string>
 </resources>

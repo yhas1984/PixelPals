@@ -22,7 +22,7 @@ The optional overlay lets your pet walk, rest and react over other apps. PixelPa
 
 SHOP AND PERSONALIZATION
 
-Preview pets, cosmetics and decorations before choosing. Earn coins by playing and caring for your companion, unlock items through your bond and restore compatible purchases made through Google Play. The app may show ads and offer in-app purchases; there are no subscriptions or expedition speed-ups.
+Preview pets, cosmetics and decorations before choosing. Earn coins by playing and caring for your companion, unlock items through your bond and restore compatible purchases made through Google Play. The app contains ads and offer in-app purchases; there are no subscriptions or expedition speed-ups.
 
 LOCAL AND ACCOUNT-FREE
 

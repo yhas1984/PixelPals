@@ -136,4 +136,10 @@
     <string name="home_add_object">Añadir objeto</string>
     <string name="adventure_ready">%1$s ha terminado su aventura en %2$s.</string>
     <string name="adventure_ready_hint">Recoge sus hallazgos para volver al hogar y reanudar sus cuidados.</string>
+    <string name="adventure_loot_title">Hallazgos de la expedición</string>
+    <string name="adventure_loot_treasure_new">%1$s ¡Tesoro nuevo para tu álbum!</string>
+    <string name="adventure_loot_treasure">%1$s Tesoro para tu álbum</string>
+    <string name="adventure_loot_coins">+%1$d monedas</string>
+    <string name="adventure_loot_bond">+%1$d de vínculo</string>
+    <string name="adventure_loot_decoration">+%1$d decoración(es) para tu hogar</string>
 </resources>

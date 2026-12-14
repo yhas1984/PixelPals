@@ -22,7 +22,7 @@ La superposición opcional permite que tu mascota camine, descanse y reaccione s
 
 TIENDA Y PERSONALIZACIÓN
 
-Previsualiza mascotas, cosméticos y decoración antes de elegir. Consigue monedas jugando y cuidando a tu compañero, desbloquea objetos con el vínculo y restaura las compras compatibles realizadas mediante Google Play. La aplicación puede mostrar anuncios y ofrecer compras integradas; no incluye suscripciones ni aceleradores de expediciones.
+Previsualiza mascotas, cosméticos y decoración antes de elegir. Consigue monedas jugando y cuidando a tu compañero, desbloquea objetos con el vínculo y restaura las compras compatibles realizadas mediante Google Play. La aplicación contiene anuncios y ofrecer compras integradas; no incluye suscripciones ni aceleradores de expediciones.
 
 LOCAL Y SIN CUENTA
 

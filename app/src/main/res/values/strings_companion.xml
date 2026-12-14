@@ -136,4 +136,10 @@
     <string name="home_add_object">Add object</string>
     <string name="adventure_ready">%1$s has finished exploring %2$s.</string>
     <string name="adventure_ready_hint">Collect the discoveries to bring your companion home and resume care.</string>
+    <string name="adventure_loot_title">Expedition discoveries</string>
+    <string name="adventure_loot_treasure_new">%1$s New treasure for your album!</string>
+    <string name="adventure_loot_treasure">%1$s Treasure for your album</string>
+    <string name="adventure_loot_coins">+%1$d coins</string>
+    <string name="adventure_loot_bond">+%1$d bond</string>
+    <string name="adventure_loot_decoration">+%1$d decoration(s) for your home</string>
 </resources>

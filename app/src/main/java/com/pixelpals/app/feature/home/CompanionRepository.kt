@@ -11,6 +11,15 @@ import com.pixelpals.app.database.*
 import com.pixelpals.app.feature.treasure.TreasureCatalog
 import java.util.UUID
 
+/** What an expedition brought home, so the UI can explain every gain. */
+data class ExpeditionReward(
+    val treasureEmoji: String,
+    val isNewTreasure: Boolean,
+    val coinsGained: Int,
+    val bondGained: Int,
+    val decorationIds: List<String>,
+)
+
 class CompanionRepository(
     context: Context,
     private val db: AppDatabase = AppDatabase.getDatabase(context),
@@ -119,13 +128,31 @@ class CompanionRepository(
         dao.saveExpedition(expedition.copy(elapsedMs = elapsed, lastWallTime = now, lastUptime = ticks, bootCount = bootCount))
     }
 
-    suspend fun finishExpedition(requestId: String, cancel: Boolean = false): Boolean = db.withTransaction {
+    suspend fun finishExpedition(requestId: String, cancel: Boolean = false): Boolean =
+        finishExpeditionWithReward(requestId, cancel) != null || cancel && lastFinishSucceeded
+
+    private var lastFinishSucceeded: Boolean = false
+
+    /** Same as [finishExpedition] but returns the loot (null on cancel/failure). */
+    suspend fun finishExpeditionWithReward(
+        requestId: String,
+        cancel: Boolean = false,
+    ): ExpeditionReward? {
+        lastFinishSucceeded = false
+        val reward: ExpeditionReward? = finishExpeditionInternal(requestId, cancel)
+        return reward
+    }
+
+    private suspend fun finishExpeditionInternal(
+        requestId: String,
+        cancel: Boolean,
+    ): ExpeditionReward? = db.withTransaction {
         refreshExpedition()
-        val expedition: CompanionExpeditionEntity = dao.getExpedition() ?: return@withTransaction false
-        if (expedition.requestId != requestId) return@withTransaction false
+        val expedition: CompanionExpeditionEntity = dao.getExpedition() ?: return@withTransaction null
+        if (expedition.requestId != requestId) return@withTransaction null
         val destination: ExpeditionDestination? = ExpeditionDestination.find(expedition.destination)
         if (!cancel && (destination == null || PetType.entries.none { it.name.lowercase() == expedition.petId } ||
-                expedition.elapsedMs < destination.durationMs)) return@withTransaction false
+                expedition.elapsedMs < destination.durationMs)) return@withTransaction null
         val now: Long = wallTime()
         // Shift illness timers as well as needs, so travel never counts as neglect.
         db.petStatusDao().getByPetId(expedition.petId)?.let { status ->
@@ -138,13 +165,26 @@ class CompanionRepository(
                 conditionStartedAt = if (status.conditionStartedAt > 0) status.conditionStartedAt + paused else 0,
                 criticalNeedsStartedAt = if (status.criticalNeedsStartedAt > 0) status.criticalNeedsStartedAt + paused else 0))
         }
+        var reward: ExpeditionReward? = null
         if (!cancel) {
             val knownDestination: ExpeditionDestination = requireNotNull(destination)
-            economy.grantExpeditionTreasure(expedition.petId, TreasureCatalog.all[knownDestination.treasureIndex].emoji)
-            DecorationCatalog.all.filter { it.expedition == knownDestination.id }.forEach { dao.own(DecorationInventoryEntity(it.id, now)) }
+            val treasure = economy.grantExpeditionTreasure(
+                expedition.petId,
+                TreasureCatalog.all[knownDestination.treasureIndex].emoji,
+            )
+            val decorations = DecorationCatalog.all.filter { it.expedition == knownDestination.id }
+            decorations.forEach { dao.own(DecorationInventoryEntity(it.id, now)) }
             dao.remember(CompanionJournalEntity("expedition:$requestId", expedition.petId, "expedition", knownDestination.id, now))
+            reward = ExpeditionReward(
+                treasureEmoji = treasure.emoji,
+                isNewTreasure = treasure.isNewDiscovery,
+                coinsGained = treasure.coinsGained,
+                bondGained = treasure.bondGained,
+                decorationIds = decorations.map { it.id },
+            )
         }
         dao.clearExpedition(requestId)
-        true
+        lastFinishSucceeded = true
+        reward
     }
 }
