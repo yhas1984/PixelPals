@@ -2,14 +2,16 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
-## [Unreleased] — Sprint 1 P0 (not published)
+## [2.6.0] — 2026-12-14 (sin publicar)
 
 ### Fixed
 - Home care no longer depends on optional care-scene assets: if animated poses are unavailable in a normal release build, care falls back to functional automatic care instead of an assets error with disabled actions.
+- In-app review prompt could never trigger for users who never renamed their pet; eligibility now uses real moments of value (care completed, memory unlocked, bond milestones, home decorated) after at least 3 sessions on 2 days, with a 90-day cooldown and at most 2 attempts. No incentives, no pre-question, never after errors, purchases or ads.
 
 ### Changed
+- Care reminders are now opt-in: off by default on new installs, offered after caring for your pet, at most 1 per day, independent of the overlay and with guilt-free copy (ES/EN). Users who already granted the permission keep them.
 - Prepared 13+ compliance alignment: Data Safety review for AdMob/UMP/Billing/In-App Review, privacy policy ES/EN, store listings and README.
-- Prepared minimal Android CI for unit tests, lint and debug assembly (workflow file pending GitHub Workflows permission to land).
+- Added minimal Android CI for unit tests, lint and debug assembly.
 - Hardened `.gitignore` for signing material and local secrets.
 
 ## [1.9.0] — 2026-08-12

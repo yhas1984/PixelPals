@@ -1,7 +1,7 @@
 # Data safety review — PixelPals
 
 **Review date:** 2026-12-14  
-**App version in repo:** 2.5.2 (`versionCode` 24)  
+**App version in repo:** 2.6.0 (`versionCode` 25)  
 **Audience route prepared:** 13+  
 **Status:** Internal preparation only. Do not submit Play Console declarations from this document without checking the exact AAB, SDK versions and Play Console form preview.
 

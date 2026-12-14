@@ -38,8 +38,8 @@ class CareReminderPolicyTest {
     }
 
     @Test
-    fun decide_blocksAfterTwoDailyNotifications() {
-        val state = CareReminderState(sentDay = TODAY, sentCount = 2)
+    fun decide_blocksAfterOneDailyNotification() {
+        val state = CareReminderState(sentDay = TODAY, sentCount = 1)
 
         val decision = policy.decide(createContext(createSnapshot(hunger = 10), state))
 

@@ -17,6 +17,7 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.core.review.PlayReviewLauncher
 import com.pixelpals.app.core.review.ReviewMoment
+import com.pixelpals.app.core.review.BondMilestones
 import com.pixelpals.app.core.review.ReviewPromptInput
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.feature.care.*
@@ -111,7 +112,11 @@ open class LivingHomeFragment : Fragment() {
             view.onPlace = { id, x, y ->
                 val pet: PetType = view.pet
                 if (pet == model.pet.value) model.perform {
-                    if (!model.repository.place(pet, id, x, y)) notifyUser(R.string.home_occupied)
+                    if (model.repository.place(pet, id, x, y)) {
+                        offerReviewAfterDecorating()
+                    } else {
+                        notifyUser(R.string.home_occupied)
+                    }
                 }
             }
         }
@@ -153,8 +158,12 @@ open class LivingHomeFragment : Fragment() {
                         PlayReviewLauncher(requireContext()).maybeLaunch(
                             requireActivity(),
                             ReviewPromptInput(
-                                moment = ReviewMoment.CARE_STREAK,
-                                adoptedAt = home.adoptedAt,
+                                moment = if (BondMilestones.crossed(result.before.bond, result.after.bond)) {
+                                    ReviewMoment.BOND_MILESTONE
+                                } else {
+                                    ReviewMoment.CARE_COMPLETED
+                                },
+                                firstSeenAt = home.adoptedAt,
                                 bond = result.after.bond,
                                 careStreakDays = result.after.careStreakDays,
                                 eventAt = System.currentTimeMillis(),
@@ -173,6 +182,22 @@ open class LivingHomeFragment : Fragment() {
             column.addView(it, 5)
         }
         return ScrollView(context).apply { isFillViewport = true; addView(column) }
+    }
+
+    private fun offerReviewAfterDecorating() {
+        val home = lastWorld.home ?: return
+        val status = model.status.value ?: return
+        if (!isAdded) return
+        PlayReviewLauncher(requireContext()).maybeLaunch(
+            requireActivity(),
+            ReviewPromptInput(
+                moment = ReviewMoment.HOME_DECORATED,
+                firstSeenAt = home.adoptedAt,
+                bond = status.bond,
+                careStreakDays = status.careStreakDays,
+                eventAt = System.currentTimeMillis(),
+            ),
+        )
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {

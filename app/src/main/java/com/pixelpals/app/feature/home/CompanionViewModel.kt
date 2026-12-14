@@ -99,7 +99,7 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
             mutableReviewMoments.emit(
                 ReviewPromptInput(
                     moment = ReviewMoment.EXPEDITION_REWARD,
-                    adoptedAt = home.adoptedAt,
+                    firstSeenAt = home.adoptedAt,
                     bond = snapshot.bond,
                     careStreakDays = snapshot.careStreakDays,
                     eventAt = System.currentTimeMillis(),
