@@ -70,6 +70,11 @@ open class LivingHomeFragment : Fragment() {
             }
         }
     }
+    private val reminderPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) com.pixelpals.app.notifications.PetCareNotificationScheduler.schedule(requireContext())
+    }
     private var lastWorld: CompanionWorld = CompanionWorld()
     private var introductionDialog: AlertDialog? = null
     private var offeredIntroduction: Boolean = false
@@ -154,7 +159,9 @@ open class LivingHomeFragment : Fragment() {
                 if (result is CareSceneResult.Completed) {
                     CompanionPreferences(requireContext()).completeFirstHomeCare((careModel?.pet ?: model.pet.value).name.lowercase())
                     firstHomeGuide?.render(lastWorld.home, scene?.isTravelling == true)
-                    lastWorld.home?.let { home ->
+                    // Reminder offer first; review never stacks on top of it.
+                    val reminderOffered: Boolean = offerReminderOptInAfterCare()
+                    if (!reminderOffered) lastWorld.home?.let { home ->
                         PlayReviewLauncher(requireContext()).maybeLaunch(
                             requireActivity(),
                             ReviewPromptInput(
@@ -182,6 +189,53 @@ open class LivingHomeFragment : Fragment() {
             column.addView(it, 5)
         }
         return ScrollView(context).apply { isFillViewport = true; addView(column) }
+    }
+
+    /**
+     * Same opt-in offer as the dashboard, wired into Home care too: QA
+     * 2.6.0 cared 6 times in Home and the offer never appeared because it
+     * only existed in PetDashboardActivity. Returns true when shown.
+     */
+    private fun offerReminderOptInAfterCare(): Boolean {
+        if (!isAdded) return false
+        val preferences = com.pixelpals.app.notifications.PetCareReminderPreferences(requireContext())
+        val careMoments: Int = preferences.recordCareMoment()
+        val shouldOffer: Boolean = com.pixelpals.app.core.care.ReminderOptInPolicy().shouldOffer(
+            com.pixelpals.app.core.care.ReminderOptInInput(
+                hasUserChoice = preferences.hasUserChoice(),
+                permissionGranted = com.pixelpals.app.notifications.PetCareNotificationManager.canNotify(requireContext()),
+                careMoments = careMoments,
+                promptCount = preferences.promptCount(),
+                lastPromptAt = preferences.lastPromptAt(),
+                now = System.currentTimeMillis(),
+            ),
+        )
+        if (!shouldOffer) return false
+        preferences.recordPrompt(System.currentTimeMillis())
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.care_reminders_opt_in_title)
+            .setMessage(
+                getString(
+                    R.string.care_reminders_opt_in_message,
+                    getString(model.pet.value.displayNameResId),
+                ),
+            )
+            .setPositiveButton(R.string.care_reminders_opt_in_accept) { _, _ ->
+                preferences.setEnabled(true)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                    androidx.core.content.ContextCompat.checkSelfPermission(
+                        requireContext(),
+                        android.Manifest.permission.POST_NOTIFICATIONS,
+                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    reminderPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    com.pixelpals.app.notifications.PetCareNotificationScheduler.schedule(requireContext())
+                }
+            }
+            .setNegativeButton(R.string.care_reminders_opt_in_decline, null)
+            .show()
+        return true
     }
 
     private fun offerReviewAfterDecorating() {
@@ -484,8 +538,15 @@ open class LivingHomeFragment : Fragment() {
             AlertDialog.Builder(requireContext()).setMessage(R.string.home_permission)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.home_permission_open) { _, _ ->
-                    desktopPermissionLauncher.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:${requireContext().packageName}")))
+                    try {
+                        desktopPermissionLauncher.launch(
+                            com.pixelpals.app.core.overlay.OverlayPermissionIntent.create(requireContext()),
+                        )
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        desktopPermissionLauncher.launch(
+                            com.pixelpals.app.core.overlay.OverlayPermissionIntent.appDetails(requireContext()),
+                        )
+                    }
                 }.show()
             return
         }

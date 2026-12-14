@@ -112,17 +112,17 @@
     <string name="dashboard_energy_format">Energy %1$d%%</string>
     <string name="dashboard_hunger_format">Fullness %1$d%%</string>
     <string name="dashboard_hygiene_format">Hygiene %1$d%%</string>
-    <string name="dashboard_bond_format">Bond %1$d%%</string>
+    <string name="dashboard_bond_format">Bond %1$d / 100</string>
     <string name="dashboard_bond_stage_format">%1$s · Bond %2$d</string>
     <string name="dashboard_next_goal_format">Next goal: %1$s · %2$d to go</string>
-    <string name="dashboard_bond_complete">Major bond reached · you are inseparable</string>
+    <string name="dashboard_bond_complete">Major bond reached · you are soulmates</string>
     <string name="bond_stage_new">First steps</string>
     <string name="bond_stage_close">Close companions</string>
     <string name="bond_stage_inseparable">Inseparable</string>
     <string name="bond_stage_soulmates">Soulmates</string>
-    <string name="bond_goal_accessory">receive your first cuddles</string>
-    <string name="bond_goal_routine">save “Favorite routine”</string>
-    <string name="bond_goal_strong">build a strong bond</string>
+    <string name="bond_goal_accessory">become close companions</string>
+    <string name="bond_goal_routine">become inseparable</string>
+    <string name="bond_goal_strong">become soulmates</string>
     <string name="dashboard_care_reward">💛 +%1$d bond · 💰 +%2$d</string>
     <string name="dashboard_care_received">%1$s appreciates your care</string>
     <string name="dashboard_memory_unlocked">New memory: %1$s</string>
@@ -271,7 +271,7 @@
     <string name="coins_pack_large_title">Mega Pack</string>
     <string name="coins_pack_large_subtitle">1000 soft coins</string>
     <string name="coins_pack_mega_title">Giga Pack</string>
-    <string name="coins_pack_mega_subtitle">2500 soft coins + 5%% bonus</string>
+    <string name="coins_pack_mega_subtitle">2500 soft coins</string>
     <string name="coins_pack_best_value">Best value</string>
     <string name="coins_purchase_success">+%1$d coins added!</string>
     <string name="store_privacy_options">Privacy options</string>
@@ -416,7 +416,7 @@
     <string name="treasure_collection_complete">Collection complete · every little story is yours</string>
     <string name="treasure_collection_gift_available">Today’s special gift is ready for %1$s</string>
     <string name="treasure_collection_gift_used">%1$s already received today’s special gift</string>
-    <string name="treasure_collection_gift_inactive">Start %1$s to share a special gift</string>
+    <string name="treasure_collection_gift_inactive">Make %1$s your active companion to share a special gift</string>
     <string name="treasure_collection_open">Open our treasures</string>
     <string name="treasure_badge_none">Explorer</string>
     <string name="treasure_badge_bronze">Bronze</string>
@@ -446,7 +446,7 @@
     <string name="treasure_gift_success">%1$s loved %2$s · +%3$d bond · %4$d left</string>
     <string name="treasure_gift_success_max_bond">%1$s loved %2$s. Your bond is already complete · %3$d left</string>
     <string name="treasure_gift_already_today">Today’s special gift has already been shared.</string>
-    <string name="treasure_gift_pet_inactive">Start your selected companion before giving a treasure.</string>
+    <string name="treasure_gift_pet_inactive">Make your selected companion active before giving a treasure.</string>
     <string name="treasure_gift_unavailable">That treasure has no copies available.</string>
     <string name="treasure_gift_max_confirmation">Confirm that you want to give it without earning bond points.</string>
     <string name="memory_treasure_collection_title">The last treasure</string>
@@ -534,4 +534,7 @@
     <string name="store_preview_cosmetic_named">Preview %1$s on my pal</string>
     <string name="store_pet_preview_description">Preview of %1$s</string>
     <string name="rate_pixelpals">Rate PixelPals</string>
+    <string name="selection_locked_missing_format">%1$s costs %2$d coins. You have %3$d, so you need %4$d more. Earn coins by caring, daily tasks and expeditions, or get them in the store.</string>
+    <string name="selection_locked_ready_format">%1$s costs %2$d coins and you have %3$d. You can unlock them in the store.</string>
+    <string name="selection_locked_go_store">Go to store</string>
 </resources>

@@ -25,10 +25,14 @@ class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbac
     }
 
     override fun onStart(owner: LifecycleOwner) {
+        // Our own UI is in front: the overlay pet must not cover it
+        // (QA 2.6.0), even without usage-access permission.
+        PetService.setOwnAppForeground(this, true)
         appOpenAdController.onAppForegrounded()
     }
 
     override fun onStop(owner: LifecycleOwner) {
+        PetService.setOwnAppForeground(this, false)
         appOpenAdController.onAppBackgrounded()
     }
 

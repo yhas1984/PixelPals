@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PixelPals" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorPrimaryContainer">@color/surface_tinted</item>
+        <item name="colorOnPrimary">@color/text_on_accent</item>
+        <item name="colorSecondary">@color/coral_accent</item>
+        <item name="colorSecondaryContainer">@color/surface_warm</item>
+        <item name="colorTertiary">@color/teal_accent</item>
+        <item name="fontFamily">sans-serif-rounded</item>
+        <item name="android:fontFamily">sans-serif-rounded</item>
+        <item name="android:statusBarColor">@color/surface_base</item>
+        <item name="android:navigationBarColor">@color/surface_base</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/surface_base</item>
+    </style>
+</resources>

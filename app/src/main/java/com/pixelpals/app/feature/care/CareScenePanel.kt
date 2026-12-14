@@ -69,7 +69,16 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
                 compoundDrawablePadding = dp(2)
                 elevation = 0f
                 contentDescription = context.getString(R.string.care_scene_tool_description, text)
-                setOnClickListener { start(action, CareSceneMode.AUTOMATIC) }
+                setOnClickListener {
+                    val snapshot = model?.state?.value?.snapshot
+                    if (action == CareSceneAction.MEDICINE &&
+                        (snapshot == null || !isMedicineAvailable(snapshot, System.currentTimeMillis()))
+                    ) {
+                        message.setText(R.string.care_scene_medicine_unavailable)
+                    } else {
+                        start(action, CareSceneMode.AUTOMATIC)
+                    }
+                }
             }
             wireDrag(button, action)
             buttons[action] = button
@@ -229,8 +238,9 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
             val isManualSource: Boolean = state.session?.request?.let {
                 it.mode == CareSceneMode.MANUAL && it.action == action
             } == true
-            button.isEnabled = ready && (!state.isBusy || isManualSource) && (action != CareSceneAction.MEDICINE ||
-                state.snapshot?.let { isMedicineAvailable(it, System.currentTimeMillis()) } == true)
+            // Medicine stays tappable while unavailable so the tap can
+            // explain why (healthy / cooldown) instead of looking inert.
+            button.isEnabled = ready && (!state.isBusy || isManualSource)
             if (action == CareSceneAction.MEDICINE) button.contentDescription = context.getString(
                 if (button.isEnabled) R.string.care_scene_medicine_ready else R.string.care_scene_medicine_unavailable)
         }

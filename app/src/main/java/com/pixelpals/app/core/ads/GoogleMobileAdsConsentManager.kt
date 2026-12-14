@@ -19,13 +19,25 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
     val canRequestAds: Boolean
         get() = consentInformation.canRequestAds()
 
+    /**
+     * True once UMP has actually resolved the consent state in this process
+     * (or a previous one). Before that, [canRequestAds] can read true on a
+     * fresh install that has never seen the consent form, so ads must wait
+     * for this plus [canRequestAds] (QA 2.6.0: real App Open before UMP).
+     */
+    val isConsentResolved: Boolean
+        get() = consentInformation.consentStatus != ConsentInformation.ConsentStatus.UNKNOWN
+
+    val canLoadAds: Boolean
+        get() = isConsentResolved && canRequestAds
+
     val isPrivacyOptionsRequired: Boolean
         get() = consentInformation.privacyOptionsRequirementStatus ==
             ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
 
     @MainThread
     fun gatherConsent(activity: Activity, onComplete: (FormError?) -> Unit) {
-        if (canRequestAds) {
+        if (canLoadAds) {
             onComplete(null)
             return
         }

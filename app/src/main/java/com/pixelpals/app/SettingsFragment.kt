@@ -186,11 +186,15 @@ class SettingsFragment : Fragment() {
     private fun requestOverlayPermission() {
         if (Settings.canDrawOverlays(requireContext())) return
         analytics.track("overlay_permission_requested")
-        val intent = Intent(
-            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            Uri.parse("package:${requireContext().packageName}"),
-        )
-        overlayPermissionLauncher.launch(intent)
+        try {
+            overlayPermissionLauncher.launch(
+                com.pixelpals.app.core.overlay.OverlayPermissionIntent.create(requireContext()),
+            )
+        } catch (_: android.content.ActivityNotFoundException) {
+            overlayPermissionLauncher.launch(
+                com.pixelpals.app.core.overlay.OverlayPermissionIntent.appDetails(requireContext()),
+            )
+        }
     }
 
     private fun requestNotificationPermission() {
