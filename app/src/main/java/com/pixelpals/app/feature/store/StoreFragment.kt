@@ -211,7 +211,14 @@ class StoreFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 storeViewModel.uiState.collect { state ->
                     if (bindingReference == null) return@collect
-                    binding.txtStoreWallet.text = getString(R.string.coins_wallet_format, state.balance)
+                    binding.txtStoreWallet.text = getString(R.string.coins_wallet_format, state.balance) +
+                        "\n" + com.pixelpals.app.core.economy.economySummaryText(
+                            requireContext(),
+                            state.balance,
+                            state.lockedPremiumPets.mapNotNull { item ->
+                                item.coinPrice?.let { item.displayName to it }
+                            },
+                        )
                     renderStoreState(state)
                 }
             }

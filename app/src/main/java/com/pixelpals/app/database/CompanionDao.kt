@@ -49,4 +49,13 @@ interface CompanionDao {
     suspend fun saveExpedition(expedition: CompanionExpeditionEntity)
     @Query("DELETE FROM companion_expedition WHERE requestId = :requestId")
     suspend fun clearExpedition(requestId: String)
+    @Query("SELECT * FROM companion_home") suspend fun getAllHomes(): List<CompanionHomeEntity>
+    @Query("SELECT * FROM home_decoration") suspend fun getAllPlacements(): List<HomeDecorationEntity>
+    @Query("SELECT * FROM decoration_inventory") suspend fun getAllInventory(): List<DecorationInventoryEntity>
+    @Query("SELECT * FROM companion_journal") suspend fun getAllJournal(): List<CompanionJournalEntity>
+    @Query("DELETE FROM companion_home") suspend fun deleteAllHomes()
+    @Query("DELETE FROM home_decoration") suspend fun deleteAllPlacements()
+    @Query("DELETE FROM decoration_inventory") suspend fun deleteAllInventory()
+    @Query("DELETE FROM companion_journal") suspend fun deleteAllJournal()
+    @Query("DELETE FROM companion_expedition") suspend fun deleteExpedition()
 }

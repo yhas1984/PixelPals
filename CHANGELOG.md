@@ -2,6 +2,13 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [Sin publicar] — Sprint vínculo
+
+### Added
+- Onboarding con elección real entre las 7 mascotas base antes de pedir nombre (sin imponer Corgi; el nombre queda opcional tras adoptar).
+- Exportar/importar progreso local en JSON vía selector del sistema, con validación, checksum y confirmación antes de sobrescribir. Sin tokens de compra ni derechos de Play en el archivo; las compras con dinero se restauran desde Play.
+- Economía transparente en Hogar y tienda: monedas de cuidado al día (58) y cuánto falta, en monedas y días de cuidado, para la siguiente mascota. Sin cambiar precios ni recompensas.
+
 ## [2.6.0] — 2026-12-14 (sin publicar)
 
 ### Fixed

@@ -401,6 +401,32 @@
                 android:textStyle="bold" />
 
             <Button
+                android:id="@+id/btnExportProgress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:layout_marginTop="16dp"
+                android:backgroundTint="@color/surface_tinted"
+                android:insetBottom="0dp"
+                android:text="@string/backup_export"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnImportProgress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="@color/surface_subtle"
+                android:insetBottom="0dp"
+                android:text="@string/backup_import"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold" />
+
+            <Button
                 android:id="@+id/btnRateApp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
