@@ -23,6 +23,10 @@ import androidx.core.content.ContextCompat
 import com.pixelpals.app.core.analytics.AnalyticsTracker
 import com.pixelpals.app.core.care.scene.CareSceneResult
 import com.pixelpals.app.core.care.scene.CareSceneAction
+import com.pixelpals.app.core.care.scene.CareSceneMode
+import com.pixelpals.app.core.care.scene.CareSceneOrigin
+import com.pixelpals.app.core.care.scene.CareScenePhase
+import com.pixelpals.app.core.care.scene.CareSceneRequest
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CorgiFetchMotion
 import com.pixelpals.app.core.care.scene.CorgiFetchPlan
@@ -292,11 +296,11 @@ class PetView(
         }
 
     init {
-        if (BuildConfig.CARE_SCENES_ENABLED && petType in DesktopCarePlayback.SUPPORTED_PETS) {
-            contentDescription = context.getString(R.string.desktop_pet_actions, context.getString(petType.displayNameResId))
-            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
-            isClickable = true
-        }
+        // The care cloud exists in every build; only its presentation
+        // (animated scene vs functional fallback) depends on care assets.
+        contentDescription = context.getString(R.string.desktop_pet_actions, context.getString(petType.displayNameResId))
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+        isClickable = true
         uiScope.launch {
             updatePetStatus(repository.getStatusSnapshot(petType))
             reloadCosmetic()
@@ -602,9 +606,14 @@ class PetView(
             // the first post-care frame cannot flash in the default right-facing pose.
             animScaleX = if (facingLeftAfterCare) -1f else 1f
         }
+        showCareResult(completedAction, result)
+        invalidate()
+    }
+
+    private fun showCareResult(action: CareSceneAction, result: CareSceneResult?): Unit {
         if (result is CareSceneResult.Completed) {
             updatePetStatus(result.after)
-            val message: String = context.getString(when (completedAction) {
+            val message: String = context.getString(when (action) {
                 CareSceneAction.FEED -> R.string.care_bubble_feed
                 CareSceneAction.PLAY -> R.string.care_bubble_play
                 CareSceneAction.PET -> R.string.desktop_pet_petted
@@ -615,11 +624,70 @@ class PetView(
             showBubble(message)
             announceForAccessibility(message)
             playHaptic(35)
+        } else if (result == CareSceneResult.Unavailable && action == CareSceneAction.MEDICINE) {
+            showMedicineUnavailable()
         } else if (result != null) {
             showBubble(context.getString(R.string.desktop_feed_retry))
         }
-        invalidate()
     }
+
+    /** Medicine stays visible in the cloud; tapping it while healthy or on
+     * cooldown explains why instead of looking inert, as in Home care. */
+    fun showMedicineUnavailable(): Unit {
+        showBubble(context.getString(R.string.care_bubble_medicine_unavailable))
+        announceForAccessibility(context.getString(R.string.care_scene_medicine_unavailable))
+    }
+
+    private var fallbackCareActive: Boolean = false
+
+    /**
+     * Care without the optional animated poses (ordinary release): apply the
+     * same repository effect as Home care through the shared coordinator —
+     * medicine availability, expedition guard, notifications and analytics
+     * included — and report the outcome with the result bubble.
+     */
+    fun applyFallbackCare(action: CareSceneAction): Unit {
+        if (!isAnimating || !isAttachedToWindow || visibility != VISIBLE ||
+            desktopCare?.isActive == true || fallbackCareActive ||
+            action !in DesktopCarePlayback.ACTIONS) return
+        fallbackCareActive = true
+        val owner: String = java.util.UUID.randomUUID().toString()
+        val coordinator = AppServices.careScenes(context)
+        uiScope.launch {
+            try {
+                val request = CareSceneRequest(
+                    java.util.UUID.randomUUID().toString(), owner, petType, action,
+                    CareSceneOrigin.OVERLAY, CareSceneMode.AUTOMATIC,
+                )
+                if (!coordinator.start(request)) {
+                    showCareResult(action, CareSceneResult.Unavailable)
+                    return@launch
+                }
+                val initial = coordinator.session.value
+                if (initial?.request?.id != request.id) return@launch
+                if (initial.phase == CareScenePhase.FINISHED) {
+                    showCareResult(action, initial.result)
+                    return@launch
+                }
+                coordinator.complete(request.id)
+                coordinator.session.collect { current ->
+                    if (current?.request?.owner != owner) return@collect
+                    if (current.phase == CareScenePhase.FINISHED) {
+                        showCareResult(action, current.result)
+                        throw FallbackCareDone()
+                    }
+                }
+            } catch (_: FallbackCareDone) {
+                // Result shown; fall through to cleanup.
+            } finally {
+                fallbackCareActive = false
+                AppServices.applicationScope.launch { coordinator.cancel(owner) }
+                invalidate()
+            }
+        }
+    }
+
+    private class FallbackCareDone : Exception()
 
     private fun applyFetchFrame(frame: CorgiFetchFrame?): Unit {
         if (frame != null) {

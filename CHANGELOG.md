@@ -9,6 +9,11 @@ Todas las versiones notables se documentan aquí. El formato sigue [Keep a Chang
 - Exportar/importar progreso local en JSON vía selector del sistema, con validación, checksum y confirmación antes de sobrescribir. Sin tokens de compra ni derechos de Play en el archivo; las compras con dinero se restauran desde Play.
 - Economía transparente en Hogar y tienda: monedas de cuidado al día (58) y cuánto falta, en monedas y días de cuidado, para la siguiente mascota. Sin cambiar precios ni recompensas.
 
+## [2.6.1] — 2026-12-15
+
+### Fixed
+- La nube de cuidados del overlay vuelve en la release ordinaria: tocar la mascota sobre otras apps muestra de nuevo alimentar, jugar, acariciar, limpiar, descansar y medicina, con sus animaciones de cuidado (comer, jugar con la pelota, bañarse…) tal cual, sin optimizar. Las escenas animadas y sus assets van siempre incluidos en release, sin depender de ningún flag de compilación; el cuidado funcional de Hogar queda como red de seguridad si un asset faltara. La medicina se ve atenuada cuando no está disponible y al tocarla explica por qué, como en Hogar. Regresión de la 2.6.0, compilada sin el flag de escenas.
+
 ## [2.6.0] — 2026-12-14 (sin publicar)
 
 ### Fixed
