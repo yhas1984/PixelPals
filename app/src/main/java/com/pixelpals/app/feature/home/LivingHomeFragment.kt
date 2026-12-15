@@ -320,9 +320,24 @@ open class LivingHomeFragment : Fragment() {
         val labels = basePets.map { pet ->
             getString(pet.displayNameResId) + " — " + getString(pet.descriptionResId)
         }.toTypedArray()
+        // Header instead of setMessage: combining a message with
+        // setSingleChoiceItems makes Android hide the choice list, so the
+        // seven companions never showed and the default was adopted.
+        val header = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (24 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad, pad, 0)
+            addView(TextView(requireContext()).apply {
+                setText(R.string.onboarding_choose_title)
+                textSize = 20f
+            })
+            addView(TextView(requireContext()).apply {
+                setText(R.string.onboarding_choose_message)
+                textSize = 14f
+            })
+        }
         introductionDialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.onboarding_choose_title)
-            .setMessage(R.string.onboarding_choose_message)
+            .setCustomTitle(header)
             .setSingleChoiceItems(labels, chosen) { _, which -> chosen = which }
             .setPositiveButton(R.string.onboarding_adopt_button) { _, _ -> adoptChosen(basePets[chosen]) }
             .create().also { it.show() }

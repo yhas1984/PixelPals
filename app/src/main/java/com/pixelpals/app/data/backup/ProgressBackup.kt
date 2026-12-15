@@ -36,6 +36,16 @@ data class ProgressBackup(
     val coins: Int get() = bonds.firstOrNull { it.petId == WALLET_ID }?.softCurrency ?: 0
     val adoptedPets: Int get() = homes.count { it.adoptedAt > 0 }
 
+    /**
+     * Bonds safe to restore: coins live only in the global wallet row.
+     * Legacy per-pet balances carried in a backup must not come back, or
+     * the one-time wallet migration (whose flag lives in preferences and
+     * is gone after clearing data) sums them into the wallet again.
+     */
+    fun normalizedBonds(): List<PetBondEntity> = bonds.map { bond ->
+        if (bond.petId == WALLET_ID) bond else bond.copy(softCurrency = 0)
+    }
+
     companion object { const val WALLET_ID: String = "wallet" }
 }
 
