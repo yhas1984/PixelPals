@@ -311,7 +311,8 @@ class StoreFragment : Fragment() {
             return
         }
         updatePrivacyOptionsVisibility()
-        if (consentManager.canLoadAds) initializeMobileAds()
+        // UMP must be asked for an update in this process before the banner
+        // may initialize; gatherConsent() starts that refresh.
         consentManager.gatherConsent(requireActivity()) { error ->
             if (error != null) {
                 android.util.Log.w("UMP", "Consent failed: ${error.errorCode} ${error.message}")

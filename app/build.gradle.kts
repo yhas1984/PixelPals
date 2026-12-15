@@ -83,6 +83,29 @@ android {
         buildConfigField("boolean", "ADS_ENABLED", if (adMobConfigured) "true" else "false")
         buildConfigField("String", "UMP_TEST_DEVICE_ID", "\"$escapedUmpTestDeviceId\"")
         buildConfigField("boolean", "UMP_DEBUG_EEA", umpDebugEea.toString())
+
+        // Google Play Billing: firma de cada recibo verificada en local con la clave pública
+        // RSA de Play Console. Si falta, la tienda falla cerrada (no vende ni restaura).
+        // La clave pública no es secreta; se configura sin cabeceras PEM.
+        val configuredPlayPublicKey = (project.findProperty("pixelpals.play.publicKey") as String?)
+            ?: System.getenv("PIXELPALS_PLAY_PUBLIC_KEY")
+            ?: ""
+        val normalizedPlayPublicKey = configuredPlayPublicKey
+            .replace("-----BEGIN PUBLIC KEY-----", "")
+            .replace("-----END PUBLIC KEY-----", "")
+            .replace(Regex("\\s+"), "")
+        val escapedPlayPublicKey = normalizedPlayPublicKey
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+        buildConfigField("String", "PLAY_BILLING_PUBLIC_KEY", "\"$escapedPlayPublicKey\"")
+        if (normalizedPlayPublicKey.isBlank() &&
+            gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+        ) {
+            logger.warn(
+                "Play receipt verification is not configured. Set pixelpals.play.publicKey " +
+                    "or PIXELPALS_PLAY_PUBLIC_KEY; release purchases will fail closed."
+            )
+        }
     }
 
     signingConfigs {

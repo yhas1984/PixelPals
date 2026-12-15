@@ -12,4 +12,7 @@ interface TreasureCollectionStateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: TreasureCollectionStateEntity)
+
+    @Query("DELETE FROM treasure_collection_state")
+    suspend fun deleteAll()
 }

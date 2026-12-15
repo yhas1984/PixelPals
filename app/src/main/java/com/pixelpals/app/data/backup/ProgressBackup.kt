@@ -4,44 +4,61 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.database.DailyTaskStateEntity
-import com.pixelpals.app.database.DecorationInventoryEntity
-import com.pixelpals.app.database.HomeDecorationEntity
-import com.pixelpals.app.database.OwnedProductEntity
 import com.pixelpals.app.database.PetBondEntity
 import com.pixelpals.app.database.PetStatusEntity
+import com.pixelpals.app.database.TreasureCollectionStateEntity
 import com.pixelpals.app.database.TreasureItem
+import com.pixelpals.app.feature.treasure.TreasureCatalog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 
+/** Totals persisted by PetProgress; restored alongside the data, not the wallet. */
+data class PetProgressBackup(
+    val happinessPoints: Int,
+    val totalActiveMinutes: Int,
+    val totalInteractions: Int,
+    val rareEventsWitnessed: Int,
+)
+
+data class EquippedCosmeticBackup(
+    val petId: String,
+    val cosmeticId: String,
+)
+
 /**
- * Versioned local progress backup (JSON chosen by the user via the system
- * file picker; the app uploads nothing). Purchase tokens and Play
- * entitlements are never included: coin-bought unlocks travel, Play
- * purchases come back through "Restore purchases".
+ * Versioned local progress snapshot (format v2).
+ *
+ * Only earned, non-purchasable progress belongs here. Coins (the wallet bond),
+ * Play entitlements and coin-bought product entitlements stay on the device
+ * and are never read from (or written by) a backup file. The checksum detects
+ * accidental corruption; it is not an authentication mechanism.
  */
 data class ProgressBackup(
     val exportedAt: Long,
     val selectedPet: String,
     val homes: List<CompanionHomeEntity>,
-    val placements: List<HomeDecorationEntity>,
-    val inventory: List<DecorationInventoryEntity>,
     val journal: List<CompanionJournalEntity>,
     val bonds: List<PetBondEntity>,
     val statuses: List<PetStatusEntity>,
     val dailyTasks: List<DailyTaskStateEntity>,
     val treasures: List<TreasureItem>,
-    val coinOwnedProducts: List<OwnedProductEntity>,
+    val treasureCollection: TreasureCollectionStateEntity = TreasureCollectionStateEntity(),
+    val petProgress: PetProgressBackup? = null,
+    val userName: String? = null,
+    val equippedCosmetics: List<EquippedCosmeticBackup>? = null,
 ) {
-    val coins: Int get() = bonds.firstOrNull { it.petId == WALLET_ID }?.softCurrency ?: 0
     val adoptedPets: Int get() = homes.count { it.adoptedAt > 0 }
 
-    companion object { const val WALLET_ID: String = "wallet" }
+    companion object {
+        const val WALLET_ID: String = "wallet"
+    }
 }
 
 object ProgressBackupCodec {
     const val FORMAT: String = "pixelpals-progress"
-    const val VERSION: Int = 1
+    const val VERSION: Int = 2
+    private const val LEGACY_VERSION: Int = 1
     private const val MAX_ROWS: Int = 5_000
     private const val MAX_TEXT: Int = 500
 
@@ -52,39 +69,64 @@ object ProgressBackupCodec {
             .put("exportedAt", backup.exportedAt)
             .put("selectedPet", backup.selectedPet)
             .put("homes", JSONArray(backup.homes.map { it.toJson() }))
-            .put("placements", JSONArray(backup.placements.map { it.toJson() }))
-            .put("inventory", JSONArray(backup.inventory.map { it.toJson() }))
             .put("journal", JSONArray(backup.journal.map { it.toJson() }))
-            .put("bonds", JSONArray(backup.bonds.map { it.toJson() }))
+            .put("bonds", JSONArray(backup.bonds
+                .filter { it.petId != ProgressBackup.WALLET_ID }
+                .map { it.copy(softCurrency = 0).toJson() }))
             .put("statuses", JSONArray(backup.statuses.map { it.toJson() }))
             .put("dailyTasks", JSONArray(backup.dailyTasks.map { it.toJson() }))
             .put("treasures", JSONArray(backup.treasures.map { it.toJson() }))
-            .put("coinOwnedProducts", JSONArray(backup.coinOwnedProducts.map { it.toJson() }))
+            .put("treasureCollection", backup.treasureCollection.toJson())
+            .put("petProgress", (backup.petProgress ?: PetProgressBackup(0, 0, 0, 0)).toJson())
+            .put("userName", backup.userName.orEmpty())
+            .put("equippedCosmetics", JSONArray(backup.equippedCosmetics.orEmpty().map { it.toJson() }))
         val body = payload.toString()
         return JSONObject().put("checksum", sha256(body)).put("payload", payload).toString()
     }
 
-    /** Returns null for anything that is not a valid, intact backup. */
+    /** Returns null for anything that is not a valid, intact, supported backup. */
     fun decode(text: String): ProgressBackup? = runCatching {
         val root = JSONObject(text)
         val payload = root.getJSONObject("payload")
         require(root.getString("checksum") == sha256(payload.toString())) { "checksum" }
         require(payload.getString("format") == FORMAT) { "format" }
-        require(payload.getInt("version") == VERSION) { "version" }
+        val version = payload.getInt("version")
+        require(version == LEGACY_VERSION || version == VERSION) { "version" }
+        val legacy = version == LEGACY_VERSION
         val selectedPet = payload.getString("selectedPet")
         require(PetType.entries.any { it.name == selectedPet }) { "selectedPet" }
+        val treasures = payload.rows("treasures") { treasureFrom(it) }
+        require(treasures.map { it.emoji }.toSet().size == treasures.size) { "treasures" }
+        // v1 backups could contain the wallet bond and per-pet legacy currency.
+        // The currency is discarded and the wallet row is never part of v2.
+        val bonds = if (legacy) {
+            payload.rows("bonds") { bondFrom(it, allowWallet = true) }
+                .filter { it.petId != ProgressBackup.WALLET_ID }
+        } else {
+            payload.rows("bonds") { bondFrom(it, allowWallet = false) }
+        }
+        val equippedCosmetics = if (legacy) {
+            null
+        } else {
+            payload.rows("equippedCosmetics") { equippedFrom(it) }.also { rows ->
+                require(rows.map { it.petId }.toSet().size == rows.size) { "equippedCosmetics" }
+            }
+        }
         ProgressBackup(
             exportedAt = payload.getLong("exportedAt").also { require(it > 0) },
             selectedPet = selectedPet,
             homes = payload.rows("homes") { homeFrom(it) },
-            placements = payload.rows("placements") { placementFrom(it) },
-            inventory = payload.rows("inventory") { inventoryFrom(it) },
             journal = payload.rows("journal") { journalFrom(it) },
-            bonds = payload.rows("bonds") { bondFrom(it) },
+            bonds = bonds,
             statuses = payload.rows("statuses") { statusFrom(it) },
             dailyTasks = payload.rows("dailyTasks") { dailyFrom(it) },
-            treasures = payload.rows("treasures") { treasureFrom(it) },
-            coinOwnedProducts = payload.rows("coinOwnedProducts") { ownedFrom(it) },
+            treasures = treasures,
+            treasureCollection = if (legacy) TreasureCollectionStateEntity()
+            else treasureStateFrom(payload.getJSONObject("treasureCollection")),
+            petProgress = if (legacy) null
+            else petProgressFrom(payload.getJSONObject("petProgress")),
+            userName = if (legacy) null else payload.text("userName"),
+            equippedCosmetics = equippedCosmetics,
         )
     }.getOrNull()
 
@@ -101,13 +143,19 @@ object ProgressBackupCodec {
     private fun JSONObject.text(key: String): String =
         getString(key).also { require(it.length <= MAX_TEXT) { key } }
 
-    private fun JSONObject.petId(key: String = "petId"): String =
+    private fun JSONObject.petId(key: String = "petId", allowWallet: Boolean = false): String =
         text(key).also { id ->
-            require(id == ProgressBackup.WALLET_ID || PetType.entries.any { it.name.lowercase() == id }) { key }
+            require(
+                (allowWallet && id == ProgressBackup.WALLET_ID) ||
+                    PetType.entries.any { it.name.lowercase() == id }
+            ) { key }
         }
 
     private fun JSONObject.nonNegative(key: String): Int =
         getInt(key).also { require(it >= 0) { key } }
+
+    private fun JSONObject.timestamp(key: String): Long =
+        getLong(key).also { require(it >= 0) { key } }
 
     private fun CompanionHomeEntity.toJson() = JSONObject()
         .put("petId", petId).put("nickname", nickname).put("environment", environment)
@@ -118,39 +166,25 @@ object ProgressBackupCodec {
 
     private fun homeFrom(o: JSONObject) = CompanionHomeEntity(
         petId = o.petId(), nickname = o.text("nickname"), environment = o.text("environment"),
-        adoptedAt = o.getLong("adoptedAt"), feedCount = o.nonNegative("feedCount"),
+        adoptedAt = o.timestamp("adoptedAt"), feedCount = o.nonNegative("feedCount"),
         playCount = o.nonNegative("playCount"), touchCount = o.nonNegative("touchCount"),
-        lastLearnedAt = o.getLong("lastLearnedAt"), favoriteObject = o.text("favoriteObject"),
+        lastLearnedAt = o.timestamp("lastLearnedAt"), favoriteObject = o.text("favoriteObject"),
         desktopObject = o.text("desktopObject"),
         selectedTreasureId = if (o.isNull("selectedTreasureId")) null else o.text("selectedTreasureId"),
     )
-
-    private fun HomeDecorationEntity.toJson() = JSONObject()
-        .put("petId", petId).put("decorationId", decorationId).put("column", column).put("row", row)
-
-    private fun placementFrom(o: JSONObject) = HomeDecorationEntity(
-        o.petId(), o.text("decorationId"),
-        o.getInt("column").also { require(it in 0..20) },
-        o.getInt("row").also { require(it in 0..20) },
-    )
-
-    private fun DecorationInventoryEntity.toJson() = JSONObject()
-        .put("decorationId", decorationId).put("acquiredAt", acquiredAt)
-
-    private fun inventoryFrom(o: JSONObject) =
-        DecorationInventoryEntity(o.text("decorationId"), o.getLong("acquiredAt"))
 
     private fun CompanionJournalEntity.toJson() = JSONObject()
         .put("id", id).put("petId", petId).put("kind", kind).put("detail", detail)
         .put("occurredAt", occurredAt)
 
     private fun journalFrom(o: JSONObject) = CompanionJournalEntity(
-        o.text("id"), o.petId(), o.text("kind"), o.text("detail"), o.getLong("occurredAt"),
+        id = o.text("id"), petId = o.petId(), kind = o.text("kind"), detail = o.text("detail"),
+        occurredAt = o.timestamp("occurredAt"),
     )
 
     private fun PetBondEntity.toJson() = JSONObject()
         .put("petId", petId).put("bondPoints", bondPoints).put("careStreakDays", careStreakDays)
-        .put("softCurrency", softCurrency).put("memoriesUnlocked", memoriesUnlocked)
+        .put("softCurrency", 0).put("memoriesUnlocked", memoriesUnlocked)
         .put("firstSeenAt", firstSeenAt).put("lastCheckInDay", lastCheckInDay)
         .put("lastDailyCompletionDay", lastDailyCompletionDay)
         .put("lastTreasureInteractionMilestone", lastTreasureInteractionMilestone)
@@ -159,20 +193,27 @@ object ProgressBackupCodec {
         .put("lastTreasureGiftDay", lastTreasureGiftDay).put("treasuresGifted", treasuresGifted)
         .put("favoriteTreasuresGifted", favoriteTreasuresGifted)
 
-    private fun bondFrom(o: JSONObject) = PetBondEntity(
-        petId = o.petId(), bondPoints = o.nonNegative("bondPoints"),
-        careStreakDays = o.nonNegative("careStreakDays"), softCurrency = o.nonNegative("softCurrency"),
-        memoriesUnlocked = o.nonNegative("memoriesUnlocked"), firstSeenAt = o.getLong("firstSeenAt"),
-        lastCheckInDay = o.text("lastCheckInDay"),
-        lastDailyCompletionDay = o.text("lastDailyCompletionDay"),
-        lastTreasureInteractionMilestone = o.nonNegative("lastTreasureInteractionMilestone"),
-        lastTreasureActiveMilestone = o.nonNegative("lastTreasureActiveMilestone"),
-        activeMinutes = o.nonNegative("activeMinutes"),
-        illnessRecoveries = o.nonNegative("illnessRecoveries"),
-        lastTreasureGiftDay = o.text("lastTreasureGiftDay"),
-        treasuresGifted = o.nonNegative("treasuresGifted"),
-        favoriteTreasuresGifted = o.nonNegative("favoriteTreasuresGifted"),
-    )
+    private fun bondFrom(o: JSONObject, allowWallet: Boolean): PetBondEntity {
+        // Currency never travels: coins stay in the on-device wallet.
+        o.nonNegative("softCurrency")
+        return PetBondEntity(
+            petId = o.petId(allowWallet = allowWallet),
+            bondPoints = o.nonNegative("bondPoints"),
+            careStreakDays = o.nonNegative("careStreakDays"),
+            softCurrency = 0,
+            memoriesUnlocked = o.nonNegative("memoriesUnlocked"),
+            firstSeenAt = o.timestamp("firstSeenAt"),
+            lastCheckInDay = o.text("lastCheckInDay"),
+            lastDailyCompletionDay = o.text("lastDailyCompletionDay"),
+            lastTreasureInteractionMilestone = o.nonNegative("lastTreasureInteractionMilestone"),
+            lastTreasureActiveMilestone = o.nonNegative("lastTreasureActiveMilestone"),
+            activeMinutes = o.nonNegative("activeMinutes"),
+            illnessRecoveries = o.nonNegative("illnessRecoveries"),
+            lastTreasureGiftDay = o.text("lastTreasureGiftDay"),
+            treasuresGifted = o.nonNegative("treasuresGifted"),
+            favoriteTreasuresGifted = o.nonNegative("favoriteTreasuresGifted"),
+        )
+    }
 
     private fun PetStatusEntity.toJson() = JSONObject()
         .put("petId", petId).put("health", health).put("energy", energy).put("satiety", satiety)
@@ -187,11 +228,14 @@ object ProgressBackupCodec {
         return PetStatusEntity(
             petId = o.petId(), health = stat("health"), energy = stat("energy"),
             satiety = stat("satiety"), hygiene = stat("hygiene"), mood = o.text("mood"),
-            lastUpdatedAt = o.getLong("lastUpdatedAt"), lastInteractionAt = o.getLong("lastInteractionAt"),
-            condition = o.text("condition"), conditionStartedAt = o.getLong("conditionStartedAt"),
-            criticalNeedsStartedAt = o.getLong("criticalNeedsStartedAt"),
-            recoveryProgress = o.nonNegative("recoveryProgress"), lastCareAt = o.getLong("lastCareAt"),
-            lastMedicineAt = o.getLong("lastMedicineAt"),
+            lastUpdatedAt = o.timestamp("lastUpdatedAt"),
+            lastInteractionAt = o.timestamp("lastInteractionAt"),
+            condition = o.text("condition"),
+            conditionStartedAt = o.timestamp("conditionStartedAt"),
+            criticalNeedsStartedAt = o.timestamp("criticalNeedsStartedAt"),
+            recoveryProgress = o.nonNegative("recoveryProgress"),
+            lastCareAt = o.timestamp("lastCareAt"),
+            lastMedicineAt = o.timestamp("lastMedicineAt"),
         )
     }
 
@@ -201,29 +245,64 @@ object ProgressBackupCodec {
 
     private fun dailyFrom(o: JSONObject) = DailyTaskStateEntity(
         o.text("id"), o.petId(), o.text("taskId"), o.text("dayKey"),
-        o.getLong("completedAt"), o.nonNegative("rewardCoins"),
+        o.timestamp("completedAt"), o.nonNegative("rewardCoins"),
     )
 
     private fun TreasureItem.toJson() = JSONObject()
         .put("emoji", emoji).put("count", count).put("firstFoundAt", firstFoundAt)
         .put("lastFoundAt", lastFoundAt).put("totalFound", totalFound)
 
-    private fun treasureFrom(o: JSONObject) = TreasureItem(
-        o.text("emoji"), o.nonNegative("count"), o.getLong("firstFoundAt"),
-        o.getLong("lastFoundAt"), o.nonNegative("totalFound"),
+    private fun treasureFrom(o: JSONObject): TreasureItem {
+        val emoji: String = o.text("emoji")
+        require(TreasureCatalog.getByEmoji(emoji) != null) { "treasure" }
+        val count = o.nonNegative("count")
+        val totalFound = o.nonNegative("totalFound")
+        require(count <= totalFound) { "treasure" }
+        return TreasureItem(
+            emoji,
+            count,
+            o.timestamp("firstFoundAt"),
+            o.timestamp("lastFoundAt"),
+            totalFound,
+        )
+    }
+
+    private fun TreasureCollectionStateEntity.toJson() = JSONObject()
+        .put("id", id).put("lastRewardedMilestone", lastRewardedMilestone)
+        .put("completedAt", completedAt).put("finalCollectorPetId", finalCollectorPetId)
+
+    private fun treasureStateFrom(o: JSONObject): TreasureCollectionStateEntity {
+        val collector: String = o.text("finalCollectorPetId")
+        require(collector.isEmpty() || PetType.entries.any { it.name.lowercase() == collector }) {
+            "finalCollectorPetId"
+        }
+        return TreasureCollectionStateEntity(
+            id = o.getInt("id").also { require(it == TreasureCollectionStateEntity.SINGLETON_ID) },
+            lastRewardedMilestone = o.nonNegative("lastRewardedMilestone"),
+            completedAt = o.timestamp("completedAt"),
+            finalCollectorPetId = collector,
+        )
+    }
+
+    private fun PetProgressBackup.toJson() = JSONObject()
+        .put("happinessPoints", happinessPoints)
+        .put("totalActiveMinutes", totalActiveMinutes)
+        .put("totalInteractions", totalInteractions)
+        .put("rareEventsWitnessed", rareEventsWitnessed)
+
+    private fun petProgressFrom(o: JSONObject) = PetProgressBackup(
+        happinessPoints = o.nonNegative("happinessPoints"),
+        totalActiveMinutes = o.nonNegative("totalActiveMinutes"),
+        totalInteractions = o.nonNegative("totalInteractions"),
+        rareEventsWitnessed = o.nonNegative("rareEventsWitnessed"),
     )
 
-    private fun OwnedProductEntity.toJson() = JSONObject()
-        .put("productId", productId).put("productType", productType)
-        .put("source", source).put("purchasedAt", purchasedAt)
+    private fun EquippedCosmeticBackup.toJson() = JSONObject()
+        .put("petId", petId).put("cosmeticId", cosmeticId)
 
-    private fun ownedFrom(o: JSONObject): OwnedProductEntity {
-        // Only coin-bought unlocks may travel in a backup; Play entitlements
-        // are restored from Play, never from a file someone could edit.
-        require(o.text("source") == "soft_currency") { "source" }
-        return OwnedProductEntity(
-            productId = o.text("productId"), productType = o.text("productType"),
-            source = "soft_currency", purchasedAt = o.getLong("purchasedAt"),
-        )
+    private fun equippedFrom(o: JSONObject): EquippedCosmeticBackup {
+        val cosmeticId = o.text("cosmeticId")
+        require(cosmeticId.isNotBlank()) { "cosmeticId" }
+        return EquippedCosmeticBackup(petId = o.petId(), cosmeticId = cosmeticId)
     }
 }

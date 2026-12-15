@@ -215,7 +215,7 @@ class SettingsFragment : Fragment() {
             val date = DateFormat.getDateInstance().format(Date(backup.exportedAt))
             AlertDialog.Builder(requireContext())
                 .setTitle(R.string.backup_import_title)
-                .setMessage(getString(R.string.backup_import_message, date, backup.adoptedPets, backup.coins))
+                .setMessage(getString(R.string.backup_import_message, date, backup.adoptedPets))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.backup_import_confirm) { _, _ -> restoreProgress(backup) }
                 .show()

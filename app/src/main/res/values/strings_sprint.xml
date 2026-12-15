@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="onboarding_choose_title">Choose your companion</string>
-    <string name="onboarding_choose_message">Seven companions are waiting, no account needed. Pick the one you like; you can name them afterwards, or not at all.</string>
     <string name="onboarding_adopt">Adopt %1$s</string>
     <string name="backup_export">Save a copy of your progress</string>
     <string name="backup_import">Restore a copy</string>
-    <string name="backup_export_done">Copy saved. Keep it somewhere safe: it holds your diary.</string>
+    <string name="backup_export_done">Copy saved. Keep it somewhere safe: it holds your diary. Coins, purchases and home decorations are not included.</string>
     <string name="backup_import_invalid">That file is not a valid PixelPals copy.</string>
     <string name="backup_import_title">Restore this copy?</string>
-    <string name="backup_import_message">Copy from %1$s: %2$d adopted companion(s), %3$d coins. Restoring replaces the progress on this phone. Purchases made with money come back with “Restore purchases”.</string>
+    <string name="backup_import_message">Copy from %1$s: %2$d adopted companion(s). Restoring replaces earned progress on this phone, but keeps your coins, purchases and home decorations. Purchases made with money come back with “Restore purchases”. Any expedition in progress will be cancelled.</string>
     <string name="backup_import_confirm">Replace my progress</string>
     <string name="backup_import_done">Progress restored. Welcome back!</string>
     <string name="backup_failed">Something went wrong. Your current progress was not changed.</string>
@@ -16,4 +15,5 @@
     <string name="economy_summary_affordable">Caring every day earns at least %1$d coins. You can already afford %2$s (%3$d coins).</string>
     <string name="economy_summary_complete">Caring every day earns at least %1$d coins. Every companion already lives with you.</string>
     <string name="onboarding_adopt_button">Adopt</string>
+    <string name="onboarding_choose_message">Seven companions are waiting, no account needed. Pick the one you like; you can name them afterwards, or not at all.</string>
 </resources>

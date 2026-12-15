@@ -44,6 +44,16 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${adMobAppId}" />
 
+        <!-- Consent-first ads: never auto-initialize or preload before UMP. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+            android:value="false"
+            tools:replace="android:value" />
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
+            android:value="false"
+            tools:replace="android:value" />
+
         <!-- AppCompat persists the in-app language choice on Android 12 and earlier. -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

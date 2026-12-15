@@ -120,6 +120,23 @@ pixelpals.admob.appOpenId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 
 > **Importante**: durante pruebas con anuncios reales (closed testing incluida), no generar impresiones/clicks desde tus propios dispositivos (riesgo de suspensión de cuenta). Usa los test ads del build debug o [Ad Inspector](https://support.google.com/admob/answer/13072382).
 
+### Verificación de compras (Play Billing)
+
+Cada compra de Google Play se verifica en local antes de acreditar monedas, cosméticos o derechos: se comprueba la firma **RSA (PKCS#1 v1.5)** de `Purchase.originalJson` con la clave pública de Play. Si la clave no está configurada o no es válida, la tienda **falla cerrada**: no muestra packs ni permite comprar o restaurar, para no aceptar recibos sin verificar. El billing de prueba de los builds debug no pasa por esta verificación.
+
+Cómo configurarla:
+
+1. En Play Console: **Monetización con Play** → **Configuración de monetización** → **Licencias y facturación integrada en la app** → copia la **clave pública RSA codificada en Base64**.
+2. Defínela como variable de entorno `PIXELPALS_PLAY_PUBLIC_KEY` o en `gradle.properties`:
+
+```properties
+pixelpals.play.publicKey=MIICIjANBgkqhkiG9w0BAQEFAAOCAg8A...
+```
+
+La clave pública no es un secreto; no la confundas con las contraseñas del keystore. Si compilas release sin ella, Gradle emite un aviso y la tienda queda deshabilitada hasta configurarla. Antes de publicar, prueba una compra con una cuenta de prueba de licencias y «Restaurar compras».
+
+**Mitigación parcial (decisión 2026-12-15):** mientras no haya volumen de compras que lo justifique, se pospone el backend. Esta verificación local rechaza recibos manipulados, pero un APK modificado o un dispositivo rooteado puede saltársela; no cubre reembolsos/contracargos ni sincroniza entre dispositivos. La verificación definitiva de recibos y, si se decide, Play Games para progreso en la nube se retomarán cuando haya compras reales o crecimiento.
+
 ### Permisos sensibles
 
 - `SYSTEM_ALERT_WINDOW`: necesario para mostrar la mascota flotante.
@@ -272,6 +289,23 @@ pixelpals.admob.appOpenId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 4. Before any Play submission, align **Contains ads**, Advertising ID, Data Safety, target audience 13+, privacy policy and store listing with the exact AAB as described in [`play-store/data-safety-review.md`](play-store/data-safety-review.md). The UMP SDK is already integrated for EEA/UK consent.
 
 > **Important**: when testing with real ads (including closed testing), do not generate impressions/clicks from your own devices (account suspension risk). Use the debug build's test ads or [Ad Inspector](https://support.google.com/admob/answer/13072382).
+
+### Purchase verification (Play Billing)
+
+Every Google Play purchase is verified locally before coins, cosmetics or entitlements are granted: the **RSA (PKCS#1 v1.5)** signature of `Purchase.originalJson` is checked against the Play public key. If the key is missing or invalid, the store **fails closed**: it does not show packs and refuses purchases/restores instead of accepting unverified receipts. Debug builds use test billing and do not go through this check.
+
+To configure it:
+
+1. In Play Console: **Monetize with Play** → **Monetization setup** → **Licensing & in-app billing** → copy the **Base64-encoded RSA public key**.
+2. Set `PIXELPALS_PLAY_PUBLIC_KEY` or add to `gradle.properties`:
+
+```properties
+pixelpals.play.publicKey=MIICIjANBgkqhkiG9w0BAQEFAAOCAg8A...
+```
+
+The public key is not a secret; do not confuse it with keystore passwords. Building a release without it emits a Gradle warning, and the store remains disabled until it is configured. Before publishing, test a purchase with a license-test account and try "Restore purchases".
+
+**Partial mitigation (decision 2026-12-15):** the backend is deferred until purchase volume justifies it. This local check rejects tampered receipts, but a modified APK or rooted device can bypass it; it does not handle refunds/chargebacks or sync across devices. Server-side receipt verification and, if chosen, Play Games cloud progress will be revisited when real purchases or growth justify it.
 
 ### Sensitive permissions
 

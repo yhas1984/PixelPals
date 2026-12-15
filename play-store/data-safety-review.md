@@ -1,7 +1,7 @@
 # Data safety review — PixelPals
 
-**Review date:** 2026-12-14  
-**App version in repo:** 2.6.0 (`versionCode` 25)  
+**Review date:** 2026-12-15  
+**App version in repo:** 2.6.1 (`versionCode` 26)  
 **Audience route prepared:** 13+  
 **Status:** Internal preparation only. Do not submit Play Console declarations from this document without checking the exact AAB, SDK versions and Play Console form preview.
 
@@ -13,8 +13,9 @@
 | User Messaging Platform (UMP) | `user-messaging-platform:4.0.0` | Consent and privacy options where required |
 | Google Play Billing | `billing-ktx:9.1.0` | Coin packs and compatible premium entitlements |
 | Google Play In-App Review | `review:2.0.2`, `review-ktx:2.0.2` | Official review flow after a positive moment |
+| AndroidX WorkManager | `work-runtime-ktx:2.11.2` | Local scheduling of opt-in care reminders |
 
-Release builds use no first-party analytics or crash-reporting SDK. Pet progress, homes, journal, coins, cosmetics, settings and review-eligibility state are stored on the device unless a Google SDK described below transmits data.
+Release builds use no first-party analytics or crash-reporting SDK. Pet progress, homes, journal, coins, cosmetics, settings and review-eligibility state are stored on the device unless a Google SDK described below transmits data. Users may create a local progress copy from Settings; it is written to a destination they choose and is never sent to the developer.
 
 ## Proposed Play Console declarations
 
@@ -46,7 +47,7 @@ For each declared type:
 - PixelPals does not receive or store card details. Payment is handled by Google Play.
 - The app receives purchase/entitlement state and purchase tokens, stores the local entitlement/balance needed to deliver the purchase, and returns tokens to Google Play to consume or acknowledge purchases.
 - **Purchase history:** evaluate in the current form. If declared, mark collected for app functionality; do not claim sharing beyond Google Play's role in completing the transaction without confirming the form's service-provider/user-initiated transfer guidance.
-- Restoring purchases only restores compatible non-consumable entitlements. Coins already spent, homes, journal and bond are local and are lost if app storage is cleared or the app is uninstalled, unless a future export/backup feature is added.
+- Restoring purchases only restores compatible non-consumable entitlements. Coins, Play entitlements, coin-bought pets/cosmetics and home decorations are local to the device; clearing app storage or uninstalling loses them unless the user restores compatible purchases from Google Play. The optional progress copy restores only earned progress (home/adoption details, diary, bonds, care stats, treasures, selected pet, optional name and equipped cosmetics already owned on the device) and excludes coins, purchases, coin-bought items, home decorations, payment data and purchase tokens.
 
 ### Google Play In-App Review
 
@@ -59,7 +60,7 @@ For each declared type:
 
 The following are not declared as collected while they remain only on the device: selected pet, nicknames, progress, bond, homes/layouts, decorations, journal/memories, treasures, coin balance, cosmetic ownership, overlay preferences, reminder settings and review-eligibility state. They must still be explained in the privacy policy.
 
-Overlay and usage-access signals are processed locally to draw the pet and adapt visibility. PixelPals must not upload names, text or content from other apps. If that behaviour changes, this review and the privacy policy must change before release.
+Overlay and usage-access signals are processed locally to draw the pet and adapt visibility. PixelPals must not upload names, text or content from other apps. The progress copy is created and imported only at the user's request, to a file or provider they select, and is not transmitted to the developer. If that behaviour changes, this review and the privacy policy must change before release.
 
 ## Release gate
 

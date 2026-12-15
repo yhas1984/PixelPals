@@ -6,8 +6,17 @@ Todas las versiones notables se documentan aquí. El formato sigue [Keep a Chang
 
 ### Added
 - Onboarding con elección real entre las 7 mascotas base antes de pedir nombre (sin imponer Corgi; el nombre queda opcional tras adoptar).
-- Exportar/importar progreso local en JSON vía selector del sistema, con validación, checksum y confirmación antes de sobrescribir. Sin tokens de compra ni derechos de Play en el archivo; las compras con dinero se restauran desde Play.
+- Exportar/importar progreso ganado en JSON vía selector del sistema, con validación, checksum y confirmación antes de sobrescribir. El formato v2 excluye monedas, derechos de Play, mascotas/cosméticos comprados con monedas y decoración del hogar; incluye estado de tesoros, progreso XP, nombre y cosméticos equipados validados. Las copias v1 se leen ignorando sus campos monetarios y sin volver a pagar hitos de tesoros.
 - Economía transparente en Hogar y tienda: monedas de cuidado al día (58) y cuánto falta, en monedas y días de cuidado, para la siguiente mascota. Sin cambiar precios ni recompensas.
+
+### Fixed
+- Consentimiento UMP: se solicita actualización en cada arranque (aunque haya consentimiento cacheado) y los anuncios esperan a ese refresco; la autoinicialización de AdMob queda desactivada y el SDK se inicializa solo tras `canRequestAds()`.
+- Overlay: la ventana táctil se ajusta al sprite (con margen de animación) y todo su rectángulo responde a la mascota, eliminando el margen transparente que bloqueaba toques; cosméticos y burbujas se adaptan al tamaño de la ventana.
+- Tienda: aviso de que los packs de monedas son consumibles ligados al dispositivo y no se restauran con «Restaurar compras».
+- Compras: verificación local de la firma RSA (PKCS#1 v1.5) de los recibos de Google Play antes de acreditar o restaurar derechos; si falta la clave pública (`pixelpals.play.publicKey` / `PIXELPALS_PLAY_PUBLIC_KEY`), la tienda falla cerrada. Mitigación parcial sin backend: no cubre reembolsos ni dispositivos comprometidos; configuración y riesgo residual en README. Tests: `PurchaseSignatureVerifierTest`.
+- Onboarding: el diálogo de elección vuelve a mostrar las siete mascotas base (AlertDialog no puede mostrar mensaje y lista de opción única a la vez; el mensaje se eliminó y las etiquetas ya describen a cada compañero). Verificado en dispositivo.
+- Tienda (layout): el ViewPager desbordaba su contenedor y ocultaba el aviso de consumibles tras el banner; la cabecera queda fija y el paginador ocupa el espacio disponible. Verificado en dispositivo.
+- Tests instrumentados: actualizadas las llamadas de `CorgiCareCloudTest` a la firma actual de `CorgiCareCloudView` para que la suite compile; `TreasureAlbumUiTest` espera ahora a que el scroll se asiente antes de pulsar «Abrir nuestros tesoros» (en dispositivo, Espresso perdía el toque inyectado tras los gestos). Ambos verificados en dispositivo.
 
 ## [2.6.1] — 2026-12-15
 

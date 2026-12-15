@@ -1,48 +1,172 @@
 package com.pixelpals.app.data.backup
 
 import com.pixelpals.app.database.CompanionHomeEntity
-import com.pixelpals.app.database.OwnedProductEntity
+import com.pixelpals.app.database.CompanionJournalEntity
+import com.pixelpals.app.database.DailyTaskStateEntity
 import com.pixelpals.app.database.PetBondEntity
+import com.pixelpals.app.database.PetStatusEntity
+import com.pixelpals.app.database.TreasureCollectionStateEntity
+import com.pixelpals.app.database.TreasureItem
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.security.MessageDigest
 
 class ProgressBackupCodecTest {
     private fun sample() = ProgressBackup(
         exportedAt = 1_700_000_000_000,
         selectedPet = "MOKI",
         homes = listOf(CompanionHomeEntity("moki", nickname = "Moki \"el valiente\"", adoptedAt = 123)),
-        placements = emptyList(),
-        inventory = emptyList(),
-        journal = emptyList(),
-        bonds = listOf(PetBondEntity("wallet", softCurrency = 380), PetBondEntity("moki", bondPoints = 42)),
-        statuses = emptyList(),
-        dailyTasks = emptyList(),
-        treasures = emptyList(),
-        coinOwnedProducts = listOf(OwnedProductEntity("pet_diablillo_premium", "pet", "soft_currency", 99)),
+        journal = listOf(CompanionJournalEntity("adopt:moki", "moki", "adoption", "meadow", 60)),
+        bonds = listOf(
+            PetBondEntity("wallet", softCurrency = 380),
+            PetBondEntity("moki", bondPoints = 42, softCurrency = 99),
+        ),
+        statuses = listOf(
+            PetStatusEntity(
+                petId = "moki", health = 80, energy = 70, satiety = 60, hygiene = 50,
+                mood = "HAPPY", lastUpdatedAt = 10, lastInteractionAt = 11,
+            ),
+        ),
+        dailyTasks = listOf(
+            DailyTaskStateEntity("daily:2026-12-15:feed", "moki", "feed", "2026-12-15", 100, 5),
+        ),
+        treasures = listOf(TreasureItem("🪙", 1, 100, 200, 2)),
+        treasureCollection = TreasureCollectionStateEntity(lastRewardedMilestone = 5),
+        petProgress = PetProgressBackup(120, 30, 7, 1),
+        userName = "Youssef",
+        equippedCosmetics = listOf(EquippedCosmeticBackup("moki", "aura_stars")),
     )
 
+    private fun payloadOf(encoded: String): JSONObject = JSONObject(encoded).getJSONObject("payload")
+
+    private fun rewrap(payload: JSONObject): String {
+        // The JVM org.json uses HashMap, so parse/reserialize before hashing to
+        // mirror what the decoder sees. Android org.json preserves insertion order.
+        val normalized = JSONObject(payload.toString())
+        val checksum = MessageDigest.getInstance("SHA-256")
+            .digest(normalized.toString().toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        return JSONObject().put("checksum", checksum).put("payload", normalized).toString()
+    }
+
     @Test
-    fun `round trip preserves progress`() {
-        val decoded = ProgressBackupCodec.decode(ProgressBackupCodec.encode(sample()))
-        assertEquals(sample(), decoded)
-        assertEquals(380, decoded?.coins)
-        assertEquals(1, decoded?.adoptedPets)
+    fun `round trip preserves earned progress and strips money`() {
+        val encoded = ProgressBackupCodec.encode(sample())
+        val decoded = requireNotNull(ProgressBackupCodec.decode(encoded))
+        assertEquals(1, decoded.adoptedPets)
+        assertEquals(sample().homes, decoded.homes)
+        assertEquals(sample().journal, decoded.journal)
+        assertEquals(sample().statuses, decoded.statuses)
+        assertEquals(sample().dailyTasks, decoded.dailyTasks)
+        assertEquals(sample().treasures, decoded.treasures)
+        assertEquals(sample().treasureCollection, decoded.treasureCollection)
+        assertEquals(sample().petProgress, decoded.petProgress)
+        assertEquals("Youssef", decoded.userName)
+        assertEquals(sample().equippedCosmetics, decoded.equippedCosmetics)
+
+        // Currency and the wallet row never travel.
+        assertTrue(decoded.bonds.none { it.petId == ProgressBackup.WALLET_ID })
+        assertEquals(listOf(PetBondEntity("moki", bondPoints = 42)), decoded.bonds)
+        val payload = payloadOf(encoded)
+        assertEquals(ProgressBackupCodec.VERSION, payload.getInt("version"))
+        assertFalse(payload.has("coinOwnedProducts"))
+        assertFalse(payload.has("placements"))
+        assertFalse(payload.has("inventory"))
+        assertEquals(1, payload.getJSONArray("bonds").length())
+        assertEquals(0, payload.getJSONArray("bonds").getJSONObject(0).getInt("softCurrency"))
     }
 
     @Test
     fun `tampered or foreign files are rejected`() {
         val encoded = ProgressBackupCodec.encode(sample())
-        assertNull(ProgressBackupCodec.decode(encoded.replace("380", "99999")))
+        assertNull(ProgressBackupCodec.decode(encoded.replace("Youssef", "Yousseg")))
         assertNull(ProgressBackupCodec.decode("{}"))
         assertNull(ProgressBackupCodec.decode("not json"))
     }
 
     @Test
-    fun `play entitlements cannot travel in a backup`() {
-        val forged = sample().copy(
-            coinOwnedProducts = listOf(OwnedProductEntity("pet_lumi_premium", "pet", "billing", 99)),
+    fun `legacy v1 files keep safe earned progress and drop money fields`() {
+        val payload = payloadOf(ProgressBackupCodec.encode(sample()))
+        payload.put("version", 1)
+        payload.remove("treasureCollection")
+        payload.remove("petProgress")
+        payload.remove("userName")
+        payload.remove("equippedCosmetics")
+        val bonds: JSONArray = payload.getJSONArray("bonds")
+        val perPetBond: JSONObject = bonds.getJSONObject(0)
+        bonds.put(JSONObject(perPetBond.toString()).put("petId", "wallet").put("softCurrency", 777))
+        perPetBond.put("softCurrency", 55)
+        payload.put(
+            "coinOwnedProducts",
+            JSONArray().put(
+                JSONObject()
+                    .put("productId", "pet_lumi_premium").put("productType", "pet")
+                    .put("source", "soft_currency").put("purchasedAt", 1)
+            ),
         )
-        assertNull(ProgressBackupCodec.decode(ProgressBackupCodec.encode(forged)))
+        val decoded = requireNotNull(ProgressBackupCodec.decode(rewrap(payload)))
+        assertEquals(listOf(PetBondEntity("moki", bondPoints = 42)), decoded.bonds)
+        assertEquals(sample().homes, decoded.homes)
+        assertEquals(sample().treasures, decoded.treasures)
+        assertEquals(TreasureCollectionStateEntity(), decoded.treasureCollection)
+        assertNull(decoded.petProgress)
+        assertNull(decoded.userName)
+        assertNull(decoded.equippedCosmetics)
+    }
+
+    @Test
+    fun `current version ignores injected coin entitlements`() {
+        val payload = payloadOf(ProgressBackupCodec.encode(sample()))
+        payload.put(
+            "coinOwnedProducts",
+            JSONArray().put(
+                JSONObject()
+                    .put("productId", "pet_lumi_premium").put("productType", "pet")
+                    .put("source", "soft_currency").put("purchasedAt", 1)
+            ),
+        )
+        val decoded = requireNotNull(ProgressBackupCodec.decode(rewrap(payload)))
+        assertEquals(sample().homes, decoded.homes)
+        assertEquals(listOf(PetBondEntity("moki", bondPoints = 42)), decoded.bonds)
+    }
+
+    @Test
+    fun `invalid or unsupported payloads are rejected`() {
+        val base = payloadOf(ProgressBackupCodec.encode(sample()))
+        fun rejects(mutate: (JSONObject) -> Unit) {
+            val payload = JSONObject(base.toString())
+            mutate(payload)
+            assertNull(ProgressBackupCodec.decode(rewrap(payload)))
+        }
+        rejects { payload ->
+            val treasures = payload.getJSONArray("treasures")
+            treasures.put(JSONObject(treasures.getJSONObject(0).toString()).put("emoji", "💩"))
+        }
+        rejects { payload ->
+            val treasures = payload.getJSONArray("treasures")
+            treasures.put(JSONObject(treasures.getJSONObject(0).toString()))
+        }
+        rejects { payload ->
+            val bonds = payload.getJSONArray("bonds")
+            bonds.put(JSONObject(bonds.getJSONObject(0).toString()).put("petId", "wallet"))
+        }
+        rejects { payload -> payload.getJSONArray("treasures").getJSONObject(0).put("count", -1) }
+        rejects { payload -> payload.put("version", 3) }
+        rejects { payload -> payload.remove("treasureCollection") }
+    }
+
+    @Test
+    fun `decoded backup is not authenticated by the checksum alone`() {
+        val payload = payloadOf(ProgressBackupCodec.encode(sample()))
+        payload.put("selectedPet", "CORGI")
+        val decoded = ProgressBackupCodec.decode(rewrap(payload))
+        assertNotNull(decoded)
+        assertEquals("CORGI", decoded?.selectedPet)
     }
 }

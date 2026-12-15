@@ -354,10 +354,9 @@ class PetView(
     }
 
     /**
-     * Offset entre la esquina del view real (2x el sprite) y la esquina lógica
-     * del sprite. Los behaviors posicionan la esquina del sprite; el view real
-     * se traslada -inset para que el sprite quede centrado con margen para
-     * los cosméticos (aura/floats) alrededor.
+     * Offset entre la esquina del view real y la esquina lógica del sprite.
+     * Los behaviors posicionan la esquina del sprite; la ventana real se
+     * traslada -inset para que el sprite quede centrado en su interior.
      */
     private val cosmeticInset: Int
         get() = ((width - petSpriteSize) / 2).coerceAtLeast(0)
@@ -384,7 +383,7 @@ class PetView(
             windowX = params.x
             windowY = params.y
             // params llega en coordenadas lógicas (esquina del sprite en pantalla).
-            // El view real (2x el sprite, centrado) se posiciona -inset.
+            // La ventana real (centrada en el sprite) se posiciona -inset.
             val real = WindowManager.LayoutParams(
                 params.width, params.height, params.type, params.flags, params.format
             ).apply {
@@ -735,7 +734,10 @@ class PetView(
                 cosmeticPaint.textSize = artworkSize * effect.sizeRatio * scale
                 cosmeticPaint.alpha = (200 * (animAlpha.coerceIn(0f, 1f))).toInt()
                 val fm = cosmeticPaint.fontMetrics
-                val radius = artworkSize * effect.radiusRatio * scale
+                // Keep the orbit inside the tight overlay window.
+                val maxRadius: Float = (minOf(width, height) / 2f - cosmeticPaint.textSize * 0.7f)
+                    .coerceAtLeast(0f)
+                val radius = (artworkSize * effect.radiusRatio * scale).coerceAtMost(maxRadius)
                 for (i in 0 until effect.count) {
                     val angle = cosmeticClock * effect.speed + (2f * PI.toFloat() * i) / effect.count
                     val x = cx + cos(angle) * radius
@@ -754,8 +756,7 @@ class PetView(
                 // para que corona/varita/paraguas acompañen al pet al aplastarse/saltar.
                 var x = cx + artworkSize * effect.xRatio * scaleX
                 var y = cy + artworkSize * (effect.yRatio + bob) * scaleY
-                // Clamp dentro del view (el view puede ser menor que 2x el sprite por
-                // el tope defensivo MAX_VIEW_SIZE_RATIO): el emoji nunca se recorta.
+                // Clamp dentro del view (ventana ajustada al sprite): el emoji nunca se recorta.
                 val marginX = cosmeticPaint.textSize * 0.55f
                 val marginY = cosmeticPaint.textSize * 0.6f
                 x = x.coerceIn(marginX, width - marginX)
@@ -919,30 +920,55 @@ class PetView(
         bubblePaint.alpha = (255 * bubbleAlpha).toInt()
         bubbleStrokePaint.alpha = bubblePaint.alpha
         bubbleShadowPaint.alpha = bubblePaint.alpha
+        setBubbleTextSize(petSpriteSize * BUBBLE_TEXT_RATIO)
         val cx = width / 2f
-        // Posición del bubble dentro del canvas (antes podía quedar negativo si petSpriteSize ~ viewHeight).
-        val desiredCy = height / 2f - petSpriteSize * 0.28f
-        val minCy = bubblePaint.textSize * 1.2f
-        val maxCy = height - bubblePaint.textSize * 0.6f
-        val cy = desiredCy.coerceIn(minCy, maxCy)
 
         if (TreasureSymbol.hasDrawing(text)) {
+            val cy = bubbleCenterY()
             val size = bubblePaint.textSize * 1.35f
             bubbleSymbolBounds.set(cx - size / 2f, cy - size, cx + size / 2f, cy)
             TreasureSymbol.draw(canvas, text, bubbleSymbolBounds, (255 * bubbleAlpha).toInt())
         } else {
             val fittedText: String = fitBubbleText(text)
+            val cy = bubbleCenterY()
             canvas.drawText(fittedText, cx, cy, bubbleStrokePaint)
             canvas.drawText(fittedText, cx, cy, bubblePaint)
         }
     }
 
+    /** Shrinks the bubble text when the overlay window is tight, then ellipsizes. */
     private fun fitBubbleText(text: String): String {
         if (text.codePointCount(0, text.length) <= 4) return text
-        val padding: Float = bubblePaint.textSize * 1.2f
-        val availableWidth: Float = (width.toFloat() - padding).coerceAtLeast(bubblePaint.textSize)
-        if (bubblePaint.measureText(text) <= availableWidth) return text
-        return TextUtils.ellipsize(text, bubblePaint, availableWidth, TextUtils.TruncateAt.END).toString()
+        var size: Float = petSpriteSize * BUBBLE_TEXT_RATIO
+        val minSize: Float = petSpriteSize * BUBBLE_MIN_TEXT_RATIO
+        while (size > minSize) {
+            if (bubblePaint.measureText(text) <= availableBubbleWidth(size)) return text
+            size = (size - petSpriteSize * BUBBLE_TEXT_STEP_RATIO).coerceAtLeast(minSize)
+            setBubbleTextSize(size)
+        }
+        return TextUtils.ellipsize(
+            text,
+            bubblePaint,
+            availableBubbleWidth(size),
+            TextUtils.TruncateAt.END,
+        ).toString()
+    }
+
+    private fun availableBubbleWidth(textSize: Float): Float =
+        (width.toFloat() - textSize * 1.2f).coerceAtLeast(textSize)
+
+    private fun setBubbleTextSize(size: Float) {
+        bubblePaint.textSize = size
+        bubbleStrokePaint.textSize = size
+        bubbleShadowPaint.textSize = size
+    }
+
+    private fun bubbleCenterY(): Float {
+        // Posición del bubble dentro del canvas (antes podía quedar negativa si petSpriteSize ~ viewHeight).
+        val desiredCy = height / 2f - petSpriteSize * 0.28f
+        val minCy = bubblePaint.textSize * 1.2f
+        val maxCy = height - bubblePaint.textSize * 0.6f
+        return desiredCy.coerceIn(minCy, maxCy)
     }
 
     private fun launchPhysics(velocityX: Float, velocityY: Float) {
@@ -1137,17 +1163,8 @@ class PetView(
 
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
-                // El view es 2x el sprite (espacio para cosméticos): solo capturamos
-                // toques cerca del sprite para no bloquear la app de debajo.
-                val alphaHit = behavior?.hitTest(event.x, event.y, width, height)
-                if (alphaHit == false) return false
-                if (alphaHit == null) {
-                    val dx = event.x - width / 2f
-                    val dy = event.y - height / 2f
-                    val touchRadius = petSpriteSize * spriteScale * 0.55f
-                    if (dx * dx + dy * dy > touchRadius * touchRadius) return false
-                }
-
+                // La ventana táctil envuelve al sprite: cualquier toque dentro
+                // de ella es un toque a la mascota (fuera, pasa a la app de abajo).
                 if (desktopCare?.isMovingPet == true) cancelDesktopCare()
                 behaviorOwnsTouch = behavior?.onTouchDown(event.rawX, event.rawY) == true
                 if (behaviorOwnsTouch) return true
@@ -1342,6 +1359,9 @@ class PetView(
     }
 
     private companion object {
+        const val BUBBLE_TEXT_RATIO = 0.24f
+        const val BUBBLE_MIN_TEXT_RATIO = 0.12f
+        const val BUBBLE_TEXT_STEP_RATIO = 0.01f
         const val FRAME_INTERVAL_ACTIVE_MS = 16L
         const val FRAME_INTERVAL_COSMETIC_MS = 33L
         const val FRAME_INTERVAL_IDLE_MS = 83L

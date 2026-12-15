@@ -275,6 +275,7 @@
     <string name="coins_pack_mega_subtitle">2500 soft coins</string>
     <string name="coins_pack_best_value">Best value</string>
     <string name="coins_purchase_success">+%1$d coins added!</string>
+    <string name="coins_consumable_notice">Coin packs are consumable and stay on this device. They are not restored by “Restore purchases” after clearing data or changing phones.</string>
     <string name="store_privacy_options">Privacy options</string>
     <string name="coins_wallet_format">💰 %1$d coins</string>
 
@@ -384,6 +385,7 @@
     <string name="store_purchase_cancelled">Purchase cancelled.</string>
     <string name="store_purchase_pending">Purchase pending. Google Play will finish it shortly.</string>
     <string name="store_billing_unavailable">Google Play products are unavailable. Check the Play installation and retry.</string>
+    <string name="store_purchase_verification_unavailable">Purchases are temporarily unavailable because purchase verification could not be initialized.</string>
     <string name="store_purchase_failed">The purchase could not be completed.</string>
     <string name="coins_purchase_success_generic">Coins added to your wallet.</string>
     <string name="store_catalog_unavailable">Products are temporarily unavailable.</string>

@@ -562,6 +562,12 @@ class PixelPalsRepository(
         return db.ownedProductDao().getByProductId(productId)?.let(::isEligibleEntitlement) == true
     }
 
+    /** True when the pet is base or its premium entitlement is owned on this device. */
+    suspend fun isPetUnlocked(petType: PetType): Boolean {
+        val productId: String = premiumPetProductIds[petType] ?: return true
+        return isProductOwned(productId)
+    }
+
     /**
      * Compra un pet premium con monedas del MONEDERO GLOBAL.
      * Devuelve un resultado tipado y nunca descuenta dos veces el mismo derecho.
@@ -1003,7 +1009,7 @@ class PixelPalsRepository(
             }
             reconcileTreasureMilestones(
                 discoveredCount = discoveredCount,
-                completionPetId = null,
+                completionPetId = petId,
                 completionTime = treasures.maxOfOrNull { item -> item.lastFoundAt } ?: 0L,
             )
             val bond: PetBondEntity = ensureBondEntity(petId)

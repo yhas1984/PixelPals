@@ -93,6 +93,25 @@ class PetProgress(context: Context) {
         addXP(3)
     }
 
+    /** Replaces persisted totals (used by progress restore). */
+    fun restore(
+        happinessPoints: Int,
+        totalActiveMinutes: Int,
+        totalInteractions: Int,
+        rareEventsWitnessed: Int,
+    ) {
+        prefs.edit()
+            .putInt(KEY_HAPPINESS_POINTS, happinessPoints.coerceAtLeast(0))
+            .putInt(KEY_TOTAL_ACTIVE_MINUTES, totalActiveMinutes.coerceAtLeast(0))
+            .putInt(KEY_TOTAL_INTERACTIONS, totalInteractions.coerceAtLeast(0))
+            .putInt(KEY_RARE_EVENTS, rareEventsWitnessed.coerceAtLeast(0))
+            .apply()
+        pendingHappiness = 0
+        pendingActiveMinutes = 0
+        pendingInteractions = 0
+        pendingRareEvents = 0
+    }
+
     /** Vuelca los contadores pendientes a disco en una sola escritura. */
     fun flush() {
         val editor = prefs.edit()
