@@ -37,7 +37,7 @@ internal class CorgiCareCloudView(
     private var tailAtTop: Boolean = false
     private var visibleActions: List<CareSceneAction> = emptyList()
     private var unavailableActions: Set<CareSceneAction> = emptySet()
-    private val controls: Map<CareSceneAction, View> = CareSceneAction.entries.associateWith { action ->
+    private val controls: Map<CareSceneAction, CloudActionView> = CareSceneAction.entries.associateWith { action ->
         CloudActionView(context, action, pet).apply { setOnClickListener { onAction(action) } }
     }
     private val animation: Runnable = object : Runnable {
