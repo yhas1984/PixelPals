@@ -22,6 +22,7 @@ class CorgiCareCloud(
     private val petSize: Int,
     private val pet: PetType,
     private val readStatus: () -> PetStatusSnapshot?,
+    private val onMedicineUnavailable: () -> Unit = {},
     private val onAction: (CareSceneAction) -> Unit,
 ) {
     private val handler: Handler = Handler(Looper.getMainLooper())
@@ -38,9 +39,15 @@ class CorgiCareCloud(
 
     fun show(anchorX: Int, anchorY: Int): Unit {
         close()
-        val view: CorgiCareCloudView = CorgiCareCloudView(context, pet, getActions(),
+        val view: CorgiCareCloudView = CorgiCareCloudView(context, pet, getActions(), getUnavailableActions(),
             onAction = { action ->
-                if (action in getActions()) { close(); onAction(action) } else refreshActions()
+                when {
+                    action in getAvailableActions() -> { close(); onAction(action) }
+                    // Medicine stays visible while unavailable so the tap can
+                    // explain why, as in Home care, instead of looking inert.
+                    action == CareSceneAction.MEDICINE -> { close(); onMedicineUnavailable() }
+                    else -> refreshActions()
+                }
             }, onDismiss = ::close)
         try {
             val params: WindowManager.LayoutParams = params(anchorX, anchorY)
@@ -73,10 +80,16 @@ class CorgiCareCloud(
         cachedBounds = null
     }
 
-    fun refreshActions(): Unit { cloud?.updateActions(getActions()) }
+    fun refreshActions(): Unit { cloud?.updateActions(getActions(), getUnavailableActions()) }
 
-    private fun getActions(): List<CareSceneAction> =
+    /** Every action is shown; unavailable medicine is dimmed, not hidden. */
+    private fun getActions(): List<CareSceneAction> = CareSceneAction.entries
+
+    private fun getAvailableActions(): List<CareSceneAction> =
         getAvailableDesktopCareActions(readStatus(), System.currentTimeMillis())
+
+    private fun getUnavailableActions(): Set<CareSceneAction> =
+        CareSceneAction.entries.toSet() - getAvailableActions().toSet()
 
     private fun pointTail(view: CorgiCareCloudView, params: WindowManager.LayoutParams, x: Int, y: Int): Unit {
         view.pointTo((x - params.x).toFloat(), fromTop = params.y > y)

@@ -36,6 +36,8 @@ import com.pixelpals.app.feature.care.CorgiCareCloud
 import com.pixelpals.app.feature.care.CorgiFetchBallOverlay
 import com.pixelpals.app.feature.care.CarePoseLoader
 import com.pixelpals.app.feature.care.DesktopCarePlayback
+import com.pixelpals.app.core.care.scene.CarePresentation
+import com.pixelpals.app.core.care.scene.OverlayCarePolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -418,26 +420,34 @@ class PetService : Service() {
                 petView?.setCompanionHome(home)
             }
         }
-        if (BuildConfig.CARE_SCENES_ENABLED && currentPetType in DesktopCarePlayback.SUPPORTED_PETS &&
-            CarePoseLoader.isAvailable(assets, currentPetType)) {
-            if (currentPetType == PetType.CORGI) {
-                fetchBall = CorgiFetchBallOverlay(this, windowManager!!, petSize)
-                petView?.onFetchBallChanged = { frame ->
-                    if (fetchBall?.render(frame) == false) petView?.cancelDesktopCare()
-                }
+        // The care cloud always exists; animated scenes only ship in debug /
+        // release-candidate builds, ordinary releases use functional care.
+        val carePresentation: CarePresentation = OverlayCarePolicy.decide(
+            scenesEnabled = BuildConfig.CARE_SCENES_ENABLED &&
+                currentPetType in DesktopCarePlayback.SUPPORTED_PETS,
+            assetsAvailable = CarePoseLoader.isAvailable(assets, currentPetType),
+        )
+        if (carePresentation == CarePresentation.SCENE && currentPetType == PetType.CORGI) {
+            fetchBall = CorgiFetchBallOverlay(this, windowManager!!, petSize)
+            petView?.onFetchBallChanged = { frame ->
+                if (fetchBall?.render(frame) == false) petView?.cancelDesktopCare()
             }
-            careOverlay = CorgiCareCloud(this, windowManager!!, petSize, currentPetType,
-                readStatus = { petView?.petStatus }) { action ->
-                if (!isCareRoomVisible && shouldShowPetForPolicy()) petView?.startDesktopCare(action)
+        }
+        careOverlay = CorgiCareCloud(this, windowManager!!, petSize, currentPetType,
+            readStatus = { petView?.petStatus },
+            onMedicineUnavailable = { petView?.showMedicineUnavailable() }) { action ->
+            if (!isCareRoomVisible && shouldShowPetForPolicy()) {
+                if (carePresentation == CarePresentation.SCENE) petView?.startDesktopCare(action)
+                else petView?.applyFallbackCare(action)
             }
-            petView?.onCareStatusChanged = { careOverlay?.refreshActions() }
-            petView?.onCareDismiss = { careOverlay?.close() }
-            petView?.onDesktopPositionChanged = { x, y -> careOverlay?.follow(x, y) }
-            petView?.onCareAffordance = {
-                if (!isCareRoomVisible && shouldShowPetForPolicy()) {
-                    val position: WindowManager.LayoutParams? = petView?.getWindowParams()
-                    if (position != null) careOverlay?.show(position.x + petSize / 2, position.y)
-                }
+        }
+        petView?.onCareStatusChanged = { careOverlay?.refreshActions() }
+        petView?.onCareDismiss = { careOverlay?.close() }
+        petView?.onDesktopPositionChanged = { x, y -> careOverlay?.follow(x, y) }
+        petView?.onCareAffordance = {
+            if (!isCareRoomVisible && shouldShowPetForPolicy()) {
+                val position: WindowManager.LayoutParams? = petView?.getWindowParams()
+                if (position != null) careOverlay?.show(position.x + petSize / 2, position.y)
             }
         }
 

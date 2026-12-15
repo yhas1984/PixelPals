@@ -19,11 +19,13 @@ import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import kotlin.math.sin
 
-/** Only available controls exist in the view tree. Labels are spoken, never drawn. */
+/** All care controls exist in the view tree; unavailable ones are dimmed.
+ * Labels are spoken, never drawn. */
 internal class CorgiCareCloudView(
     context: Context,
     pet: PetType,
     actions: List<CareSceneAction>,
+    unavailableActions: Set<CareSceneAction> = emptySet(),
     private val onAction: (CareSceneAction) -> Unit,
     private val onDismiss: () -> Unit,
 ) : FrameLayout(context) {
@@ -34,6 +36,7 @@ internal class CorgiCareCloudView(
     private var tailX: Float = dp(76).toFloat()
     private var tailAtTop: Boolean = false
     private var visibleActions: List<CareSceneAction> = emptyList()
+    private var unavailableActions: Set<CareSceneAction> = emptySet()
     private val controls: Map<CareSceneAction, View> = CareSceneAction.entries.associateWith { action ->
         CloudActionView(context, action, pet).apply { setOnClickListener { onAction(action) } }
     }
@@ -49,11 +52,13 @@ internal class CorgiCareCloudView(
         setWillNotDraw(false)
         clipChildren = false
         clipToPadding = false
-        updateActions(actions)
+        updateActions(actions, unavailableActions)
     }
 
-    fun updateActions(actions: List<CareSceneAction>): Unit {
-        if (visibleActions == actions) return
+    fun updateActions(actions: List<CareSceneAction>, unavailable: Set<CareSceneAction> = emptySet()): Unit {
+        if (visibleActions == actions && unavailableActions == unavailable) return
+        unavailableActions = unavailable
+        controls.forEach { (action, control) -> control.setUnavailable(action in unavailable) }
         controls.filterKeys { it !in actions }.values.forEach { removeView(it) }
         visibleActions = actions.toList()
         actions.forEachIndexed { index, action ->
@@ -149,6 +154,21 @@ private class CloudActionView(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         background = RippleDrawable(ColorStateList.valueOf(ContextCompat.getColor(context, R.color.surface_tinted)),
             null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) })
+    }
+
+    fun setUnavailable(unavailable: Boolean): Unit {
+        alpha = if (unavailable) 0.45f else 1f
+        contentDescription = context.getString(
+            if (unavailable && action == CareSceneAction.MEDICINE)
+                R.string.care_scene_medicine_unavailable
+            else when (action) {
+                CareSceneAction.FEED -> R.string.action_feed
+                CareSceneAction.PLAY -> R.string.action_play
+                CareSceneAction.PET -> R.string.care_scene_pet
+                CareSceneAction.CLEAN -> R.string.action_clean
+                CareSceneAction.REST -> R.string.action_rest
+                CareSceneAction.MEDICINE -> R.string.action_medicine
+            })
     }
 
     override fun getAccessibilityClassName(): CharSequence = "android.widget.Button"

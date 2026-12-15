@@ -131,6 +131,7 @@
     <string name="care_bubble_rest">Zzz… 💛</string>
     <string name="care_bubble_check_in">¡Volviste! 💖</string>
     <string name="care_bubble_medicine">Me estoy sintiendo mejor 💊💛</string>
+    <string name="care_bubble_medicine_unavailable">Solo si enferma 💊</string>
     <string name="dashboard_daily_tasks">Cuidados de hoy</string>
     <string name="dashboard_memories">Momentos juntos</string>
     <string name="dashboard_task_completed_format">• %1$s: %2$s — %3$s (+%4$d)</string>
