@@ -155,14 +155,12 @@ def verify_jar_signature(artifact: Path, expected_cert: str, allow_any_cert: boo
     return fingerprint
 
 
-def dex_summary(archive: zipfile.ZipFile) -> tuple[list[str], int]:
-    dex_names = sorted(
-        info.filename for info in archive.infolist()
-        if re.fullmatch(r"base/dex/classes\d*\.dex", info.filename)
-    )
+def dex_summary(archive: zipfile.ZipFile, location: str) -> tuple[list[str], int]:
+    pattern = re.compile(rf"^{re.escape(location)}classes\d*\.dex$")
+    dex_names = sorted(info.filename for info in archive.infolist() if pattern.match(info.filename))
     total = sum(archive.getinfo(name).file_size for name in dex_names)
     if not dex_names:
-        raise VerifyError("No base/dex/classes*.dex entries found")
+        raise VerifyError(f"No DEX entries found under {location or 'APK root'}")
     print(f"DEX: {len(dex_names)} file(s), {total / 1_000_000:.2f} MB uncompressed")
     if total <= DEX_THRESHOLD_BYTES:
         print("DEX requirement: not applicable (<= 10 MB); Play DEX optimization threshold starts above 10 MB")
@@ -224,7 +222,7 @@ def check_aab(path: Path, *, expected_cert: str, allow_any_cert: bool, bundletoo
         if len(names) != len(set(names)):
             raise VerifyError("AAB contains duplicate entries")
         verify_jar_signature(path, expected_cert, allow_any_cert)
-        dex_summary(archive)
+        dex_summary(archive, "base/dex/")
         check_mapping(archive)
     if bundletool:
         manifest_from_aab(path, bundletool)
@@ -247,7 +245,7 @@ def check_apk(path: Path, *, expected_cert: str, allow_any_cert: bool) -> None:
         raise VerifyError("Could not parse package/version from aapt2 badging")
     package, version_code, version_name = package_match.groups()
     code, name, app_id = read_repo_version()
-    min_match = re.search(r"^sdkVersion:'(\d+)'", badging, re.M)
+    min_match = re.search(r"^(?:sdkVersion|minSdkVersion):'(\d+)'", badging, re.M)
     target_match = re.search(r"^targetSdkVersion:'(\d+)'", badging, re.M)
     permissions = set(re.findall(r"^uses-permission: name='([^']+)'", badging, re.M))
     problems = []
@@ -276,7 +274,7 @@ def check_apk(path: Path, *, expected_cert: str, allow_any_cert: bool) -> None:
         bad = archive.testzip()
         if bad is not None:
             raise VerifyError(f"APK ZIP CRC failed for {bad}")
-        dex_names, total = dex_summary(archive)
+        dex_names, total = dex_summary(archive, "")
         if total > DEX_THRESHOLD_BYTES:
             print("Note: APK DEX > 10 MB; verify R8 coverage in the AAB/Play Console")
     print(f"APK: {path.name}, {path.stat().st_size / 1e6:.2f} MB")
