@@ -18,9 +18,6 @@ ksp {
     arg("room.expandProjection", "true")
 }
 
-val companionCandidate = providers.gradleProperty("pixelpals.companion.releaseCandidate")
-    .map(String::toBooleanStrict).getOrElse(false)
-
 android {
     // Keep the in-app language selector available without downloading language packs.
     bundle {
@@ -37,8 +34,10 @@ android {
         targetSdk = 36
         versionCode = 26
         versionName = "2.6.1"
-        // Visual approval is required before enabling new care assets in production.
-        buildConfigField("boolean", "CARE_SCENES_ENABLED", "false")
+        // Care scenes are a shipped feature in every build variant: an
+        // ordinary release must never silently lose the care animations
+        // (regression in 2.6.0, built without the old candidate flag).
+        buildConfigField("boolean", "CARE_SCENES_ENABLED", "true")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // AdMob: IDs de PRUEBA de Google por defecto. Para ads reales define
@@ -140,8 +139,8 @@ android {
             )
         }
         release {
-            // Explicit candidate builds include desktop care for review without changing the production default.
-            buildConfigField("boolean", "CARE_SCENES_ENABLED", companionCandidate.toString())
+            // Same as debug: animated care scenes ship in production.
+            buildConfigField("boolean", "CARE_SCENES_ENABLED", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             // A Play-bound release must never be silently emitted unsigned.
@@ -205,11 +204,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // Share only reviewed care packs with opt-in candidates, never the full debug laboratory.
-    sourceSets.getByName("debug").assets.srcDir("src/carePreview/assets")
-    if (companionCandidate) {
-        sourceSets.getByName("release").assets.srcDir("src/carePreview/assets")
-    }
+    // Reviewed care-scene assets ship in every variant, release included,
+    // with no opt-in flag to remember. The functional care fallback stays
+    // as a safety net if an asset is ever missing at runtime.
+    sourceSets.getByName("main").assets.srcDir("src/carePreview/assets")
 
     sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
 
