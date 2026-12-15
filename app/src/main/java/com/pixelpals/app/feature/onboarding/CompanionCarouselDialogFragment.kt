@@ -13,9 +13,7 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
-import androidx.fragment.app.setFragmentResult
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -98,7 +96,7 @@ class CompanionCarouselDialogFragment : DialogFragment() {
 
         adoptButton?.setOnClickListener {
             val pet = OnboardingCarouselPolicy.petAt(currentPage)
-            setFragmentResult(RESULT_KEY, bundleOf(RESULT_PET to pet.name))
+            parentFragmentManager.setFragmentResult(RESULT_KEY, Bundle().apply { putString(RESULT_PET, pet.name) })
             dismiss()
         }
         renderChrome()
