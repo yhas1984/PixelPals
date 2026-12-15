@@ -17,7 +17,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.pixelpals.app.data.backup.ProgressBackup
+import com.pixelpals.app.data.backup.ProgressBackupCodec
+import com.pixelpals.app.data.backup.ProgressBackupManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.util.Date
 import com.pixelpals.app.core.analytics.AnalyticsTracker
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.data.prefs.SelectedPetStore
@@ -52,6 +62,14 @@ class SettingsFragment : Fragment() {
     ) {
         updatePermissionUi()
     }
+
+    private val exportProgressLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri -> if (uri != null) exportProgress(uri) }
+
+    private val importProgressLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) previewImport(uri) }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -149,8 +167,69 @@ class SettingsFragment : Fragment() {
             analytics.track("dashboard_opened_from_main")
             startActivity(Intent(requireContext(), PetDashboardActivity::class.java))
         }
+        binding.btnExportProgress.setOnClickListener {
+            exportProgressLauncher.launch("pixelpals-progress.json")
+        }
+        binding.btnImportProgress.setOnClickListener {
+            importProgressLauncher.launch(arrayOf("application/json", "text/plain"))
+        }
         binding.btnRateApp.setOnClickListener {
             PlayReviewLauncher.openStoreListing(requireContext())
+        }
+    }
+
+    private fun exportProgress(uri: Uri) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val ok = runCatching {
+                val backup = ProgressBackupManager(requireContext()).snapshot()
+                val text = ProgressBackupCodec.encode(backup)
+                withContext(Dispatchers.IO) {
+                    requireContext().contentResolver.openOutputStream(uri)?.use {
+                        it.write(text.toByteArray(Charsets.UTF_8))
+                    } ?: error("no output stream")
+                }
+            }.isSuccess
+            if (isAdded) Toast.makeText(
+                requireContext(),
+                getString(if (ok) R.string.backup_export_done else R.string.backup_failed),
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+
+    private fun previewImport(uri: Uri) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val backup: ProgressBackup? = runCatching {
+                val text = withContext(Dispatchers.IO) {
+                    requireContext().contentResolver.openInputStream(uri)?.use {
+                        it.readBytes().toString(Charsets.UTF_8)
+                    } ?: error("no input stream")
+                }
+                ProgressBackupCodec.decode(text)
+            }.getOrNull()
+            if (!isAdded) return@launch
+            if (backup == null) {
+                Toast.makeText(requireContext(), R.string.backup_import_invalid, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val date = DateFormat.getDateInstance().format(Date(backup.exportedAt))
+            AlertDialog.Builder(requireContext())
+                .setTitle(R.string.backup_import_title)
+                .setMessage(getString(R.string.backup_import_message, date, backup.adoptedPets, backup.coins))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.backup_import_confirm) { _, _ -> restoreProgress(backup) }
+                .show()
+        }
+    }
+
+    private fun restoreProgress(backup: ProgressBackup) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val ok = runCatching { ProgressBackupManager(requireContext()).restore(backup) }.isSuccess
+            if (isAdded) Toast.makeText(
+                requireContext(),
+                getString(if (ok) R.string.backup_import_done else R.string.backup_failed),
+                Toast.LENGTH_LONG,
+            ).show()
         }
     }
 

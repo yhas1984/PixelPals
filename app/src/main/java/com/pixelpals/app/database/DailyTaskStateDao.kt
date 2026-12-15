@@ -12,4 +12,6 @@ interface DailyTaskStateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: DailyTaskStateEntity)
+    @Query("SELECT * FROM daily_task_state") suspend fun getAll(): List<DailyTaskStateEntity>
+    @Query("DELETE FROM daily_task_state") suspend fun deleteAll()
 }

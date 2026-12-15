@@ -24,5 +24,6 @@ interface TreasureDao {
 
     @Update
     suspend fun updateTreasure(treasure: TreasureItem): Int
+    @Query("DELETE FROM treasures") suspend fun deleteAll()
 
 }

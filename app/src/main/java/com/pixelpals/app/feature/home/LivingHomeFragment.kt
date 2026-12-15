@@ -38,6 +38,7 @@ open class LivingHomeFragment : Fragment() {
     private var heading: TextView? = null
     private var description: TextView? = null
     private var needs: TextView? = null
+    private var economyText: TextView? = null
     private var greeting: TextView? = null
     private var favorite: TextView? = null
     private var travel: Button? = null
@@ -134,6 +135,7 @@ open class LivingHomeFragment : Fragment() {
         greeting = HomeUi.text(context, "", 15f).also(column::addView)
         favorite = HomeUi.text(context, "", 13f).also(column::addView)
         needs = HomeUi.text(context, "", 14f).also(column::addView)
+        economyText = HomeUi.text(context, "", 13f).also(column::addView)
         errorText = HomeUi.button(context, getString(R.string.home_error)) { model.error.value = false; model.refresh(); currentPet = null; bindPet(model.pet.value) }
             .also { it.visibility = View.GONE; column.addView(it) }
         careButton = HomeUi.button(context, getString(R.string.home_care), true) { openCare() }.also { it.id = R.id.companionCare; column.addView(it) }
@@ -297,26 +299,47 @@ open class LivingHomeFragment : Fragment() {
         val existing: Boolean = selection.hasSavedSelection() || selection.getSelectedAt() != null ||
             home.adoptedAt > 0L || home.nickname.isNotBlank()
         offeredIntroduction = true
-        introductionDialog = AlertDialog.Builder(requireContext()).setTitle(R.string.home_title)
-            .setMessage(if (existing) R.string.home_welcome else R.string.home_introduction)
-            .setPositiveButton(R.string.home_done) { _, _ -> acknowledgeIntroduction(home, existing, true) }
-            .create().also { dialog ->
-                dialog.setOnCancelListener { acknowledgeIntroduction(home, existing, false) }
-                dialog.show()
-            }
+        if (existing) {
+            introductionDialog = AlertDialog.Builder(requireContext()).setTitle(R.string.home_title)
+                .setMessage(R.string.home_welcome)
+                .setPositiveButton(R.string.home_done) { _, _ ->
+                    CompanionPreferences(requireContext()).hasSeenIntroduction = true
+                }
+                .create().also { dialog ->
+                    dialog.setOnCancelListener {
+                        CompanionPreferences(requireContext()).hasSeenIntroduction = true
+                    }
+                    dialog.show()
+                }
+            return
+        }
+        // Real first-run choice among the seven base companions: nothing is
+        // preselected and no name is asked before adopting.
+        val basePets = com.pixelpals.app.core.onboarding.OnboardingPolicy.basePets
+        var chosen = 0
+        val labels = basePets.map { pet ->
+            getString(pet.displayNameResId) + " — " + getString(pet.descriptionResId)
+        }.toTypedArray()
+        introductionDialog = AlertDialog.Builder(requireContext())
+            .setTitle(R.string.onboarding_choose_title)
+            .setMessage(R.string.onboarding_choose_message)
+            .setSingleChoiceItems(labels, chosen) { _, which -> chosen = which }
+            .setPositiveButton(R.string.onboarding_adopt_button) { _, _ -> adoptChosen(basePets[chosen]) }
+            .create().also { it.show() }
     }
 
-    private fun acknowledgeIntroduction(home: com.pixelpals.app.database.CompanionHomeEntity, existing: Boolean, introduceUser: Boolean): Unit {
+    private fun adoptChosen(pet: PetType): Unit {
         val preferences = CompanionPreferences(requireContext())
         preferences.hasSeenIntroduction = true
-        if (existing) return
-        preferences.beginFirstHome(home.petId)
-        val pet = PetType.entries.firstOrNull { it.name.equals(home.petId, ignoreCase = true) } ?: model.pet.value
+        preferences.beginFirstHome(pet.name.lowercase())
+        SelectedPetStore(requireContext()).save(pet)
         val petName = getString(pet.displayNameResId)
         model.perform { model.repository.adopt(pet, petName) }
-        firstHomeGuide?.render(home, false)
-        if (introduceUser && childFragmentManager.findFragmentByTag(UserNameDialogFragment.TAG) == null) {
-            UserNameDialogFragment.create().show(childFragmentManager, UserNameDialogFragment.TAG)
+        model.refresh()
+        // Naming comes after the choice and stays optional (Cancel keeps
+        // the species name).
+        if (childFragmentManager.findFragmentByTag(PetNameDialogFragment.TAG) == null) {
+            PetNameDialogFragment.create(pet, "").show(childFragmentManager, PetNameDialogFragment.TAG)
         }
     }
 
@@ -398,6 +421,25 @@ open class LivingHomeFragment : Fragment() {
             travel?.setOnClickListener { requestDesktop() }
         }
         renderGreeting()
+        renderEconomy()
+    }
+
+    private fun renderEconomy(): Unit {
+        val pet = model.pet.value
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching {
+                val economy = AppServices.repository(requireContext())
+                val balance = economy.getCoinBalance(null)
+                val locked = economy.getCatalog(pet)
+                    .filter { it.state == com.pixelpals.app.data.catalog.CatalogItemState.LOCKED }
+                    .mapNotNull { item -> item.coinPrice?.let { item.displayName to it } }
+                if (isAdded && model.pet.value == pet) {
+                    economyText?.text = com.pixelpals.app.core.economy.economySummaryText(
+                        requireContext(), balance, locked,
+                    )
+                }
+            }
+        }
     }
 
     private fun renderGreeting(): Unit {

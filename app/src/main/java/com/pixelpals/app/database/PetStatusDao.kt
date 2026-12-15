@@ -12,4 +12,6 @@ interface PetStatusDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: PetStatusEntity)
+    @Query("SELECT * FROM pet_status") suspend fun getAll(): List<PetStatusEntity>
+    @Query("DELETE FROM pet_status") suspend fun deleteAll()
 }

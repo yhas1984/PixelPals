@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_choose_title">Elige a tu compañero</string>
+    <string name="onboarding_choose_message">Siete compañeros te esperan, sin cuenta. Elige el que te guste; después puedes ponerle nombre, o no.</string>
+    <string name="onboarding_adopt">Adoptar a %1$s</string>
+    <string name="backup_export">Guardar una copia de tu progreso</string>
+    <string name="backup_import">Restaurar una copia</string>
+    <string name="backup_export_done">Copia guardada. Guárdala en un sitio seguro: contiene tu diario.</string>
+    <string name="backup_import_invalid">Ese archivo no es una copia válida de PixelPals.</string>
+    <string name="backup_import_title">¿Restaurar esta copia?</string>
+    <string name="backup_import_message">Copia del %1$s: %2$d compañero(s) adoptado(s), %3$d monedas. Restaurar sustituye el progreso de este móvil. Las compras con dinero vuelven con «Restaurar compras».</string>
+    <string name="backup_import_confirm">Sustituir mi progreso</string>
+    <string name="backup_import_done">Progreso restaurado. ¡Bienvenido de nuevo!</string>
+    <string name="backup_failed">Algo salió mal. Tu progreso actual no se ha cambiado.</string>
+    <string name="economy_summary">Cuidando cada día ganas al menos %1$d monedas. Siguiente compañero: %2$s (%3$d monedas); te faltan %4$d, unos %5$d día(s) de cuidados.</string>
+    <string name="economy_summary_affordable">Cuidando cada día ganas al menos %1$d monedas. Ya puedes permitirte a %2$s (%3$d monedas).</string>
+    <string name="economy_summary_complete">Cuidando cada día ganas al menos %1$d monedas. Todos los compañeros ya viven contigo.</string>
+    <string name="onboarding_adopt_button">Adoptar</string>
+</resources>
