@@ -8,7 +8,6 @@
     <style name="Theme.PixelPals.OnboardingCarousel" parent="Theme.PixelPals">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsFloating">false</item>
-        <item name="android:windowDimEnabled">false</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowBackground">@drawable/onboarding_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

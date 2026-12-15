@@ -54,6 +54,7 @@
         android:layout_height="@dimen/onboarding_adopt_button_height"
         android:layout_marginTop="@dimen/onboarding_adopt_button_margin_top"
         android:background="@drawable/onboarding_adopt_background"
+        android:backgroundTint="@null"
         android:text="@string/onboarding_adopt_button"
         android:textAllCaps="false"
         android:textColor="@color/onboarding_on_primary"
