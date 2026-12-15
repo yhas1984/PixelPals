@@ -3,8 +3,8 @@ package com.pixelpals.app.core.onboarding
 import com.pixelpals.app.core.domain.PetType
 
 /**
- * First-run choice: the seven companions that need no purchase. Premium pets
- * stay in the store; onboarding never preselects or imposes one of these.
+ * First-run companions that need no purchase. Premium pets stay in the store.
+ * [OnboardingCarouselPolicy] decides their presentation order and default.
  */
 object OnboardingPolicy {
     val basePets: List<PetType> = listOf(

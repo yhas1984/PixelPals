@@ -93,6 +93,17 @@ open class LivingHomeFragment : Fragment() {
             beginRequestedPlacement()
         }
         childFragmentManager.setFragmentResultListener(PetNameDialogFragment.RESULT, this) { _, _ -> model.refresh() }
+        childFragmentManager.setFragmentResultListener(
+            com.pixelpals.app.feature.onboarding.CompanionCarouselDialogFragment.RESULT_KEY, this,
+        ) { _, result ->
+            val petName = result.getString(
+                com.pixelpals.app.feature.onboarding.CompanionCarouselDialogFragment.RESULT_PET,
+            )
+            val pet = PetType.entries.firstOrNull { it.name == petName }
+            if (pet != null && com.pixelpals.app.core.onboarding.OnboardingPolicy.isBasePet(pet)) {
+                adoptChosen(pet)
+            }
+        }
         childFragmentManager.setFragmentResultListener(UserNameDialogFragment.RESULT, this) { _, _ -> renderGreeting() }
     }
 
@@ -296,8 +307,19 @@ open class LivingHomeFragment : Fragment() {
         val preferences = CompanionPreferences(requireContext())
         if (preferences.hasSeenIntroduction || offeredIntroduction) return
         val selection = SelectedPetStore(requireContext())
-        val existing: Boolean = selection.hasSavedSelection() || selection.getSelectedAt() != null ||
-            home.adoptedAt > 0L || home.nickname.isNotBlank()
+        // Care counters count too: a legacy user who has fed, played with
+        // or touched their pet has progress even without a saved selection
+        // or nickname, and must not be asked to adopt again.
+        val existing: Boolean = com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy
+            .hasExistingProgress(
+                hasSavedSelection = selection.hasSavedSelection(),
+                hasSelectedAt = selection.getSelectedAt() != null,
+                adoptedAt = home.adoptedAt,
+                nickname = home.nickname,
+                feedCount = home.feedCount,
+                playCount = home.playCount,
+                touchCount = home.touchCount,
+            )
         offeredIntroduction = true
         if (existing) {
             introductionDialog = AlertDialog.Builder(requireContext()).setTitle(R.string.home_title)
@@ -313,16 +335,45 @@ open class LivingHomeFragment : Fragment() {
                 }
             return
         }
-        // Real first-run choice among the seven base companions: nothing is
-        // preselected and no name is asked before adopting.
-        val basePets = com.pixelpals.app.core.onboarding.OnboardingPolicy.basePets
+        // Real first-run choice: full-screen carousel, one companion per
+        // page playing its official resting animation (Corgi leads). The
+        // list dialog from the earlier fix stays as a fallback if the
+        // carousel cannot show.
+        if (!com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy.shouldShow(
+                hasSeenIntroduction = preferences.hasSeenIntroduction,
+                hasExistingProgress = existing,
+            )
+        ) return
+        val shown = runCatching {
+            if (childFragmentManager.findFragmentByTag(
+                    com.pixelpals.app.feature.onboarding.CompanionCarouselDialogFragment.TAG,
+                ) == null
+            ) {
+                com.pixelpals.app.feature.onboarding.CompanionCarouselDialogFragment()
+                    .show(
+                        childFragmentManager,
+                        com.pixelpals.app.feature.onboarding.CompanionCarouselDialogFragment.TAG,
+                    )
+            }
+        }.isSuccess
+        if (!shown) showChoiceDialogFallback()
+    }
+
+    /** Reserve choice UI (custom-title list) if the carousel fails to show. */
+    private fun showChoiceDialogFallback(): Unit {
+        val basePets = com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy.pages
         var chosen = 0
         val labels = basePets.map { pet ->
             getString(pet.displayNameResId) + " — " + getString(pet.descriptionResId)
         }.toTypedArray()
+        val header = TextView(requireContext()).apply {
+            text = getString(R.string.onboarding_choose_title) + "\n" +
+                getString(R.string.onboarding_choose_message)
+            setPadding(64, 48, 64, 16)
+            textSize = 18f
+        }
         introductionDialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.onboarding_choose_title)
-            .setMessage(R.string.onboarding_choose_message)
+            .setCustomTitle(header)
             .setSingleChoiceItems(labels, chosen) { _, which -> chosen = which }
             .setPositiveButton(R.string.onboarding_adopt_button) { _, _ -> adoptChosen(basePets[chosen]) }
             .create().also { it.show() }
@@ -336,10 +387,12 @@ open class LivingHomeFragment : Fragment() {
         val petName = getString(pet.displayNameResId)
         model.perform { model.repository.adopt(pet, petName) }
         model.refresh()
-        // Naming comes after the choice and stays optional (Cancel keeps
-        // the species name).
-        if (childFragmentManager.findFragmentByTag(PetNameDialogFragment.TAG) == null) {
-            PetNameDialogFragment.create(pet, "").show(childFragmentManager, PetNameDialogFragment.TAG)
+        // Naming comes after the choice and stays optional: leaving the field
+        // blank (or "Dejarlo como X") keeps the species name.
+        if (isAdded && !childFragmentManager.isStateSaved &&
+            childFragmentManager.findFragmentByTag(PetNameDialogFragment.TAG) == null
+        ) {
+            PetNameDialogFragment.createForNewPet(pet).show(childFragmentManager, PetNameDialogFragment.TAG)
         }
     }
 

@@ -16,7 +16,13 @@
     <string name="home_share">Compartir una postal</string>
     <string name="home_desktop">Llevar al escritorio</string>
     <string name="home_stop">Pausar mascota del escritorio</string>
-    <string name="home_name">Ponle nombre a tu compañero</string>
+    <string name="home_name_new_title">¿Quieres cambiar el nombre de tu nueva mascota?</string>
+    <string name="home_name_new_prompt_message">Ahora se llama %1$s. Podrás cambiarle el nombre cuando quieras.</string>
+    <string name="home_name_change_yes">Sí</string>
+    <string name="home_name_entry_title">¿Cómo quieres llamar a %1$s?</string>
+    <string name="home_name_new_help">Escribe su nombre (máx. 24 caracteres). Podrás cambiarlo cuando quieras.</string>
+    <string name="home_keep_default_name">Dejarlo como %1$s</string>
+    <string name="home_name_empty">El nombre no puede estar vacío.</string>
     <string name="home_name_hint">Nombre (1–24 caracteres)</string>
     <string name="home_adopt">Empezar nuestra historia</string>
     <string name="home_rename">Cambiar nombre</string>

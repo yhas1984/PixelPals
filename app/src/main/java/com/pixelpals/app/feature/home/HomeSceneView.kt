@@ -128,6 +128,11 @@ class HomeSceneView(context: Context) : View(context) {
     internal var reviewSeed: Int? = null
     internal var previewTimeScale: Float = 1f
     internal var previewReducedMotion: Boolean = false
+    private var restPreview: Boolean = false
+    /** True while this scene is showing the companion-only onboarding rest preview. */
+    val isRestPreviewMode: Boolean get() = restPreview
+    /** True once the rest preview has actually reached the official REST state. */
+    val isRestingPreview: Boolean get() = restPreview && motion.activity == CompanionActivity.REST
     private val isMotionReduced: Boolean get() = previewReducedMotion || preferences.reducedMotion || !ValueAnimator.areAnimatorsEnabled()
     private var describedDream: Boolean? = null
     private var lastFrame: Long = 0L
@@ -165,12 +170,62 @@ class HomeSceneView(context: Context) : View(context) {
     /** Selects a path for frame review without waiting for a random autonomous choice. */
     internal fun requestMotionReview(intent: CompanionIntent): Unit = motion.beginIntent(intent)
 
+    /**
+     * Switches the scene into a transparent, companion-only official REST preview
+     * for the onboarding carousel. Call before [loadPet]; the pet stays asleep/resting
+     * in place (no wandering, play or props), using exactly the same rest frames,
+     * transitions and dream bubbles as Home. The carousel owns the soft shadow, so
+     * this mode skips the scene shadow to avoid drawing it twice.
+     */
+    fun enterRestPreview() {
+        restPreview = true
+        isClickable = false
+        isFocusable = false
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        home = null
+        placements = emptyList()
+        treasure = null
+        isEditing = false
+        isTravelling = false
+        showPet = true
+        energy = 0
+        invalidate()
+    }
+
+    /** Drops the loaded locomotion bitmaps when the onboarding page is recycled. */
+    fun releaseRestPreview() {
+        if (!restPreview) return
+        locomotion = null
+        invalidate()
+    }
+
     internal val renderedActorSize: Float get() = actor.width()
 
     internal val activity: CompanionActivity get() = motion.activity
 
     internal fun advanceScene(delta: Long): Unit {
-        activeTime += delta.coerceIn(0, 100)
+        val step: Long = if (restPreview) CompanionRestPreview.previewDeltaMs(delta) else delta
+        activeTime += step.coerceIn(0, 100)
+        if (restPreview) {
+            // Keep the official REST state forever: low energy, no bed/toy, no wake
+            // selection. advanceScheduledRest drives the same rest clock Home uses,
+            // including Corgi sit-down, Ginger rest pack, Jelly sleep and dreams,
+            // but at the gentle preview tempo (0.8x) so the entry reads clearly.
+            motion.context = CompanionIntentContext(
+                energy = 0,
+                isUnwell = false,
+                hasToy = false,
+                hasBed = false,
+                curiosity = 0f,
+                playPreference = 0f,
+                confidence = 0f,
+            )
+            motion.advanceScheduledRest(true, step / 1000f, tempo = profile.tempo * traits.tempo)
+            if (pet == PetType.JELLY) jellyHomeMotion.advance(
+                step / 1000f, motion.distanceTravelled, motion.activity, motion.speed, isMotionReduced,
+            )
+            return
+        }
         if (pet == PetType.YUKI) {
             if (activeTime >= nextTemperatureRead) {
                 val temperature: Float? = temperatureReader()
@@ -258,6 +313,10 @@ class HomeSceneView(context: Context) : View(context) {
             gingerPostures = walk.gingerPosturePack,
             gingerRestArtwork = walk.gingerRestPack,
         )
+        if (restPreview) {
+            motion.context = CompanionIntentContext(energy = 0, hasToy = false, hasBed = false)
+            motion.beginIntent(CompanionIntent.REST)
+        }
         locomotion = walk
         contentDescription = context.getString(R.string.home_scene_description, context.getString(type.displayNameResId))
         invalidate(); schedule()
@@ -274,6 +333,10 @@ class HomeSceneView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas): Unit {
         super.onDraw(canvas)
         if (width == 0 || height == 0) return
+        if (restPreview) {
+            drawRestPreview(canvas)
+            return
+        }
         canvas.save(); canvas.scale(width / 1000f, height / 760f)
         canvas.clipRect(0f, 0f, 1000f, 760f)
         painter.drawBackground(canvas, environment, hour, pet)
@@ -355,7 +418,7 @@ class HomeSceneView(context: Context) : View(context) {
         actor.set(x - size / 2, actorY - size, x + size / 2, actorY)
         paint.color = 0x25736954
         val shadowWidth: Float = size * .21f * (1f - lift / 100f)
-        if (!onWeb && pet != PetType.BLOOP && visit?.isAirborne != true)
+        if (!restPreview && !onWeb && pet != PetType.BLOOP && visit?.isAirborne != true)
             canvas.drawOval(x - shadowWidth, actorY - 21f, x + shadowWidth, actorY - 7f, paint)
         paint.color = Color.WHITE
         paint.colorFilter = cosmeticFilter
@@ -398,8 +461,23 @@ class HomeSceneView(context: Context) : View(context) {
         paint.style = Paint.Style.FILL
     }
 
+    private fun drawRestPreview(canvas: Canvas) {
+        val transform = CompanionRestPreview.transform(
+            widthPx = width,
+            heightPx = height,
+            speciesSize = com.pixelpals.app.core.motion.PetArtworkScale.speciesSize(pet),
+        ) ?: return
+        canvas.save()
+        canvas.translate(width / 2f, transform.groundY)
+        canvas.scale(transform.scale, transform.scale)
+        canvas.translate(-motion.x, -motion.y)
+        drawCompanion(canvas)
+        canvas.restore()
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (restPreview) return false
         if (width == 0 || height == 0) return false
         val x: Float = event.x / width * 1000
         val y: Float = event.y / height * 760
