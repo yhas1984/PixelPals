@@ -2,6 +2,11 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [Sin publicar]
+
+### Changed
+- Memoria (requisitos de Google Play, feb 2027): Inicio libera los atlas de la mascota al pasar a segundo plano y los recarga al volver, con protección frente a cargas tardías; el preview del carrusel mantiene su liberación al reciclar. Test instrumentado `HomeSceneReleaseTest`; política y mediciones en `docs/MEMORY-BITMAPS.md`.
+
 ## [2.6.2] — 2026-12-15 (sin publicar)
 
 ### Added

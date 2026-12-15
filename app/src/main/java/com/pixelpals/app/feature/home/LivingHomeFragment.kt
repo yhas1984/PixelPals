@@ -50,6 +50,7 @@ open class LivingHomeFragment : Fragment() {
     private var errorText: Button? = null
     private var currentPet: PetType? = null
     private var loadJob: Job? = null
+    private var petSceneReleased: Boolean = false
     private var treasureJob: Job? = null
     private var postcardJob: Job? = null
     private var postcardButton: Button? = null
@@ -405,6 +406,13 @@ open class LivingHomeFragment : Fragment() {
         careModel = ViewModelProvider(this, CareSceneViewModel.Factory(requireActivity().application, pet, CareSceneOrigin.ROOM))
             .get("home_care_${pet.name}", CareSceneViewModel::class.java)
         careModel?.let { panel?.bind(it); it.setRoomVisible(true) }
+        loadScene(pet)
+        treeButton?.visibility = if (pet == PetType.GINGER && !CompanionPreferences(requireContext()).reducedMotion) View.VISIBLE else View.GONE
+        webButton?.visibility = if (pet == PetType.TELA) View.VISIBLE else View.GONE
+        description?.text = getString(CompanionProfiles.forPet(pet).description)
+    }
+
+    private fun loadScene(pet: PetType): Unit {
         loadJob?.cancel()
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
             try { scene?.loadPet(pet)
@@ -412,9 +420,6 @@ open class LivingHomeFragment : Fragment() {
             } catch (_: Exception) { model.error.value = true }
         }
         loadJob?.invokeOnCompletion { scene?.post { if (isAdded) beginRequestedPlacement() } }
-        treeButton?.visibility = if (pet == PetType.GINGER && !CompanionPreferences(requireContext()).reducedMotion) View.VISIBLE else View.GONE
-        webButton?.visibility = if (pet == PetType.TELA) View.VISIBLE else View.GONE
-        description?.text = getString(CompanionProfiles.forPet(pet).description)
     }
 
     private fun render(world: CompanionWorld): Unit {
@@ -666,7 +671,26 @@ open class LivingHomeFragment : Fragment() {
     }
 
     private fun notifyUser(resource: Int): Unit { if (isAdded) Toast.makeText(requireContext(), resource, Toast.LENGTH_LONG).show() }
-    override fun onResume(): Unit { super.onResume(); model.refresh(); renderGreeting(); careModel?.setRoomVisible(true); scene?.resume() }
+    override fun onResume(): Unit {
+        super.onResume()
+        model.refresh()
+        renderGreeting()
+        careModel?.setRoomVisible(true)
+        val restoreScene: Boolean = petSceneReleased
+        petSceneReleased = false
+        scene?.resume()
+        if (restoreScene) currentPet?.let(::loadScene)
+    }
+    override fun onStop(): Unit {
+        // Do not retain the pet atlas while Home is not visible (background/cached).
+        if (scene != null && currentPet != null) {
+            loadJob?.cancel()
+            loadJob = null
+            scene?.releasePet()
+            petSceneReleased = true
+        }
+        super.onStop()
+    }
     override fun onPause(): Unit { desktopPermissionJob?.cancel(); postcardJob?.cancel(); webFeeding?.cancel(); closeCare(); scene?.pause(); careModel?.setRoomVisible(false); super.onPause() }
     override fun onSaveInstanceState(outState: Bundle): Unit { outState.putString("store_placement", requestedPlacement); outState.putString("store_placement_pet", requestedPlacementPet); super.onSaveInstanceState(outState) }
     override fun onDestroyView(): Unit {
@@ -680,6 +704,7 @@ open class LivingHomeFragment : Fragment() {
         scene = null; panel = null; content = null; heading = null; description = null; needs = null
         postcardJob?.cancel(); postcardJob = null; postcardButton = null
         decorationControls = null; greeting = null; favorite = null; travel = null; careButton = null; errorText = null; currentPet = null
+        petSceneReleased = false
         super.onDestroyView()
     }
 }
