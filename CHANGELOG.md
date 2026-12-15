@@ -2,10 +2,10 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
-## [2.6.1] — sin publicar
+## [2.6.1] — 2026-12-15
 
 ### Fixed
-- La nube de cuidados del overlay vuelve en la release ordinaria: tocar la mascota sobre otras apps muestra de nuevo alimentar, jugar, acariciar, limpiar, descansar y medicina. Sin los assets animados opcionales (la app no engorda), cada acción se aplica con la misma lógica que el cuidado en Hogar y muestra su burbuja de resultado; con escenas (debug/candidate) el comportamiento animado no cambia. La medicina se ve atenuada cuando no está disponible y al tocarla explica por qué, como en Hogar. Regresión de la 2.6.0, compilada sin el flag de escenas.
+- La nube de cuidados del overlay vuelve en la release ordinaria: tocar la mascota sobre otras apps muestra de nuevo alimentar, jugar, acariciar, limpiar, descansar y medicina, con sus animaciones de cuidado (comer, jugar con la pelota, bañarse…) tal cual, sin optimizar. Las escenas animadas y sus assets van siempre incluidos en release, sin depender de ningún flag de compilación; el cuidado funcional de Hogar queda como red de seguridad si un asset faltara. La medicina se ve atenuada cuando no está disponible y al tocarla explica por qué, como en Hogar. Regresión de la 2.6.0, compilada sin el flag de escenas.
 
 ## [2.6.0] — 2026-12-14 (sin publicar)
 
