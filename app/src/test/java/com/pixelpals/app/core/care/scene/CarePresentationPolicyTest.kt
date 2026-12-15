@@ -14,6 +14,22 @@ class CarePresentationPolicyTest {
             CarePresentationPolicy.decide(assetsAvailable = false, loadFailed = false))
     }
 
+    @Test fun overlayWithScenesAndAssetsUsesAnimatedScene(): Unit {
+        assertEquals(CarePresentation.SCENE,
+            OverlayCarePolicy.decide(scenesEnabled = true, assetsAvailable = true))
+    }
+
+    @Test fun overlayOrdinaryReleaseUsesFunctionalFallback(): Unit {
+        // 2.6.0 regression: ordinary release has no scenes flag and no care
+        // assets, but the cloud must still appear with functional care.
+        assertEquals(CarePresentation.FALLBACK,
+            OverlayCarePolicy.decide(scenesEnabled = false, assetsAvailable = false))
+        assertEquals(CarePresentation.FALLBACK,
+            OverlayCarePolicy.decide(scenesEnabled = false, assetsAvailable = true))
+        assertEquals(CarePresentation.FALLBACK,
+            OverlayCarePolicy.decide(scenesEnabled = true, assetsAvailable = false))
+    }
+
     @Test fun failedLoadUsesFunctionalFallback(): Unit {
         assertEquals(CarePresentation.FALLBACK,
             CarePresentationPolicy.decide(assetsAvailable = true, loadFailed = true))
