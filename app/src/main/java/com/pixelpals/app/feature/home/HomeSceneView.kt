@@ -204,11 +204,13 @@ class HomeSceneView(context: Context) : View(context) {
     internal val activity: CompanionActivity get() = motion.activity
 
     internal fun advanceScene(delta: Long): Unit {
-        activeTime += delta.coerceIn(0, 100)
+        val step: Long = if (restPreview) CompanionRestPreview.previewDeltaMs(delta) else delta
+        activeTime += step.coerceIn(0, 100)
         if (restPreview) {
             // Keep the official REST state forever: low energy, no bed/toy, no wake
             // selection. advanceScheduledRest drives the same rest clock Home uses,
-            // including Corgi sit-down, Ginger rest pack, Jelly sleep and dreams.
+            // including Corgi sit-down, Ginger rest pack, Jelly sleep and dreams,
+            // but at the preview tempo so the short entry can be appreciated.
             motion.context = CompanionIntentContext(
                 energy = 0,
                 isUnwell = false,
@@ -218,9 +220,9 @@ class HomeSceneView(context: Context) : View(context) {
                 playPreference = 0f,
                 confidence = 0f,
             )
-            motion.advanceScheduledRest(true, delta / 1000f, tempo = profile.tempo * traits.tempo)
+            motion.advanceScheduledRest(true, step / 1000f, tempo = profile.tempo * traits.tempo)
             if (pet == PetType.JELLY) jellyHomeMotion.advance(
-                delta / 1000f, motion.distanceTravelled, motion.activity, motion.speed, isMotionReduced,
+                step / 1000f, motion.distanceTravelled, motion.activity, motion.speed, isMotionReduced,
             )
             return
         }

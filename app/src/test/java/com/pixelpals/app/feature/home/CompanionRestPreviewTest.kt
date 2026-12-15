@@ -28,4 +28,11 @@ class CompanionRestPreviewTest {
         assertNull(CompanionRestPreview.transform(400, 0, 1f))
         assertNull(CompanionRestPreview.transform(400, 400, 0f))
     }
+
+    @Test fun restPreviewRunsAtHalfSpeed() {
+        assertEquals(0.5f, CompanionRestPreview.TEMPO, 0f)
+        assertEquals(500L, CompanionRestPreview.previewDeltaMs(1_000L))
+        assertEquals(16L, CompanionRestPreview.previewDeltaMs(33L))
+        assertEquals(0L, CompanionRestPreview.previewDeltaMs(-5L))
+    }
 }
