@@ -16,4 +16,15 @@
     <string name="economy_summary_complete">Cuidando cada día ganas al menos %1$d monedas. Todos los compañeros ya viven contigo.</string>
     <string name="onboarding_adopt_button">Adoptar</string>
     <string name="onboarding_choose_message">Siete compañeros te esperan, sin cuenta. Elige el que te guste; después puedes ponerle nombre, o no.</string>
+
+    <string name="onboarding_carousel_hint">Desliza para conocerlos a todos. Sin cuenta: podrás ponerle nombre después, o no ponerle ninguno.</string>
+    <string name="onboarding_page_indicator">Compañero %1$d de %2$d</string>
+    <string name="onboarding_pet_description">%1$s. %2$s Compañero %3$d de %4$d. Desliza para ver el siguiente compañero o toca Adoptar para elegir a %1$s.</string>
+    <string name="onboarding_personality_bloop">Un fantasmita tímido que flota a tu lado y se desvanece si se asusta.</string>
+    <string name="onboarding_personality_nube_michi">Un gatito de nube dormilón, esponjoso como una almohada.</string>
+    <string name="onboarding_personality_jelly">Un slime de gelatina rebotón que se balancea feliz allá donde vayas.</string>
+    <string name="onboarding_personality_corgi">Un corgi explorador y enérgico, leal y listo para cada aventura.</string>
+    <string name="onboarding_personality_ginger">Una gata elegante y cariñosa que adora un hogar tranquilo y soleado.</string>
+    <string name="onboarding_personality_patito">Un patito curioso. ¡Cuac, cuac! Todo merece un vistazo.</string>
+    <string name="onboarding_personality_moki">Un camaleón adhesivo que se pega y se camufla en cada rincón.</string>
 </resources>
