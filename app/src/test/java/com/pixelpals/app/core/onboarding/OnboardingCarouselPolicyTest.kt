@@ -11,7 +11,7 @@ class OnboardingCarouselPolicyTest {
     fun `seven base pets in order, no premium pages`() {
         assertEquals(
             listOf(
-                PetType.BLOOP, PetType.NUBE_MICHI, PetType.JELLY, PetType.CORGI,
+                PetType.CORGI, PetType.BLOOP, PetType.NUBE_MICHI, PetType.JELLY,
                 PetType.GINGER, PetType.PATITO, PetType.MOKI,
             ),
             OnboardingCarouselPolicy.pages,
@@ -81,7 +81,7 @@ class OnboardingCarouselPolicyTest {
     fun `page is clamped to the carousel range`() {
         assertEquals(0, OnboardingCarouselPolicy.clampPage(-3))
         assertEquals(6, OnboardingCarouselPolicy.clampPage(99))
-        assertEquals(PetType.BLOOP, OnboardingCarouselPolicy.petAt(-1))
+        assertEquals(PetType.CORGI, OnboardingCarouselPolicy.petAt(-1))
         assertEquals(PetType.MOKI, OnboardingCarouselPolicy.petAt(42))
         assertTrue(OnboardingCarouselPolicy.isLastPage(6))
         assertFalse(OnboardingCarouselPolicy.isLastPage(0))

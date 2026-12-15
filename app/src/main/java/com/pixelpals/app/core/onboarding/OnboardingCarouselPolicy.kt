@@ -8,7 +8,10 @@ import com.pixelpals.app.core.domain.PetType
  * Kept free of Android views so it is unit-testable.
  */
 object OnboardingCarouselPolicy {
-    val pages: List<PetType> = OnboardingPolicy.basePets
+    // Corgi leads: it is the face of PixelPals, so it is the first page
+    // and the page the carousel opens on; the rest keep their order.
+    val pages: List<PetType> =
+        listOf(PetType.CORGI) + OnboardingPolicy.basePets.filter { it != PetType.CORGI }
 
     /** The carousel is only for a genuine first run: never over progress. */
     fun shouldShow(hasSeenIntroduction: Boolean, hasExistingProgress: Boolean): Boolean =
