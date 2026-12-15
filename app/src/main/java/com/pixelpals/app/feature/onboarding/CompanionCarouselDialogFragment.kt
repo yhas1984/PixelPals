@@ -346,13 +346,6 @@ class CompanionCarouselDialogFragment : DialogFragment() {
             fun bind(pet: PetType, position: Int, isActivePage: Boolean) {
                 stopAnimation()
                 boundPosition = position
-                // Existing sprite, untouched. If it ever fails to load the
-                // page still works with the name and personality text.
-                try {
-                    artwork.setImageResource(pet.spriteResId)
-                } catch (_: Exception) {
-                    artwork.setImageDrawable(null)
-                }
                 val petName = itemView.context.getString(pet.displayNameResId)
                 val phrase = itemView.context.getString(personalityResId(pet))
                 name.text = petName
@@ -373,19 +366,28 @@ class CompanionCarouselDialogFragment : DialogFragment() {
                     OnboardingCarouselPolicy.pages.size,
                 )
                 itemView.post { fitArtwork() }
-                // Official resting animation on the visible page; the
-                // sprite stays underneath as fallback until the rest scene
-                // loads, and forever if it cannot (reduced motion shows the
-                // official still rest pose).
-                artwork.visibility = View.VISIBLE
+                // Official resting animation on the visible page. No static
+                // portrait flash while it loads: the page shows only its soft
+                // shadow until the rest scene starts. The sprite is revealed
+                // solely as a safety fallback if loading fails.
+                artwork.visibility = View.INVISIBLE
                 animation.onAnimationReady = { artwork.visibility = View.INVISIBLE }
+                animation.onRestPreviewUnavailable = { showFallbackArtwork(pet) }
                 animation.bind(pet, reducedMotion)
                 animation.setActive(isActivePage)
             }
 
+            private fun showFallbackArtwork(pet: PetType) {
+                try {
+                    artwork.setImageResource(pet.spriteResId)
+                } catch (_: Exception) {
+                    artwork.setImageDrawable(null)
+                }
+                artwork.visibility = View.VISIBLE
+            }
+
             fun stopAnimation() {
                 animation.setActive(false)
-                artwork.visibility = View.VISIBLE
             }
 
             /** Pauses/unpauses this page in place when the current page changes. */
@@ -395,14 +397,13 @@ class CompanionCarouselDialogFragment : DialogFragment() {
                     animation.setActive(true)
                 } else {
                     animation.setActive(false)
-                    artwork.visibility = View.VISIBLE
                 }
             }
 
             /** Drops the loaded rest bitmaps; the holder is recycled or the dialog is gone. */
             fun releaseAnimation() {
                 animation.release()
-                artwork.visibility = View.VISIBLE
+                artwork.visibility = View.INVISIBLE
             }
         }
     }

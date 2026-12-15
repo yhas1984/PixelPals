@@ -42,7 +42,8 @@
                 android:layout_height="match_parent"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:scaleType="fitCenter" />
+                android:scaleType="fitCenter"
+                android:visibility="invisible" />
 
             <!-- Official resting animation (HomeSceneView REST preview) over the
                  static sprite fallback; only the settled visible page loads it. -->

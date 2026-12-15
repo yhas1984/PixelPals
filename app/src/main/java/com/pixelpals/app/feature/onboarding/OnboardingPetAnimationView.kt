@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.View
 import android.widget.FrameLayout
+import androidx.core.view.isVisible
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.home.HomeSceneView
 import kotlinx.coroutines.CoroutineScope
@@ -20,8 +21,9 @@ import kotlinx.coroutines.launch
  * sleeps/rests with exactly the same frames, transitions, breathing and dream
  * bubbles as in Home (no synthetic bob, no care/petting animation, no new art),
  * played at half speed so the short official rest entry reads clearly.
- * Only the visible page loads and animates; the static artwork underneath is
- * the fallback while loading, while inactive, or if the pack fails to load.
+ * Only the visible page loads and animates. The catalog sprite is never drawn
+ * while loading; it is revealed only if the rest pack cannot be loaded, so the
+ * first thing seen on a page is the official rest start pose, not a portrait.
  * Reduced motion keeps the official rest still frame.
  */
 class OnboardingPetAnimationView @JvmOverloads constructor(
@@ -42,8 +44,15 @@ class OnboardingPetAnimationView @JvmOverloads constructor(
     private var loaded: Boolean = false
     private var ready: Boolean = false
 
-    /** Fired when the official rest preview is on screen, to hide the fallback sprite. */
+    /** Fired when the official rest preview is on screen (hides a failure fallback). */
     var onAnimationReady: (() -> Unit)? = null
+
+    /** Fired only if the rest pack cannot be loaded, to reveal the static safety sprite. */
+    var onRestPreviewUnavailable: (() -> Unit)? = null
+
+    /** True once the official rest scene is actually on screen for this page. */
+    val isRestPreviewShown: Boolean
+        get() = active && ready && scene.isVisible && scene.isRestingPreview
 
     init {
         addView(scene)
@@ -54,9 +63,8 @@ class OnboardingPetAnimationView @JvmOverloads constructor(
 
     fun bind(pet: PetType, reducedMotion: Boolean) {
         if (this.pet == pet && this.reducedMotion == reducedMotion) {
-            // A recycled/rebound holder may have restored the fallback sprite
-            // over an already-loaded scene; reveal the official rest preview again.
             if (active && ready) showRestPreview()
+            else if (active && !loaded) start()
             return
         }
         stop()
@@ -72,6 +80,7 @@ class OnboardingPetAnimationView @JvmOverloads constructor(
     fun setActive(active: Boolean) {
         if (this.active == active) {
             if (active && ready) showRestPreview()
+            else if (active && !loaded) start()
             return
         }
         this.active = active
@@ -95,6 +104,7 @@ class OnboardingPetAnimationView @JvmOverloads constructor(
             if (pet != current) return@launch
             if (result.isFailure) {
                 loaded = false
+                onRestPreviewUnavailable?.invoke()
                 return@launch
             }
             ready = true
@@ -102,7 +112,7 @@ class OnboardingPetAnimationView @JvmOverloads constructor(
         }
     }
 
-    /** Shows/resumes the already-loaded rest scene and reveals it over the fallback. */
+    /** Shows/resumes the already-loaded rest scene. */
     private fun showRestPreview() {
         scene.visibility = View.VISIBLE
         if (reducedMotion) scene.pause() else scene.resume()

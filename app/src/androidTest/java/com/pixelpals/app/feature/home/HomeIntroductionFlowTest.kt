@@ -3,7 +3,6 @@ package com.pixelpals.app.feature.home
 import android.os.Build
 import android.os.SystemClock
 import android.widget.Button
-import android.widget.ImageView
 import android.widget.TextView
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
@@ -19,6 +18,7 @@ import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.onboarding.CompanionCarouselDialogFragment
+import com.pixelpals.app.feature.onboarding.OnboardingPetAnimationView
 import com.pixelpals.app.navigation.PixelPalsDestination
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -92,7 +92,7 @@ class HomeIntroductionFlowTest {
         return requireNotNull(found)
     }
 
-    /** Waits until the settled page hides its static fallback, i.e. the rest preview is drawn. */
+    /** Waits until the settled page actually shows its official rest scene. */
     private fun awaitRestPreviewReady(
         scenario: ActivityScenario<MainActivity>,
         position: Int,
@@ -107,8 +107,10 @@ class HomeIntroductionFlowTest {
                         as? CompanionCarouselDialogFragment ?: return@onActivity
                     val list = carousel.requireDialog().findViewById<RecyclerView>(R.id.onboarding_carousel)
                     val holder = list.findViewHolderForAdapterPosition(position) ?: return@onActivity
-                    val artwork = holder.itemView.findViewById<ImageView>(R.id.onboarding_pet_artwork)
-                    ready = artwork.visibility == android.view.View.INVISIBLE
+                    val preview = holder.itemView.findViewById<OnboardingPetAnimationView>(
+                        R.id.onboarding_pet_animation,
+                    )
+                    ready = preview.isRestPreviewShown
                 }
             }
             if (!ready) SystemClock.sleep(50)
