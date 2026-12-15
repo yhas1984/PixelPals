@@ -38,11 +38,31 @@ jobs:
       - name: Install Android platform 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Verify repository release metadata
+        run: python3 tools/release/verify_release.py --repo-only
+
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: ./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest --stacktrace
 
       - name: Run lint
-        run: ./gradlew :app:lintDebug --stacktrace
+        run: ./gradlew :app:lintDebug :app:lintRelease --stacktrace
 
-      - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Assemble debug and instrumented test APKs
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+
+      - name: Build release artifacts with CI signing key
+        env:
+          PIXELPALS_KEYSTORE_FILE: ${{ runner.temp }}/ci-release.jks
+          PIXELPALS_KEYSTORE_PASSWORD: ci-release-pass
+          PIXELPALS_KEYSTORE_ALIAS: ci-release
+          PIXELPALS_KEY_PASSWORD: ci-release-pass
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci-release.jks" -storepass ci-release-pass -keypass ci-release-pass -alias ci-release -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=CI Release,O=PixelPals,C=ES"
+          ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace
+
+      - name: Verify release artifacts
+        run: |
+          python3 tools/release/verify_release.py \
+            --aab app/build/outputs/bundle/release/app-release.aab \
+            --apk app/build/outputs/apk/release/app-release.apk \
+            --allow-any-cert
