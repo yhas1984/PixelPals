@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Compact chrome for short landscape windows; the artwork itself also
      shrinks to the available page height at runtime, so name and
-     personality are never clipped. -->
+     personality are never clipped. In extreme large-font landscape the
+     page scrolls vertically instead of cutting content off. -->
 <resources>
-    <dimen name="onboarding_screen_padding_top">16dp</dimen>
-    <dimen name="onboarding_screen_padding_bottom">16dp</dimen>
-    <dimen name="onboarding_title_text_size">24sp</dimen>
-    <dimen name="onboarding_hint_text_size">14sp</dimen>
-    <dimen name="onboarding_hint_margin_top">4dp</dimen>
-    <dimen name="onboarding_carousel_margin_top">8dp</dimen>
-    <dimen name="onboarding_dots_margin_top">4dp</dimen>
-    <dimen name="onboarding_adopt_button_height">52dp</dimen>
-    <dimen name="onboarding_adopt_button_margin_top">12dp</dimen>
-    <dimen name="onboarding_pet_name_text_size">24sp</dimen>
-    <dimen name="onboarding_pet_name_margin_top">10dp</dimen>
-    <dimen name="onboarding_pet_personality_text_size">15sp</dimen>
-    <dimen name="onboarding_pet_personality_margin_top">4dp</dimen>
+    <dimen name="onboarding_screen_padding_top">12dp</dimen>
+    <dimen name="onboarding_screen_padding_bottom">12dp</dimen>
+    <dimen name="onboarding_title_text_size">22sp</dimen>
+    <dimen name="onboarding_hint_text_size">13sp</dimen>
+    <dimen name="onboarding_hint_margin_top">2dp</dimen>
+    <dimen name="onboarding_carousel_margin_top">4dp</dimen>
+    <dimen name="onboarding_dots_margin_top">2dp</dimen>
+    <dimen name="onboarding_adopt_button_height">48dp</dimen>
+    <dimen name="onboarding_artwork_min_size">56dp</dimen>
+    <dimen name="onboarding_adopt_button_margin_top">8dp</dimen>
+    <dimen name="onboarding_pet_name_text_size">22sp</dimen>
+    <dimen name="onboarding_pet_name_margin_top">8dp</dimen>
+    <dimen name="onboarding_pet_personality_text_size">14sp</dimen>
+    <dimen name="onboarding_pet_personality_margin_top">2dp</dimen>
 </resources>

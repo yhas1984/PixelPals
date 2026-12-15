@@ -2,9 +2,12 @@ package com.pixelpals.app.feature.home
 
 import android.os.Build
 import android.os.SystemClock
+import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,6 +18,7 @@ import com.pixelpals.app.R
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.feature.onboarding.CompanionCarouselDialogFragment
 import com.pixelpals.app.navigation.PixelPalsDestination
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -51,45 +55,155 @@ class HomeIntroductionFlowTest {
         return requireNotNull(dialog)
     }
 
-    @Test fun newUserIntroductionSurvivesRecreationUntilAcknowledged() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            val initial = awaitDialog(scenario)
-            scenario.onActivity {
-                assertEquals(context.getString(R.string.home_introduction), initial.findViewById<TextView>(android.R.id.message)?.text)
-                assertFalse(CompanionPreferences(context).hasSeenIntroduction)
+    private fun awaitCarousel(scenario: ActivityScenario<MainActivity>): CompanionCarouselDialogFragment {
+        var found: CompanionCarouselDialogFragment? = null
+        val deadline = SystemClock.elapsedRealtime() + 10_000L
+        while (found == null && SystemClock.elapsedRealtime() < deadline) {
+            scenario.onActivity { activity ->
+                val home = activity.supportFragmentManager.findFragmentByTag(PixelPalsDestination.HOME.fragmentTag)
+                if (home is LivingHomeFragment) {
+                    found = home.childFragmentManager.findFragmentByTag(CompanionCarouselDialogFragment.TAG)
+                        as? CompanionCarouselDialogFragment
+                }
             }
-            scenario.recreate()
-            val restored = awaitDialog(scenario)
-            scenario.onActivity {
-                assertTrue(restored.isShowing)
-                assertFalse(CompanionPreferences(context).hasSeenIntroduction)
-                restored.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
-            }
-            instrumentation.waitForIdleSync()
-            assertTrue(CompanionPreferences(context).hasSeenIntroduction)
-            assertEquals("corgi", CompanionPreferences(context).firstHomePet)
-            assertNotNull(UiDevice.getInstance(instrumentation).findObject(By.res(context.packageName, "userNameDraft")))
-            UiDevice.getInstance(instrumentation).pressBack()
+            if (found == null) SystemClock.sleep(50)
         }
+        return requireNotNull(found)
     }
 
-    @Test fun cancellingNewUserIntroductionKeepsGuideWithoutReopeningNaming(): Unit {
+    private fun carouselButton(carousel: CompanionCarouselDialogFragment): Button =
+        carousel.requireDialog().findViewById(R.id.onboarding_adopt_button)
+
+    private fun carouselList(carousel: CompanionCarouselDialogFragment): RecyclerView =
+        carousel.requireDialog().findViewById(R.id.onboarding_carousel)
+
+    private fun awaitNameDialog(scenario: ActivityScenario<MainActivity>): PetNameDialogFragment {
+        var found: PetNameDialogFragment? = null
+        val deadline = SystemClock.elapsedRealtime() + 5_000L
+        while (found == null && SystemClock.elapsedRealtime() < deadline) {
+            scenario.onActivity { activity ->
+                val home = activity.supportFragmentManager.findFragmentByTag(PixelPalsDestination.HOME.fragmentTag)
+                if (home is LivingHomeFragment) {
+                    found = home.childFragmentManager.findFragmentByTag(PetNameDialogFragment.TAG) as? PetNameDialogFragment
+                }
+            }
+            if (found == null) SystemClock.sleep(50)
+        }
+        return requireNotNull(found)
+    }
+
+    /** Waits until the settled page hides its static fallback, i.e. the rest preview is drawn. */
+    private fun awaitRestPreviewReady(
+        scenario: ActivityScenario<MainActivity>,
+        position: Int,
+    ): Boolean {
+        var ready = false
+        val deadline = SystemClock.elapsedRealtime() + 8_000L
+        while (!ready && SystemClock.elapsedRealtime() < deadline) {
+            scenario.onActivity { activity ->
+                val home = activity.supportFragmentManager.findFragmentByTag(PixelPalsDestination.HOME.fragmentTag)
+                if (home is LivingHomeFragment) {
+                    val carousel = home.childFragmentManager.findFragmentByTag(CompanionCarouselDialogFragment.TAG)
+                        as? CompanionCarouselDialogFragment ?: return@onActivity
+                    val list = carousel.requireDialog().findViewById<RecyclerView>(R.id.onboarding_carousel)
+                    val holder = list.findViewHolderForAdapterPosition(position) ?: return@onActivity
+                    val artwork = holder.itemView.findViewById<ImageView>(R.id.onboarding_pet_artwork)
+                    ready = artwork.visibility == android.view.View.INVISIBLE
+                }
+            }
+            if (!ready) SystemClock.sleep(50)
+        }
+        return ready
+    }
+
+    private fun cancelNameDialog(scenario: ActivityScenario<MainActivity>) {
+        val naming = awaitNameDialog(scenario)
+        scenario.onActivity {
+            (naming.requireDialog() as AlertDialog).getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+        }
+        instrumentation.waitForIdleSync()
+    }
+
+    @Test fun newUserCarouselSurvivesRecreationAndAdoptsDefaultCompanion() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            val initial = awaitDialog(scenario)
-            scenario.onActivity { initial.cancel() }
+            val initial = awaitCarousel(scenario)
+            scenario.onActivity {
+                assertTrue(initial.requireDialog().isShowing)
+                assertFalse("First-run carousel must not be dismissible", initial.isCancelable)
+                assertFalse(CompanionPreferences(context).hasSeenIntroduction)
+                // Corgi is the first page and the default adoption.
+                assertEquals(
+                    context.getString(R.string.onboarding_adopt, context.getString(R.string.pet_name_corgi)),
+                    carouselButton(initial).text.toString(),
+                )
+            }
+            scenario.recreate()
+            val restored = awaitCarousel(scenario)
+            scenario.onActivity {
+                assertTrue(restored.requireDialog().isShowing)
+                assertFalse(CompanionPreferences(context).hasSeenIntroduction)
+                carouselButton(restored).performClick()
+            }
             instrumentation.waitForIdleSync()
             assertTrue(CompanionPreferences(context).hasSeenIntroduction)
             assertEquals("corgi", CompanionPreferences(context).firstHomePet)
-            assertNull(UiDevice.getInstance(instrumentation).findObject(By.pkg(context.packageName).clazz("android.widget.EditText")))
+            cancelNameDialog(scenario)
+            // Once adopted, recreating must not bring the carousel back.
             scenario.recreate()
             instrumentation.waitForIdleSync()
             scenario.onActivity { activity ->
-                assertNull(LivingHomeFragment::class.java.getDeclaredField("introductionDialog").apply { isAccessible = true }
-                    .get(activity.supportFragmentManager.findFragmentByTag(PixelPalsDestination.HOME.fragmentTag)))
-                val action = activity.findViewById<android.widget.Button>(R.id.firstHomeAction)
-                assertEquals(context.getString(R.string.home_guide_pet), action.text)
-                assertEquals(android.view.View.VISIBLE, activity.findViewById<android.view.View>(R.id.firstHomeGuide).visibility)
+                val home = activity.supportFragmentManager.findFragmentByTag(PixelPalsDestination.HOME.fragmentTag)
+                if (home is LivingHomeFragment) {
+                    assertNull(home.childFragmentManager.findFragmentByTag(CompanionCarouselDialogFragment.TAG))
+                }
             }
+        }
+    }
+
+    @Test fun carouselAdoptsThePageTheUserSwipedTo() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val carousel = awaitCarousel(scenario)
+            // Walk every page, including the last two, which reuse RecyclerView
+            // holders recycled from earlier positions. Each must reveal its
+            // official rest preview instead of staying on the static sprite.
+            val pages = com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy.pages
+            pages.forEachIndexed { index, pet ->
+                if (index > 0) {
+                    scenario.onActivity { carouselList(carousel).smoothScrollToPosition(index) }
+                }
+                val label = context.getString(
+                    R.string.onboarding_adopt,
+                    context.getString(pet.displayNameResId),
+                )
+                val deadline = SystemClock.elapsedRealtime() + 5_000L
+                var visibleLabel = ""
+                while (SystemClock.elapsedRealtime() < deadline) {
+                    scenario.onActivity { visibleLabel = carouselButton(carousel).text.toString() }
+                    if (visibleLabel == label) break
+                    SystemClock.sleep(50)
+                }
+                assertEquals("Adopt must follow page $index", label, visibleLabel)
+                assertTrue("Page $index ($pet) must show its rest preview", awaitRestPreviewReady(scenario, index))
+            }
+            // Return to Bloop and adopt the selected page.
+            scenario.onActivity { carouselList(carousel).smoothScrollToPosition(1) }
+            val deadline = SystemClock.elapsedRealtime() + 5_000L
+            val bloopLabel = context.getString(
+                R.string.onboarding_adopt,
+                context.getString(R.string.pet_name_bloop),
+            )
+            var label = ""
+            while (SystemClock.elapsedRealtime() < deadline) {
+                scenario.onActivity { label = carouselButton(carousel).text.toString() }
+                if (label == bloopLabel) break
+                SystemClock.sleep(50)
+            }
+            assertEquals("Adopt must follow the settled carousel page", bloopLabel, label)
+            scenario.onActivity { carouselButton(carousel).performClick() }
+            instrumentation.waitForIdleSync()
+            assertTrue(CompanionPreferences(context).hasSeenIntroduction)
+            assertEquals("bloop", CompanionPreferences(context).firstHomePet)
+            cancelNameDialog(scenario)
         }
     }
 

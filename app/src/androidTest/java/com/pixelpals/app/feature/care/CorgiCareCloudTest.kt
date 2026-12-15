@@ -38,7 +38,8 @@ class CorgiCareCloudTest {
                 val context: Context = base.createConfigurationContext(configuration)
                 val selected: MutableList<CareSceneAction> = mutableListOf()
                 val cloud: CorgiCareCloudView = CorgiCareCloudView(context, PetType.CORGI,
-                    getAvailableDesktopCareActions(snapshot.copy(condition = PetCondition.SICK), Long.MAX_VALUE), selected::add, {})
+                    getAvailableDesktopCareActions(snapshot.copy(condition = PetCondition.SICK), Long.MAX_VALUE),
+                    onAction = selected::add, onDismiss = {})
                 val density: Float = context.resources.displayMetrics.density
                 val width: Int = (152 * density).toInt()
                 val height: Int = (136 * density).toInt()
@@ -89,7 +90,7 @@ class CorgiCareCloudTest {
             val context: Context = instrumentation.targetContext
             val selected: MutableList<CareSceneAction> = mutableListOf()
             val cloud: CorgiCareCloudView = CorgiCareCloudView(context, PetType.CORGI,
-                getAvailableDesktopCareActions(snapshot, 100L), selected::add, {})
+                getAvailableDesktopCareActions(snapshot, 100L), onAction = selected::add, onDismiss = {})
             val density: Float = context.resources.displayMetrics.density
             val width: Int = (152 * density).toInt()
             val height: Int = (136 * density).toInt()
@@ -137,7 +138,7 @@ class CorgiCareCloudTest {
             val height: Int = (136 * density).toInt()
             val actions: List<CareSceneAction> = getAvailableDesktopCareActions(snapshot, 100L)
             val bitmaps: List<Bitmap> = PetType.entries.map { pet: PetType ->
-                val cloud: CorgiCareCloudView = CorgiCareCloudView(context, pet, actions, {}, {})
+                val cloud: CorgiCareCloudView = CorgiCareCloudView(context, pet, actions, onAction = {}, onDismiss = {})
                 cloud.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
                 cloud.layout(0, 0, width, height)

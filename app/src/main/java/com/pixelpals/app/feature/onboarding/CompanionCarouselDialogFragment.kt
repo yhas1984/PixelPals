@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.onboarding
 
+import android.animation.ValueAnimator
 import android.app.Dialog
 import android.content.res.Configuration
 import android.graphics.Color
@@ -27,11 +28,11 @@ import com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy
 import com.pixelpals.app.feature.home.CompanionPreferences
 
 /**
- * Full-screen first-run companion carousel. One pet per page, playing the
- * pet's real care animation (existing care_v1 atlas, never redrawn) on the
- * visible page only, with the static sprite as fallback. Adoption is
- * reported through the Fragment Result API so the home screen keeps owning
- * persistence exactly as before.
+ * Full-screen first-run companion carousel. One pet per page, playing that
+ * pet's official resting animation (the same HomeSceneView REST state used in
+ * Home: rest entry, breathing and dream bubble) on the visible page only, with
+ * the static sprite as fallback. Adoption is reported through the Fragment
+ * Result API so the home screen keeps owning persistence exactly as before.
  */
 class CompanionCarouselDialogFragment : DialogFragment() {
 
@@ -39,6 +40,8 @@ class CompanionCarouselDialogFragment : DialogFragment() {
     private var adoptButton: Button? = null
     private var dots: LinearLayout? = null
     private var recycler: RecyclerView? = null
+    private var adapter: PetPageAdapter? = null
+    private var scrollListener: RecyclerView.OnScrollListener? = null
 
     // One adoption per showing: a fast double tap must not deliver twice
     // (which would adopt again and could stack a second naming dialog).
@@ -112,38 +115,44 @@ class CompanionCarouselDialogFragment : DialogFragment() {
         }
         ViewCompat.requestApplyInsets(view)
 
-        val reducedMotion = CompanionPreferences(requireContext()).reducedMotion
+        val reducedMotion = CompanionPreferences(requireContext()).reducedMotion ||
+            !ValueAnimator.areAnimatorsEnabled()
         adoptButton = view.findViewById(R.id.onboarding_adopt_button)
         dots = view.findViewById(R.id.onboarding_dots)
 
         val list = view.findViewById<RecyclerView>(R.id.onboarding_carousel)
         recycler = list
         list.layoutManager = LinearLayoutManager(requireContext(), RecyclerView.HORIZONTAL, false)
-        val adapter = PetPageAdapter(reducedMotion)
-        adapter.activePage = currentPage
-        list.adapter = adapter
+        list.itemAnimator = null
+        val pageAdapter = PetPageAdapter(reducedMotion, currentPage)
+        adapter = pageAdapter
+        list.adapter = pageAdapter
         list.setHasFixedSize(true)
         PagerSnapHelper().attachToRecyclerView(list)
-        list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+        val listener = object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                val manager = recyclerView.layoutManager as? LinearLayoutManager ?: return
-                val first = manager.findFirstVisibleItemPosition()
-                if (first == RecyclerView.NO_POSITION) return
-                val child = manager.findViewByPosition(first) ?: return
-                if (child.width <= 0) return
-                val page = OnboardingCarouselPolicy.pageForFirstVisible(
-                    firstVisible = first,
-                    childLeftPx = child.left,
-                    pageWidthPx = child.width,
-                    isRtl = recyclerView.layoutDirection == View.LAYOUT_DIRECTION_RTL,
-                )
+                val page = pageFromLayout(recyclerView) ?: return
                 if (page != currentPage) {
                     currentPage = page
-                    adapter.activePage = page
+                    adapter?.setActivePage(page)
                     renderChrome()
                 }
             }
-        })
+
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (newState != RecyclerView.SCROLL_STATE_IDLE) return
+                val page = pageFromLayout(recyclerView) ?: currentPage
+                if (page != currentPage) {
+                    currentPage = page
+                    renderChrome()
+                }
+                // Re-sync after the fling settles (onScrolled normally already
+                // switched the active page in place, without rebinding).
+                adapter?.setActivePage(currentPage)
+            }
+        }
+        scrollListener = listener
+        list.addOnScrollListener(listener)
         if (currentPage > 0) list.scrollToPosition(currentPage)
 
         adoptButton?.setOnClickListener { button ->
@@ -163,11 +172,35 @@ class CompanionCarouselDialogFragment : DialogFragment() {
     }
 
     override fun onDestroyView() {
+        recycler?.let { list ->
+            scrollListener?.let { list.removeOnScrollListener(it) }
+            for (index in 0 until list.childCount) {
+                val holder = list.getChildViewHolder(list.getChildAt(index)) as? PetPageAdapter.Holder
+                holder?.releaseAnimation()
+            }
+        }
+        scrollListener = null
+        adapter = null
         recycler?.adapter = null
         recycler = null
         adoptButton = null
         dots = null
         super.onDestroyView()
+    }
+
+    /** Nearest settled page from the RecyclerView layout, or null before measurement. */
+    private fun pageFromLayout(list: RecyclerView): Int? {
+        val manager = list.layoutManager as? LinearLayoutManager ?: return null
+        val first = manager.findFirstVisibleItemPosition()
+        if (first == RecyclerView.NO_POSITION) return null
+        val child = manager.findViewByPosition(first) ?: return null
+        if (child.width <= 0) return null
+        return OnboardingCarouselPolicy.pageForFirstVisible(
+            firstVisible = first,
+            childLeftPx = child.left,
+            pageWidthPx = child.width,
+            isRtl = list.layoutDirection == View.LAYOUT_DIRECTION_RTL,
+        )
     }
 
     private fun renderChrome() {
@@ -197,16 +230,26 @@ class CompanionCarouselDialogFragment : DialogFragment() {
 
     private inner class PetPageAdapter(
         private val reducedMotion: Boolean,
+        initialPage: Int,
     ) : RecyclerView.Adapter<PetPageAdapter.Holder>() {
 
-        // Only the visible page loads its atlas and animates; the rest
-        // stay on the static sprite, so swiping costs one animation.
-        var activePage: Int = 0
-            set(value) {
-                if (field == value) return
-                field = value
-                notifyDataSetChanged()
-            }
+        // Only the current page loads and plays its official rest animation;
+        // the rest stay on the static sprite, so swiping costs one scene and
+        // never triggers a full adapter rebind mid-scroll.
+        var activePage: Int = OnboardingCarouselPolicy.clampPage(initialPage)
+            private set
+
+        private val holders: MutableSet<Holder> = mutableSetOf()
+
+        fun setActivePage(page: Int) {
+            val clamped: Int = OnboardingCarouselPolicy.clampPage(page)
+            if (clamped == activePage) return
+            activePage = clamped
+            // Update attached pages in place: no notifyItemChanged / rebind
+            // during a swipe, so the outgoing page pauses immediately and the
+            // incoming page starts loading as soon as its page becomes current.
+            holders.forEach { holder -> holder.updateActive(activePage) }
+        }
 
         override fun getItemCount(): Int = OnboardingCarouselPolicy.pages.size
 
@@ -217,18 +260,23 @@ class CompanionCarouselDialogFragment : DialogFragment() {
         }
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
+            // A RecyclerView pool reuses holders without calling onCreateViewHolder,
+            // so every bound holder must (re)join the active-page update set.
+            holders.add(holder)
             holder.bind(OnboardingCarouselPolicy.petAt(position), position, position == activePage)
         }
 
         override fun onViewRecycled(holder: Holder) {
-            holder.stopAnimation()
+            holders.remove(holder)
+            holder.releaseAnimation()
             super.onViewRecycled(holder)
         }
 
-        override fun onViewDetachedFromWindow(holder: Holder) {
-            holder.stopAnimation()
-            super.onViewDetachedFromWindow(holder)
-        }
+        // Do not stop the preview when a holder is temporarily detached during a
+        // swipe: RecyclerView detaches and reattaches the incoming page, and the
+        // wrapper itself pauses while detached and resumes from onAttachedToWindow
+        // using its active state. Clearing active here left later pages (Patito,
+        // Moki) on the fallback sprite forever.
 
         inner class Holder(view: View) : RecyclerView.ViewHolder(view) {
             private val box: FrameLayout = view.findViewById(R.id.onboarding_pet_box)
@@ -238,6 +286,7 @@ class CompanionCarouselDialogFragment : DialogFragment() {
             private val shadow: View = view.findViewById(R.id.onboarding_pet_shadow)
             private val name: TextView = view.findViewById(R.id.onboarding_pet_name)
             private val personality: TextView = view.findViewById(R.id.onboarding_pet_personality)
+            private var boundPosition: Int = RecyclerView.NO_POSITION
 
             init {
                 // Shrink the artwork to the height the page really has
@@ -251,31 +300,52 @@ class CompanionCarouselDialogFragment : DialogFragment() {
 
             private fun fitArtwork() {
                 if (itemView.width <= 0 || itemView.height <= 0) return
-                if (name.height <= 0 || personality.height <= 0) return
                 val resources = itemView.resources
                 val maxSize = resources.getDimensionPixelSize(R.dimen.onboarding_artwork_size)
-                val textHeight = name.height + personality.height +
+                val availableWidth = itemView.width - itemView.paddingLeft - itemView.paddingRight
+                // In a short landscape page the default artwork already
+                // overflows the LinearLayout, so the following TextViews can
+                // be measured with zero height. Measure their natural height
+                // instead; otherwise fitArtwork bailed out and left the
+                // artwork huge, clipped, and the name/personality offscreen.
+                val widthSpec = View.MeasureSpec.makeMeasureSpec(
+                    availableWidth.coerceAtLeast(0),
+                    View.MeasureSpec.AT_MOST,
+                )
+                val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                name.measure(widthSpec, heightSpec)
+                personality.measure(widthSpec, heightSpec)
+                val textHeight = name.measuredHeight + personality.measuredHeight +
                     resources.getDimensionPixelSize(R.dimen.onboarding_pet_name_margin_top) +
                     resources.getDimensionPixelSize(R.dimen.onboarding_pet_personality_margin_top)
                 val size = OnboardingCarouselPolicy.artworkSizePx(
-                    availableWidthPx = itemView.width - itemView.paddingLeft - itemView.paddingRight,
+                    availableWidthPx = availableWidth,
                     availableHeightPx = itemView.height - itemView.paddingTop -
                         itemView.paddingBottom - textHeight,
                     maxSizePx = maxSize,
                 )
-                if (size <= 0 || (box.width == size && box.height == size)) return
+                // If even the text alone fills a short window (large fonts in
+                // landscape), keep a small visible pet and let the page scroll
+                // vertically to reveal the rest of the copy.
+                val fittedSize = if (size > 0) {
+                    size
+                } else {
+                    resources.getDimensionPixelSize(R.dimen.onboarding_artwork_min_size)
+                }
+                if (box.width == fittedSize && box.height == fittedSize) return
                 box.layoutParams = box.layoutParams.apply {
-                    width = size
-                    height = size
+                    width = fittedSize
+                    height = fittedSize
                 }
                 shadow.layoutParams = shadow.layoutParams.apply {
-                    width = (size * SHADOW_WIDTH_RATIO).toInt()
-                    height = (size * SHADOW_HEIGHT_RATIO).toInt()
+                    width = (fittedSize * SHADOW_WIDTH_RATIO).toInt()
+                    height = (fittedSize * SHADOW_HEIGHT_RATIO).toInt()
                 }
             }
 
             fun bind(pet: PetType, position: Int, isActivePage: Boolean) {
                 stopAnimation()
+                boundPosition = position
                 // Existing sprite, untouched. If it ever fails to load the
                 // page still works with the name and personality text.
                 try {
@@ -290,18 +360,23 @@ class CompanionCarouselDialogFragment : DialogFragment() {
                 // One TalkBack stop per page: the children are marked
                 // not important for accessibility in the layout, and this
                 // single description carries name, personality and place.
+                // The last page has no next companion to swipe to.
                 itemView.contentDescription = itemView.context.getString(
-                    R.string.onboarding_pet_description,
+                    if (position == OnboardingCarouselPolicy.pages.lastIndex) {
+                        R.string.onboarding_pet_description_last
+                    } else {
+                        R.string.onboarding_pet_description
+                    },
                     petName,
                     phrase,
                     position + 1,
                     OnboardingCarouselPolicy.pages.size,
                 )
                 itemView.post { fitArtwork() }
-                // Real care animation on the visible page; the sprite
-                // stays underneath as fallback until the atlas loads,
-                // and forever if it cannot (or with reduced motion the
-                // scene renders its still pose).
+                // Official resting animation on the visible page; the
+                // sprite stays underneath as fallback until the rest scene
+                // loads, and forever if it cannot (reduced motion shows the
+                // official still rest pose).
                 artwork.visibility = View.VISIBLE
                 animation.onAnimationReady = { artwork.visibility = View.INVISIBLE }
                 animation.bind(pet, reducedMotion)
@@ -310,6 +385,23 @@ class CompanionCarouselDialogFragment : DialogFragment() {
 
             fun stopAnimation() {
                 animation.setActive(false)
+                artwork.visibility = View.VISIBLE
+            }
+
+            /** Pauses/unpauses this page in place when the current page changes. */
+            fun updateActive(activePage: Int) {
+                if (boundPosition == RecyclerView.NO_POSITION) return
+                if (boundPosition == activePage) {
+                    animation.setActive(true)
+                } else {
+                    animation.setActive(false)
+                    artwork.visibility = View.VISIBLE
+                }
+            }
+
+            /** Drops the loaded rest bitmaps; the holder is recycled or the dialog is gone. */
+            fun releaseAnimation() {
+                animation.release()
                 artwork.visibility = View.VISIBLE
             }
         }

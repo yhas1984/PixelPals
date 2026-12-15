@@ -335,9 +335,10 @@ open class LivingHomeFragment : Fragment() {
                 }
             return
         }
-        // Real first-run choice: full-screen carousel, one animated
-        // companion per page, nothing preselected. The list dialog from
-        // the earlier fix stays as a fallback if the carousel cannot show.
+        // Real first-run choice: full-screen carousel, one companion per
+        // page playing its official resting animation (Corgi leads). The
+        // list dialog from the earlier fix stays as a fallback if the
+        // carousel cannot show.
         if (!com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy.shouldShow(
                 hasSeenIntroduction = preferences.hasSeenIntroduction,
                 hasExistingProgress = existing,
@@ -360,7 +361,7 @@ open class LivingHomeFragment : Fragment() {
 
     /** Reserve choice UI (custom-title list) if the carousel fails to show. */
     private fun showChoiceDialogFallback(): Unit {
-        val basePets = com.pixelpals.app.core.onboarding.OnboardingPolicy.basePets
+        val basePets = com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy.pages
         var chosen = 0
         val labels = basePets.map { pet ->
             getString(pet.displayNameResId) + " — " + getString(pet.descriptionResId)
@@ -388,7 +389,9 @@ open class LivingHomeFragment : Fragment() {
         model.refresh()
         // Naming comes after the choice and stays optional (Cancel keeps
         // the species name).
-        if (childFragmentManager.findFragmentByTag(PetNameDialogFragment.TAG) == null) {
+        if (isAdded && !childFragmentManager.isStateSaved &&
+            childFragmentManager.findFragmentByTag(PetNameDialogFragment.TAG) == null
+        ) {
             PetNameDialogFragment.create(pet, "").show(childFragmentManager, PetNameDialogFragment.TAG)
         }
     }
