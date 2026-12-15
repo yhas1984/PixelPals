@@ -16,7 +16,13 @@
     <string name="home_share">Share a postcard</string>
     <string name="home_desktop">Take to my desktop</string>
     <string name="home_stop">Pause desktop pet</string>
-    <string name="home_name">Give your companion a name</string>
+    <string name="home_name_new_title">Do you want to change the name of your new companion?</string>
+    <string name="home_name_new_prompt_message">Right now they are called %1$s. You can change it later.</string>
+    <string name="home_name_change_yes">Yes</string>
+    <string name="home_name_entry_title">What would you like to call %1$s?</string>
+    <string name="home_name_new_help">Type their name (max. 24 characters). You can change it later.</string>
+    <string name="home_keep_default_name">Leave it as %1$s</string>
+    <string name="home_name_empty">The name cannot be empty.</string>
     <string name="home_name_hint">Name (1–24 characters)</string>
     <string name="home_adopt">Start our story</string>
     <string name="home_rename">Edit name</string>

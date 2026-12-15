@@ -387,12 +387,12 @@ open class LivingHomeFragment : Fragment() {
         val petName = getString(pet.displayNameResId)
         model.perform { model.repository.adopt(pet, petName) }
         model.refresh()
-        // Naming comes after the choice and stays optional (Cancel keeps
-        // the species name).
+        // Naming comes after the choice and stays optional: leaving the field
+        // blank (or "Dejarlo como X") keeps the species name.
         if (isAdded && !childFragmentManager.isStateSaved &&
             childFragmentManager.findFragmentByTag(PetNameDialogFragment.TAG) == null
         ) {
-            PetNameDialogFragment.create(pet, "").show(childFragmentManager, PetNameDialogFragment.TAG)
+            PetNameDialogFragment.createForNewPet(pet).show(childFragmentManager, PetNameDialogFragment.TAG)
         }
     }
 
