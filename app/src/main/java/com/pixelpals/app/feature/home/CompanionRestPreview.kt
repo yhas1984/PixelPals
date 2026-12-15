@@ -12,10 +12,10 @@ internal object CompanionRestPreview {
     const val HOME_ACTOR_SIZE: Float = 290f
 
     // The official Home rest is a short entry (0.2-2 s) followed by a held pose and
-    // dream bubble. At Home speed it reads as a blink in the carousel, so the
-    // onboarding preview plays the same official frames and clocks at half speed.
+    // dream bubble. The carousel plays the same official frames and clocks slightly
+    // slower than Home so the entry reads clearly without becoming slow motion.
     // Home itself is not affected.
-    const val TEMPO: Float = 0.5f
+    const val TEMPO: Float = 0.8f
 
     data class Transform(val scale: Float, val groundY: Float)
 

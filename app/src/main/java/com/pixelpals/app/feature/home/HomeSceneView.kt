@@ -210,7 +210,7 @@ class HomeSceneView(context: Context) : View(context) {
             // Keep the official REST state forever: low energy, no bed/toy, no wake
             // selection. advanceScheduledRest drives the same rest clock Home uses,
             // including Corgi sit-down, Ginger rest pack, Jelly sleep and dreams,
-            // but at the preview tempo so the short entry can be appreciated.
+            // but at the gentle preview tempo (0.8x) so the entry reads clearly.
             motion.context = CompanionIntentContext(
                 energy = 0,
                 isUnwell = false,

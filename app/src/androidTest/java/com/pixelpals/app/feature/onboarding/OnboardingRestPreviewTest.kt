@@ -63,7 +63,7 @@ class OnboardingRestPreviewTest {
     }
 
     /**
-     * Renders after ~2.8 s of rest time (5.6 s of real time at the half-speed preview)
+     * Renders after ~3.2 s of rest time (4 s of real time at the 0.8x preview)
      * so entry transitions and the dream bubble are visible.
      */
     private fun renderAndCount(scene: HomeSceneView, output: File, name: String): Int {
@@ -74,7 +74,7 @@ class OnboardingRestPreviewTest {
                 View.MeasureSpec.makeMeasureSpec(540, View.MeasureSpec.EXACTLY),
             )
             scene.layout(0, 0, 540, 540)
-            repeat(170) { scene.advanceScene(33L) }
+            repeat(120) { scene.advanceScene(33L) }
             val bitmap = Bitmap.createBitmap(540, 540, Bitmap.Config.ARGB_8888)
             try {
                 bitmap.eraseColor(Color.TRANSPARENT)

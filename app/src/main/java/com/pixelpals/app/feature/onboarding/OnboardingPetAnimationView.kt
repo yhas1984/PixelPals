@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
  * Hosts a [HomeSceneView] in its companion-only REST preview mode, so each pet
  * sleeps/rests with exactly the same frames, transitions, breathing and dream
  * bubbles as in Home (no synthetic bob, no care/petting animation, no new art),
- * played at half speed so the short official rest entry reads clearly.
+ * played at a natural 0.8x pace so the short official rest entry reads clearly.
  * Only the visible page loads and animates. The catalog sprite is never drawn
  * while loading; it is revealed only if the rest pack cannot be loaded, so the
  * first thing seen on a page is the official rest start pose, not a portrait.
