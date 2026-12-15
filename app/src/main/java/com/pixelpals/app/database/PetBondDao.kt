@@ -16,4 +16,5 @@ interface PetBondDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: PetBondEntity)
     @Query("DELETE FROM pet_bond") suspend fun deleteAll()
+    @Query("DELETE FROM pet_bond WHERE petId != :keepPetId") suspend fun deleteAllExcept(keepPetId: String)
 }

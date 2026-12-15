@@ -16,6 +16,7 @@ import android.os.BatteryManager
 import android.os.Handler
 import android.os.IBinder
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.PetArtworkScale
 import android.os.Looper
 import android.os.Build
 import android.util.DisplayMetrics
@@ -77,7 +78,7 @@ class PetService : Service() {
         private const val EXTRA_REFRESH_MESSAGE = "REFRESH_MESSAGE"
         private const val EXTRA_REFRESH_CELEBRATE = "REFRESH_CELEBRATE"
         private const val PET_SIZE_DP = 80
-        /** Tope defensivo: el view (2x el sprite) nunca supera este % del ancho de pantalla. */
+        /** Tope defensivo: la ventana táctil nunca supera este % del ancho de pantalla. */
         private const val MAX_VIEW_SIZE_RATIO = 0.40f
         private const val HOME_POLL_INTERVAL_MS = 4_000L
         private const val HOME_POLL_INTERVAL_SLOW_MS = 60_000L
@@ -386,13 +387,12 @@ class PetService : Service() {
 
         val metrics = getDisplayMetrics()
         val petSize = (PET_SIZE_DP * resources.displayMetrics.density).toInt()
-        // View 2x el pet: da espacio al aura (radio 0.85x) y a los floats (0.9x)
-        // sin que se corten en el borde.
-        val viewSize = (petSize * 2.0f).toInt()
-        // Tope defensivo: si PET_SIZE_DP crece demasiado, el view (2x el sprite)
-        // taparía la app de debajo. Nunca superamos el 40% del ancho de pantalla.
+        // La ventana táctil envuelve al sprite dibujado con un margen pequeño de
+        // animación. Como todo su rectángulo pertenece a la mascota, el margen
+        // transparente ya no se traga toques destinados a la app de debajo.
+        val viewSize = PetArtworkScale.overlayWindowSize(currentPetType, petSize)
         val maxViewSize = (metrics.widthPixels * MAX_VIEW_SIZE_RATIO).toInt()
-        val safeViewSize = minOf(viewSize, maxViewSize)
+        val safeViewSize = minOf(viewSize, maxViewSize).coerceAtLeast(petSize)
 
         telaWebOverlay = if (currentPetType == PetType.TELA) {
             TelaWebOverlayController(

@@ -7,10 +7,11 @@
     android:background="@drawable/bg_app_surface"
     android:orientation="vertical">
 
-    <androidx.coordinatorlayout.widget.CoordinatorLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:orientation="vertical">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/storeAppBar"
@@ -26,8 +27,7 @@
         android:background="@color/surface_base"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
-        android:paddingTop="20dp"
-        app:layout_scrollFlags="scroll|enterAlways">
+        android:paddingTop="20dp">
 
         <TextView
             android:id="@+id/txtStoreTitle"
@@ -97,10 +97,10 @@
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/storePager"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
-    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/cardStoreState"

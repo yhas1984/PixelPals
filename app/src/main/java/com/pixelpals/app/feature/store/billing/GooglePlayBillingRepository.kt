@@ -15,6 +15,8 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryProductDetailsResult
 import com.android.billingclient.api.QueryPurchasesParams
+import com.pixelpals.app.BuildConfig
+import com.pixelpals.app.R
 import com.pixelpals.app.core.analytics.AnalyticsTracker
 import com.pixelpals.app.data.catalog.CoinProduct
 import com.pixelpals.app.data.repository.PixelPalsRepository
@@ -34,6 +36,8 @@ class GooglePlayBillingRepository(
     context: Context,
     private val repository: PixelPalsRepository,
     private val analytics: AnalyticsTracker,
+    private val signatureVerifier: PurchaseSignatureVerifier =
+        PurchaseSignatureVerifier(BuildConfig.PLAY_BILLING_PUBLIC_KEY),
 ) : BillingRepository, PurchasesUpdatedListener {
 
     companion object {
@@ -66,8 +70,10 @@ class GooglePlayBillingRepository(
         val eligible: Boolean,
         val newlyGranted: Int,
         val processingFailed: Boolean = false,
+        val signatureRejected: Boolean = false,
     )
 
+    private val appContext: Context = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val connectionMutex = Mutex()
     private val productCache = mutableMapOf<String, CachedProduct>()
@@ -86,6 +92,11 @@ class GooglePlayBillingRepository(
     override suspend fun prefetch(productIds: List<String>): ProductCatalogResult {
         val whitelisted = productIds.distinct().filter(ALLOWED_PRODUCT_IDS::contains)
         if (whitelisted.isEmpty()) return ProductCatalogResult.Unavailable("No hay productos configurados")
+        if (!signatureVerifier.isConfigured) {
+            return ProductCatalogResult.Unavailable(
+                appContext.getString(R.string.store_purchase_verification_unavailable),
+            )
+        }
 
         val setup = withTimeoutOrNull(BILLING_TIMEOUT_MS) { ensureConnected() }
             ?: return ProductCatalogResult.Unavailable("Billing no respondió a tiempo")
@@ -143,6 +154,14 @@ class GooglePlayBillingRepository(
         productId: String,
         onFinished: (PurchaseResult) -> Unit,
     ) {
+        if (!signatureVerifier.isConfigured) {
+            onFinished(
+                PurchaseResult.Failure(
+                    appContext.getString(R.string.store_purchase_verification_unavailable),
+                )
+            )
+            return
+        }
         if (purchaseInProgress) {
             onFinished(PurchaseResult.Unavailable)
             return
@@ -185,6 +204,7 @@ class GooglePlayBillingRepository(
     }
 
     override suspend fun reconcilePurchases(): RestoreResult {
+        if (!signatureVerifier.isConfigured) return RestoreResult.Unavailable
         val setup = withTimeoutOrNull(BILLING_TIMEOUT_MS) { ensureConnected() }
             ?: return RestoreResult.Unavailable
         if (setup.responseCode != BillingClient.BillingResponseCode.OK) return RestoreResult.Unavailable
@@ -195,11 +215,18 @@ class GooglePlayBillingRepository(
 
         var restored = 0
         val activeProductIds = mutableSetOf<String>()
-        result.second.forEach { purchase ->
-            if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
-                activeProductIds += purchase.products.filterNot(::isConsumable)
-                restored += processPurchase(purchase, "reconcile").newlyGranted
-            }
+        val purchased = result.second.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
+        val invalidReceipts = purchased.filterNot(::isReceiptAuthentic)
+        if (invalidReceipts.isNotEmpty()) {
+            analytics.track(
+                "store_purchase_rejected_invalid_signature",
+                mapOf("source" to "reconcile", "count" to invalidReceipts.size.toString()),
+            )
+            return RestoreResult.Failure("Algún recibo no superó la verificación de firma")
+        }
+        purchased.forEach { purchase ->
+            activeProductIds += purchase.products.filterNot(::isConsumable)
+            restored += processPurchase(purchase, "reconcile").newlyGranted
         }
         repository.reconcilePlayEntitlements(activeProductIds)
         analytics.track("store_reconcile", mapOf("granted_count" to restored.toString()))
@@ -226,6 +253,7 @@ class GooglePlayBillingRepository(
             var eligible = false
             var pending = false
             var processingFailed = false
+            var signatureRejected = false
             purchases.forEach { purchase ->
                 when (purchase.purchaseState) {
                     Purchase.PurchaseState.PURCHASED -> {
@@ -233,6 +261,7 @@ class GooglePlayBillingRepository(
                         newlyGranted += result.newlyGranted
                         eligible = eligible || result.eligible
                         processingFailed = processingFailed || result.processingFailed
+                        signatureRejected = signatureRejected || result.signatureRejected
                     }
                     Purchase.PurchaseState.PENDING -> {
                         pending = true
@@ -256,6 +285,7 @@ class GooglePlayBillingRepository(
                     when {
                         pending -> PurchaseResult.Pending
                         processingFailed -> PurchaseResult.Failure("No se pudo confirmar el consumo")
+                        signatureRejected -> PurchaseResult.Failure("No se pudo verificar la compra con Google Play")
                         eligible -> PurchaseResult.Success
                         else -> PurchaseResult.Failure("La compra no contiene un producto válido")
                     }
@@ -270,6 +300,17 @@ class GooglePlayBillingRepository(
     ): PurchaseProcessingResult {
         if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) {
             return PurchaseProcessingResult(eligible = false, newlyGranted = 0)
+        }
+        if (!isReceiptAuthentic(purchase)) {
+            analytics.track(
+                "store_purchase_rejected_invalid_signature",
+                mapOf("source" to source),
+            )
+            return PurchaseProcessingResult(
+                eligible = false,
+                newlyGranted = 0,
+                signatureRejected = true,
+            )
         }
 
         val eligibleProductIds: List<String> = purchase.products.filter(::isWhitelisted)
@@ -339,6 +380,12 @@ class GooglePlayBillingRepository(
 
     private fun isConsumable(productId: String): Boolean =
         CoinProduct.CATALOG.any { it.productId == productId }
+
+    private fun isReceiptAuthentic(purchase: Purchase): Boolean {
+        val token: String? = purchase.purchaseToken
+        if (token.isNullOrBlank()) return false
+        return signatureVerifier.verify(purchase.originalJson, purchase.signature)
+    }
 
     private fun List<String>.anyNot(predicate: (String) -> Boolean): Boolean = any { !predicate(it) }
 

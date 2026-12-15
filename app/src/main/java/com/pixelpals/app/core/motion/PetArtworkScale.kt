@@ -32,4 +32,16 @@ object PetArtworkScale {
         PetType.TELA -> 0.880f * speciesSize(petType)
         PetType.LUMI -> 0.963f          // idle Lumi V2 0.833 -> 0.802
     }
+
+    /**
+     * Tight overlay window (px) that wraps the drawn pet with a small margin
+     * for animation. A smaller touchable window prevents transparent margins
+     * from swallowing touches meant for the app below.
+     */
+    fun overlayWindowSize(petType: PetType, petSpriteSize: Int): Int {
+        val wrap: Float = maxOf(1f, forPet(petType)) * OVERLAY_ANIMATION_MARGIN
+        return (petSpriteSize * wrap).toInt().coerceAtLeast(petSpriteSize)
+    }
+
+    private const val OVERLAY_ANIMATION_MARGIN: Float = 1.25f
 }

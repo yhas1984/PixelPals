@@ -14,6 +14,7 @@ import com.pixelpals.app.BuildConfig
 class GoogleMobileAdsConsentManager private constructor(context: Context) {
     private val consentInformation = UserMessagingPlatform.getConsentInformation(context)
     private var isGatheringConsent: Boolean = false
+    private var hasCompletedConsentUpdate: Boolean = false
     private val pendingConsentCallbacks: MutableList<(FormError?) -> Unit> = mutableListOf()
 
     val canRequestAds: Boolean
@@ -31,13 +32,24 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
     val canLoadAds: Boolean
         get() = isConsentResolved && canRequestAds
 
+    /**
+     * True once this process has asked UMP for a consent update (and while
+     * that request is in flight). Ads must not be requested before that
+     * happens, even when a previous session left [canLoadAds] true.
+     */
+    val isConsentUpdateStarted: Boolean
+        get() = isGatheringConsent || hasCompletedConsentUpdate
+
     val isPrivacyOptionsRequired: Boolean
         get() = consentInformation.privacyOptionsRequirementStatus ==
             ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
 
     @MainThread
     fun gatherConsent(activity: Activity, onComplete: (FormError?) -> Unit) {
-        if (canLoadAds) {
+        // UMP guidance requires requesting an update on every app launch
+        // (consent may have expired or the privacy form may be needed again).
+        // A cached "canRequestAds" must not short-circuit that refresh.
+        if (hasCompletedConsentUpdate) {
             onComplete(null)
             return
         }
@@ -71,6 +83,7 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
     @MainThread
     private fun completeConsent(error: FormError?) {
         isGatheringConsent = false
+        if (error == null) hasCompletedConsentUpdate = true
         val callbacks: List<(FormError?) -> Unit> = pendingConsentCallbacks.toList()
         pendingConsentCallbacks.clear()
         callbacks.forEach { callback -> callback(error) }

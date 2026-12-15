@@ -257,6 +257,7 @@
     <string name="coins_pack_mega_subtitle">2500 monedas</string>
     <string name="coins_pack_best_value">Mejor valor</string>
     <string name="coins_purchase_success">¡+%1$d monedas añadidas!</string>
+    <string name="coins_consumable_notice">Los packs de monedas son consumibles y quedan en este dispositivo. No se restauran con «Restaurar compras» tras borrar los datos o cambiar de móvil.</string>
     <string name="store_privacy_options">Opciones de privacidad</string>
     <string name="coins_wallet_format">💰 %1$d monedas</string>
 
@@ -382,6 +383,7 @@
     <string name="store_purchase_cancelled">Compra cancelada.</string>
     <string name="store_purchase_pending">Compra pendiente. Google Play la terminará en breve.</string>
     <string name="store_billing_unavailable">Los productos de Google Play no están disponibles. Comprueba la instalación desde Play y reintenta.</string>
+    <string name="store_purchase_verification_unavailable">Las compras no están disponibles temporalmente porque no se pudo inicializar la verificación de compras.</string>
     <string name="store_purchase_failed">No se pudo completar la compra.</string>
     <string name="coins_purchase_success_generic">Monedas añadidas a tu monedero.</string>
     <string name="store_catalog_unavailable">Los productos no están disponibles temporalmente.</string>

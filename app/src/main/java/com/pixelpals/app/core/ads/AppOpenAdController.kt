@@ -35,7 +35,7 @@ class AppOpenAdController private constructor(context: Context) {
     private var hasShown: Boolean = false
     private var isLoading: Boolean = false
     private var isShowing: Boolean = false
-    private var isRequestingConsent: Boolean = false
+
     private var isMobileAdsInitialized: Boolean = false
     private var loadedAd: AppOpenAd? = null
     private var loadedAtMillis: Long = 0L
@@ -56,6 +56,9 @@ class AppOpenAdController private constructor(context: Context) {
             Log.d(TAG, "App Open disabled for this build")
             return
         }
+        // UMP refresh is requested from the first resumed activity. Never
+        // load ads in Application.onCreate before that request is issued.
+        if (!consentManager.isConsentUpdateStarted) return
         if (consentManager.canLoadAds) initializeAndLoad()
     }
 
@@ -66,15 +69,26 @@ class AppOpenAdController private constructor(context: Context) {
 
     @MainThread
     fun onActivityResumed(activity: Activity) {
-        if (!BuildConfig.APP_OPEN_ADS_ENABLED || isShowing) return
+        if (!BuildConfig.ADS_ENABLED || isShowing) return
         currentActivity = WeakReference(activity)
-        if (consentManager.canLoadAds) {
+        // UMP requires checking consent information at every app launch.
+        // gatherConsent() starts that refresh once per process; only after
+        // it has been requested may ads use a previous-session decision.
+        consentManager.gatherConsent(activity) { error ->
+            if (error != null) {
+                Log.w(TAG, "Consent failed: ${error.errorCode} ${error.message}")
+            }
+            if (BuildConfig.APP_OPEN_ADS_ENABLED && consentManager.canLoadAds) {
+                initializeAndLoad()
+                showIfReady()
+            }
+        }
+        // UMP allows using the previous-session decision right after
+        // requestConsentInfoUpdate() has been called (done by gatherConsent
+        // above) while the refresh is still in flight.
+        if (BuildConfig.APP_OPEN_ADS_ENABLED && consentManager.canLoadAds) {
             initializeAndLoad()
             showIfReady()
-        } else {
-            // Fresh install / unresolved UMP: resolve consent first; the
-            // ad (if any) waits for a later foreground window.
-            requestConsent(activity)
         }
     }
 
@@ -115,17 +129,6 @@ class AppOpenAdController private constructor(context: Context) {
         Log.d(TAG, "Launch ${decision.launchCount}; eligible=${decision.isEligible}")
     }
 
-    private fun requestConsent(activity: Activity) {
-        if (isRequestingConsent) return
-        isRequestingConsent = true
-        consentManager.gatherConsent(activity) { error ->
-            isRequestingConsent = false
-            if (error != null) {
-                Log.w(TAG, "Consent failed: ${error.errorCode} ${error.message}")
-            }
-            if (consentManager.canLoadAds) initializeAndLoad()
-        }
-    }
 
     private fun openLaunchWindow() {
         launchWindowOpen = true
