@@ -18,7 +18,6 @@
     <string name="onboarding_choose_message">Seven companions are waiting, no account needed. Pick the one you like; you can name them afterwards, or not at all.</string>
 
     <string name="onboarding_carousel_hint">Swipe to meet them all. No account needed — you can name yours afterwards, or not at all.</string>
-    <string name="onboarding_page_indicator">Companion %1$d of %2$d</string>
     <string name="onboarding_pet_description">%1$s. %2$s Companion %3$d of %4$d. Swipe to see the next companion, or tap Adopt to choose %1$s.</string>
     <string name="onboarding_personality_bloop">A shy little ghost who floats beside you and fades when startled.</string>
     <string name="onboarding_personality_nube_michi">A sleepy cloud kitty, soft as a pillow and always ready for a nap.</string>

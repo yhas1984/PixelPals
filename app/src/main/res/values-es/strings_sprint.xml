@@ -18,7 +18,6 @@
     <string name="onboarding_choose_message">Siete compañeros te esperan, sin cuenta. Elige el que te guste; después puedes ponerle nombre, o no.</string>
 
     <string name="onboarding_carousel_hint">Desliza para conocerlos a todos. Sin cuenta: podrás ponerle nombre después, o no ponerle ninguno.</string>
-    <string name="onboarding_page_indicator">Compañero %1$d de %2$d</string>
     <string name="onboarding_pet_description">%1$s. %2$s Compañero %3$d de %4$d. Desliza para ver el siguiente compañero o toca Adoptar para elegir a %1$s.</string>
     <string name="onboarding_personality_bloop">Un fantasmita tímido que flota a tu lado y se desvanece si se asusta.</string>
     <string name="onboarding_personality_nube_michi">Un gatito de nube dormilón, esponjoso como una almohada.</string>

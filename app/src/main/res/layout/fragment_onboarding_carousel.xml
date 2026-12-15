@@ -5,10 +5,10 @@
     android:background="@drawable/onboarding_background"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:paddingStart="24dp"
-    android:paddingTop="48dp"
-    android:paddingEnd="24dp"
-    android:paddingBottom="32dp">
+    android:paddingStart="@dimen/onboarding_screen_padding_horizontal"
+    android:paddingTop="@dimen/onboarding_screen_padding_top"
+    android:paddingEnd="@dimen/onboarding_screen_padding_horizontal"
+    android:paddingBottom="@dimen/onboarding_screen_padding_bottom">
 
     <TextView
         android:layout_width="wrap_content"
@@ -16,41 +16,43 @@
         android:gravity="center"
         android:text="@string/onboarding_choose_title"
         android:textColor="@color/text_primary"
-        android:textSize="30sp"
+        android:textSize="@dimen/onboarding_title_text_size"
         android:textStyle="bold" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="@dimen/onboarding_hint_margin_top"
         android:gravity="center"
         android:text="@string/onboarding_carousel_hint"
         android:textColor="@color/text_secondary"
-        android:textSize="16sp" />
+        android:textSize="@dimen/onboarding_hint_text_size" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/onboarding_carousel"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="@dimen/onboarding_carousel_margin_top"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:contentDescription="@string/onboarding_choose_title"
         android:overScrollMode="never" />
 
+    <!-- Visual only: each page announces its own "Companion N of 7". -->
     <LinearLayout
         android:id="@+id/onboarding_dots"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/onboarding_dots_margin_top"
+        android:focusable="false"
         android:gravity="center"
+        android:importantForAccessibility="noHideDescendants"
         android:orientation="horizontal" />
 
     <Button
         android:id="@+id/onboarding_adopt_button"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:layout_marginTop="20dp"
+        android:layout_height="@dimen/onboarding_adopt_button_height"
+        android:layout_marginTop="@dimen/onboarding_adopt_button_margin_top"
         android:background="@drawable/onboarding_adopt_background"
         android:text="@string/onboarding_adopt_button"
         android:textAllCaps="false"

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Night variant: light system bar icons on the dark background.
+         Everything else inherits from the day definition's parent,
+         Theme.PixelPals, whose night variant supplies the dark palette
+         and rounded font. -->
+    <style name="Theme.PixelPals.OnboardingCarousel" parent="Theme.PixelPals">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowDimEnabled">false</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowBackground">@drawable/onboarding_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

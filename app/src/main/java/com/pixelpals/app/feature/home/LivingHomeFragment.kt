@@ -307,8 +307,19 @@ open class LivingHomeFragment : Fragment() {
         val preferences = CompanionPreferences(requireContext())
         if (preferences.hasSeenIntroduction || offeredIntroduction) return
         val selection = SelectedPetStore(requireContext())
-        val existing: Boolean = selection.hasSavedSelection() || selection.getSelectedAt() != null ||
-            home.adoptedAt > 0L || home.nickname.isNotBlank()
+        // Care counters count too: a legacy user who has fed, played with
+        // or touched their pet has progress even without a saved selection
+        // or nickname, and must not be asked to adopt again.
+        val existing: Boolean = com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy
+            .hasExistingProgress(
+                hasSavedSelection = selection.hasSavedSelection(),
+                hasSelectedAt = selection.getSelectedAt() != null,
+                adoptedAt = home.adoptedAt,
+                nickname = home.nickname,
+                feedCount = home.feedCount,
+                playCount = home.playCount,
+                touchCount = home.touchCount,
+            )
         offeredIntroduction = true
         if (existing) {
             introductionDialog = AlertDialog.Builder(requireContext()).setTitle(R.string.home_title)
