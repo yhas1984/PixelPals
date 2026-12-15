@@ -45,7 +45,7 @@ class ProgressBackupManager(
             backup.placements.forEach { db.companionDao().place(it) }
             backup.inventory.forEach { db.companionDao().own(it) }
             backup.journal.forEach { db.companionDao().remember(it) }
-            backup.normalizedBonds().forEach { db.petBondDao().upsert(it) }
+            backup.bonds.forEach { db.petBondDao().upsert(it) }
             backup.statuses.forEach { db.petStatusDao().upsert(it) }
             backup.dailyTasks.forEach { db.dailyTaskStateDao().upsert(it) }
             backup.treasures.forEach { db.treasureDao().insertTreasure(it) }
@@ -53,10 +53,5 @@ class ProgressBackupManager(
         }
         SelectedPetStore(context).save(PetType.valueOf(backup.selectedPet))
         CompanionPreferences(context).hasSeenIntroduction = true
-        // The restored wallet is already the global balance: mark the
-        // one-time per-pet wallet migration as done so it never re-adds
-        // legacy per-pet balances on top of the restored coins.
-        context.getSharedPreferences("pixelpals_coins", Context.MODE_PRIVATE)
-            .edit().putBoolean("coins_wallet_migrated_v1", true).apply()
     }
 }

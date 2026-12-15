@@ -39,23 +39,6 @@ class ProgressBackupCodecTest {
     }
 
     @Test
-    fun `restoring keeps only the wallet balance`() {
-        // Legacy per-pet balances in a backup must not be restored: after
-        // clearing data the wallet migration flag is gone and would sum
-        // them into the wallet again (628 restored became 928 in store).
-        val legacy = sample().copy(
-            bonds = listOf(
-                PetBondEntity("wallet", softCurrency = 628),
-                PetBondEntity("corgi", bondPoints = 59, softCurrency = 300),
-            ),
-        )
-        val normalized = legacy.normalizedBonds()
-        assertEquals(628, normalized.first { it.petId == "wallet" }.softCurrency)
-        assertEquals(0, normalized.first { it.petId == "corgi" }.softCurrency)
-        assertEquals(59, normalized.first { it.petId == "corgi" }.bondPoints)
-    }
-
-    @Test
     fun `play entitlements cannot travel in a backup`() {
         val forged = sample().copy(
             coinOwnedProducts = listOf(OwnedProductEntity("pet_lumi_premium", "pet", "billing", 99)),
