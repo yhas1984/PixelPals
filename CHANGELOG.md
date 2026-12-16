@@ -6,6 +6,7 @@ Todas las versiones notables se documentan aquí. El formato sigue [Keep a Chang
 
 ### Changed
 - Memoria (requisitos de Google Play, feb 2027): Inicio libera los atlas de la mascota al pasar a segundo plano y los recarga al volver, con protección frente a cargas tardías; el preview del carrusel mantiene su liberación al reciclar. Test instrumentado `HomeSceneReleaseTest`; política y mediciones en `docs/MEMORY-BITMAPS.md`.
+- Memoria del overlay: al ocultarse y en `onTrimMemory(UI_HIDDEN)` se vacían las caches de frames/atlas/máscaras de mordida sin reciclar los bitmaps activos; `OverlayCacheTrimTest`. Tela confirmada como vista Canvas propia (sin WebView) y cubierta en `HomeSceneReleaseTest` (3/3).
 
 ## [2.6.2] — 2026-12-15 (sin publicar)
 

@@ -554,7 +554,14 @@ class PetService : Service() {
         v.visibility = if (effectiveVisible) View.VISIBLE else View.GONE
         telaWebOverlay?.setVisible(effectiveVisible)
         updateOverlayTouchThrough(!effectiveVisible)
-        if (effectiveVisible) v.resumeAnimation() else v.pauseAnimation()
+        if (effectiveVisible) {
+            v.resumeAnimation()
+        } else {
+            v.pauseAnimation()
+            // Hidden overlay (own app, screen off, care room, manual hide):
+            // drop unused frame/atlas/hit-mask caches for background/cached states.
+            v.trimMemoryCaches()
+        }
     }
 
     private fun updateOverlayTouchThrough(passThrough: Boolean) {

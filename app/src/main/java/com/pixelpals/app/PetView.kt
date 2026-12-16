@@ -497,6 +497,11 @@ class PetView(
         behavior?.pause()
     }
 
+    /** Evicts unused overlay bitmap caches; the active behavior keeps its own bitmaps valid. */
+    fun trimMemoryCaches() {
+        BaseBehavior.trimMemoryCaches()
+    }
+
     override fun consumeTreasure(emoji: String) {
         showBubble(emoji)
         playHaptic(35)
