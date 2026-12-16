@@ -667,23 +667,37 @@ abstract class BaseBehavior(
         spriteHitMask = null
     }
 
-    private companion object {
+    companion object {
+        /**
+         * Drops cached overlay bitmaps that are not referenced by a live behavior.
+         * Active frames/atlases remain valid because each behavior owns references
+         * to what it is drawing; only unused cache entries are released for GC.
+         */
+        fun trimMemoryCaches() {
+            FRAME_CACHE.evictAll()
+            ATLAS_CACHE.evictAll()
+            HIT_MASK_CACHE.evictAll()
+        }
+
+        internal fun cachedEntryCount(): Int =
+            FRAME_CACHE.size() + ATLAS_CACHE.size() + HIT_MASK_CACHE.size()
+
         const val LOW_BATTERY_THRESHOLD = 20
         const val ENVIRONMENT_REACTION_COOLDOWN_MS = 8L * 60L * 1000L
         /** Gravedad del estado FALLING (px/s²). */
         const val FALL_GRAVITY_PX = 1_400f
 
         /** Cache acotada de frames escalados por (drawableResId, petSpriteSize). */
-        val FRAME_CACHE = object : LruCache<Long, Bitmap>(FRAME_CACHE_MAX_BYTES) {
+        private val FRAME_CACHE = object : LruCache<Long, Bitmap>(FRAME_CACHE_MAX_BYTES) {
             override fun sizeOf(key: Long, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
         }
 
         /** Cache acotada de atlases decodificados por ruta de asset. */
-        val ATLAS_CACHE = object : LruCache<String, Bitmap>(ATLAS_CACHE_MAX_BYTES) {
+        private val ATLAS_CACHE = object : LruCache<String, Bitmap>(ATLAS_CACHE_MAX_BYTES) {
             override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
         }
 
-        val HIT_MASK_CACHE = object : LruCache<String, PetAlphaHitMask>(HIT_MASK_CACHE_MAX_BYTES) {
+        private val HIT_MASK_CACHE = object : LruCache<String, PetAlphaHitMask>(HIT_MASK_CACHE_MAX_BYTES) {
             override fun sizeOf(key: String, value: PetAlphaHitMask): Int = value.byteCount.coerceAtLeast(1)
         }
 
@@ -707,7 +721,7 @@ abstract class BaseBehavior(
         private const val HIT_MASK_CACHE_MAX_BYTES = 8 * 1024 * 1024
         private const val MINIMUM_HIT_SCALE = 0.01f
 
-        fun cacheKey(resId: Int, size: Int): Long = (resId.toLong() shl 32) or size.toLong()
+        private fun cacheKey(resId: Int, size: Int): Long = (resId.toLong() shl 32) or size.toLong()
     }
 }
 

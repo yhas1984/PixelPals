@@ -19,8 +19,8 @@ Fuente: [Developer Program announcement (9 dic 2026)](https://support.google.com
 |---|---|---|
 | `HomeSceneView` (Inicio) | `HomeLocomotion` (frames + `HomeRestArtwork`) | **`releasePet()` en `LivingHomeFragment.onStop`; recarga en `onResume`** |
 | `OnboardingPetAnimationView` | `HomeSceneView` rest preview | `release()` al reciclar holder / cerrar diálogo |
-| Overlay `PetView` + `BaseBehavior` | atlas/frames por comportamiento | `destroy()` en `onDetachedFromWindow`; caches acotadas (FRAME 24 MB, ATLAS 64 MB, HIT 8 MB) |
-| Overlay `TelaWebOverlayController` | WebView | `destroy()` al quitar overlay |
+| Overlay `PetView` + `BaseBehavior` | atlas/frames por comportamiento | `destroy()` en `onDetachedFromWindow`; caches acotadas (FRAME 24 MB, ATLAS 64 MB, HIT 8 MB); **trim de caches al ocultarse y en `onTrimMemory(UI_HIDDEN)`** |
+| Overlay `TelaWebOverlayController` | vista Canvas propia (hilo de seda), **no Android WebView** | `setVisible(false)` oculta la vista; `destroy()` al quitar overlay |
 | `ScheduledPetSleep` | `HomeLocomotion` propio | se libera al destruirse `PetView` (overlay) |
 | Cuidados (`CareStageView`) | poses de cuidado | suelta referencias al ocultar/cerrar |
 | Store / Pals / Tesoros / postales | sprites de catálogo / bitmap de postal | vistas de corta vida; postal reciclada tras compartir |
@@ -34,6 +34,27 @@ Fuente: [Developer Program announcement (9 dic 2026)](https://support.google.com
 3. `HomeSceneView.loadPet` usa una generación: si hubo `releasePet()` o una carga más nueva
    mientras el atlas se decodificaba, el resultado tardío se descarta y no se retiene.
 4. El ticker se cancela al liberar; no se dibuja ninguna mascota obsoleta.
+
+## Política de overlay
+
+1. Al ocultarse el overlay (`applyPetOverlayVisible(false)`: app propia en primer plano, pantalla apagada,
+   sala de cuidados, expedición u ocultación manual), se pausa la animación y se llama a
+   `PetView.trimMemoryCaches()`.
+2. `BaseBehavior.trimMemoryCaches()` vacía `FRAME_CACHE`, `ATLAS_CACHE` y `HIT_MASK_CACHE` **sin reciclar**
+   bitmaps: el comportamiento activo conserva sus propias referencias a frames/atlas, así que puede
+   seguir dibujando; solo se sueltan las entradas no usadas para que las recoja el GC. Las caches se
+   repueblan al volver a mostrarse, sin recargar el comportamiento activo.
+3. `PixelPalsApplication.onTrimMemory(UI_HIDDEN)` repite el trim en background/cached.
+4. `OverlayCacheTrimTest` verifica que el trim vacía las caches y que el comportamiento activo sigue
+   dibujando sin crash (y se destruye después).
+
+### Tela no usa WebView
+
+`TelaWebOverlayController`/`TelaWebView` son una vista Canvas propia que dibuja el hilo de seda; no hay
+`android.webkit.WebView` en la app, así que no hay proceso de renderer ni overhead de WebView. El riesgo
+de memoria de Tela son sus assets (11 MB) y su atlas. `HomeSceneReleaseTest` cubre el ciclo
+liberación/recarga de Tela (sin aserción de píxeles en el preview: su encuadre de reposo no pinta en
+el harness desacoplado).
 
 ## Medición local (release, OnePlus NE2213 8 GB, Corgi)
 
@@ -68,7 +89,8 @@ internal testing (P90 diario/7 días).
 
 ## Pendiente / siguientes pasos
 
-- Medir Tela/WebView y mascotas con assets grandes (Tela 11 MB, Ginger 7,6, Lumi 6,9, Taro 6,4) en release.
-- Evaluar trim de caches del overlay (`FRAME_CACHE`/`ATLAS_CACHE`) al ocultarse.
+- Medir Tela y mascotas con assets grandes (Tela 11 MB, Ginger 7,6, Lumi 6,9, Taro 6,4) en release real.
+  Tela ya está cubierta en el test de liberación; falta el dato de PSS/bitmaps en dispositivo.
+- Medir el efecto del trim de caches del overlay en release (visible → oculto → background).
 - Baseline Profile (arranque/ART) y revisión de Android vitals tras internal testing.
 - Repetir medición con growth WIP antes de integrarlo.

@@ -2,12 +2,14 @@ package com.pixelpals.app
 
 import android.app.Activity
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.os.Bundle
 import android.view.Window
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.pixelpals.app.core.ads.AppOpenAdController
+import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
 
 /** Application-level lifecycle bridge for App Open ads. */
 class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbacks,
@@ -56,6 +58,14 @@ class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbac
 
     override fun onActivityDestroyed(activity: Activity) {
         appOpenAdController.onActivityDestroyed(activity)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Background/cached: drop unused overlay caches; active bitmaps stay valid.
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            BaseBehavior.trimMemoryCaches()
+        }
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
