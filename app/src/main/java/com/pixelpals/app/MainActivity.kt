@@ -72,6 +72,9 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         setContentView(binding.root)
         bottomNavigation = findViewById(R.id.bottomNavigation)
         clearPetAfterTaskManagerStop()
+        // El proceso pudo arrancar de nuevo tras una muerte del servicio (LMK, OEM,
+        // reinicio): si el overlay no está corriendo, no dejamos `pet_enabled` huérfano.
+        PetService.reconcileEnabledState(this)
         applySystemBarInsets()
         navigationController = RootNavigationController(supportFragmentManager, R.id.rootContent)
         configureBottomNavigation()

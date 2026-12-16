@@ -1,5 +1,6 @@
 package com.pixelpals.app
 
+import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.care.PetCondition
@@ -81,6 +82,40 @@ class PetCareLifecycleTest {
         assertEquals(30, first.recoveryProgress)
         assertEquals(first.recoveryProgress, repeated.recoveryProgress)
         assertEquals(0, repository.getCoinBalance(PetType.CORGI))
+    }
+
+    @Test
+    fun returningFromInactiveTimePreservesMedicineCooldown() = runBlocking {
+        val start: Long = clock.getCurrentTimeMillis()
+        val selectionPrefs = context.getSharedPreferences("pixelpals_selection", Context.MODE_PRIVATE)
+        // SelectedPetStore uses the wall clock; align selected_at with the fake clock.
+        selectionPrefs.edit().putLong("selected_at", start).commit()
+        database.petStatusDao().upsert(
+            PetStatusEntity(
+                petId = "corgi",
+                energy = 30,
+                satiety = 30,
+                hygiene = 40,
+                condition = PetCondition.SICK.name,
+                conditionStartedAt = start,
+                criticalNeedsStartedAt = start,
+                lastUpdatedAt = start,
+                lastInteractionAt = start,
+                lastMedicineAt = start,
+            ),
+        )
+        val before = repository.getStatusSnapshot(PetType.CORGI)
+        assertEquals(start + 24L * HOUR_MILLIS, before.medicineAvailableAt)
+        clock.advanceHours(2)
+        selectedPetStore.save(PetType.MOKI)
+        clock.advanceHours(10)
+        selectedPetStore.save(PetType.CORGI)
+        selectionPrefs.edit().putLong("selected_at", clock.getCurrentTimeMillis()).commit()
+
+        val after = repository.getStatusSnapshot(PetType.CORGI)
+
+        // Inactive time is frozen for every care timer, including the medicine cooldown.
+        assertEquals(start + 12L * HOUR_MILLIS + 24L * HOUR_MILLIS, after.medicineAvailableAt)
     }
 
     private companion object {

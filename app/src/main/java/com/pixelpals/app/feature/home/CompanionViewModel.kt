@@ -58,11 +58,17 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
     init { refresh() }
 
     fun refresh(): Unit {
+        val previous: PetType = selected.value
         selected.value = selection.load()
         observationRevision.value += 1
         viewModelScope.launch {
             try {
-                val current: PetType = pet.value
+                val current: PetType = runCatching { economy.ensureSelectedPetOwned() }
+                    .getOrDefault(selection.load())
+                if (current != previous) {
+                    selected.value = current
+                    PetService.syncAfterRestore(getApplication(), current)
+                }
                 repository.ensureHome(current)
                 repository.refreshExpedition()
                 val snapshot: PetStatusSnapshot = economy.getStatusSnapshot(current)

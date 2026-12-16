@@ -126,6 +126,8 @@ class StoreViewModel(
     private val billing: BillingRepository = AppServices.billingRepository(application),
     private val selectedPetProvider: () -> PetType = { SelectedPetStore(application).load() },
     private val petRefreshRequester: () -> Unit = { PetService.requestPetRefresh(application) },
+    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val reconcileThrottleMs: Long = DEFAULT_RECONCILE_THROTTLE_MS,
 ) : AndroidViewModel(application) {
     private data class StoreSnapshot(
         val selectedPet: PetType,
@@ -142,13 +144,18 @@ class StoreViewModel(
     private var coinCatalogJob: Job? = null
     private var refreshGeneration: Long = 0
     private var lastSnapshotAt: Long = 0L
-    private var hasReconciledPurchases: Boolean = false
+    private var lastReconcileAttemptAt: Long? = null
 
     init {
+        billing.setLatePurchaseListener(::handleLatePurchaseResult)
         refresh()
     }
 
     fun refresh() {
+        refresh(preserveNotice = false)
+    }
+
+    private fun refresh(preserveNotice: Boolean) {
         if (mutableUiState.value.activeOperation == ActiveStoreOperation.RestorePurchases) return
         val selectedPet: PetType = selectedPetProvider()
         val isBlocking: Boolean = mutableUiState.value.lockedPremiumPets.isEmpty() &&
@@ -159,10 +166,10 @@ class StoreViewModel(
                 state.copy(
                     isInitialLoading = isBlocking,
                     isRefreshing = !isBlocking,
-                    notice = null,
+                    notice = if (preserveNotice) state.notice else null,
                 )
             }
-            publishSnapshot(selectedPet, generation)
+            publishSnapshot(selectedPet, generation, preserveNotice = preserveNotice)
         }
     }
 
@@ -174,12 +181,14 @@ class StoreViewModel(
 
     fun refreshIfStale(maxAgeMs: Long = DEFAULT_REFRESH_AGE_MS) {
         val state: StoreUiState = mutableUiState.value
-        if (state.isInitialLoading || state.activeOperation != null || state.isRefreshing || state.notice != null) {
+        if (state.isInitialLoading || state.activeOperation != null || state.isRefreshing) {
             return
         }
         val selectedPet: PetType = selectedPetProvider()
-        if (selectedPet != state.selectedPet || System.currentTimeMillis() - lastSnapshotAt > maxAgeMs) {
-            refresh()
+        // Un aviso visible (compra cancelada, pendiente o saldo insuficiente) no
+        // debe bloquear el refresco del saldo; se conserva mientras se actualiza.
+        if (selectedPet != state.selectedPet || nowMillis() - lastSnapshotAt > maxAgeMs) {
+            refresh(preserveNotice = true)
         }
     }
 
@@ -276,11 +285,23 @@ class StoreViewModel(
     fun beginCoinPurchase(productId: String): Boolean =
         startOperation(ActiveStoreOperation.PurchaseCoins(productId))
 
-    fun reconcilePurchasesOnce() {
-        if (hasReconciledPurchases || mutableUiState.value.activeOperation != null) return
-        hasReconciledPurchases = true
+    /**
+     * Reconcilia compras al entrar en la Tienda. La primera llamada siempre se
+     * ejecuta; las siguientes se limitan por [reconcileThrottleMs] para no
+     * consultar Play en cada cambio de pestaña o reanudación, reintentando
+     * compras PENDING/liquidadas en el siguiente primer plano tras el throttle.
+     */
+    fun reconcilePurchasesIfDue() {
+        if (mutableUiState.value.activeOperation != null) return
+        val now: Long = nowMillis()
+        val lastAttempt: Long? = lastReconcileAttemptAt
+        if (lastAttempt != null && now - lastAttempt < reconcileThrottleMs) return
+        lastReconcileAttemptAt = now
         restorePurchases(manual = false)
     }
+
+    /** Alias histórico: la primera llamada de [reconcilePurchasesIfDue] siempre concilia. */
+    fun reconcilePurchasesOnce() = reconcilePurchasesIfDue()
 
     fun restorePurchases(manual: Boolean = true) {
         if (!startOperation(ActiveStoreOperation.RestorePurchases)) return
@@ -301,6 +322,7 @@ class StoreViewModel(
             val notice: StoreNotice? = when (result) {
                 is RestoreResult.Restored -> if (manual) StoreNotice(StoreNoticeType.RESTORE_SUCCEEDED, count = result.count) else null
                 RestoreResult.NothingToRestore -> if (manual) StoreNotice(StoreNoticeType.NOTHING_TO_RESTORE) else null
+                RestoreResult.Pending -> StoreNotice(StoreNoticeType.PURCHASE_PENDING)
                 RestoreResult.Unavailable -> if (manual) StoreNotice(StoreNoticeType.RESTORE_FAILED) else null
                 is RestoreResult.Failure -> StoreNotice(StoreNoticeType.RESTORE_FAILED)
             }
@@ -328,6 +350,69 @@ class StoreViewModel(
                     (result as? PurchaseResult.Failure)?.reason,
                 ),
             )
+        }
+        if (result == PurchaseResult.Pending) {
+            // El watchdog puede informar Pending cuando Play ya acreditó la
+            // compra; refrescamos el saldo sin borrar el aviso de "en proceso".
+            viewModelScope.launch {
+                refreshAfterOperation(selectedPetProvider(), preserveNotice = true)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        billing.setLatePurchaseListener(null)
+        super.onCleared()
+    }
+
+    /**
+     * Compra tardía (PENDING que se completa o actualización fuera de la
+     * petición): refresca el saldo o actualiza el aviso sin volver a invocar el
+     * callback de compra ni liberar una operación ajena en curso.
+     */
+    private fun handleLatePurchaseResult(result: PurchaseResult) {
+        viewModelScope.launch {
+            val hasActiveOperation: Boolean = mutableUiState.value.activeOperation != null
+            when (result) {
+                PurchaseResult.Success -> {
+                    if (hasActiveOperation) {
+                        // La operación en curso publicará su propio snapshot.
+                        mutableUiState.update { state ->
+                            if (state.notice?.type == StoreNoticeType.PURCHASE_PENDING) {
+                                state.copy(notice = null)
+                            } else {
+                                state
+                            }
+                        }
+                    } else {
+                        refreshForLatePurchase(preserveNotice = false)
+                    }
+                }
+                PurchaseResult.Pending -> if (!hasActiveOperation) {
+                    mutableUiState.update { state ->
+                        state.copy(notice = StoreNotice(StoreNoticeType.PURCHASE_PENDING))
+                    }
+                    refreshForLatePurchase(preserveNotice = true)
+                }
+                PurchaseResult.Cancelled -> if (!hasActiveOperation) {
+                    mutableUiState.update { state ->
+                        state.copy(notice = StoreNotice(StoreNoticeType.PURCHASE_CANCELLED))
+                    }
+                }
+                PurchaseResult.Unavailable -> if (!hasActiveOperation) {
+                    mutableUiState.update { state ->
+                        state.copy(notice = StoreNotice(StoreNoticeType.BILLING_UNAVAILABLE))
+                    }
+                }
+                is PurchaseResult.Failure -> if (!hasActiveOperation) {
+                    val failure: PurchaseResult.Failure = result
+                    mutableUiState.update { state ->
+                        state.copy(
+                            notice = StoreNotice(StoreNoticeType.PURCHASE_FAILED, failure.reason),
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -366,10 +451,25 @@ class StoreViewModel(
         }
     }
 
-    private suspend fun refreshAfterOperation(selectedPet: PetType) {
+    private suspend fun refreshAfterOperation(
+        selectedPet: PetType,
+        preserveNotice: Boolean = false,
+    ) {
         val generation: Long = beginRefresh()
         mutableUiState.update { it.copy(isRefreshing = true) }
-        publishSnapshot(selectedPet, generation)
+        publishSnapshot(selectedPet, generation, preserveNotice = preserveNotice)
+    }
+
+    /** Refresco de una compra tardía: no toca el lock de una operación en curso. */
+    private suspend fun refreshForLatePurchase(preserveNotice: Boolean) {
+        val generation: Long = beginRefresh()
+        mutableUiState.update { it.copy(isRefreshing = true) }
+        publishSnapshot(
+            selectedPet = selectedPetProvider(),
+            generation = generation,
+            preserveNotice = preserveNotice,
+            clearActiveOperation = false,
+        )
     }
 
     private fun beginRefresh(): Long {
@@ -378,11 +478,16 @@ class StoreViewModel(
         return refreshGeneration
     }
 
-    private suspend fun publishSnapshot(selectedPet: PetType, generation: Long) {
+    private suspend fun publishSnapshot(
+        selectedPet: PetType,
+        generation: Long,
+        preserveNotice: Boolean = false,
+        clearActiveOperation: Boolean = true,
+    ) {
         runCatching { loadSnapshot(selectedPet) }
             .onSuccess { snapshot ->
                 if (generation != refreshGeneration) return@onSuccess
-                lastSnapshotAt = System.currentTimeMillis()
+                lastSnapshotAt = nowMillis()
                 mutableUiState.update { state ->
                     state.copy(
                         selectedPet = snapshot.selectedPet,
@@ -393,8 +498,8 @@ class StoreViewModel(
                         equippedCosmeticId = snapshot.equippedCosmeticId,
                         isInitialLoading = false,
                         isRefreshing = false,
-                        activeOperation = null,
-                        notice = null,
+                        activeOperation = if (clearActiveOperation) null else state.activeOperation,
+                        notice = if (preserveNotice) state.notice else null,
                     )
                 }
             }
@@ -404,7 +509,7 @@ class StoreViewModel(
                     state.copy(
                         isInitialLoading = false,
                         isRefreshing = false,
-                        activeOperation = null,
+                        activeOperation = if (clearActiveOperation) null else state.activeOperation,
                         notice = StoreNotice(StoreNoticeType.STORE_FAILURE, error.message),
                     )
                 }
@@ -435,5 +540,6 @@ class StoreViewModel(
 
     companion object {
         private const val DEFAULT_REFRESH_AGE_MS: Long = 2_000L
+        private const val DEFAULT_RECONCILE_THROTTLE_MS: Long = 30_000L
     }
 }

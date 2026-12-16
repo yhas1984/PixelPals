@@ -52,7 +52,11 @@ class CosmeticsPurchaseKeepsSelectedPetTest {
         context.getSharedPreferences("pixelpals_selection", Context.MODE_PRIVATE).edit().clear().commit()
         repository = PixelPalsRepository(context)
         SelectedPetStore(context).save(PetType.TELA)
-        runBlocking { repository.grantCoins(petType = null, amount = 2_000) }
+        runBlocking {
+            // Tela is a premium pet; grant the entitlement so selection validation keeps it.
+            repository.grantOwnedProduct("pet_tela_premium", "test")
+            repository.grantCoins(petType = null, amount = 2_000)
+        }
     }
 
     @After

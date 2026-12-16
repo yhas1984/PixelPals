@@ -91,19 +91,142 @@ class StoreViewModelTest {
     }
 
     @Test
-    fun automaticReconciliationRunsOnceAndManualEmptyResultIsVisible() = runTest(dispatcher) {
+    fun automaticReconciliationIsThrottledAndRunsAgainAfterTheInterval() = runTest(dispatcher) {
+        var now: Long = 10_000L
         val billing = FakeBillingRepository()
-        val viewModel = createViewModel(FakeStoreDataSource(), billing)
+        val viewModel = createViewModel(FakeStoreDataSource(), billing, nowMillis = { now })
+        advanceUntilIdle()
+
         viewModel.reconcilePurchasesOnce()
         advanceUntilIdle()
-        viewModel.reconcilePurchasesOnce()
+        viewModel.reconcilePurchasesIfDue()
         advanceUntilIdle()
         assertEquals(1, billing.restoreCalls)
         assertNull(viewModel.uiState.value.notice)
         assertTrue(!viewModel.uiState.value.isInitialLoading)
+
+        now += 31_000L
+        viewModel.reconcilePurchasesIfDue()
+        advanceUntilIdle()
+        assertEquals(2, billing.restoreCalls)
+
         viewModel.restorePurchases()
         advanceUntilIdle()
+        assertEquals(3, billing.restoreCalls)
         assertEquals(StoreNoticeType.NOTHING_TO_RESTORE, viewModel.uiState.value.notice?.type)
+    }
+
+    @Test
+    fun pendingReconciliationReportsInProcessAndIsClearedWhenItResolves() = runTest(dispatcher) {
+        var now: Long = 10_000L
+        val billing = FakeBillingRepository(restoreResult = RestoreResult.Pending)
+        val viewModel = createViewModel(FakeStoreDataSource(), billing, nowMillis = { now })
+        advanceUntilIdle()
+
+        viewModel.reconcilePurchasesIfDue()
+        advanceUntilIdle()
+        assertEquals(1, billing.restoreCalls)
+        assertEquals(StoreNoticeType.PURCHASE_PENDING, viewModel.uiState.value.notice?.type)
+        assertNull(viewModel.uiState.value.activeOperation)
+
+        billing.restoreResult = RestoreResult.Restored(1)
+        now += 31_000L
+        viewModel.reconcilePurchasesIfDue()
+        advanceUntilIdle()
+        assertEquals(2, billing.restoreCalls)
+        assertNull(viewModel.uiState.value.notice)
+    }
+
+    @Test
+    fun refreshIfStaleRefreshesBalanceEvenWhileANoticeIsVisible() = runTest(dispatcher) {
+        var now: Long = 10_000L
+        val dataSource = FakeStoreDataSource(balance = 100)
+        val viewModel = createViewModel(dataSource, FakeBillingRepository(), nowMillis = { now })
+        advanceUntilIdle()
+
+        assertTrue(viewModel.beginCoinPurchase("coins_small"))
+        viewModel.handleCoinPurchase(PurchaseResult.Cancelled)
+        advanceUntilIdle()
+        assertEquals(StoreNoticeType.PURCHASE_CANCELLED, viewModel.uiState.value.notice?.type)
+
+        dataSource.balance = 158
+        now += 5_000L
+        viewModel.refreshIfStale()
+        advanceUntilIdle()
+
+        assertEquals(158, viewModel.uiState.value.balance)
+        assertEquals(StoreNoticeType.PURCHASE_CANCELLED, viewModel.uiState.value.notice?.type)
+    }
+
+    @Test
+    fun pendingPurchaseRefreshesBalanceWithoutClearingThePendingNotice() = runTest(dispatcher) {
+        val dataSource = FakeStoreDataSource(balance = 100)
+        val viewModel = createViewModel(dataSource, FakeBillingRepository())
+        advanceUntilIdle()
+
+        assertTrue(viewModel.beginCoinPurchase("coins_small"))
+        dataSource.balance = 200
+        viewModel.handleCoinPurchase(PurchaseResult.Pending)
+        advanceUntilIdle()
+
+        assertEquals(StoreNoticeType.PURCHASE_PENDING, viewModel.uiState.value.notice?.type)
+        assertEquals(200, viewModel.uiState.value.balance)
+        assertNull(viewModel.uiState.value.activeOperation)
+    }
+
+    @Test
+    fun latePurchaseSuccessRefreshesBalanceAndClearsThePendingNotice() = runTest(dispatcher) {
+        val dataSource = FakeStoreDataSource(balance = 100)
+        val billing = FakeBillingRepository()
+        val viewModel = createViewModel(dataSource, billing)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.beginCoinPurchase("coins_small"))
+        viewModel.handleCoinPurchase(PurchaseResult.Pending)
+        advanceUntilIdle()
+        dataSource.balance = 200
+
+        billing.emitLate(PurchaseResult.Success)
+        advanceUntilIdle()
+
+        assertEquals(200, viewModel.uiState.value.balance)
+        assertNull(viewModel.uiState.value.notice)
+        assertNull(viewModel.uiState.value.activeOperation)
+    }
+
+    @Test
+    fun latePurchaseDoesNotReleaseAnotherActiveOperation() = runTest(dispatcher) {
+        val billing = FakeBillingRepository()
+        val viewModel = createViewModel(FakeStoreDataSource(), billing)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.beginCoinPurchase("coins_small"))
+        billing.emitLate(PurchaseResult.Success)
+        advanceUntilIdle()
+
+        assertEquals(
+            ActiveStoreOperation.PurchaseCoins("coins_small"),
+            viewModel.uiState.value.activeOperation,
+        )
+    }
+
+    @Test
+    fun latePendingPurchasePublishesPendingNoticeAndRefreshesBalance() = runTest(dispatcher) {
+        val dataSource = FakeStoreDataSource(balance = 100)
+        val billing = FakeBillingRepository()
+        val viewModel = createViewModel(dataSource, billing)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.beginCoinPurchase("coins_small"))
+        viewModel.handleCoinPurchase(PurchaseResult.Cancelled)
+        advanceUntilIdle()
+        dataSource.balance = 120
+
+        billing.emitLate(PurchaseResult.Pending)
+        advanceUntilIdle()
+
+        assertEquals(StoreNoticeType.PURCHASE_PENDING, viewModel.uiState.value.notice?.type)
+        assertEquals(120, viewModel.uiState.value.balance)
     }
 
     @Test
@@ -261,20 +384,27 @@ class StoreViewModelTest {
         dataSource: StoreDataSource,
         billing: BillingRepository,
         selectedPetProvider: () -> PetType = { PetType.CORGI },
+        nowMillis: () -> Long = { 10_000L },
     ): StoreViewModel = StoreViewModel(
         application = application,
         dataSource = dataSource,
         billing = billing,
         selectedPetProvider = selectedPetProvider,
         petRefreshRequester = {},
+        nowMillis = nowMillis,
     )
 
     private class FakeBillingRepository(
         private val catalogResult: ProductCatalogResult? = null,
+        var restoreResult: RestoreResult = RestoreResult.NothingToRestore,
     ) : BillingRepository {
         var prefetchCalls: Int = 0
         var restoreCalls: Int = 0
-        var restoreResult: RestoreResult = RestoreResult.NothingToRestore
+        private var lateListener: ((PurchaseResult) -> Unit)? = null
+
+        fun emitLate(result: PurchaseResult) {
+            lateListener?.invoke(result)
+        }
 
         override suspend fun prefetch(productIds: List<String>): ProductCatalogResult {
             prefetchCalls += 1
@@ -295,10 +425,14 @@ class StoreViewModelTest {
             delay(100)
             return restoreResult
         }
+
+        override fun setLatePurchaseListener(listener: ((PurchaseResult) -> Unit)?) {
+            lateListener = listener
+        }
     }
 
     private class FakeStoreDataSource(
-        private var balance: Int = 1_000,
+        var balance: Int = 1_000,
         private val slowCatalogPet: PetType? = null,
     ) : StoreDataSource {
         private var isPetOwned: Boolean = false

@@ -55,10 +55,21 @@ class CareSceneRepositoryTest {
         assertEquals(40, first.before.hunger)
         assertEquals(70, first.after.hunger)
         assertTrue(first.bondGain > 0)
+        assertEquals("First daily care must report the wallet reward", 14, first.coinGain)
+        assertEquals(14, first.after.softCurrency)
+        assertEquals(14, repository.getCoinBalance(PetType.CORGI))
         val second: CareSceneResult.Completed = repository.completeCareScene(PetType.CORGI, CareSceneAction.FEED) as CareSceneResult.Completed
         assertEquals(100, second.after.hunger)
         assertEquals(0, second.bondGain)
         assertEquals(0, second.coinGain)
+    }
+
+    @Test fun snapshotReportsGlobalWalletNotLegacyPetBalance(): Unit = runBlocking {
+        repository.grantCoins(null, 500)
+        database.petBondDao().upsert(PetBondEntity("corgi", bondPoints = 20, softCurrency = 99))
+        val snapshot = repository.getStatusSnapshot(PetType.CORGI)
+        assertEquals(500, snapshot.softCurrency)
+        assertEquals(500, repository.getCoinBalance(PetType.CORGI))
     }
 
     @Test fun pettingUsesInteractionCooldownNotDailyCheckIn(): Unit = runBlocking {

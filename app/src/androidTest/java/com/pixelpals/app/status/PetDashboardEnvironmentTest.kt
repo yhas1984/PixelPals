@@ -39,6 +39,17 @@ class PetDashboardEnvironmentTest {
         val companions = AppServices.companions(context)
         val previousSelection: PetType = selection.load()
         val previousHome: CompanionHomeEntity? = runBlocking { companions.dao.getHome("diablillo") }
+        val database = com.pixelpals.app.database.AppDatabase.getDatabase(context)
+        val hadEntitlement: Boolean = runBlocking {
+            database.ownedProductDao().getByProductId("pet_diablillo_premium") != null
+        }
+        if (!hadEntitlement) {
+            runBlocking { database.ownedProductDao().upsert(
+                com.pixelpals.app.database.OwnedProductEntity(
+                    productId = "pet_diablillo_premium", productType = "pet", source = "test", purchasedAt = 1L,
+                ),
+            ) }
+        }
         selection.save(PetType.DIABLILLO)
         try {
             runBlocking { companions.dao.saveHome(CompanionHomeEntity("diablillo", environment = HomeEnvironment.GARDEN.name)) }
@@ -51,6 +62,7 @@ class PetDashboardEnvironmentTest {
         } finally {
             selection.save(previousSelection)
             runBlocking { if (previousHome != null) companions.dao.saveHome(previousHome) }
+            if (!hadEntitlement) runBlocking { database.ownedProductDao().deleteByProductId("pet_diablillo_premium") }
         }
     }
 

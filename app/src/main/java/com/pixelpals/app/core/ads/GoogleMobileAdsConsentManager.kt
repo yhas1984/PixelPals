@@ -13,6 +13,7 @@ import com.pixelpals.app.BuildConfig
 /** Keeps the UMP flow in one place so ads cannot bypass consent gating. */
 class GoogleMobileAdsConsentManager private constructor(context: Context) {
     private val consentInformation = UserMessagingPlatform.getConsentInformation(context)
+    private val listeners: ConsentStateListeners = ConsentStateListeners()
     private var isGatheringConsent: Boolean = false
     private var hasCompletedConsentUpdate: Boolean = false
     private val pendingConsentCallbacks: MutableList<(FormError?) -> Unit> = mutableListOf()
@@ -43,6 +44,22 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
     val isPrivacyOptionsRequired: Boolean
         get() = consentInformation.privacyOptionsRequirementStatus ==
             ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+
+    /**
+     * Registra un consumidor (banner de Tienda, App Open) para que reaccione
+     * cuando termina la actualización de consentimiento o el formulario de
+     * opciones de privacidad. El consumidor debe darse de baja en su
+     * `onDestroyView`/cierre para no retener la vista.
+     */
+    @MainThread
+    fun addListener(listener: ConsentStateListener) {
+        listeners.add(listener)
+    }
+
+    @MainThread
+    fun removeListener(listener: ConsentStateListener) {
+        listeners.remove(listener)
+    }
 
     @MainThread
     fun gatherConsent(activity: Activity, onComplete: (FormError?) -> Unit) {
@@ -84,6 +101,9 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
     private fun completeConsent(error: FormError?) {
         isGatheringConsent = false
         if (error == null) hasCompletedConsentUpdate = true
+        // Avisar primero a los consumidores (banner/App Open) para que retiren
+        // o ajusten anuncios antes de que los callbacks de gatherConsent carguen.
+        notifyConsentListeners()
         val callbacks: List<(FormError?) -> Unit> = pendingConsentCallbacks.toList()
         pendingConsentCallbacks.clear()
         callbacks.forEach { callback -> callback(error) }
@@ -91,7 +111,17 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
 
     @MainThread
     fun showPrivacyOptionsForm(activity: Activity, onComplete: (FormError?) -> Unit) {
-        UserMessagingPlatform.showPrivacyOptionsForm(activity, onComplete)
+        UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
+            // Al cerrar el formulario la decisión pudo cambiar (retirada o
+            // personalización); notificamos para retirar/recrear anuncios.
+            notifyConsentListeners()
+            onComplete(error)
+        }
+    }
+
+    @MainThread
+    private fun notifyConsentListeners() {
+        listeners.notifyListeners(canLoadAds)
     }
 
     companion object {

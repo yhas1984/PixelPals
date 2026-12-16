@@ -20,6 +20,7 @@ import com.pixelpals.app.R
 import com.pixelpals.app.core.analytics.AnalyticsTracker
 import com.pixelpals.app.data.catalog.CoinProduct
 import com.pixelpals.app.data.repository.PixelPalsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +43,10 @@ class GooglePlayBillingRepository(
 
     companion object {
         private const val BILLING_TIMEOUT_MS = 10_000L
+        // El watchdog ya no declara fallo: a los 30 s consulta Play y resuelve
+        // Success si la compra ya está, o Pending manteniendo viva la vía de
+        // compra tardía. Los pagos lentos (3DS) pueden tardar más.
+        private const val PURCHASE_WATCHDOG_MS = 30_000L
         private val ALLOWED_PRODUCT_IDS = setOf(
             // Premium pets remain supported for already-configured products.
             "pet_angel_premium",
@@ -73,14 +78,25 @@ class GooglePlayBillingRepository(
         val signatureRejected: Boolean = false,
     )
 
+    private data class QueriedPurchasesOutcome(
+        val restored: Int,
+        val outcomesByProduct: Map<String, PurchaseOutcome>,
+        val pendingProductIds: Set<String>,
+    )
+
     private val appContext: Context = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val connectionMutex = Mutex()
+    // Serializa concesión/liquidación para que watchdog, callback y
+    // reconciliación no consuman o reconozcan dos veces la misma compra.
+    private val processingMutex = Mutex()
     private val productCache = mutableMapOf<String, CachedProduct>()
-    private var purchaseCallbackToken = 0
-    private var purchaseInProgress = false
-    private var activeProductId: String? = null
-    private var onPurchaseFinished: ((PurchaseResult) -> Unit)? = null
+    private val requestTracker = PurchaseRequestTracker()
+    private val pendingStore = PendingPurchaseStore(appContext)
+    // Tokens ya concedidos y liquidados en este proceso (bajo processingMutex).
+    private val settledTokens: MutableSet<String> = mutableSetOf()
+    @Volatile
+    private var latePurchaseListener: ((PurchaseResult) -> Unit)? = null
 
     private val billingClient: BillingClient = BillingClient.newBuilder(context)
         .setListener(this)
@@ -162,25 +178,15 @@ class GooglePlayBillingRepository(
             )
             return
         }
-        if (purchaseInProgress) {
-            onFinished(PurchaseResult.Unavailable)
-            return
-        }
         val cached = productCache[productId] ?: run {
             onFinished(PurchaseResult.Unavailable)
             return
         }
-
-        purchaseInProgress = true
-        activeProductId = productId
-        val callbackId = ++purchaseCallbackToken
-        onPurchaseFinished = { result ->
-            if (callbackId == purchaseCallbackToken) {
-                purchaseInProgress = false
-                activeProductId = null
-                onFinished(result)
+        val request: PurchaseRequestTracker.ActiveRequest = requestTracker.begin(productId, onFinished)
+            ?: run {
+                onFinished(PurchaseResult.Unavailable)
+                return
             }
-        }
 
         val params = BillingFlowParams.newBuilder()
             .setProductDetailsParamsList(
@@ -194,12 +200,31 @@ class GooglePlayBillingRepository(
             .build()
         val result = billingClient.launchBillingFlow(activity, params)
         if (result.responseCode != BillingClient.BillingResponseCode.OK) {
-            finishPurchase(callbackId, PurchaseResult.Failure(result.debugMessage.ifBlank { "No se pudo abrir Google Play" }))
+            resolveActive(
+                request.token,
+                PurchaseResult.Failure(result.debugMessage.ifBlank { "No se pudo abrir Google Play" }),
+            )
             return
         }
+        // El watchdog no falla la compra: consulta Play y, si ya está concedida
+        // y liquidada, resuelve Success; si no, informa Pending sin cerrar la
+        // posibilidad de resolverla cuando llegue la actualización tardía.
         scope.launch {
-            delay(BILLING_TIMEOUT_MS * 3)
-            finishPurchase(callbackId, PurchaseResult.Failure("Google Play no confirmó la compra"))
+            delay(PURCHASE_WATCHDOG_MS)
+            try {
+                resolveTimedOutRequest(request.token, productId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // Un fallo inesperado (p. ej. BD) no debe dejar la compra en
+                // "cargando" ni declararla fallida: pasa a Pending y reconcile
+                // reintenta la liquidación idempotente.
+                analytics.track(
+                    "store_watchdog_error",
+                    mapOf("message" to (error.message ?: "unknown")),
+                )
+                resolveActive(request.token, PurchaseResult.Pending)
+            }
         }
     }
 
@@ -211,12 +236,13 @@ class GooglePlayBillingRepository(
 
         val result = withTimeoutOrNull(BILLING_TIMEOUT_MS) { queryPurchases() }
             ?: return RestoreResult.Unavailable
-        if (result.first.responseCode != BillingClient.BillingResponseCode.OK) return RestoreResult.Failure(result.first.debugMessage)
+        if (result.first.responseCode != BillingClient.BillingResponseCode.OK) {
+            return RestoreResult.Failure(result.first.debugMessage)
+        }
 
-        var restored = 0
-        val activeProductIds = mutableSetOf<String>()
-        val purchased = result.second.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
-        val invalidReceipts = purchased.filterNot(::isReceiptAuthentic)
+        val invalidReceipts: List<Purchase> = result.second.filter { purchase ->
+            purchase.purchaseState == Purchase.PurchaseState.PURCHASED && !isReceiptAuthentic(purchase)
+        }
         if (invalidReceipts.isNotEmpty()) {
             analytics.track(
                 "store_purchase_rejected_invalid_signature",
@@ -224,74 +250,218 @@ class GooglePlayBillingRepository(
             )
             return RestoreResult.Failure("Algún recibo no superó la verificación de firma")
         }
-        purchased.forEach { purchase ->
-            activeProductIds += purchase.products.filterNot(::isConsumable)
-            restored += processPurchase(purchase, "reconcile").newlyGranted
+
+        val outcome: QueriedPurchasesOutcome = processQueriedPurchases(
+            purchases = result.second,
+            source = "reconcile",
+            prunePending = true,
+        )
+        val activeProductIds: Set<String> = result.second
+            .filter { purchase -> purchase.purchaseState == Purchase.PurchaseState.PURCHASED }
+            .flatMap { purchase -> purchase.products.filterNot(::isConsumable) }
+            .toSet()
+        // M3: una consulta vacía nunca es una revocación. El repositorio también
+        // hará no-op en vacío; aquí ni siquiera lo invocamos sin derechos activos.
+        if (BillingPolicy.shouldReconcileEntitlements(activeProductIds)) {
+            repository.reconcilePlayEntitlements(activeProductIds)
         }
-        repository.reconcilePlayEntitlements(activeProductIds)
-        analytics.track("store_reconcile", mapOf("granted_count" to restored.toString()))
-        return if (restored > 0) RestoreResult.Restored(restored) else RestoreResult.NothingToRestore
+        analytics.track("store_reconcile", mapOf("granted_count" to outcome.restored.toString()))
+        return BillingPolicy.restoreResult(
+            restoredCount = outcome.restored,
+            hasPendingPurchases = pendingStore.hasPending(),
+        )
     }
 
     override fun onPurchasesUpdated(
         billingResult: BillingResult,
         purchases: MutableList<Purchase>?,
     ) {
-        val callbackId = purchaseCallbackToken
         if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
-            return finishPurchase(callbackId, PurchaseResult.Cancelled)
+            resolveOrNotifyLate(PurchaseResult.Cancelled)
+            return
         }
         if (billingResult.responseCode != BillingClient.BillingResponseCode.OK || purchases.isNullOrEmpty()) {
-            return finishPurchase(
-                callbackId,
-                PurchaseResult.Failure(billingResult.debugMessage.ifBlank { "La compra no se completó" })
+            resolveOrNotifyLate(
+                PurchaseResult.Failure(billingResult.debugMessage.ifBlank { "La compra no se completó" }),
             )
+            return
         }
-
+        val updates: List<Purchase> = purchases.toList()
         scope.launch {
-            var newlyGranted = 0
-            var eligible = false
-            var pending = false
-            var processingFailed = false
-            var signatureRejected = false
-            purchases.forEach { purchase ->
-                when (purchase.purchaseState) {
-                    Purchase.PurchaseState.PURCHASED -> {
-                        val result = processPurchase(purchase, "billing")
-                        newlyGranted += result.newlyGranted
-                        eligible = eligible || result.eligible
-                        processingFailed = processingFailed || result.processingFailed
-                        signatureRejected = signatureRejected || result.signatureRejected
+            try {
+                handlePurchasesUpdated(updates)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // Si el fallo ocurre antes de resolver la petición, el watchdog
+                // la reportará como Pending y reconcile reintentará la compra.
+                analytics.track(
+                    "store_purchase_update_error",
+                    mapOf("message" to (error.message ?: "unknown")),
+                )
+            }
+        }
+    }
+
+    override fun setLatePurchaseListener(listener: ((PurchaseResult) -> Unit)?) {
+        latePurchaseListener = listener
+    }
+
+    private suspend fun handlePurchasesUpdated(purchases: List<Purchase>) {
+        val outcome: Pair<PurchaseRequestTracker.ActiveRequest?, PurchaseResult?> =
+            processingMutex.withLock {
+                val outcomesByProduct: MutableMap<String, PurchaseOutcome> = linkedMapOf()
+                var newlyGranted: Int = 0
+                var eligibleAny: Boolean = false
+                var pendingAny: Boolean = false
+                var settlementFailedAny: Boolean = false
+                var signatureRejectedAny: Boolean = false
+
+                purchases.forEach { purchase ->
+                    when (purchase.purchaseState) {
+                        Purchase.PurchaseState.PURCHASED -> {
+                            val result: PurchaseProcessingResult = processPurchase(purchase, "billing")
+                            newlyGranted += result.newlyGranted
+                            val purchaseOutcome: PurchaseOutcome = PurchaseOutcome(
+                                eligible = result.eligible,
+                                newlyGranted = result.newlyGranted,
+                                settlementFailed = result.processingFailed,
+                                signatureRejected = result.signatureRejected,
+                            )
+                            updatePendingMarker(purchase, purchaseOutcome)
+                            purchase.products.forEach { productId ->
+                                outcomesByProduct[productId] =
+                                    mergeOutcome(outcomesByProduct[productId], purchaseOutcome)
+                            }
+                            eligibleAny = eligibleAny || result.eligible
+                            settlementFailedAny = settlementFailedAny || result.processingFailed
+                            signatureRejectedAny = signatureRejectedAny || result.signatureRejected
+                        }
+                        Purchase.PurchaseState.PENDING -> {
+                            pendingAny = true
+                            pendingStore.markPending(
+                                purchaseToken = purchase.purchaseToken,
+                                productIds = purchase.products,
+                                reason = PendingPurchaseReason.PLAY_PENDING,
+                            )
+                            analytics.track("store_purchase_pending", emptyMap())
+                            val purchaseOutcome: PurchaseOutcome = PurchaseOutcome(
+                                eligible = false,
+                                pending = true,
+                            )
+                            purchase.products.forEach { productId ->
+                                outcomesByProduct[productId] =
+                                    mergeOutcome(outcomesByProduct[productId], purchaseOutcome)
+                            }
+                        }
+                        else -> Unit
                     }
-                    Purchase.PurchaseState.PENDING -> {
-                        pending = true
-                        analytics.track("store_purchase_pending", emptyMap())
-                    }
-                    else -> Unit
+                }
+                if (newlyGranted > 0) {
+                    analytics.track(
+                        "store_purchase_batch_granted",
+                        mapOf("count" to newlyGranted.toString()),
+                    )
+                }
+
+                val updatedProductIds: Set<String> = purchases.flatMap { it.products }.toSet()
+                val matched: PurchaseRequestTracker.ActiveRequest? =
+                    requestTracker.matchAndTake(updatedProductIds)
+                val hasMeaningfulOutcome: Boolean = eligibleAny || pendingAny ||
+                    settlementFailedAny || signatureRejectedAny
+                if (matched != null) {
+                    val matchedOutcome: PurchaseOutcome =
+                        outcomesByProduct[matched.productId] ?: PurchaseOutcome(
+                            eligible = eligibleAny,
+                            settlementFailed = settlementFailedAny,
+                            signatureRejected = signatureRejectedAny,
+                            pending = pendingAny,
+                        )
+                    val matchedResult: Pair<PurchaseRequestTracker.ActiveRequest?, PurchaseResult?> =
+                        matched to BillingPolicy.resultForPurchaseUpdate(matchedOutcome)
+                    matchedResult
+                } else if (hasMeaningfulOutcome) {
+                    val lateOutcome: PurchaseOutcome = PurchaseOutcome(
+                        eligible = eligibleAny,
+                        settlementFailed = settlementFailedAny,
+                        signatureRejected = signatureRejectedAny,
+                        pending = pendingAny,
+                    )
+                    val lateResult: Pair<PurchaseRequestTracker.ActiveRequest?, PurchaseResult?> =
+                        null to BillingPolicy.resultForPurchaseUpdate(lateOutcome)
+                    lateResult
+                } else {
+                    val noResult: Pair<PurchaseRequestTracker.ActiveRequest?, PurchaseResult?> =
+                        null to null
+                    noResult
                 }
             }
-            if (newlyGranted > 0) {
-                analytics.track(
-                    "store_purchase_batch_granted",
-                    mapOf("count" to newlyGranted.toString()),
-                )
-            }
-            val matchesActiveRequest = purchases.any { purchase ->
-                activeProductId?.let(purchase.products::contains) == true
-            }
-            if (matchesActiveRequest) {
-                finishPurchase(
-                    callbackId,
-                    when {
-                        pending -> PurchaseResult.Pending
-                        processingFailed -> PurchaseResult.Failure("No se pudo confirmar el consumo")
-                        signatureRejected -> PurchaseResult.Failure("No se pudo verificar la compra con Google Play")
-                        eligible -> PurchaseResult.Success
-                        else -> PurchaseResult.Failure("La compra no contiene un producto válido")
+        val matchedRequest: PurchaseRequestTracker.ActiveRequest? = outcome.first
+        val result: PurchaseResult? = outcome.second
+        when {
+            matchedRequest != null && result != null -> matchedRequest.onFinished(result)
+            result != null -> notifyLatePurchase(result)
+        }
+    }
+
+    private suspend fun processQueriedPurchases(
+        purchases: List<Purchase>,
+        source: String,
+        prunePending: Boolean,
+    ): QueriedPurchasesOutcome = processingMutex.withLock {
+        var restored: Int = 0
+        val outcomesByProduct: MutableMap<String, PurchaseOutcome> = linkedMapOf()
+        val pendingProductIds: MutableSet<String> = linkedSetOf()
+        val queriedTokens: MutableSet<String> = linkedSetOf()
+
+        purchases.forEach { purchase ->
+            val token: String = purchase.purchaseToken
+            if (token.isNotBlank()) queriedTokens += token
+            when (purchase.purchaseState) {
+                Purchase.PurchaseState.PURCHASED -> {
+                    val result: PurchaseProcessingResult = processPurchase(purchase, source)
+                    restored += result.newlyGranted
+                    val purchaseOutcome: PurchaseOutcome = PurchaseOutcome(
+                        eligible = result.eligible,
+                        newlyGranted = result.newlyGranted,
+                        settlementFailed = result.processingFailed,
+                        signatureRejected = result.signatureRejected,
+                    )
+                    updatePendingMarker(purchase, purchaseOutcome)
+                    purchase.products.forEach { productId ->
+                        outcomesByProduct[productId] =
+                            mergeOutcome(outcomesByProduct[productId], purchaseOutcome)
                     }
-                )
+                }
+                Purchase.PurchaseState.PENDING -> {
+                    pendingProductIds += purchase.products
+                    pendingStore.markPending(
+                        purchaseToken = token,
+                        productIds = purchase.products,
+                        reason = PendingPurchaseReason.PLAY_PENDING,
+                    )
+                    analytics.track("store_purchase_pending", mapOf("source" to source))
+                    val purchaseOutcome: PurchaseOutcome = PurchaseOutcome(
+                        eligible = false,
+                        pending = true,
+                    )
+                    purchase.products.forEach { productId ->
+                        outcomesByProduct[productId] =
+                            mergeOutcome(outcomesByProduct[productId], purchaseOutcome)
+                    }
+                }
+                else -> Unit
             }
         }
+        if (prunePending) {
+            // Solo los tokens que Play sigue devolviendo conservan su marca.
+            pendingStore.retainOnly(queriedTokens)
+        }
+        QueriedPurchasesOutcome(
+            restored = restored,
+            outcomesByProduct = outcomesByProduct,
+            pendingProductIds = pendingProductIds,
+        )
     }
 
     private suspend fun processPurchase(
@@ -313,6 +483,13 @@ class GooglePlayBillingRepository(
             )
         }
 
+        val token: String = purchase.purchaseToken
+        if (token in settledTokens) {
+            // Ya se concedió y liquidó en este proceso (p. ej. watchdog y
+            // callback compiten por la misma compra): no repetimos consume/ack.
+            return PurchaseProcessingResult(eligible = true, newlyGranted = 0)
+        }
+
         val eligibleProductIds: List<String> = purchase.products.filter(::isWhitelisted)
         if (eligibleProductIds.isEmpty()) {
             return PurchaseProcessingResult(eligible = false, newlyGranted = 0)
@@ -320,62 +497,174 @@ class GooglePlayBillingRepository(
         val hasConsumable: Boolean = eligibleProductIds.any(::isConsumable)
         val hasNonConsumable: Boolean = eligibleProductIds.anyNot(::isConsumable)
 
-        val fulfillment = fulfillBeforeSettlement(grant = {
-            var newlyGranted = 0
-            eligibleProductIds.forEach { productId ->
-                if (
-                    repository.grantPlayPurchaseOnce(
-                        purchaseToken = purchase.purchaseToken,
-                        productId = productId,
-                        quantity = purchase.quantity,
-                        purchaseTime = purchase.purchaseTime,
-                        source = source,
-                    )
-                ) {
-                    newlyGranted++
-                    analytics.track(
-                        "store_purchase_granted",
-                        mapOf("product_id" to productId, "source" to source),
-                    )
-                }
-                repository.markPlayPurchaseSeen(purchase.purchaseToken, productId)
-            }
-
-            newlyGranted
-        }, settle = {
-            if (hasConsumable) {
-                val result = withTimeoutOrNull(BILLING_TIMEOUT_MS) { consumeSafely(purchase) }
-                    ?: errorResult("Consume timed out")
-                val consumed = result.responseCode == BillingClient.BillingResponseCode.OK ||
-                    result.responseCode == BillingClient.BillingResponseCode.ITEM_NOT_OWNED
-                analytics.track("store_consume", mapOf("code" to result.responseCode.toString()))
-                if (consumed) repository.markPlayPurchaseConsumed(purchase.purchaseToken)
-                consumed
-            } else true
-        })
-        val newlyGranted = fulfillment.newlyGranted
-        if (!fulfillment.settled) return PurchaseProcessingResult(true, newlyGranted, processingFailed = true)
-
-        if (hasNonConsumable) {
-            eligibleProductIds.filterNot(::isConsumable).forEach { productId ->
-                if (purchase.isAcknowledged) {
-                    repository.markPlayPurchaseAcknowledged(purchase.purchaseToken, productId)
-                } else {
-                    val result = withTimeoutOrNull(BILLING_TIMEOUT_MS) {
-                        acknowledgeSafely(purchase)
-                    } ?: errorResult("Acknowledge timed out")
-                    analytics.track(
-                        "store_acknowledge",
-                        mapOf("code" to result.responseCode.toString()),
-                    )
-                    if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                        repository.markPlayPurchaseAcknowledged(purchase.purchaseToken, productId)
+        val fulfillment: PurchaseSettlement = fulfillBeforeSettlement(
+            grant = {
+                var newlyGranted: Int = 0
+                eligibleProductIds.forEach { productId ->
+                    if (
+                        repository.grantPlayPurchaseOnce(
+                            purchaseToken = token,
+                            productId = productId,
+                            quantity = purchase.quantity,
+                            purchaseTime = purchase.purchaseTime,
+                            source = source,
+                        )
+                    ) {
+                        newlyGranted += 1
+                        analytics.track(
+                            "store_purchase_granted",
+                            mapOf("product_id" to productId, "source" to source),
+                        )
                     }
+                    repository.markPlayPurchaseSeen(token, productId)
                 }
-            }
+                newlyGranted
+            },
+            settle = {
+                if (hasConsumable) settleConsumable(purchase) else true
+            },
+        )
+        val newlyGranted: Int = fulfillment.newlyGranted
+        if (!fulfillment.settled) {
+            // La compra ya está concedida; consume falló y se reintentará en
+            // reconcile. No es un fallo definitivo ni un Success.
+            return PurchaseProcessingResult(
+                eligible = true,
+                newlyGranted = newlyGranted,
+                processingFailed = true,
+            )
         }
 
+        val acknowledged: Boolean = if (hasNonConsumable) {
+            settleNonConsumables(purchase, eligibleProductIds)
+        } else {
+            true
+        }
+        if (!acknowledged) {
+            // acknowledge no-OK se trata como no liquidado: nunca Success.
+            return PurchaseProcessingResult(
+                eligible = true,
+                newlyGranted = newlyGranted,
+                processingFailed = true,
+            )
+        }
+
+        settledTokens += token
         return PurchaseProcessingResult(eligible = true, newlyGranted = newlyGranted)
+    }
+
+    /** Consume un consumible; si falla no se pierde la compra y reconcile reintenta. */
+    private suspend fun settleConsumable(purchase: Purchase): Boolean {
+        val result: BillingResult = withTimeoutOrNull(BILLING_TIMEOUT_MS) { consumeSafely(purchase) }
+            ?: errorResult("Consume timed out")
+        val consumed: Boolean = result.responseCode == BillingClient.BillingResponseCode.OK ||
+            result.responseCode == BillingClient.BillingResponseCode.ITEM_NOT_OWNED
+        analytics.track("store_consume", mapOf("code" to result.responseCode.toString()))
+        if (consumed) repository.markPlayPurchaseConsumed(purchase.purchaseToken)
+        return consumed
+    }
+
+    /** Acknowledge de no consumibles; no-OK deja la compra sin liquidar para reintentar. */
+    private suspend fun settleNonConsumables(
+        purchase: Purchase,
+        eligibleProductIds: List<String>,
+    ): Boolean {
+        val nonConsumables: List<String> = eligibleProductIds.filterNot(::isConsumable)
+        if (nonConsumables.isEmpty()) return true
+        if (purchase.isAcknowledged) {
+            nonConsumables.forEach { productId ->
+                repository.markPlayPurchaseAcknowledged(purchase.purchaseToken, productId)
+            }
+            return true
+        }
+        val result: BillingResult = withTimeoutOrNull(BILLING_TIMEOUT_MS) {
+            acknowledgeSafely(purchase)
+        } ?: errorResult("Acknowledge timed out")
+        analytics.track(
+            "store_acknowledge",
+            mapOf("code" to result.responseCode.toString()),
+        )
+        if (result.responseCode != BillingClient.BillingResponseCode.OK) return false
+        nonConsumables.forEach { productId ->
+            repository.markPlayPurchaseAcknowledged(purchase.purchaseToken, productId)
+        }
+        return true
+    }
+
+    private fun updatePendingMarker(purchase: Purchase, outcome: PurchaseOutcome) {
+        if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return
+        if (outcome.signatureRejected) return
+        when {
+            outcome.eligible && outcome.settlementFailed -> pendingStore.markPending(
+                purchaseToken = purchase.purchaseToken,
+                productIds = purchase.products,
+                reason = PendingPurchaseReason.SETTLEMENT_PENDING,
+            )
+            outcome.eligible -> pendingStore.markResolved(purchase.purchaseToken)
+        }
+    }
+
+    private fun mergeOutcome(existing: PurchaseOutcome?, incoming: PurchaseOutcome): PurchaseOutcome {
+        if (existing == null) return incoming
+        return PurchaseOutcome(
+            eligible = existing.eligible || incoming.eligible,
+            newlyGranted = existing.newlyGranted + incoming.newlyGranted,
+            settlementFailed = existing.settlementFailed || incoming.settlementFailed,
+            signatureRejected = existing.signatureRejected || incoming.signatureRejected,
+            pending = existing.pending || incoming.pending,
+        )
+    }
+
+    private suspend fun resolveTimedOutRequest(token: Int, productId: String) {
+        if (!requestTracker.isActive(token)) return
+        val queried: Pair<BillingResult, List<Purchase>>? = queryPurchasesWithConnection()
+        val observed: PurchaseOutcome? = if (
+            queried != null && queried.first.responseCode == BillingClient.BillingResponseCode.OK
+        ) {
+            val outcome: QueriedPurchasesOutcome = processQueriedPurchases(
+                purchases = queried.second,
+                source = "watchdog",
+                prunePending = false,
+            )
+            val byProduct: PurchaseOutcome? = outcome.outcomesByProduct[productId]
+            when {
+                byProduct != null -> byProduct
+                productId in outcome.pendingProductIds -> PurchaseOutcome(eligible = false, pending = true)
+                else -> null
+            }
+        } else {
+            null
+        }
+        val result: PurchaseResult = BillingPolicy.resultForWatchdog(observed)
+        val request: PurchaseRequestTracker.ActiveRequest = requestTracker.take(token) ?: return
+        request.onFinished(result)
+    }
+
+    private fun resolveActive(token: Int, result: PurchaseResult): Boolean {
+        val request: PurchaseRequestTracker.ActiveRequest = requestTracker.take(token) ?: return false
+        request.onFinished(result)
+        return true
+    }
+
+    /** Cancelación/error: resuelve la petición activa o avisa como compra tardía. */
+    private fun resolveOrNotifyLate(result: PurchaseResult) {
+        val active: PurchaseRequestTracker.ActiveRequest? = requestTracker.takeCurrent()
+        if (active != null) {
+            active.onFinished(result)
+        } else {
+            notifyLatePurchase(result)
+        }
+    }
+
+    private fun notifyLatePurchase(result: PurchaseResult) {
+        val listener: ((PurchaseResult) -> Unit)? = latePurchaseListener
+        listener?.invoke(result)
+    }
+
+    private suspend fun queryPurchasesWithConnection(): Pair<BillingResult, List<Purchase>>? {
+        val setup: BillingResult = withTimeoutOrNull(BILLING_TIMEOUT_MS) { ensureConnected() } ?: return null
+        if (setup.responseCode != BillingClient.BillingResponseCode.OK) return null
+        return withTimeoutOrNull(BILLING_TIMEOUT_MS) { queryPurchases() }
     }
 
     private fun isConsumable(productId: String): Boolean =
@@ -463,12 +752,6 @@ class GooglePlayBillingRepository(
         }
     }
 
-    private fun finishPurchase(token: Int, result: PurchaseResult) {
-        if (token != purchaseCallbackToken) return
-        onPurchaseFinished?.invoke(result)
-        onPurchaseFinished = null
-    }
-
     private fun isWhitelisted(productId: String): Boolean = productId in ALLOWED_PRODUCT_IDS
 
     private fun okResult(): BillingResult = BillingResult.newBuilder()
@@ -482,6 +765,7 @@ class GooglePlayBillingRepository(
         .build()
 
     fun close() {
+        latePurchaseListener = null
         billingClient.endConnection()
         scope.cancel()
     }

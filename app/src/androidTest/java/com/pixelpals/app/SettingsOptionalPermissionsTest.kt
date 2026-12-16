@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 /** Permission-state rendering, not an Android 13 system permission dialog test. */
 @RunWith(AndroidJUnit4::class)
 class SettingsOptionalPermissionsTest {
-    @Test fun onlyOverlayGatesLaunchAndOptionalPermissionsAreLabelled(): Unit {
+    @Test fun choosingCompanionIsIndependentFromOverlayAndOptionalPermissionsAreLabelled(): Unit {
         ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 activity.supportFragmentManager.executePendingTransactions()
@@ -25,7 +25,10 @@ class SettingsOptionalPermissionsTest {
                         for (usage: Boolean in listOf(false, true)) {
                             render.invoke(fragment, overlay, notifications, usage)
                             val view = fragment.requireView()
-                            assertEquals(overlay, view.findViewById<Button>(R.id.btnLaunch).isEnabled)
+                            assertTrue(
+                                "Choosing a companion must not require overlay permission",
+                                view.findViewById<Button>(R.id.btnLaunch).isEnabled,
+                            )
                             assertEquals(activity.getString(if (notifications) R.string.permission_granted else R.string.permission_optional),
                                 view.findViewById<TextView>(R.id.statusNotification).text.toString())
                             assertEquals(activity.getString(if (usage) R.string.permission_granted else R.string.permission_optional),

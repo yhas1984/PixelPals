@@ -23,8 +23,16 @@ class ReminderOptInPolicyTest {
     }
 
     @Test
-    fun shouldOffer_notWhenPermissionAlreadyGranted() {
-        assertFalse(policy.shouldOffer(input(permissionGranted = true)))
+    fun shouldOffer_evenWhenPermissionAlreadyGrantedWithoutChoice() {
+        // El permiso por si solo ya no activa recordatorios (Android <=12 lo trae
+        // concedido por defecto); sin eleccion la oferta sigue siendo valida.
+        assertTrue(policy.shouldOffer(input(permissionGranted = true)))
+    }
+
+    @Test
+    fun shouldOffer_notWhenChoiceWasInheritedOrDeclined() {
+        assertFalse(policy.shouldOffer(input(hasUserChoice = true, permissionGranted = true)))
+        assertFalse(policy.shouldOffer(input(hasUserChoice = true, permissionGranted = false)))
     }
 
     @Test
