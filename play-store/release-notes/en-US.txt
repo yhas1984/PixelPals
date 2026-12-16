@@ -1,1 +1,1 @@
-Pick your companion in an animated carousel and choose whether to rename them after adoption. Home now releases your pet's memory in the background and the overlay trims its caches. We also fixed UMP consent, the overlay touch window, the store, and purchase verification.
+Pick your companion in an animated carousel, choose whether to rename them after adoption, and export or import your progress. Your pet now uses less memory in the background and in the floating care cloud; we also improved ad consent, taps on the floating pet, the store, and purchase verification.
