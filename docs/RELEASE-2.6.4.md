@@ -27,7 +27,7 @@ cp artifacts/release-2.6.4/pixelpals-2.6.4-29-5033346a.aab \
 - Clave pública de Play incrustada (BuildConfig 392 caracteres; sin aviso de «not configured»).
 - Anuncios: build local con `release.local.properties` (ignorado por Git, IDs de producción); `BANNER_ADS_ENABLED=true`, `APP_OPEN_ADS_ENABLED=true`, `ADS_ENABLED=true`, `UMP_FLOW_ENABLED=true`. El AAB de CI no lleva IDs de producción (App ID de prueba y anuncios off).
 - Verificación completa: `python3 tools/release/verify_release.py --aab ... --apk ... --bundletool ...` → `Release verification passed` (evidencia en `artifacts/release-2.6.4/verify.txt`).
-- CI de la PR de release: build y job de emulador en verde en la ejecución previa (10m32s / 7m32s); ejecución final sobre el commit de documentación en curso.
+- CI de la PR de release (#43, fusionada en `eb6e532`): **en verde** — build 9m49s y job de emulador 8m6s sobre el commit `aae25a0`.
 
 ## Suite y smoke en dispositivo
 
