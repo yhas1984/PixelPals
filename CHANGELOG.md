@@ -2,7 +2,7 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
-## [Sin publicar]
+## [2.6.4] — 2026-12-16
 
 ### Fixed
 - **Ráfaga lógica 2 (robustez y coherencia):**
