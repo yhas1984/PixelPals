@@ -84,6 +84,11 @@ class PetCatalogAdapter(
             action.isEnabled = row.isActionEnabled
             action.alpha = if (row.isActionEnabled) 1f else 0.5f
             action.setOnClickListener { onAction(item) }
+            // The selected pet already shows "Seleccionado" and a highlighted
+            // card; a filled button here reads as an action but does nothing.
+            action.visibility = if (
+                mode == PetCatalogMode.SELECTION && item.state == CatalogItemState.SELECTED
+            ) View.GONE else View.VISIBLE
             itemView.setBackgroundResource(
                 if (item.state == CatalogItemState.SELECTED && mode == PetCatalogMode.SELECTION) {
                     R.drawable.bg_card_pet_selected

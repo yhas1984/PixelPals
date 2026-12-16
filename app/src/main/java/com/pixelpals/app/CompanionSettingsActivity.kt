@@ -15,7 +15,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentContainerView
 import com.pixelpals.app.core.ui.applySystemBarAppearance
-import com.pixelpals.app.feature.home.HomeUi
 import com.pixelpals.app.navigation.PixelPalsDestination
 import com.pixelpals.app.navigation.RootNavigator
 import com.pixelpals.app.navigation.StoreSection
@@ -29,6 +28,10 @@ class CompanionSettingsActivity : AppCompatActivity(), RootNavigator {
         window.navigationBarColor = ContextCompat.getColor(this, R.color.surface_base)
         applySystemBarAppearance(this)
 
+        val topBarHeight: Int = resources.getDimensionPixelSize(R.dimen.top_bar_height)
+        val touchTarget: Int = resources.getDimensionPixelSize(R.dimen.touch_min)
+        val spaceXs: Int = resources.getDimensionPixelSize(R.dimen.space_xs)
+        val spaceL: Int = resources.getDimensionPixelSize(R.dimen.space_l)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(ContextCompat.getColor(this@CompanionSettingsActivity, R.color.surface_base))
@@ -36,11 +39,8 @@ class CompanionSettingsActivity : AppCompatActivity(), RootNavigator {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = HomeUi.dp(this@CompanionSettingsActivity, 56)
-            setPadding(
-                HomeUi.dp(this@CompanionSettingsActivity, 4), 0,
-                HomeUi.dp(this@CompanionSettingsActivity, 16), 0,
-            )
+            minimumHeight = topBarHeight
+            setPadding(spaceXs, 0, spaceL, 0)
         }
         val back = ImageButton(this).apply {
             id = R.id.settingsBack
@@ -51,10 +51,7 @@ class CompanionSettingsActivity : AppCompatActivity(), RootNavigator {
             setBackgroundColor(Color.TRANSPARENT)
             contentDescription = getString(R.string.settings_back)
             setOnClickListener { finish() }
-            layoutParams = LinearLayout.LayoutParams(
-                HomeUi.dp(this@CompanionSettingsActivity, 48),
-                HomeUi.dp(this@CompanionSettingsActivity, 48),
-            )
+            layoutParams = LinearLayout.LayoutParams(touchTarget, touchTarget)
         }
         val title = TextView(this).apply {
             text = getString(R.string.home_settings)

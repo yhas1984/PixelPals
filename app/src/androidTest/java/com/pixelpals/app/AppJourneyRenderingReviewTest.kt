@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.app.Activity
+import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatDelegate
@@ -18,6 +20,7 @@ import com.pixelpals.app.feature.home.HomeSceneView
 import com.pixelpals.app.feature.home.LivingHomeFragment
 import com.pixelpals.app.feature.store.StoreFragment
 import com.pixelpals.app.navigation.PixelPalsDestination
+import com.pixelpals.app.navigation.StoreSection
 import androidx.recyclerview.widget.RecyclerView
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -123,6 +126,87 @@ class AppJourneyRenderingReviewTest {
             Thread.sleep(50L)
         }
         throw AssertionError("Timed out loading $destination")
+    }
+
+    @Test
+    fun captureSettingsHomeAndStoreInLightAndDark() {
+        originalLocales = AppCompatDelegate.getApplicationLocales()
+        val preferences = CompanionPreferences(context)
+        originalSeenIntroduction = preferences.hasSeenIntroduction
+        firstHomePet = preferences.firstHomePet
+        firstHomeCare = preferences.hasCompletedFirstHomeCare
+        preferences.hasSeenIntroduction = true
+        preferences.finishFirstHome()
+        val output = File(context.cacheDir, "app-journey-review-theme").apply { mkdirs() }
+        try {
+            ActivityScenario.launch<MainActivity>(MainActivity.createIntent(context, PixelPalsDestination.HOME)).use { bootstrap ->
+                instrumentation.runOnMainSync { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("es")) }
+                waitForLocale(bootstrap, "es")
+            }
+            for (isNight in listOf(false, true)) {
+                val suffix: String = if (isNight) "dark" else "light"
+                instrumentation.runOnMainSync {
+                    AppCompatDelegate.setDefaultNightMode(
+                        if (isNight) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO,
+                    )
+                }
+                ActivityScenario.launch<CompanionSettingsActivity>(
+                    Intent(context, CompanionSettingsActivity::class.java),
+                ).use { scenario ->
+                    waitForSettings(scenario)
+                    capture(scenario, File(output, "settings-$suffix.png"))
+                }
+                ActivityScenario.launch<MainActivity>(
+                    MainActivity.createIntent(context, PixelPalsDestination.HOME),
+                ).use { scenario ->
+                    waitForLoaded(scenario, PixelPalsDestination.HOME, "es")
+                    capture(scenario, File(output, "home-$suffix.png"))
+                }
+                ActivityScenario.launch<MainActivity>(
+                    MainActivity.createIntent(context, PixelPalsDestination.STORE, StoreSection.PREMIUM),
+                ).use { scenario ->
+                    waitForLoaded(scenario, PixelPalsDestination.STORE, "es")
+                    capture(scenario, File(output, "store-$suffix.png"))
+                }
+            }
+        } finally {
+            instrumentation.runOnMainSync { AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) }
+            restoreUserSettings()
+        }
+    }
+
+    private fun waitForSettings(scenario: ActivityScenario<CompanionSettingsActivity>) {
+        val deadline: Long = System.currentTimeMillis() + 10_000L
+        while (System.currentTimeMillis() < deadline) {
+            var ready: Boolean = false
+            scenario.onActivity { activity ->
+                val fragment = activity.supportFragmentManager.findFragmentById(R.id.companionSettings)
+                ready = fragment is SettingsFragment && (fragment.view?.width ?: 0) > 0
+            }
+            if (ready) {
+                instrumentation.waitForIdleSync()
+                Thread.sleep(1_800L)
+                return
+            }
+            instrumentation.waitForIdleSync()
+            Thread.sleep(50L)
+        }
+        throw AssertionError("Timed out loading settings")
+    }
+
+    private fun <A : Activity> capture(scenario: ActivityScenario<A>, file: File) {
+        scenario.onActivity { activity ->
+            val decor = activity.window.decorView
+            assertTrue("${file.name}: decor must be laid out", decor.width > 0 && decor.height > 0)
+            val bitmap = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
+            try {
+                bitmap.eraseColor(Color.TRANSPARENT)
+                decor.draw(Canvas(bitmap))
+                file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            } finally {
+                bitmap.recycle()
+            }
+        }
     }
 
     private fun waitForLocale(scenario: ActivityScenario<MainActivity>, language: String) {

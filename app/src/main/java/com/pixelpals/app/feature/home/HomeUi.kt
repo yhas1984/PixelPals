@@ -23,7 +23,9 @@ object HomeUi {
     }
     fun column(context: Context): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(context, 20), dp(context, 20), dp(context, 20), dp(context, 24))
+        val spaceL: Int = context.resources.getDimensionPixelSize(R.dimen.space_l)
+        val spaceXl: Int = context.resources.getDimensionPixelSize(R.dimen.space_xl)
+        setPadding(spaceL, spaceL, spaceL, spaceXl)
         setBackgroundColor(ContextCompat.getColor(context, R.color.surface_base))
     }
     fun text(context: Context, value: CharSequence, size: Float = 16f): TextView = TextView(context).apply {
@@ -38,13 +40,14 @@ object HomeUi {
             else ContextCompat.getColor(context, R.color.text_primary),
         )
         background = surface(if (primary) ContextCompat.getColor(context, R.color.brand_primary) else ContextCompat.getColor(context, R.color.surface_subtle), dp(context, 16).toFloat())
-        minHeight = dp(context, 48)
+        minHeight = context.resources.getDimensionPixelSize(R.dimen.touch_min)
         setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 8); bottomMargin = dp(context, 4) }
         setOnClickListener { action() }
     }
     fun card(context: Context): LinearLayout = column(context).apply {
-        background = surface(ContextCompat.getColor(context, R.color.surface_elevated), dp(context, 22).toFloat())
+        val radius: Float = context.resources.getDimension(R.dimen.card_radius)
+        background = surface(ContextCompat.getColor(context, R.color.surface_elevated), radius)
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 12) }
     }
     fun row(context: Context, vararg views: View): LinearLayout = object : LinearLayout(context) {

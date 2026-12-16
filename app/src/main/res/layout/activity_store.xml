@@ -62,6 +62,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColor="@color/text_primary"
+                android:drawableStart="@drawable/ic_coin"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/price_text"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
