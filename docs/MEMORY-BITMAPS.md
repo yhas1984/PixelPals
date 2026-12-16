@@ -50,11 +50,14 @@ Fuente: [Developer Program announcement (9 dic 2026)](https://support.google.com
 
 ### Tela no usa WebView
 
-`TelaWebOverlayController`/`TelaWebView` son una vista Canvas propia que dibuja el hilo de seda; no hay
-`android.webkit.WebView` en la app, así que no hay proceso de renderer ni overhead de WebView. El riesgo
-de memoria de Tela son sus assets (11 MB) y su atlas. `HomeSceneReleaseTest` cubre el ciclo
-liberación/recarga de Tela (sin aserción de píxeles en el preview: su encuadre de reposo no pinta en
-el harness desacoplado).
+`TelaWebOverlayController`/`TelaWebView` son una vista Canvas propia que dibuja el hilo de seda; Tela no
+crea ningún WebView. El riesgo de memoria de Tela son sus assets (11 MB) y su atlas. `HomeSceneReleaseTest`
+cubre el ciclo liberación/recarga de Tela (sin aserción de píxeles en el preview: su encuadre de reposo
+no pinta en el harness desacoplado).
+
+Sí existe un proceso sandbox de WebView de Chromium asociado al arranque de la app (consentimiento
+UMP/anuncios; no de Tela): en la medición de abajo pesó **5,5 MB de PSS / 133,5 MB de RSS** y se creó
+a la vez que el proceso principal. Lo sumamos aparte al total de la app.
 
 ## Medición local (release, OnePlus NE2213 8 GB, Corgi)
 
@@ -83,14 +86,45 @@ Java/anuncios y política del OEM); en una comparación larga el build antiguo t
 terminó bajando de Native Heap al soltar la escena de cuidados, y las cifras de PSS
 oscilaron entre ~57 y ~95 MB según el momento. Por eso **no atribuimos al cambio un delta
 concluyente de PSS en Corgi**; lo que sí está verificado es la semántica de liberación/recarga
-(`HomeSceneReleaseTest` 2/2 y prueba manual de vuelta a Inicio). Para cuantificar el efecto
-real: medir con Tela/WebView y mascotas de assets grandes, y usar Android vitals tras
-internal testing (P90 diario/7 días).
+(`HomeSceneReleaseTest` 3/3, incluida Tela, y prueba manual de vuelta a Inicio). Para cuantificar
+el efecto real: medir con mascotas de assets grandes y usar Android vitals tras internal testing
+(P90 diario/7 días).
+
+## Medición Tela (release de perfilado, OnePlus NE2213 8 GB)
+
+Procedimiento: build release con el mismo R8/código y versión 2.6.2/27, firmada con la keystore temporal
+y con `debuggable=true` **solo** para poder sembrar por `run-as` la propiedad de Tela (es premium:
+`owned_product` con `source=soft_currency`, selección y filas por defecto de vínculo/estado/hogar; sin
+compra real). Modo avión; sin impresiones de anuncios. Los numeros son de `dumpsys meminfo` del proceso
+principal; el sandbox WebView de UMP/anuncios se mide aparte.
+
+| Estado | PSS | RSS | Native Heap | Java Heap | Graphics |
+|---|---:|---:|---:|---:|---:|
+| Inicio Tela (foreground) | 101,1 MB | 297,7 MB | 28,4 MB | 19,5 MB | 3,6 MB |
+| Tela background +30 s | 97,1 MB | 288,6 MB | 28,2 MB | 11,1 MB | 2,4 MB |
+| Tela background +90 s | 93,1 MB | 273,8 MB | 22,0 MB | 9,7 MB | 3,4 MB |
+| Tela vuelta a Inicio | 96,1 MB | 287,7 MB | 23,5 MB | 13,3 MB | 3,7 MB |
+| Tela overlay activo +25 s | 138,8 MB | 324,1 MB | 62,4 MB | 13,0 MB | 2,7 MB |
+| App en primer plano con overlay oculto (trim) | 138,3 MB | 323,7 MB | 60,9 MB | 13,4 MB | 3,2 MB |
+| Vuelta a overlay activo | 136,3 MB | 321,7 MB | 60,5 MB | 12,5 MB | 2,5 MB |
+
+- Sandbox WebView (UMP/anuncios, presente desde el arranque; no es Tela): **5,5 MB PSS / 133,5 MB RSS**
+  (Native 1,6 MB). Sumado al proceso principal, el peor estado medido (overlay Tela activo) queda en
+  **~144,3 MB PSS / ~457,7 MB RSS** totales de la app; el Native Heap (~62,4 MB) sigue lejos del umbral
+  de 200 MB de bitmaps y el PSS lejos de 1,5–2,25 GB.
+- Tela añade ~46 MB de PSS y ~23 MB de Native Heap respecto al overlay Corgi de la línea base; aun así
+  el margen es amplio. Al volver a Inicio se redibuja en ~5 s de espera (sin medir latencia exacta).
+- En la medición, el overlay oculto dentro de la app conserva el comportamiento activo (y sus bitmaps);
+  el trim solo suelta caches no usadas, así que no se aprecia una bajada de PSS atribuible al trim.
+
+**Caveats:** build de perfilado con `debuggable=true` (mismo R8; `BuildConfig.DEBUG=false`), una sola
+pasada, `dumpsys` ruidoso y dispositivo/ROM concretos. La medición definitiva es Android vitals
+(P90 diario/7 días) tras internal testing con una build release sin flags de depuración.
 
 ## Pendiente / siguientes pasos
 
-- Medir Tela y mascotas con assets grandes (Tela 11 MB, Ginger 7,6, Lumi 6,9, Taro 6,4) en release real.
-  Tela ya está cubierta en el test de liberación; falta el dato de PSS/bitmaps en dispositivo.
-- Medir el efecto del trim de caches del overlay en release (visible → oculto → background).
+- Medir mascotas con assets grandes restantes (Ginger 7,6, Lumi 6,9, Taro 6,4) en release real.
+- Aislar el efecto del trim de caches del overlay en release (visible → oculto → background); en la
+  medición de Tela el overlay oculto conserva el comportamiento activo y no se pudo separar del GC.
 - Baseline Profile (arranque/ART) y revisión de Android vitals tras internal testing.
 - Repetir medición con growth WIP antes de integrarlo.
