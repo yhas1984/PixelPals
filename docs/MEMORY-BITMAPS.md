@@ -121,10 +121,53 @@ principal; el sandbox WebView de UMP/anuncios se mide aparte.
 pasada, `dumpsys` ruidoso y dispositivo/ROM concretos. La medición definitiva es Android vitals
 (P90 diario/7 días) tras internal testing con una build release sin flags de depuración.
 
+## Medición de otras mascotas grandes (release de perfilado, 8 GB)
+
+Mismo procedimiento que Tela (release de perfilado con R8, `debuggable=true` solo para sembrar la
+selección/propiedad por `run-as`; Taro y Lumi son premium, Ginger es base; modo avión).
+
+| Mascota | Inicio foreground PSS / Native | Background +35 s PSS / Native | RSS foreground | Java foreground |
+|---|---:|---:|---:|---:|
+| Lumi (6,9 MB assets) | 96,2 / 26,0 MB | 89,0 / 19,7 MB | 297,4 MB | 16,8 MB |
+| Taro (6,4 MB assets) | 105,3 / 24,8 MB | 92,2 / 23,8 MB | 294,4 MB | 29,0 MB |
+| Ginger (7,6 MB assets) | 100,8 / 22,0 MB | 88,4 / 20,6 MB | 290,2 MB | 27,0 MB |
+
+- Las tres quedan en el mismo rango que Corgi/Tela en Inicio y background; **el peor estado medido
+  sigue siendo el overlay de Tela** (~144,3 MB PSS / ~457,7 MB RSS totales con WebView sandbox).
+- No se midió overlay de Lumi/Taro/Ginger (solo Tela); Tela tiene los assets más grandes (11 MB) y
+  el overlay es el estado más exigente, así que se usó como caso conservador.
+- Vuelta a Inicio de Lumi: 93,4 MB PSS / 20,1 MB Native (redibuja correctamente).
+
+## Cómo funciona Android vitals (para validar tras la subida)
+
+- **Origen de datos**: usuarios que aceptan compartir "Uso y diagnóstico" en un subconjunto de
+  dispositivos y versiones; solo builds instaladas desde Play; excluye dispositivos no certificados.
+  La app no necesita integrar SDK: Play recoge las métricas. Se actualiza a diario; Play Console
+  muestra 90 días y la Reporting API 3 años.
+- **Agregación**: los muestreos diarios se resumen por percentiles (P50/P90/P99) y por bucket de RAM;
+  por defecto se muestra un resumen de 28 días, y Play generalmente evalúa los últimos 28 días.
+  Los **nuevos requisitos de memoria se evalúan con el P90 diario en una ventana móvil de 7 días**.
+- **Estados** (por `oom_score_adj` del proceso, no por `RunningAppProcessInfo`): Foreground (0–199),
+  User-perceived services (200–249), Background (250–699 y 800–899), Cached (700–799 y 900–999).
+  Un proceso único justo tras `onPause/onStop` puede caer temporalmente en User-perceived services.
+- **Métricas**: `Memory usage (Anonymous RSS + Swap)` = memoria no respaldada por fichero (Java/Kotlin,
+  nativa, swap/zRAM), la parte no evictable; y `Bitmap memory usage` (asignaciones de bitmap).
+- **Dónde verlo**: Play Console → Monitorizar y mejorar → Android vitals → Overview → Memory;
+  detalle por estado/RAM/proceso. DEX: App bundle explorer (tamaño y % de optimización/shrinking/ofuscación).
+- **Cómo validar antes de producción**: subir el AAB a internal testing (los testers deben instalar
+  desde Play y tener "Uso y diagnóstico" activo). La ayuda de Performance Tuner indica que en internal
+  track se muestran los datos sin el umbral mínimo de sesiones; en closed/open/producción se exige una
+  muestra estadísticamente significativa. Para un P90 de 7 días representativo hace falta muestra y
+  varios días; el profiling local (este documento) es una pre-comprobación, no la métrica oficial.
+- **Si se supera el umbral**: avisos/alerta en Play Console y posible reducción de visibilidad o de
+  capacidades de publicación (límites de actualización, pausa de nuevas instalaciones) desde febrero
+  de 2027; Play avisa por email con pasos de resolución. Puede actuar antes ante picos.
+
 ## Pendiente / siguientes pasos
 
-- Medir mascotas con assets grandes restantes (Ginger 7,6, Lumi 6,9, Taro 6,4) en release real.
+- Subir el AAB final a una pista de pruebas cuando estén todas las correcciones/mejoras y revisar
+  Memory en Android vitals (P90 diario, ventana de 7 días) con testers que hayan aceptado Uso y diagnóstico.
 - Aislar el efecto del trim de caches del overlay en release (visible → oculto → background); en la
   medición de Tela el overlay oculto conserva el comportamiento activo y no se pudo separar del GC.
-- Baseline Profile (arranque/ART) y revisión de Android vitals tras internal testing.
-- Repetir medición con growth WIP antes de integrarlo.
+- Baseline Profile (arranque/ART) y repetir medición con growth WIP antes de integrarlo.
+- Si se mide overlay de Lumi/Taro/Ginger, usar el mismo procedimiento de perfilado.
