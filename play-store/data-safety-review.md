@@ -1,9 +1,9 @@
 # Data safety review — PixelPals
 
 **Review date:** 2026-12-16
-**App version in repo:** 2.6.4 (`versionCode` 29) — en preparación; revisar contra el AAB final antes de declarar
+**App version in repo:** 2.6.4 (`versionCode` 29) — en pruebas internas desde 2026-12-16
 **Audience route prepared:** 13+
-**Status:** Internal preparation only. Do not submit Play Console declarations from this document without checking the exact AAB, SDK versions and Play Console form preview. Local 2.6.4/29 AAB verified 2026-12-16 (`docs/RELEASE-2.6.4.md`); not uploaded to Play yet.
+**Status:** Internal preparation only. Do not submit Play Console declarations from this document without checking the exact AAB, SDK versions and Play Console form preview. Local 2.6.4/29 AAB verified 2026-12-16 (`docs/RELEASE-2.6.4.md`) and uploaded to **internal testing** on 2026-12-16; Play Console declarations not submitted yet; review against the final AAB before production.
 
 ## SDK inventory
 

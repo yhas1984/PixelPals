@@ -165,9 +165,10 @@ selección/propiedad por `run-as`; Taro y Lumi son premium, Ginger es base; modo
 
 ## Pendiente / siguientes pasos
 
-- **Subido a internal testing el 2026-12-16** (AAB 2.6.3/28, `v2.6.3`). Siguiente: instalar desde Play en
-testers con "Uso y diagnóstico" activo, esperar 24–72 h y revisar Memory en Android vitals (P90 diario,
-ventana de 7 días) antes de promover el mismo bundle a producción.
+- **2.6.4/29 subido a internal testing el 2026-12-16.** Primera consulta de Android Vitals (16:58 UTC):
+  0 filas en todas las métricas (aún sin muestras; ver `artifacts/vitals-2.6.4/REPORT.md`). Siguiente:
+  testers instalan desde Play con "Uso y diagnóstico" activo, esperar 24–72 h y revisar Memory en Android
+  vitals (P90 diario, ventana de 7 días) antes de promover a producción; consultas programadas a 24 h y 48 h.
 - Aislar el efecto del trim de caches del overlay en release (visible → oculto → background); en la
   medición de Tela el overlay oculto conserva el comportamiento activo y no se pudo separar del GC.
 - Baseline Profile (arranque/ART) y repetir medición con growth WIP antes de integrarlo.

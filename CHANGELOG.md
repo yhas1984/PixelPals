@@ -2,7 +2,9 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
-## [2.6.4] — 2026-12-16
+## [2.6.4] — 2026-12-16 (en pruebas internas)
+
+Subida a pruebas internas de Google Play el 2026-12-16; pendiente de promoción a producción tras revisar Android Vitals y completar las declaraciones de Play Console. Incluye mejoras de interfaz y las ráfagas lógicas 1, 2 y 3.
 
 ### Fixed
 - **Ráfaga lógica 2 (robustez y coherencia):**
@@ -19,7 +21,7 @@ Todas las versiones notables se documentan aquí. El formato sigue [Keep a Chang
 - Tienda: pestañas con padding compacto (las cuatro caben en tamaño normal) y precios legibles; estado de permisos con colores accesibles.
 
 ### Changed
-- **Ráfaga lógica 2:** tests nuevos de progreso, eventos/review, cadencia de tesoros, guarda de reloj, copy de economía, validación de backup, supresión de billing, polling, reglas D2D, físicas y Tela; CI incorpora job de emulador con los instrumentados core. Verificado en OnePlus NE2213: unitarios, lint, tests nuevos/regresivos y suite completa; build release pendiente en la rama de release.
+- **Ráfaga lógica 2:** tests nuevos de progreso, eventos/review, cadencia de tesoros, guarda de reloj, copy de economía, validación de backup, supresión de billing, polling, reglas D2D, físicas y Tela; CI incorpora job de emulador con los instrumentados core. Verificado en OnePlus NE2213: unitarios, lint, tests nuevos/regresivos y suite completa; build 2.6.4/29 firmada, verificada y subida a pruebas internas el 2026-12-16.
 - **Ráfaga lógica 1:** tests actualizados (`SettingsOptionalPermissionsTest`, `SelectedPetStoreTest`, `CareSceneRepositoryTest`, `PetDashboardEnvironmentTest`, `CosmeticsPurchaseKeepsSelectedPetTest`) y nuevos tests de backup, entitlements, expedición, selección, recordatorios y billing. Verificación local: **450 tests JVM** y **70 instrumentados** en la pasada final, todos en verde; `lintDebug` sin errores.
 - Compañeros: la tarjeta de la mascota seleccionada mantiene el borde destacado y el estado «Seleccionado», pero ya no muestra un botón de acción que parecía pulsable y no hacía nada; el resto de tarjetas conservan «Elegir»/«Desbloquear». Test `SelectedPetStateTest`.
 - Iconos: se retira el emoji de los controles y precios (Ajustes, nivel de progreso, saldo y precios de Tienda/Cosméticos/Paquetes) y se sustituye por el icono vectorial `ic_coin`; la bandeja de cuidados ya usaba ilustraciones propias de la escena y se mantiene. El emoji queda reservado para contenido expresivo (burbujas, avisos, recompensas y tesoros).

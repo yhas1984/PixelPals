@@ -2,7 +2,8 @@
 
 ## Estado
 
-- **Build local preparada, verificada y con smoke offline** (AAB/APK firmados con upload key); **pendiente de subir a pruebas internas de Google Play** por el usuario.
+- **En pruebas internas de Google Play** desde el 2026-12-16 (AAB `2.6.4/29`); **pendiente de promoción a producción** tras revisar Android Vitals y completar las declaraciones de Play Console.
+- Build local preparada, verificada y con smoke offline (AAB/APK firmados con upload key).
 - Incluye las mejoras de interfaz de las ráfagas UI/UX y los arreglos de las ráfagas lógicas 1, 2 y 3 (ver `CHANGELOG.md` y `artifacts/logic-audit/REPORT.md`).
 
 ## Código y artefactos
@@ -35,6 +36,15 @@ cp artifacts/release-2.6.4/pixelpals-2.6.4-29-5033346a.aab \
 - **Smoke del APK release (modo avión, sin red):** instalado `2.6.4 (29)`; onboarding «Elige a tu compañero» → Corgi → «Dejarlo como Corgi» → Inicio; Ajustes abre con todas las secciones; Tienda abre con la copy por compañero («Ganas al menos 58 monedas/día con cada compañero»); sin crash/FATAL; App Open no elegible en el primer lanzamiento (`Launch 1; eligible=false`); errores de red de UMP esperados por modo avión.
 - **No verificado en real:** compra/restauración con Play, UMP online en EEA, impresiones reales de banner/App Open, worker WorkManager en dispositivo, transferencia D2D/OEM.
 
+## Android Vitals (seguimiento)
+
+- **Primera consulta (2026-12-16 16:58 UTC, Play Developer Reporting API):** 0 filas en crash/ANR daily y hourly, slow start, wakeups, wakelocks, memoria anónima+swap, bitmaps y LMK; 0 `errorIssues` y 0 `errorReports`.
+- **Frescura:** crash/ANR hourly hasta 2026-12-16 14:00 UTC y daily hasta 2026-12-15 (LA); memoria daily hasta 2026-12-16 (LA); slow start/wakeups/wakelocks/LMK daily hasta 2026-12-15 (LA).
+- **Tracks observados:** production 28 (2.6.3), alpha 27 (2.6.2), internal 29 (2.6.4).
+- **Interpretación:** aún no hay muestras de Vitals. Los testers deben instalar 2.6.4 desde el enlace de internal testing con «Uso y diagnóstico» activo y usar la app; Play agrega por hora (crash/ANR) y a diario (resto), normalmente 24–72 h.
+- **Informe y script:** `artifacts/vitals-2.6.4/REPORT.md` y `artifacts/vitals-2.6.4/query_vitals.py`. Consultas programadas a 24 h y 48 h (2026-12-17 y 2026-12-18, 18:30 Europe/Madrid).
+- Umbrales de Play a vigilar: crash percibido 1,09 % global (8 % por modelo), ANR percibido 0,47 % global (8 % por modelo), partial wake locks 5 %; memoria P90 diaria en ventana móvil de 7 días.
+
 ## Cambios principales
 
 - Interfaz: Ajustes en una pantalla, Tienda clara, Inicio jerárquico, iconos de moneda, contraste WCAG AA, estado seleccionado sin botón falso.
@@ -44,6 +54,6 @@ cp artifacts/release-2.6.4/pixelpals-2.6.4-29-5033346a.aab \
 
 ## Caveats / acciones del usuario
 
-- Subir el AAB a pruebas internas en Play Console; revisar Data Safety/M7 (TFUA)/ficha de acceso de uso antes de producción.
+- AAB ya en internal testing; promover a producción solo tras revisar Android Vitals (29 vs 28) y completar Data Safety/M7 (TFUA)/ficha de acceso de uso en Play Console.
 - Validar compra/restauración/UMP/anuncios reales en EEA; repetir smoke online cuando interese (sin generar impresiones/ clics propios).
 - B7: cifrado local no implementado (riesgo aceptado/documentado); M8/M9/M7 requieren revisión legal/Play Console.
