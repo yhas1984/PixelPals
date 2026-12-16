@@ -44,7 +44,14 @@ cp artifacts/release-2.6.4/pixelpals-2.6.4-29-5033346a.aab \
 - **Recordatorios (build debug, misma lógica):** permiso solicitado en app, opt-in, job WorkManager; notificación real con acciones «Cuidarlo»/«Más tarde»; «Cuidarlo» abre el Dashboard de Corgi; «Más tarde» cancela, guarda snooze a 2 h y reprograma el job a +1h59m59s. Worker forzado con estado de atención preparado vía `run-as`; no se esperó el temporizador natural ni Doze/OEM.
 - **UMP/test ads (debug):** formulario UMP desde «Opciones de privacidad», banner y App Open de prueba (lanzamiento 7). «Do not consent» en opciones no cambió TCString y el banner siguió (UMP sigue permitiendo no personalizado), así que la retirada total real no queda demostrada en dispositivo; sí la apertura/cierre del formulario y la lógica cubierta por tests.
 - **Caveat de anuncios reales:** al abrir la Tienda de la release se cargó un banner real (una impresión sin clic) y un lanzamiento posterior mostró App Open real; un tap automático de la prueba cayó sobre él y abrió Chrome en una landing de Temu (cerrada sin instalar/comprar). Evitar automatizar la release online; usar debug con test ads para UI.
-- **Evidencia:** `artifacts/device-validations-2.6.4/REPORT.md` y capturas/XML en esa carpeta. Al terminar: solo release de Play instalada, Tela desbloqueada y seleccionada, 40 monedas (140 + 350 + 100 de compras de prueba − 550 de Tela), recordatorios off, overlay detenido (force-stop tras la prueba de viewport), avión off, claro, fuente 1.0; debug/test desinstalados.
+- **Evidencia:** `artifacts/device-validations-2.6.4/REPORT.md` y capturas/XML en esa carpeta. Al terminar: solo release de Play instalada, Tela desbloqueada y seleccionada, 54 monedas (140 + 350 + 100 de compras de prueba − 550 de Tela + 14 de recompensas de cuidados), recordatorios off, overlay detenido (force-stop tras la prueba de viewport), avión off, claro, fuente 1.0, TalkBack off y tamaño de pantalla restaurado; debug/test desinstalados.
+
+## Auditorías pre-producción (2026-12-16)
+
+- **Seis auditorías 1×1** (dependencias/Play, accesibilidad/TalkBack, seguridad/privacidad, rendimiento/batería, compatibilidad backup 2.6.3→2.6.4, ficha/capturas): índice y prioridades en `artifacts/audits-2.6.4/README.md`; informes `01`–`06` y evidencia en esa carpeta.
+- **Bloqueantes Play Console:** declaración FGS `specialUse` + vídeo, Data Safety, público/TFUA (M7) y ficha/M9; verificar URL pública de política, web con `app-ads.txt` y vídeo en Play/AdMob.
+- **Recomendado 2.6.5:** Ads 25.6.0 (fix `HsdpShimActivity` + aviso out-of-date), minors (Billing/Work/Room/AppCompat/Core/Lifecycle), A11Y-1/2/3 (fuente 2.0, descripción duplicada, `ClickableViewAccessibility`), optimizar CPU de Tela (~40–50 % de un núcleo), `LogcatAnalyticsTracker` solo debug, aviso «sin cifrar» en backup, README de Play (2.6.4) y suavizar «instant UMP consent revocation»; añadir Baseline Profile y test E2E de backup 2.6.3→2.6.4.
+- **Veredicto:** sin blocker técnico nuevo para 2.6.4 en código; las declaraciones de Play y la validación real pendiente siguen siendo la puerta a producción.
 
 ## Android Vitals (seguimiento)
 
