@@ -130,9 +130,11 @@ open class LivingHomeFragment : Fragment() {
                 ContextCompat.getColor(context, R.color.surface_subtle),
                 HomeUi.dp(context, 14).toFloat(),
             )
-            minHeight = HomeUi.dp(context, 48)
-            minWidth = HomeUi.dp(context, 48)
-            setPadding(HomeUi.dp(context, 14), 0, HomeUi.dp(context, 14), 0)
+            val touch: Int = resources.getDimensionPixelSize(R.dimen.touch_min)
+            val padding: Int = resources.getDimensionPixelSize(R.dimen.space_m)
+            minHeight = touch
+            minWidth = touch
+            setPadding(padding, 0, padding, 0)
             setOnClickListener { startActivity(Intent(context, CompanionSettingsActivity::class.java)) }
         })
         column.addView(headerRow)

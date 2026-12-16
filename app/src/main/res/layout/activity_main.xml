@@ -13,30 +13,28 @@
         android:layout_weight="1"
         android:clipToPadding="false"
         android:fillViewport="true"
-        android:paddingHorizontal="20dp">
+        android:paddingHorizontal="@dimen/space_l">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="12dp"
-            android:paddingBottom="24dp">
+            android:paddingTop="@dimen/space_m"
+            android:paddingBottom="@dimen/space_xl">
 
             <TextView
+                style="@style/PixelPalsSectionTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="8dp"
-                android:text="@string/settings_section_companion"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginBottom="@dimen/space_s"
+                android:text="@string/settings_section_companion" />
             <Button
                 android:id="@+id/btnUserName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="52dp"
-                android:layout_marginTop="8dp"
+                android:minHeight="@dimen/button_tall"
+                android:layout_marginTop="@dimen/space_s"
                 android:backgroundTint="@color/surface_subtle"
                 android:insetBottom="0dp"
                 android:insetTop="0dp"
@@ -48,8 +46,8 @@
                 android:id="@+id/btnDashboard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="52dp"
-                android:layout_marginTop="8dp"
+                android:minHeight="@dimen/button_tall"
+                android:layout_marginTop="@dimen/space_s"
                 android:backgroundTint="@color/surface_subtle"
                 android:insetBottom="0dp"
                 android:text="@string/open_dashboard"
@@ -59,8 +57,8 @@
             <Button
                 android:id="@+id/btnAlbum"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="8dp"
+                android:layout_height="@dimen/button_tall"
+                android:layout_marginTop="@dimen/space_s"
                 android:backgroundTint="@color/surface_tinted"
                 android:insetBottom="0dp"
                 android:text="@string/open_treasure_album"
@@ -68,19 +66,17 @@
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
             <TextView
+                style="@style/PixelPalsSectionTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="@string/settings_section_care"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="@dimen/space_l"
+                android:layout_marginBottom="@dimen/space_s"
+                android:text="@string/settings_section_care" />
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/switchSound"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
+                android:minHeight="@dimen/touch_min"
                 android:text="@string/home_sound"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp" />
@@ -88,7 +84,7 @@
                 android:id="@+id/switchHaptics"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
+                android:minHeight="@dimen/touch_min"
                 android:text="@string/home_haptics"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp" />
@@ -96,7 +92,7 @@
                 android:id="@+id/switchReducedMotion"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
+                android:minHeight="@dimen/touch_min"
                 android:text="@string/home_reduced_motion"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp" />
@@ -104,8 +100,8 @@
                 android:id="@+id/btnRestSettings"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="52dp"
-                android:layout_marginTop="8dp"
+                android:minHeight="@dimen/button_tall"
+                android:layout_marginTop="@dimen/space_s"
                 android:backgroundTint="@color/surface_tinted"
                 android:insetBottom="0dp"
                 android:insetTop="0dp"
@@ -114,14 +110,12 @@
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
             <TextView
+                style="@style/PixelPalsSectionTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="@string/settings_section_desktop"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="@dimen/space_l"
+                android:layout_marginBottom="@dimen/space_s"
+                android:text="@string/settings_section_desktop" />
             <LinearLayout
                 android:id="@+id/cardPermissionSummary"
                 android:layout_width="match_parent"
@@ -286,7 +280,7 @@
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switchCareReminders"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="@dimen/button_tall"
                     android:layout_marginTop="10dp"
                     android:text="@string/care_reminders_toggle"
                     android:textColor="@color/text_primary"
@@ -383,8 +377,8 @@
             <Button
                 android:id="@+id/btnStopPet"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="8dp"
+                android:layout_height="@dimen/button_tall"
+                android:layout_marginTop="@dimen/space_s"
                 android:backgroundTint="@color/surface_warm"
                 android:enabled="false"
                 android:insetBottom="0dp"
@@ -393,20 +387,18 @@
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
             <TextView
+                style="@style/PixelPalsSectionTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="@string/settings_section_data"
-                android:textColor="@color/text_primary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="@dimen/space_l"
+                android:layout_marginBottom="@dimen/space_s"
+                android:text="@string/settings_section_data" />
             <Button
                 android:id="@+id/btnExportProgress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="52dp"
-                android:layout_marginTop="8dp"
+                android:minHeight="@dimen/button_tall"
+                android:layout_marginTop="@dimen/space_s"
                 android:backgroundTint="@color/surface_tinted"
                 android:insetBottom="0dp"
                 android:text="@string/backup_export"
@@ -417,8 +409,8 @@
                 android:id="@+id/btnImportProgress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="52dp"
-                android:layout_marginTop="8dp"
+                android:minHeight="@dimen/button_tall"
+                android:layout_marginTop="@dimen/space_s"
                 android:backgroundTint="@color/surface_subtle"
                 android:insetBottom="0dp"
                 android:text="@string/backup_import"
@@ -429,8 +421,8 @@
                 android:id="@+id/btnPrivacyOptions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="52dp"
-                android:layout_marginTop="8dp"
+                android:minHeight="@dimen/button_tall"
+                android:layout_marginTop="@dimen/space_s"
                 android:backgroundTint="@color/surface_subtle"
                 android:insetBottom="0dp"
                 android:insetTop="0dp"
@@ -443,8 +435,8 @@
                 android:id="@+id/btnRateApp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="52dp"
-                android:layout_marginTop="8dp"
+                android:minHeight="@dimen/button_tall"
+                android:layout_marginTop="@dimen/space_s"
                 android:backgroundTint="@color/surface_subtle"
                 android:insetBottom="0dp"
                 android:text="@string/rate_pixelpals"
@@ -481,7 +473,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:buttonTint="@color/purple_soft"
-                        android:minHeight="48dp"
+                        android:minHeight="@dimen/touch_min"
                         android:text="@string/language_system"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
@@ -491,7 +483,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:buttonTint="@color/purple_soft"
-                        android:minHeight="48dp"
+                        android:minHeight="@dimen/touch_min"
                         android:text="@string/language_english"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
@@ -501,7 +493,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:buttonTint="@color/purple_soft"
-                        android:minHeight="48dp"
+                        android:minHeight="@dimen/touch_min"
                         android:text="@string/language_spanish"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />

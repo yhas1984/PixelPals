@@ -51,9 +51,12 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="@color/price_text"
+                android:drawableStart="@drawable/ic_coin"
+                android:drawablePadding="6dp"
+                android:drawableTint="@color/price_text"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                tools:text="🪙 40 monedas"
+                tools:text="40 monedas"
                 xmlns:tools="http://schemas.android.com/tools" />
         </LinearLayout>
     </LinearLayout>

@@ -37,10 +37,10 @@
     <string name="usage_icon_desc">Usage access permission icon</string>
 
     <!-- Actions -->
-    <string name="launch_pet">🐾  Choose a companion</string>
+    <string name="launch_pet">Choose a companion</string>
     <string name="stop_pet">Stop pet</string>
     <string name="pet_stopped">Pet stopped</string>
-    <string name="open_treasure_album">🏆 Our treasures</string>
+    <string name="open_treasure_album">Our treasures</string>
     <string name="pet_launched">Your pet is now exploring! 🐕</string>
     <string name="overlay_needed">Overlay permission is needed first</string>
     <string name="notification_needed">Allow notifications before starting your pet.</string>
@@ -265,7 +265,7 @@
     <string name="store_tab_coins">Coins</string>
     <string name="store_tab_extras">Extras</string>
     <string name="store_tab_home">Home</string>
-    <string name="store_wallet_compact_format">💰 %1$d coins\nEarn at least %2$d coins/day</string>
+    <string name="store_wallet_compact_format">%1$d coins\nEarn at least %2$d coins/day</string>
     <string name="store_economy_info">How do I earn coins?</string>
     <string name="store_economy_info_hide">Hide details</string>
         
@@ -305,7 +305,7 @@
     <string name="store_equip_button">Equip</string>
     <string name="store_equipped_button">Equipped</string>
     <string name="cosmetic_unlocked_toast">%1$s unlocked!</string>
-    <string name="cosmetic_price_format">💰 %1$d coins</string>
+    <string name="cosmetic_price_format">%1$d coins</string>
 
     <!-- Premium pets with coins (V1.7) -->
     <string name="store_buy_pet_with_coins">Unlock for 💰 %1$d</string>
@@ -400,7 +400,7 @@
     <string name="progress_level_child">Child</string>
     <string name="progress_level_young">Young</string>
     <string name="progress_level_adult">Adult</string>
-    <string name="progress_summary_level">🏆 Level: %1$d (%2$s)</string>
+    <string name="progress_summary_level">Level: %1$d (%2$s)</string>
     <string name="progress_summary_happiness">💛 Happiness: %1$d XP</string>
     <string name="progress_summary_active_time">⏱️ Active time: %1$d min</string>
     <string name="progress_summary_interactions">👆 Interactions: %1$d</string>

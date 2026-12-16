@@ -37,10 +37,10 @@
     <string name="usage_icon_desc">Icono de acceso de uso</string>
 
     <!-- Acciones -->
-    <string name="launch_pet">🐾  Elegir compañero</string>
+    <string name="launch_pet">Elegir compañero</string>
     <string name="stop_pet">Detener mascota</string>
     <string name="pet_stopped">Mascota detenida</string>
-    <string name="open_treasure_album">🏆 Nuestros tesoros</string>
+    <string name="open_treasure_album">Nuestros tesoros</string>
     <string name="pet_launched">¡Tu mascota está explorando! 🐕</string>
     <string name="overlay_needed">Se necesita el permiso de superposición primero</string>
     <string name="notification_needed">Permite las notificaciones antes de iniciar tu mascota.</string>
@@ -247,7 +247,7 @@
     <string name="store_tab_coins">Monedas</string>
     <string name="store_tab_extras">Extras</string>
     <string name="store_tab_home">Hogar</string>
-    <string name="store_wallet_compact_format">💰 %1$d monedas\nGanas al menos %2$d monedas/día</string>
+    <string name="store_wallet_compact_format">%1$d monedas\nGanas al menos %2$d monedas/día</string>
     <string name="store_economy_info">¿Cómo gano monedas?</string>
     <string name="store_economy_info_hide">Ocultar detalle</string>
         
@@ -303,7 +303,7 @@
     <string name="store_equip_button">Equipar</string>
     <string name="store_equipped_button">Equipado</string>
     <string name="cosmetic_unlocked_toast">¡%1$s desbloqueado!</string>
-    <string name="cosmetic_price_format">💰 %1$d monedas</string>
+    <string name="cosmetic_price_format">%1$d monedas</string>
 
     <!-- Premium pets with coins (V1.7) -->
     <string name="store_buy_pet_with_coins">Desbloquear por 💰 %1$d</string>
@@ -398,7 +398,7 @@
     <string name="progress_level_child">Niño</string>
     <string name="progress_level_young">Joven</string>
     <string name="progress_level_adult">Adulto</string>
-    <string name="progress_summary_level">🏆 Nivel: %1$d (%2$s)</string>
+    <string name="progress_summary_level">Nivel: %1$d (%2$s)</string>
     <string name="progress_summary_happiness">💛 Felicidad: %1$d XP</string>
     <string name="progress_summary_active_time">⏱️ Tiempo activo: %1$d min</string>
     <string name="progress_summary_interactions">👆 Interacciones: %1$d</string>

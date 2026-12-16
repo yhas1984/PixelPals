@@ -28,6 +28,7 @@ class AppOpenAdController private constructor(context: Context) {
         Context.MODE_PRIVATE,
     )
     private val launchGate: AppOpenLaunchGate = AppOpenLaunchGate()
+    private val coldStartGate: AppOpenColdStartGate = AppOpenColdStartGate()
     private val mainHandler: Handler = Handler(Looper.getMainLooper())
 
     private var hasRegisteredLaunch: Boolean = false
@@ -43,7 +44,7 @@ class AppOpenAdController private constructor(context: Context) {
     private var launchWindowOpen: Boolean = false
     private val closeLaunchWindowRunnable: Runnable = Runnable {
         launchWindowOpen = false
-        Log.d(TAG, "Foreground window closed; keeping any loaded ad for the next foreground")
+        Log.d(TAG, "Foreground window closed; keeping any loaded ad for the next cold start")
     }
 
     val isShowingAd: Boolean
@@ -103,6 +104,9 @@ class AppOpenAdController private constructor(context: Context) {
         if (!BuildConfig.APP_OPEN_ADS_ENABLED || hasShown || isShowing) return
         registerLaunchOnce()
         preloadIfPossible()
+        // Only a cold start may open the presentation window. Returning from
+        // background is already an active session; never interrupt it with an ad.
+        if (!coldStartGate.shouldOpenWindow()) return
         if (!isLaunchEligible) return
         openLaunchWindow()
         showIfReady()

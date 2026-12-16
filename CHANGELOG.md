@@ -11,6 +11,11 @@ Todas las versiones notables se documentan aquí. El formato sigue [Keep a Chang
 - Tienda: pestañas con padding compacto (las cuatro caben en tamaño normal) y precios legibles; estado de permisos con colores accesibles.
 
 ### Changed
+- Compañeros: la tarjeta de la mascota seleccionada mantiene el borde destacado y el estado «Seleccionado», pero ya no muestra un botón de acción que parecía pulsable y no hacía nada; el resto de tarjetas conservan «Elegir»/«Desbloquear». Test `SelectedPetStateTest`.
+- Iconos: se retira el emoji de los controles y precios (Ajustes, nivel de progreso, saldo y precios de Tienda/Cosméticos/Paquetes) y se sustituye por el icono vectorial `ic_coin`; la bandeja de cuidados ya usaba ilustraciones propias de la escena y se mantiene. El emoji queda reservado para contenido expresivo (burbujas, avisos, recompensas y tesoros).
+- Tokens de UI: `dimens.xml` (espaciado, objetivo táctil, altura de botón, barra superior, radio de tarjeta) y estilo `PixelPalsSectionTitle`; adoptados en Ajustes, Inicio, `HomeUi` y la barra superior de Ajustes.
+- App Open: solo puede abrirse en el primer primer plano de cada proceso (arranque en frío); volver desde segundo plano ya no reabre la ventana. Nuevo `AppOpenColdStartGate` con test unitario.
+- Capturas automatizadas claro/oscuro: `AppJourneyRenderingReviewTest#captureSettingsHomeAndStoreInLightAndDark` genera Ajustes, Inicio y Tienda en claro y oscuro (salida en `cache/app-journey-review-theme`).
 - Ajustes: una sola pantalla con barra superior (flecha + «Ajustes») y scroll único; secciones «Compañero», «Cuidados», «Escritorio y permisos», «Datos y privacidad» e «Idioma»; nombre, switches y rutina integrados en el scroll; «Opciones de privacidad» movidas desde la Tienda. Se elimina la cabecera fija y la UI heredada.
 - Tienda: saldo compacto con «¿Cómo gano monedas?» desplegable; botón «Desbloquear» único (sin repetir precio); pestañas «Mascotas / Extras / Monedas / Hogar» que caben en 1.0 y 1.3; «Opciones de privacidad» fuera de la cabecera.
 - Inicio: botón «Ajustes» en la cabecera; CTA principal «Pasar tiempo juntos» junto a la escena; economía en una línea compacta; acciones secundarias debajo; «Cambiar nombre» sin fila duplicada.
