@@ -2,7 +2,7 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
-## [Sin publicar]
+## [2.6.4] — 2026-12-16
 
 ### Fixed
 - **Ráfaga lógica 2 (robustez y coherencia):**
@@ -11,7 +11,7 @@ Todas las versiones notables se documentan aquí. El formato sigue [Keep a Chang
   - Tesoros/economía: cadencia corregida (primer tesoro a 3 interacciones/1 min y siguiente a 12/4, sin salto a 24/8); guarda monótona frente a reloj hacia atrás; la copy de economía aclara que las tareas son por compañero (58/día con cada uno); validación de rangos, duplicados y referencias del backup.
   - Overlay: se suprime durante el checkout de Play y se reevalúa al volver; el polling de 4 s sale del hilo principal y se pausa/ralentiza con pantalla apagada, keyguard o app propia; Tela recalcula su viewport al rotar; `PetView` pausa al desacoplarse y los temporizadores de burbuja/tesoro avanzan durante el descanso programado; reglas D2D/cloud excluyen todos los datos de la app.
   - Seguridad/cumplimiento: `setHideOverlayWindows` y `filterTouchesWhenObscured` en pantallas sensibles; activities/receptor debug dejan de estar exportados; IDs de producción de AdMob fuera del repositorio (config local/entorno); ficha de Play de acceso de uso alineada; Data Safety y política actualizadas; job de emulador en CI para instrumentados core.
-  - Tests: 483 JVM (102 clases); en dispositivo, 40 instrumentados nuevos y regresiones de overlay/físicas/Tela/almacén/backup/review/cuidados/tienda en verde. La suite completa dio 451/452 con un fallo UI atribuido a interferencia de otro agente en el móvil; se repite con el dispositivo libre antes de cerrar la release.
+  - Tests: 483 JVM (102 clases); en dispositivo, 40 instrumentados nuevos, regresiones de overlay/físicas/Tela/almacén/backup/review/cuidados/tienda y **suite completa 452/452 OK**. Los builds instrumentados omiten el formulario UMP (el release lo mantiene) para que los tests de UI no dependan de geografía/red; el test de scroll del álbum espera a que el flotado del ScrollView se estabilice.
 - **Ráfaga lógica 1:** backup sin rollback de recompensas (fusión monótona + export acotado + decoración inicial/expedición recreada + import/export en IO con tope de 2 MB + restauración no cancelable y coordinada); saldo/`coinGain` desde el monedero global; compras con watchdog sin fallo falso, `PENDING`/ack/consume persistidos y reintentados, reconciliación sin revocar en vacío, compra con monedas preservada y fallback de mascota seleccionada revocada; recordatorios con opt-in explícito y migración, snooze real de 2 h, planificador con tope/cooldown/horas silenciosas, oferta en Dashboard y `petId` en la notificación; banner destruido y App Open descartado al revocar consentimiento; selección cambia overlay en vez de apagarlo, `Elegir compañero` sin exigir overlay y `pet_enabled` explícito/migrado/reconciliado; expedición reflejada en Dashboard/álbum/worker y `lastMedicineAt` congelado en inactividad; `firstSeenAt` inicializado.
 - Contraste y modo oscuro (WCAG AA): nuevos tokens `on_brand`, `on_golden`, `price_text` y `coral_text`; botones primarios y dorados, precios, guía de primera vez, etiquetas de Ajustes y estados de permisos legibles en claro y oscuro. Test `UiColorContrastTest`.
 - Barras de estado y navegación claras/oscuras según el tema en Inicio, Ajustes, panel y álbum.

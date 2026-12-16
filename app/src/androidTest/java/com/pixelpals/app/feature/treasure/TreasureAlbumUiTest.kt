@@ -157,14 +157,32 @@ class TreasureAlbumUiTest {
         // Exercise the user's scroll path. Espresso scrollTo aligns an off-screen
         // descendant once; asynchronous dashboard reflow can invalidate that position.
         for (attempt in 0 until 12) {
-            var visible = false
-            dashboardScenario!!.onActivity { activity ->
-                visible = isDisplayingAtLeast(90).matches(activity.findViewById<android.widget.Button>(R.id.btnDashboardCollection))
-            }
-            if (visible) return
+            if (awaitDashboardCollectionSettled()) return
             onView(withId(R.id.dashboardScroll)).perform(swipeUp())
         }
         throw AssertionError("Dashboard collection button was not reachable by scrolling")
+    }
+
+    /**
+     * Tras un swipe el ScrollView puede seguir inercialmente en movimiento; un tap
+     * durante ese fling se consume al detener el scroll en lugar de pulsar el botón.
+     * Se espera a que el botón esté visible y su rectángulo estable antes de pulsarlo.
+     */
+    private fun awaitDashboardCollectionSettled(): Boolean {
+        var previousRect: android.graphics.Rect? = null
+        repeat(16) {
+            Thread.sleep(120)
+            var visible: Boolean = false
+            var rect: android.graphics.Rect? = null
+            dashboardScenario!!.onActivity { activity ->
+                val button = activity.findViewById<android.widget.Button>(R.id.btnDashboardCollection)
+                visible = isDisplayingAtLeast(90).matches(button)
+                rect = android.graphics.Rect().also(button::getGlobalVisibleRect)
+            }
+            if (visible && rect == previousRect) return true
+            previousRect = rect
+        }
+        return false
     }
 
     private fun awaitRecyclerItemCount(expected: Int): Unit {

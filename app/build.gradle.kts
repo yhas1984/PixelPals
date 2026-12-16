@@ -33,8 +33,8 @@ android {
         applicationId = "com.pixelpals.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 28
-        versionName = "2.6.3"
+        versionCode = 29
+        versionName = "2.6.4"
         // Care scenes are a shipped feature in every build variant: an
         // ordinary release must never silently lose the care animations
         // (regression in 2.6.0, built without the old candidate flag).
@@ -149,6 +149,14 @@ android {
                 "APP_OPEN_ADS_ENABLED",
                 debugAppOpenEnabled.toString(),
             )
+            // Las pruebas instrumentadas no deben quedar cubiertas por el
+            // formulario UMP (no determinista según geografía/red); en builds
+            // debug normales y en release el flujo UMP sí se ejecuta.
+            buildConfigField(
+                "boolean",
+                "UMP_FLOW_ENABLED",
+                (!instrumentationBuildRequested).toString(),
+            )
             buildConfigField(
                 "String",
                 "ADMOB_APP_OPEN_AD_UNIT_ID",
@@ -165,6 +173,7 @@ android {
         release {
             // Same as debug: animated care scenes ship in production.
             buildConfigField("boolean", "CARE_SCENES_ENABLED", "true")
+            buildConfigField("boolean", "UMP_FLOW_ENABLED", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             // A Play-bound release must never be silently emitted unsigned.

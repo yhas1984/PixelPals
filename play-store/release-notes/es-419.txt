@@ -1,1 +1,7 @@
-Elige a tu compañero en un carrusel animado, decide si quieres cambiarle el nombre al adoptarlo y exporta o importa tu progreso. Tu mascota ahora usa menos memoria en segundo plano y en la nube flotante; también mejoramos el consentimiento de anuncios, los toques en la mascota flotante, la tienda y la verificación de compras.
+PixelPals 2.6.4: mejoras de interfaz y lógica.
+· Ajustes en una pantalla, Tienda más clara e Inicio con los cuidados al frente.
+· Copia de progreso más segura: no duplica recompensas y conserva monedas y compras.
+· Monedero correcto, compras pendientes recuperables y overlay oculto al pagar.
+· Recordatorios con opt-in real y snooze de 2 h.
+· Expediciones coherentes, mejor ritmo de tesoros, nivel visible y consentimiento UMP respetado.
+Gracias por cuidar a tus compañeros.

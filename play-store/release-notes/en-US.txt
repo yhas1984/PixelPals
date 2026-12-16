@@ -1,1 +1,7 @@
-Pick your companion in an animated carousel, choose whether to rename them after adoption, and export or import your progress. Your pet now uses less memory in the background and in the floating care cloud; we also improved ad consent, taps on the floating pet, the store, and purchase verification.
+PixelPals 2.6.4 brings UI polish and logic fixes:
+· Settings on one screen, a clearer Store and a Home that puts care first.
+· Safer progress copy: no duplicate rewards, keeps your coins and purchases.
+· Accurate wallet, recoverable pending purchases and overlay hidden during checkout.
+· Reminders with real opt-in, a 2-hour snooze and post-care offer.
+· Coherent expeditions, better treasure pacing, visible care level and instant UMP consent revocation.
+Thanks for caring for your companions.

@@ -77,5 +77,5 @@ See the [announcement](https://support.google.com/googleplay/android-developer/a
 [policy deadlines](https://support.google.com/googleplay/android-developer/table/12921780)
 and [Android vitals thresholds](https://developer.android.com/google/play/vitals).
 
-Current 2.6.3 release: versionCode 28, signed with the same upload key (`CN=YmiyDev`),
+Current 2.6.4 release: versionCode 29, signed with the same upload key (`CN=YmiyDev`),
 DEX ~6.7 MB, R8 mapping included, `targetSdk 36`, not debuggable.

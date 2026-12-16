@@ -63,6 +63,12 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
 
     @MainThread
     fun gatherConsent(activity: Activity, onComplete: (FormError?) -> Unit) {
+        if (!BuildConfig.UMP_FLOW_ENABLED) {
+            // Builds de pruebas instrumentadas: sin formulario UMP para que los
+            // tests de UI no dependan de geografía, red ni estado de consentimiento.
+            onComplete(null)
+            return
+        }
         // UMP guidance requires requesting an update on every app launch
         // (consent may have expired or the privacy form may be needed again).
         // A cached "canRequestAds" must not short-circuit that refresh.
