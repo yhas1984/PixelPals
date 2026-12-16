@@ -149,6 +149,14 @@ android {
                 "APP_OPEN_ADS_ENABLED",
                 debugAppOpenEnabled.toString(),
             )
+            // Las pruebas instrumentadas no deben quedar cubiertas por el
+            // formulario UMP (no determinista según geografía/red); en builds
+            // debug normales y en release el flujo UMP sí se ejecuta.
+            buildConfigField(
+                "boolean",
+                "UMP_FLOW_ENABLED",
+                (!instrumentationBuildRequested).toString(),
+            )
             buildConfigField(
                 "String",
                 "ADMOB_APP_OPEN_AD_UNIT_ID",
@@ -165,6 +173,7 @@ android {
         release {
             // Same as debug: animated care scenes ship in production.
             buildConfigField("boolean", "CARE_SCENES_ENABLED", "true")
+            buildConfigField("boolean", "UMP_FLOW_ENABLED", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             // A Play-bound release must never be silently emitted unsigned.
