@@ -66,6 +66,8 @@ class PixelPalsRepository(
     private val db = database ?: AppDatabase.getDatabase(appContext)
     private val cosmeticPrefs = appContext.getSharedPreferences("pixelpals_cosmetics", Context.MODE_PRIVATE)
     private val coinPrefs = appContext.getSharedPreferences("pixelpals_coins", Context.MODE_PRIVATE)
+    /** Serializa la lectura/actualización de la guarda monótona de día (L17). */
+    private val dailyClockLock = Any()
     private val selectedPetStore = SelectedPetStore(appContext)
     private val timeProvider: TimeProvider = timeProvider
     private val petNeedsEngine = PetNeedsEngine(timeProvider)
@@ -1015,10 +1017,43 @@ class PixelPalsRepository(
         }
     }
 
-    private fun todayKey(): String = java.time.Instant.ofEpochMilli(timeProvider.getCurrentTimeMillis())
-        .atZone(java.time.ZoneId.systemDefault())
-        .toLocalDate()
-        .toString()
+    /**
+     * Día local efectivo para las recompensas diarias (tareas y regalo de tesoros).
+     *
+     * Guarda monótona (L17): se persiste el último día visto en `pixelpals_coins`
+     * (`daily_clock_last_day`) y se usa el máximo entre el día local real y ese último
+     * día. Si el reloj del dispositivo retrocede, un día ya cobrado no se puede volver a
+     * cobrar; tampoco se pueden cobrar días anteriores a los ya vistos.
+     *
+     * Se guarda en `pixelpals_coins` (las mismas prefs que el monedero) para que el
+     * estado de economía se reinicie junto y para que los tests que limpian esas prefs
+     * partan de un reloj limpio.
+     *
+     * Limitación offline: sin servidor no se puede impedir que un usuario adelante el
+     * reloj y cobre días futuros; esta guarda solo protege frente a retrocesos (incluidos
+     * cambios de zona horaria hacia atrás). Un salto hacia delante no se revierte al
+     * volver a la fecha real.
+     */
+    private fun todayKey(): String = monotonicLocalDay().toString()
+
+    private fun monotonicLocalDay(): LocalDate = synchronized(dailyClockLock) {
+        val actualDay: LocalDate = java.time.Instant.ofEpochMilli(timeProvider.getCurrentTimeMillis())
+            .atZone(java.time.ZoneId.systemDefault())
+            .toLocalDate()
+        val storedDay: LocalDate? = coinPrefs.getString(KEY_DAILY_CLOCK_LAST_DAY, null)?.let { raw ->
+            runCatching { LocalDate.parse(raw) }.getOrNull()
+        }
+        val effectiveDay: LocalDate = if (storedDay != null && storedDay.isAfter(actualDay)) {
+            storedDay
+        } else {
+            actualDay
+        }
+        if (storedDay != effectiveDay) {
+            // commit() para que la guarda sobreviva a un cierre inmediato del proceso.
+            coinPrefs.edit().putString(KEY_DAILY_CLOCK_LAST_DAY, effectiveDay.toString()).commit()
+        }
+        effectiveDay
+    }
 
     private fun currentLocale(): Locale = presentationContext.resources.configuration.locales[0]
 
@@ -1097,7 +1132,8 @@ class PixelPalsRepository(
             ?: TreasureCatalog.getByEmoji(treasureId)
             ?: return@withTransaction TreasureGiftResult.TreasureUnavailable
         val bond: PetBondEntity = ensureBondEntity(petId)
-        if (bond.lastTreasureGiftDay == todayKey()) {
+        val dayKey: String = todayKey()
+        if (bond.lastTreasureGiftDay == dayKey) {
             return@withTransaction TreasureGiftResult.AlreadyGiftedToday
         }
         val treasure: TreasureItem = db.treasureDao().getTreasure(definition.emoji)
@@ -1118,7 +1154,7 @@ class PixelPalsRepository(
             bond.copy(
                 bondPoints = nextBond,
                 memoriesUnlocked = max(bond.memoriesUnlocked, memoryCountForBond(nextBond)),
-                lastTreasureGiftDay = todayKey(),
+                lastTreasureGiftDay = dayKey,
                 treasuresGifted = bond.treasuresGifted + 1,
                 favoriteTreasuresGifted = bond.favoriteTreasuresGifted + if (isFavorite) 1 else 0,
             )
@@ -1140,14 +1176,18 @@ class PixelPalsRepository(
             val bond: PetBondEntity = ensureBondEntity(petId)
             val interactionCount: Int = bond.bondPoints / INTERACTION_BOND_STEP
             val treasureCount: Int = getLifetimeTreasureCount()
-            val milestone: Int = when {
-                treasureCount == 0 && interactionCount >= FIRST_INTERACTION_DISCOVERY -> 1
-                else -> interactionCount / INTERACTION_DISCOVERY_INTERVAL
+            val regularMilestone: Int = interactionCount / INTERACTION_DISCOVERY_INTERVAL
+            val advancesRegularMilestone: Boolean = regularMilestone > bond.lastTreasureInteractionMilestone
+            // El primer tesoro es un extra temprano (3 interacciones) que NO consume el
+            // hito regular de 12: así el segundo llega a las 12 (antes saltaba a las 24
+            // porque el especial dejaba last=1). (L16)
+            val isEarlyDiscovery: Boolean = treasureCount == 0 &&
+                interactionCount >= FIRST_INTERACTION_DISCOVERY &&
+                !advancesRegularMilestone
+            if (!advancesRegularMilestone && !isEarlyDiscovery) return@withTransaction null
+            if (advancesRegularMilestone) {
+                db.petBondDao().upsert(bond.copy(lastTreasureInteractionMilestone = regularMilestone))
             }
-            if (milestone <= bond.lastTreasureInteractionMilestone || milestone <= 0) {
-                return@withTransaction null
-            }
-            db.petBondDao().upsert(bond.copy(lastTreasureInteractionMilestone = milestone))
             addTreasureInternal(petId, pickTreasureEmoji())
         }
     }
@@ -1159,14 +1199,16 @@ class PixelPalsRepository(
             if (db.companionDao().getExpedition()?.petId == petId) return@withTransaction null
             val bond: PetBondEntity = ensureBondEntity(petId)
             val treasureCount: Int = getLifetimeTreasureCount()
-            val milestone: Int = when {
-                treasureCount == 0 && bond.activeMinutes >= FIRST_ACTIVE_MINUTE_DISCOVERY -> 1
-                else -> bond.activeMinutes / ACTIVE_MINUTE_DISCOVERY_INTERVAL
+            val regularMilestone: Int = bond.activeMinutes / ACTIVE_MINUTE_DISCOVERY_INTERVAL
+            val advancesRegularMilestone: Boolean = regularMilestone > bond.lastTreasureActiveMilestone
+            // Primer tesoro al minuto 1 sin consumir el hito regular de 4 minutos. (L16)
+            val isEarlyDiscovery: Boolean = treasureCount == 0 &&
+                bond.activeMinutes >= FIRST_ACTIVE_MINUTE_DISCOVERY &&
+                !advancesRegularMilestone
+            if (!advancesRegularMilestone && !isEarlyDiscovery) return@withTransaction null
+            if (advancesRegularMilestone) {
+                db.petBondDao().upsert(bond.copy(lastTreasureActiveMilestone = regularMilestone))
             }
-            if (milestone <= bond.lastTreasureActiveMilestone || milestone <= 0) {
-                return@withTransaction null
-            }
-            db.petBondDao().upsert(bond.copy(lastTreasureActiveMilestone = milestone))
             addTreasureInternal(petId, pickTreasureEmoji())
         }
     }
@@ -1228,6 +1270,13 @@ class PixelPalsRepository(
             completionPetId = petId,
             completionTime = now,
         )
+        if (isNewDiscovery) {
+            // L11: un tesoro nuevo cuenta como evento raro presenciado en el progreso global.
+            PetProgress(appContext).apply {
+                trackRareEvent()
+                flush()
+            }
+        }
         return TreasureDiscoveryResult(
             treasureId = requireNotNull(TreasureCatalog.getByEmoji(emoji)).id,
             emoji = emoji,
@@ -1275,10 +1324,13 @@ class PixelPalsRepository(
         const val FAVORITE_GIFT_BOND_REWARD: Int = 5
         const val DISCOVERY_COIN_REWARD: Int = 10
         const val INTERACTION_BOND_STEP: Int = 3
+        /** Primer descubrimiento temprano (extra); no consume el hito regular de 12. */
         const val FIRST_INTERACTION_DISCOVERY: Int = 3
         const val INTERACTION_DISCOVERY_INTERVAL: Int = 12
+        /** Primer descubrimiento temprano (extra); no consume el hito regular de 4. */
         const val FIRST_ACTIVE_MINUTE_DISCOVERY: Int = 1
         const val ACTIVE_MINUTE_DISCOVERY_INTERVAL: Int = 4
+        const val KEY_DAILY_CLOCK_LAST_DAY: String = "daily_clock_last_day"
     }
 
     private data class MilestoneReward(

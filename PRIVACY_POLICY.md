@@ -1,6 +1,6 @@
 # PixelPals Privacy Policy
 
-**Last updated: 2026-12-15**
+**Last updated: 2026-12-16**
 
 PixelPals is a virtual-pet app intended for users aged 13 and older. It is not directed to children under 13. This policy explains what stays on your device, which permissions PixelPals uses and which Google services process data when ads, purchases or the official review flow are used.
 
@@ -15,7 +15,7 @@ This local data is used to run the app. Clearing app storage or uninstalling Pix
 
 ## Progress copy
 
-In Settings you can export an unencrypted progress copy (JSON) to a file or storage location you choose, and import it later. The copy includes earned progress: companion homes (adoption, nickname and care data), diary entries, bonds, care stats, treasures, your selected pet, your optional name and equipped cosmetic selections (restored only for cosmetics already owned on the device). It does not include your coin balance, Google Play purchase entitlements, coin-bought pets or cosmetics, home decorations, payment data or purchase tokens. The file is stored wherever you choose (which may be cloud storage you control) and is not deleted when you uninstall PixelPals, so keep it safe. Restoring a copy cancels any expedition in progress.
+In Settings you can export an unencrypted progress copy (JSON) to a file or storage location you choose, and import it later. The copy includes earned progress: companion homes (adoption, nickname and care data), diary entries, bonds, care stats, treasures, your selected pet, your optional name and equipped cosmetic selections (restored only for cosmetics already owned on the device). It does not include your coin balance, Google Play purchase entitlements, coin-bought pets or cosmetics, home decorations, payment data or purchase tokens. Restoring a copy keeps your local coins, purchases and coin-bought items, and merges earned progress so an older copy cannot reset rewards already collected on this device (daily tasks, treasure milestones, gifts and bond/activity counters); starter and expedition decorations are recreated. The file is stored wherever you choose (which may be cloud storage you control) and is not deleted when you uninstall PixelPals, so keep it safe. Restoring a copy cancels any expedition in progress.
 
 ## Permissions
 
@@ -64,7 +64,7 @@ Estos datos locales se usan para ejecutar la app. Borrar el almacenamiento o des
 
 ## Copia de progreso
 
-En Ajustes puedes exportar una copia de progreso sin cifrar (JSON) a un archivo o ubicación que elijas e importarla más tarde. La copia incluye progreso ganado: hogares de las mascotas (adopción, apodo y cuidados), entradas del diario, vínculo, estado de cuidados, tesoros, tu mascota seleccionada, tu nombre opcional y los cosméticos equipados (solo se aplican si ya los posees en el dispositivo). No incluye tu saldo de monedas, derechos de compra de Google Play, mascotas o cosméticos comprados con monedas, decoración del hogar, datos de pago ni tokens de compra. El archivo se guarda donde tú elijas (que puede ser almacenamiento en la nube bajo tu control) y no se borra al desinstalar PixelPals, así que guárdalo con cuidado. Restaurar una copia cancela cualquier expedición en curso.
+En Ajustes puedes exportar una copia de progreso sin cifrar (JSON) a un archivo o ubicación que elijas e importarla más tarde. La copia incluye progreso ganado: hogares de las mascotas (adopción, apodo y cuidados), entradas del diario, vínculo, estado de cuidados, tesoros, tu mascota seleccionada, tu nombre opcional y los cosméticos equipados (solo se aplican si ya los posees en el dispositivo). No incluye tu saldo de monedas, derechos de compra de Google Play, mascotas o cosméticos comprados con monedas, decoración del hogar, datos de pago ni tokens de compra. Restaurar una copia conserva tus monedas, compras y objetos comprados con monedas, y fusiona el progreso ganado para que una copia antigua no reinicie recompensas ya cobradas en este dispositivo (tareas diarias, hitos de tesoros, regalos y contadores de vínculo/actividad); la decoración inicial y de expedición se recrea. El archivo se guarda donde tú elijas (que puede ser almacenamiento en la nube bajo tu control) y no se borra al desinstalar PixelPals, así que guárdalo con cuidado. Restaurar una copia cancela cualquier expedición en curso.
 
 ## Permisos
 

@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import com.pixelpals.app.data.prefs.SelectedPetStore
@@ -15,6 +16,7 @@ import android.graphics.Rect
 import android.os.BatteryManager
 import android.os.Handler
 import android.os.IBinder
+import android.os.PowerManager
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetArtworkScale
 import android.os.Looper
@@ -28,6 +30,9 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.pixelpals.app.status.PetDashboardActivity
+import com.pixelpals.app.feature.overlay.behavior.OverlayPollPolicy
+import com.pixelpals.app.feature.overlay.behavior.OverlayVisibilityPolicy
+import com.pixelpals.app.feature.overlay.behavior.OverlayVisibilityState
 import com.pixelpals.app.feature.overlay.behavior.TelaCornerWebState
 import com.pixelpals.app.feature.overlay.behavior.TelaSilkState
 import com.pixelpals.app.notifications.PetCareNotificationManager
@@ -39,11 +44,13 @@ import com.pixelpals.app.feature.care.CarePoseLoader
 import com.pixelpals.app.feature.care.DesktopCarePlayback
 import com.pixelpals.app.core.care.scene.CarePresentation
 import com.pixelpals.app.core.care.scene.OverlayCarePolicy
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class PetService : Service() {
 
@@ -65,6 +72,29 @@ class PetService : Service() {
             isOwnAppForeground = foreground
             foregroundListener?.invoke()
         }
+
+        /**
+         * True mientras el checkout de Google Play está abierto: el overlay y la
+         * nube de cuidados se suprimen (M4). Lo activa y libera
+         * GooglePlayBillingRepository en todos los caminos de la compra.
+         */
+        @Volatile
+        var isBillingFlowActive: Boolean = false
+            private set
+
+        @Volatile
+        private var billingFlowListener: (() -> Unit)? = null
+
+        /**
+         * Activa o libera la supresión del overlay durante el checkout de Play.
+         * Al activarse se oculta de inmediato; al liberarse el servicio reevalúa
+         * la visibilidad (con un pequeño margen al volver de Play). Idempotente.
+         */
+        fun setBillingFlowActive(@Suppress("UNUSED_PARAMETER") context: Context, active: Boolean) {
+            if (isBillingFlowActive == active) return
+            isBillingFlowActive = active
+            billingFlowListener?.invoke()
+        }
         const val CHANNEL_ID = "pixelpals_channel"
         const val NOTIFICATION_ID = 1001
         const val ACTION_HIDE = "com.pixelpals.app.ACTION_HIDE"
@@ -80,8 +110,8 @@ class PetService : Service() {
         private const val PET_SIZE_DP = 80
         /** Tope defensivo: la ventana táctil nunca supera este % del ancho de pantalla. */
         private const val MAX_VIEW_SIZE_RATIO = 0.40f
-        private const val HOME_POLL_INTERVAL_MS = 4_000L
-        private const val HOME_POLL_INTERVAL_SLOW_MS = 60_000L
+        /** Margen para que la app recupere el primer plano al volver del checkout de Play. */
+        private const val BILLING_RETURN_SETTLE_MS = 350L
 
         fun requestPetRefresh(context: Context, message: String? = null, celebrate: Boolean = false) {
             if (!isRunning) return
@@ -210,6 +240,7 @@ class PetService : Service() {
         }
     }
 
+    @Volatile
     private var windowManager: WindowManager? = null
     private var petView: PetView? = null
     private var careOverlay: CorgiCareCloud? = null
@@ -217,8 +248,21 @@ class PetService : Service() {
     private val careScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var isCareRoomVisible: Boolean = false
     private var isScreenOn: Boolean = true
+    // Hasta el primer sondeo, la pantalla se considera bloqueada para no mostrar
+    // la mascota sobre el keyguard; ACTION_USER_PRESENT o el sondeo lo confirman.
+    private var isKeyguardLocked: Boolean = true
+    private var isKeyguardKnown: Boolean = false
+    // Último resultado cacheado del sondeo en segundo plano; null = desconocido.
+    private var hasUsageAccess: Boolean? = null
+    private var isLauncherForeground: Boolean? = null
+    // Se incrementa con cada evento de pantalla/keyguard: una consulta que llegue
+    // tarde no debe aplicar datos obsoletos.
+    private var screenStateGeneration: Int = 0
+    private var isHomePollInFlight: Boolean = false
+    private var refreshQueued: Boolean = false
     private var telaWebOverlay: TelaWebOverlayController? = null
     private var screenReceiver: ScreenStateReceiver? = null
+    private var userPresentReceiver: BroadcastReceiver? = null
     private var batteryReceiver: BroadcastReceiver? = null
     private var airplaneReceiver: BroadcastReceiver? = null
     private var isViewAttached = false
@@ -236,9 +280,28 @@ class PetService : Service() {
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
 
+    private data class ImeSnapshot(
+        val visible: Boolean,
+        val height: Int,
+    )
+
+    private data class ForegroundPollResult(
+        val keyguardLocked: Boolean,
+        val hasUsageAccess: Boolean? = null,
+        val launcherForeground: Boolean? = null,
+        val ime: ImeSnapshot? = null,
+    )
+
+    /**
+     * Tick ligero: comprueba el permiso de overlay (para detenerse si se revoca)
+     * y delega en [requestOverlayPolicyRefresh], que solo lanza consultas caras
+     * cuando el overlay es elegible. Las consultas de primer plano se ejecutan en
+     * IO y se aplican en main.
+     */
     private val homeCheckRunnable = object : Runnable {
         override fun run() {
             try {
+                if (!isRunning) return
                 if (!canDrawOverlays()) {
                     Log.w(TAG, "Overlay permission revoked; stopping pet service")
                     selectedPetStore.setPetEnabled(false)
@@ -253,44 +316,188 @@ class PetService : Service() {
                     return
                 }
                 if (!isViewAttached) {
-                    homeCheckHandler.postDelayed(this, HOME_POLL_INTERVAL_SLOW_MS)
+                    scheduleHomeCheck(OverlayPollPolicy.DETACHED_INTERVAL_MS)
                     return
                 }
-                refreshKeyboardVisibility()
-                refreshPetVisibilityForForeground()
-                homeCheckHandler.postDelayed(this, HOME_POLL_INTERVAL_MS)
+                requestOverlayPolicyRefresh()
             } catch (e: Exception) {
                 Log.w(TAG, "Polling cycle failed; keeping service alive", e)
-                homeCheckHandler.postDelayed(this, HOME_POLL_INTERVAL_MS)
+                scheduleHomeCheck(OverlayPollPolicy.ACTIVE_INTERVAL_MS)
             }
         }
     }
 
     private var lastImeVisible: Boolean? = null
 
-    private fun refreshKeyboardVisibility() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-        val wm = windowManager ?: return
-        val metrics = runCatching { wm.currentWindowMetrics }.getOrNull() ?: return
+    private fun currentPollState(): OverlayPollPolicy.Input = OverlayPollPolicy.Input(
+        isViewAttached = isViewAttached,
+        isScreenOn = isScreenOn,
+        isKeyguardKnown = isKeyguardKnown,
+        isKeyguardLocked = isKeyguardLocked,
+        isOwnAppForeground = isOwnAppForeground,
+        isManuallyHidden = userManuallyHidden,
+        isCareRoomVisible = isCareRoomVisible,
+        isOnExpedition = isOnExpedition,
+        isBillingFlowActive = isBillingFlowActive,
+    )
+
+    /**
+     * Reevalúa la visibilidad con el estado actual (siempre en main). Si el
+     * overlay es elegible lanza una consulta en IO; si está oculto por una causa
+     * conocida aplica el estado cacheado sin consultar UsageStats/AppOps/IME y
+     * programa un tick ligero. Los listeners (app propia, pantalla, keyguard,
+     * sala de cuidados, expedición, checkout o acción manual) llaman aquí para
+     * reevaluar al volver.
+     */
+    private fun requestOverlayPolicyRefresh() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            homeCheckHandler.post { requestOverlayPolicyRefresh() }
+            return
+        }
+        if (!isRunning || !isViewAttached) return
+        val decision: OverlayPollPolicy.Decision = OverlayPollPolicy.decide(currentPollState())
+        if (decision.runPoll) {
+            pollForegroundAsync()
+        } else {
+            applyPetOverlayVisible(shouldShowPetForPolicy())
+            scheduleHomeCheck(decision.nextIntervalMs)
+        }
+    }
+
+    private fun startHomeForegroundPolling() {
+        homeCheckHandler.removeCallbacks(homeCheckRunnable)
+        requestOverlayPolicyRefresh()
+    }
+
+    private fun scheduleHomeCheck(delayMs: Long) {
+        homeCheckHandler.removeCallbacks(homeCheckRunnable)
+        if (!isRunning) return
+        homeCheckHandler.postDelayed(homeCheckRunnable, delayMs)
+    }
+
+    private fun pollForegroundAsync() {
+        if (!isRunning || !isViewAttached) return
+        if (isHomePollInFlight) {
+            refreshQueued = true
+            return
+        }
+        isHomePollInFlight = true
+        val generation: Int = screenStateGeneration
+        careScope.launch(Dispatchers.IO) {
+            val result: ForegroundPollResult? = queryForegroundState()
+            withContext(Dispatchers.Main.immediate) {
+                onForegroundPollFinished(generation, result)
+            }
+        }
+    }
+
+    /**
+     * Consulta en IO: keyguard primero; si está bloqueado no toca UsageStats ni IME.
+     * Cada lectura degrada por separado al comportamiento histórico (sin acceso de
+     * uso) para que un fallo puntual de AppOps/UsageStats no deje la mascota oculta.
+     */
+    private fun queryForegroundState(): ForegroundPollResult? {
+        return try {
+            val keyguardManager: KeyguardManager? = getSystemService(KeyguardManager::class.java)
+            val keyguardLocked: Boolean = runCatching { keyguardManager?.isKeyguardLocked == true }
+                .getOrDefault(false)
+            if (keyguardLocked) return ForegroundPollResult(keyguardLocked = true)
+            val usageAccess: Boolean = runCatching { DesktopForegroundHelper.hasUsageAccess(this) }
+                .getOrDefault(false)
+            val launcherForeground: Boolean = if (usageAccess) {
+                runCatching { DesktopForegroundHelper.isLauncherForeground(this) }.getOrDefault(false)
+            } else {
+                true
+            }
+            ForegroundPollResult(
+                keyguardLocked = false,
+                hasUsageAccess = usageAccess,
+                launcherForeground = launcherForeground,
+                ime = readImeSnapshot(),
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Foreground query failed", error)
+            null
+        }
+    }
+
+    /** Lee el estado del IME fuera del hilo principal; [applyImeSnapshot] lo aplica en main. */
+    private fun readImeSnapshot(): ImeSnapshot? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val wm: WindowManager = windowManager ?: return null
+        val metrics = runCatching { wm.currentWindowMetrics }.getOrNull() ?: return null
         val insets = metrics.windowInsets
-        val visible = insets.isVisible(WindowInsets.Type.ime())
-        if (visible == lastImeVisible) return
-        lastImeVisible = visible
-        if (visible) careOverlay?.close()
-        val height = insets.getInsets(WindowInsets.Type.ime()).bottom
-        petView?.onKeyboardChanged(visible, height)
-        if (!visible) {
+        return ImeSnapshot(
+            visible = insets.isVisible(WindowInsets.Type.ime()),
+            height = insets.getInsets(WindowInsets.Type.ime()).bottom,
+        )
+    }
+
+    private fun applyImeSnapshot(snapshot: ImeSnapshot) {
+        if (snapshot.visible == lastImeVisible) return
+        lastImeVisible = snapshot.visible
+        if (snapshot.visible) careOverlay?.close()
+        petView?.onKeyboardChanged(snapshot.visible, snapshot.height)
+        if (!snapshot.visible) {
             // Re-afirma la posición tras cerrar el teclado por si el sistema re-layout la ventana.
-            val view = petView ?: return
-            val params = view.getWindowParams() ?: return
+            val view: PetView = petView ?: return
+            val params: WindowManager.LayoutParams = view.getWindowParams() ?: return
             runCatching { view.updateWindowLayout(params) }
         }
+    }
+
+    private fun onForegroundPollFinished(generation: Int, result: ForegroundPollResult?) {
+        isHomePollInFlight = false
+        val shouldRequery: Boolean = refreshQueued || generation != screenStateGeneration
+        refreshQueued = false
+        if (!isRunning || !isViewAttached) return
+        if (shouldRequery) {
+            // Llegó tarde (p. ej. la pantalla se apagó/encendió o se desbloqueó
+            // mientras consultábamos) o hubo otro evento: no aplicar datos
+            // obsoletos y reevaluar con el estado actual.
+            requestOverlayPolicyRefresh()
+            return
+        }
+        if (result != null) {
+            isKeyguardKnown = true
+            isKeyguardLocked = result.keyguardLocked
+            result.hasUsageAccess?.let { usageAccess -> hasUsageAccess = usageAccess }
+            result.launcherForeground?.let { foreground -> isLauncherForeground = foreground }
+            result.ime?.let(::applyImeSnapshot)
+            applyPetOverlayVisible(shouldShowPetForPolicy())
+        } else {
+            Log.w(TAG, "Foreground poll failed; keeping last known visibility")
+            applyPetOverlayVisible(shouldShowPetForPolicy())
+        }
+        val decision: OverlayPollPolicy.Decision = OverlayPollPolicy.decide(currentPollState())
+        scheduleHomeCheck(decision.nextIntervalMs)
+    }
+
+    /**
+     * Checkout de Play (M4): al activarse se oculta de inmediato; al liberarse
+     * (vuelta de Play) se espera un margen para que la app recupere el primer
+     * plano antes de reevaluar, y así no reaparecer sobre el checkout cuando no
+     * hay acceso de uso.
+     */
+    private fun onBillingFlowActiveChanged() {
+        val delayMs: Long = if (isBillingFlowActive) 0L else BILLING_RETURN_SETTLE_MS
+        homeCheckHandler.postDelayed({ requestOverlayPolicyRefresh() }, delayMs)
     }
 
     override fun onCreate() {
         super.onCreate()
         isRunning = true
-        foregroundListener = { homeCheckHandler.post { refreshPetVisibilityForForeground() } }
+        // Si el servicio arranca con la pantalla apagada no debe animarse nada.
+        isScreenOn = runCatching { getSystemService(PowerManager::class.java)?.isInteractive ?: true }
+            .getOrDefault(true)
+        if (!isScreenOn) {
+            isKeyguardLocked = true
+            isKeyguardKnown = true
+        }
+        foregroundListener = { requestOverlayPolicyRefresh() }
+        billingFlowListener = { onBillingFlowActiveChanged() }
         selectedPetStore = SelectedPetStore(this)
         currentPetType = selectedPetStore.load()
         careScope.launch {
@@ -298,6 +505,7 @@ class PetService : Service() {
                 isCareRoomVisible = owners.isNotEmpty()
                 if (isCareRoomVisible) careOverlay?.close()
                 applyPetOverlayVisible(shouldShowPetForPolicy())
+                requestOverlayPolicyRefresh()
             }
         }
         createNotificationChannel()
@@ -306,6 +514,7 @@ class PetService : Service() {
                 expeditionVisibility.update(expedition?.petId)
                 if (isOnExpedition) careOverlay?.close()
                 applyPetOverlayVisible(shouldShowPetForPolicy())
+                requestOverlayPolicyRefresh()
             }
         }
         PetCareNotificationManager.createChannel(this)
@@ -342,6 +551,7 @@ class PetService : Service() {
                 userManuallyHidden = true
                 applyPetOverlayVisible(false)
                 updateNotification(true)
+                requestOverlayPolicyRefresh()
                 return START_NOT_STICKY
             }
             ACTION_SHOW -> {
@@ -570,30 +780,35 @@ class PetService : Service() {
         if (currentPetType == PetType.TELA) telaWebOverlay?.renderCornerWeb(state)
     }
 
-    /**
-     * Con acceso de uso: solo visible en el lanzador. Sin acceso: siempre visible salvo ocultar manual.
-     * No se puede poner un TYPE_APPLICATION_OVERLAY detrás de otras apps; se oculta para no taparlas.
-     */
     private val expeditionVisibility = com.pixelpals.app.core.motion.ExpeditionVisibility()
     private val isOnExpedition: Boolean
         get() = expeditionVisibility.hides(currentPetType.name.lowercase())
     private var companionHomeJob: kotlinx.coroutines.Job? = null
-    private fun shouldShowPetForPolicy(): Boolean {
-        if (isOnExpedition || userManuallyHidden || !isScreenOn || isCareRoomVisible || isOwnAppForeground) return false
-        if (!DesktopForegroundHelper.hasUsageAccess(this)) return true
-        return DesktopForegroundHelper.isLauncherForeground(this)
-    }
 
-    private fun refreshPetVisibilityForForeground() {
-        if (!isViewAttached || petView == null) return
-        val visible: Boolean = shouldShowPetForPolicy()
-        if (!visible) careOverlay?.close()
-        applyPetOverlayVisible(visible)
-    }
+    /**
+     * Con acceso de uso: solo visible en el lanzador. Sin acceso: siempre visible salvo causa dura.
+     * No se puede poner un TYPE_APPLICATION_OVERLAY detrás de otras apps; se oculta para no taparlas.
+     * La decisión es pura y usa el último resultado cacheado del sondeo en IO.
+     */
+    private fun currentVisibilityState(): OverlayVisibilityState = OverlayVisibilityState(
+        onExpedition = isOnExpedition,
+        manuallyHidden = userManuallyHidden,
+        screenOn = isScreenOn,
+        keyguardLocked = isKeyguardLocked,
+        careRoomVisible = isCareRoomVisible,
+        ownAppForeground = isOwnAppForeground,
+        billingFlowActive = isBillingFlowActive,
+        hasUsageAccess = hasUsageAccess,
+        launcherForeground = isLauncherForeground,
+    )
+
+    private fun shouldShowPetForPolicy(): Boolean =
+        OverlayVisibilityPolicy.shouldShow(currentVisibilityState())
 
     private fun applyPetOverlayVisible(visible: Boolean) {
         val v = petView ?: return
-        val effectiveVisible: Boolean = visible && !isCareRoomVisible && isScreenOn && !isOnExpedition && !isOwnAppForeground
+        val visibilityState: OverlayVisibilityState = currentVisibilityState()
+        val effectiveVisible: Boolean = OverlayVisibilityPolicy.effectiveVisible(visibilityState, visible)
         if (!effectiveVisible) careOverlay?.close()
         val already = lastAppliedPetVisible == effectiveVisible &&
             v.visibility == if (effectiveVisible) View.VISIBLE else View.GONE
@@ -606,7 +821,7 @@ class PetService : Service() {
             v.resumeAnimation()
         } else {
             v.pauseAnimation()
-            // Hidden overlay (own app, screen off, care room, manual hide):
+            // Hidden overlay (own app, screen off, keyguard, care room, billing, manual hide):
             // drop unused frame/atlas/hit-mask caches for background/cached states.
             v.trimMemoryCaches()
         }
@@ -628,11 +843,6 @@ class PetService : Service() {
         } catch (e: Exception) {
             Log.w(TAG, "Overlay flag update failed")
         }
-    }
-
-    private fun startHomeForegroundPolling() {
-        homeCheckHandler.removeCallbacks(homeCheckRunnable)
-        homeCheckHandler.postDelayed(homeCheckRunnable, HOME_POLL_INTERVAL_MS)
     }
 
     private fun canDrawOverlays(): Boolean = android.provider.Settings.canDrawOverlays(this)
@@ -745,9 +955,20 @@ class PetService : Service() {
     private fun registerScreenReceiver() {
         if (screenReceiver != null) return
         screenReceiver = ScreenStateReceiver { on ->
+            screenStateGeneration += 1
             isScreenOn = on
-            if (!on) careOverlay?.close()
+            if (on) {
+                // Hasta confirmar con KeyguardManager, tratar la pantalla como bloqueada
+                // para no mostrar la mascota sobre el keyguard.
+                isKeyguardLocked = true
+                isKeyguardKnown = false
+            } else {
+                isKeyguardLocked = true
+                isKeyguardKnown = true
+                careOverlay?.close()
+            }
             applyPetOverlayVisible(shouldShowPetForPolicy())
+            requestOverlayPolicyRefresh()
         }
         val filter = IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) }
         try {
@@ -755,6 +976,31 @@ class PetService : Service() {
         } catch (_: Exception) {
             Log.w(TAG, "Screen receiver registration failed")
             screenReceiver = null
+        }
+        registerUserPresentReceiver()
+    }
+
+    /**
+     * Keyguard: al desbloquear se reevalúa de inmediato; el tick lento de keyguard
+     * queda como red de seguridad si el broadcast se pierde.
+     */
+    private fun registerUserPresentReceiver() {
+        if (userPresentReceiver != null) return
+        userPresentReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                screenStateGeneration += 1
+                isScreenOn = true
+                isKeyguardLocked = false
+                isKeyguardKnown = true
+                requestOverlayPolicyRefresh()
+            }
+        }
+        val filter = IntentFilter(Intent.ACTION_USER_PRESENT)
+        try {
+            ContextCompat.registerReceiver(this, userPresentReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        } catch (_: Exception) {
+            Log.w(TAG, "User-present receiver registration failed")
+            userPresentReceiver = null
         }
     }
 
@@ -791,6 +1037,7 @@ class PetService : Service() {
     override fun onDestroy() {
         careScope.cancel()
         removePetOverlay()
+        homeCheckHandler.removeCallbacksAndMessages(null)
         isForegroundStarted = false
         // Un servicio destruido no debe dejar `pet_enabled` huérfano. Si el proceso muere
         // sin pasar por onDestroy, `MainActivity` lo reconcilia al arrancar la UI.
@@ -801,11 +1048,16 @@ class PetService : Service() {
             batteryReceiver?.let { unregisterReceiver(it) }
             airplaneReceiver?.let { unregisterReceiver(it) }
             screenReceiver?.let { unregisterReceiver(it) }
+            userPresentReceiver?.let { unregisterReceiver(it) }
         } catch (e: Exception) {}
         batteryReceiver = null
         airplaneReceiver = null
         screenReceiver = null
+        userPresentReceiver = null
         foregroundListener = null
+        billingFlowListener = null
+        isHomePollInFlight = false
+        refreshQueued = false
         isRunning = false
         super.onDestroy()
     }
@@ -813,6 +1065,10 @@ class PetService : Service() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration): Unit {
         careOverlay?.close()
         petView?.cancelDesktopCare()
+        telaWebOverlay?.let { controller ->
+            val metrics = resources.displayMetrics
+            controller.updateViewport(metrics.widthPixels, metrics.heightPixels)
+        }
         super.onConfigurationChanged(newConfig)
     }
 

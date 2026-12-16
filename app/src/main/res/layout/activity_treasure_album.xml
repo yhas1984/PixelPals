@@ -4,6 +4,7 @@
     android:id="@+id/albumRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:filterTouchesWhenObscured="true"
     android:background="@drawable/bg_app_surface"
     android:orientation="vertical">
 

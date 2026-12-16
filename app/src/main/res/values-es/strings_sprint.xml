@@ -11,16 +11,16 @@
     <string name="backup_import_confirm">Sustituir mi progreso</string>
     <string name="backup_import_done">Progreso restaurado. ¡Bienvenido de nuevo!</string>
     <string name="backup_failed">Algo salió mal. Tu progreso actual no se ha cambiado.</string>
-    <string name="economy_summary">Cuidando cada día ganas al menos %1$d monedas. Siguiente compañero: %2$s (%3$d monedas); te faltan %4$d, aprox. %5$s de cuidados.</string>
+    <string name="economy_summary">Cuidar a un compañero cada día da al menos %1$d monedas (cada compañero suma lo mismo). Siguiente compañero: %2$s (%3$d monedas); te faltan %4$d, aprox. %5$s de cuidados con un compañero.</string>
     <plurals name="economy_days">
         <item quantity="one">%d día</item>
         <item quantity="other">%d días</item>
     </plurals>
-    <string name="economy_summary_affordable">Cuidando cada día ganas al menos %1$d monedas. Ya puedes permitirte a %2$s (%3$d monedas).</string>
-    <string name="economy_summary_complete">Cuidando cada día ganas al menos %1$d monedas. Todos los compañeros ya viven contigo.</string>
-    <string name="economy_compact">Ganas al menos %1$d monedas/día · Siguiente: %2$s (%3$d); faltan %4$d (aprox. %5$s).</string>
-    <string name="economy_compact_affordable">Ganas al menos %1$d monedas/día · Ya puedes permitirte a %2$s (%3$d).</string>
-    <string name="economy_compact_complete">Ganas al menos %1$d monedas/día · Todos los compañeros ya viven contigo.</string>
+    <string name="economy_summary_affordable">Cuidar a un compañero cada día da al menos %1$d monedas (cada compañero suma lo mismo). Ya puedes permitirte a %2$s (%3$d monedas).</string>
+    <string name="economy_summary_complete">Cuidar a un compañero cada día da al menos %1$d monedas (cada compañero suma lo mismo). Todos los compañeros ya viven contigo.</string>
+    <string name="economy_compact">Ganas al menos %1$d monedas/día con cada compañero · Siguiente: %2$s (%3$d); faltan %4$d (aprox. %5$s con un compañero).</string>
+    <string name="economy_compact_affordable">Ganas al menos %1$d monedas/día con cada compañero · Ya puedes permitirte a %2$s (%3$d).</string>
+    <string name="economy_compact_complete">Ganas al menos %1$d monedas/día con cada compañero · Todos los compañeros ya viven contigo.</string>
     <string name="onboarding_adopt_button">Adoptar</string>
     <string name="onboarding_choose_message">Siete compañeros te esperan, sin cuenta. Elige el que te guste; después puedes cambiarle el nombre.</string>
 

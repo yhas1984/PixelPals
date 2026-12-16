@@ -26,7 +26,7 @@ Previsualiza mascotas, cosméticos y decoración antes de elegir. Consigue moned
 
 LOCAL Y SIN CUENTA
 
-Tu progreso, hogares, recuerdos y preferencias se guardan en el dispositivo. Los anuncios y las compras los gestionan servicios de Google según la política de privacidad. No necesitas crear una cuenta ni activar analítica personal. El acceso a notificaciones ayuda con recordatorios de cuidado; el acceso de uso mejora el comportamiento opcional sobre otras aplicaciones. PixelPals explica cada permiso en contexto y puedes denegarlo o revocarlo desde Android.
+Tu progreso, hogares, recuerdos y preferencias se guardan en el dispositivo. Los anuncios y las compras los gestionan servicios de Google según la política de privacidad. No necesitas crear una cuenta ni activar analítica personal. El acceso a notificaciones ayuda con recordatorios de cuidado; el acceso de uso permite ocultar la mascota cuando abres otras apps (y mostrarla en el lanzador); es opcional. PixelPals explica cada permiso en contexto y puedes denegarlo o revocarlo desde Android.
 
 PixelPals está dirigida a personas de 13 años o más.
 

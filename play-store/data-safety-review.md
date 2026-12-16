@@ -1,8 +1,8 @@
 # Data safety review — PixelPals
 
-**Review date:** 2026-12-15  
-**App version in repo:** 2.6.1 (`versionCode` 26)  
-**Audience route prepared:** 13+  
+**Review date:** 2026-12-16
+**App version in repo:** 2.6.4 (`versionCode` 29) — en preparación; revisar contra el AAB final antes de declarar
+**Audience route prepared:** 13+
 **Status:** Internal preparation only. Do not submit Play Console declarations from this document without checking the exact AAB, SDK versions and Play Console form preview.
 
 ## SDK inventory
@@ -61,6 +61,17 @@ For each declared type:
 The following are not declared as collected while they remain only on the device: selected pet, nicknames, progress, bond, homes/layouts, decorations, journal/memories, treasures, coin balance, cosmetic ownership, overlay preferences, reminder settings and review-eligibility state. They must still be explained in the privacy policy.
 
 Overlay and usage-access signals are processed locally to draw the pet and adapt visibility. PixelPals must not upload names, text or content from other apps. The progress copy is created and imported only at the user's request, to a file or provider they select, and is not transmitted to the developer. If that behaviour changes, this review and the privacy policy must change before release.
+
+## Cambios de la revisión 2.6.4 (2026-12-16)
+
+- **Copia de progreso v2 (A1/A2):** el archivo contiene solo progreso ganado (hogares, diario, vínculos, estados, tareas, tesoros/colección, `PetProgress`, mascota seleccionada, nombre y cosméticos equipados). Sigue sin incluir monedero, derechos de Play, compras con monedas, decoración del hogar, datos de pago ni tokens de compra. La restauración conserva monedas/compras y fusiona el estado de recompensas de forma monótona para que una copia antigua no permita repetir tareas, hitos ni regalos; los starters y la decoración de expedición se recrean. El checksum detecta corrupción accidental, no autentica el archivo: es un archivo local elegido por el usuario, no un canal de confianza.
+- **Compras pendientes:** la app guarda localmente en preferencias una marca de compras `PENDING`/liquidación pendiente (token y producto) para reintentar consume/acknowledge con Google Play. No se envía al desarrollador ni se incluye en la copia de progreso; se usa solo para completar la compra.
+- **Publicidad UMP:** las opciones de privacidad están también en Ajustes; al retirar el consentimiento se destruye el banner ya cargado y se descarta el App Open retenido. App Open solo puede mostrarse en el primer primer plano del proceso, desde el tercer uso y dentro de una ventana breve. No cambia el inventario de SDKs ni se añaden analíticas propias.
+- **Recordatorios:** opt-in explícito (aceptar la oferta tras cuidar o activar el switch); conceder el permiso de notificaciones por sí solo no activa avisos. La programación es local con WorkManager; no se recogen datos nuevos.
+- **Acceso de uso:** se procesa localmente para ocultar la mascota cuando otra app está en primer plano (y mostrarla en el lanzador). La ficha de Play se ha alineado con este comportamiento real. No se leen ni suben nombres, texto o contenido de otras apps.
+- **TFUA / edad:** la audiencia declarada es 13+. No se activa `setTagForUnderAgeOfConsent` ni tratamiento infantil por defecto; si se cambia la audiencia, se dirige a menores o la jurisdicción lo exige (p. ej. EE. UU./leyes estatales), hay que activar el tratamiento correspondiente en UMP/AdMob, revisar la política y actualizar Data Safety con asesoría legal.
+- **Datos locales y D2D:** la base Room y las preferencias van sin cifrado adicional dentro del sandbox de Android; la copia JSON es sin cifrar y se guarda donde elige el usuario. `android:allowBackup=false` y las reglas de extracción excluyen el contenido de la app de cloud backup y device transfer. No hay backend ni sincronización.
+- **ID de AdMob:** los IDs de producción ya no se versionan; se configuran en `release.local.properties` (ignorado por Git) o variables `PIXELPALS_ADMOB_*`. El AAB de release para Play debe construirse con esos IDs y comprobar que `BANNER_ADS_ENABLED`/`APP_OPEN_ADS_ENABLED` están activos; sin configuración, release usa el App ID de prueba con anuncios desactivados.
 
 ## Release gate
 

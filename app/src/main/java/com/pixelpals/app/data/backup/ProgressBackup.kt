@@ -1,5 +1,6 @@
 package com.pixelpals.app.data.backup
 
+import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
@@ -8,10 +9,59 @@ import com.pixelpals.app.database.PetBondEntity
 import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.database.TreasureCollectionStateEntity
 import com.pixelpals.app.database.TreasureItem
+import com.pixelpals.app.feature.home.DecorationCatalog
+import com.pixelpals.app.feature.home.HomeEnvironment
+import com.pixelpals.app.feature.treasure.TreasureBadge
 import com.pixelpals.app.feature.treasure.TreasureCatalog
+import com.pixelpals.app.status.PetMood
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
+import java.time.LocalDate
+
+/**
+ * Límites de dominio de una copia de progreso (L20).
+ *
+ * El formato v2 solo transporta progreso ganado, pero una copia puede venir editada
+ * o corrupta: el decoder rechaza valores fuera de rango y duplicados, y el manager
+ * vuelve a acotar al restaurar (defensa en profundidad). Los límites superiores son
+ * holgados para datos reales (p. ej. 10 años de racha o 10 M de minutos activos)
+ * pero evitan desbordes de Int/Long y estados imposibles.
+ */
+object ProgressBackupLimits {
+    /** Filas máximas por lista; el export aplica topes equivalentes. */
+    const val MAX_ROWS: Int = 5_000
+    /** Longitud máxima genérica de textos libres (diario, cosmeticId...). */
+    const val MAX_TEXT: Int = 500
+    /** Nombre de mascota y nombre de usuario (UserNamesRules.MAX_LENGTH / adopt take(24)). */
+    const val MAX_NICKNAME: Int = 24
+    const val MAX_BOND_POINTS: Int = 100
+    const val MAX_MEMORIES: Int = 3
+    const val MAX_CARE_STREAK_DAYS: Int = 3_650
+    const val MAX_ACTIVE_MINUTES: Int = 10_000_000
+    const val MAX_TOTAL_INTERACTIONS: Int = 10_000_000
+    const val MAX_HAPPINESS_POINTS: Int = 50_000_000
+    const val MAX_RARE_EVENTS: Int = 1_000_000
+    const val MAX_HOME_ACTION_COUNT: Int = 10_000_000
+    const val MAX_DAILY_TASK_REWARD_COINS: Int = 58
+    const val MAX_TREASURES_TOTAL_FOUND: Int = 1_000_000
+    const val MAX_TREASURES_GIFTED: Int = 100_000
+    const val MAX_ILLNESS_RECOVERIES: Int = 100_000
+    /** Hito de interacción: con bondPoints ≤ 100 el máximo real alcanzable es 2. */
+    const val MAX_TREASURE_INTERACTION_MILESTONE: Int = 1_000
+    /** Hito por minutos activos coherente con MAX_ACTIVE_MINUTES / 4 (cadencia de 4 min). */
+    const val MAX_TREASURE_ACTIVE_MILESTONE: Int = 2_500_000
+    /** 9999-12-31T23:59:59Z: evita desbordes de Long en sumas de duración. */
+    const val MAX_TIMESTAMP_MS: Long = 253_402_300_799_000L
+    val MAX_TREASURE_MILESTONE: Int = TreasureBadge.entries.maxOf { it.milestone }
+    val DAILY_TASK_IDS: Set<String> = setOf("check_in", "feed", "play", "clean", "rest")
+}
+
+/** Recorta por puntos de código para no partir pares sustitutos (emojis). */
+internal fun String.truncateToCodePoints(maxLength: Int): String {
+    if (codePointCount(0, length) <= maxLength) return this
+    return substring(0, offsetByCodePoints(0, maxLength))
+}
 
 /** Totals persisted by PetProgress; restored alongside the data, not the wallet. */
 data class PetProgressBackup(
@@ -59,8 +109,6 @@ object ProgressBackupCodec {
     const val FORMAT: String = "pixelpals-progress"
     const val VERSION: Int = 2
     private const val LEGACY_VERSION: Int = 1
-    private const val MAX_ROWS: Int = 5_000
-    private const val MAX_TEXT: Int = 500
 
     fun encode(backup: ProgressBackup): String {
         val payload = JSONObject()
@@ -90,42 +138,68 @@ object ProgressBackupCodec {
         val payload = root.getJSONObject("payload")
         require(root.getString("checksum") == sha256(payload.toString())) { "checksum" }
         require(payload.getString("format") == FORMAT) { "format" }
-        val version = payload.getInt("version")
-        require(version == LEGACY_VERSION || version == VERSION) { "version" }
-        val legacy = version == LEGACY_VERSION
+        val version: Long = payload.getLong("version")
+        require(version == LEGACY_VERSION.toLong() || version == VERSION.toLong()) { "version" }
+        val legacy = version == LEGACY_VERSION.toLong()
         val selectedPet = payload.getString("selectedPet")
         require(PetType.entries.any { it.name == selectedPet }) { "selectedPet" }
-        val treasures = payload.rows("treasures") { treasureFrom(it) }
-        require(treasures.map { it.emoji }.toSet().size == treasures.size) { "treasures" }
+        val treasures = payload.rows("treasures") { treasureFrom(it) }.requireUnique("treasures") { it.emoji }
+        val discoveredEmojis: Set<String> = treasures
+            .filter { it.totalFound > 0 }
+            .map { it.emoji }
+            .toSet()
         // v1 backups could contain the wallet bond and per-pet legacy currency.
         // The currency is discarded and the wallet row is never part of v2.
         val bonds = if (legacy) {
             payload.rows("bonds") { bondFrom(it, allowWallet = true) }
                 .filter { it.petId != ProgressBackup.WALLET_ID }
+                .requireUnique("bonds") { it.petId }
         } else {
             payload.rows("bonds") { bondFrom(it, allowWallet = false) }
+                .requireUnique("bonds") { it.petId }
         }
+        val homes = payload.rows("homes") { homeFrom(it, discoveredEmojis) }
+            .requireUnique("homes") { it.petId }
+        val journal = payload.rows("journal") { journalFrom(it) }
+            .requireUnique("journal") { it.id }
+        val statuses = payload.rows("statuses") { statusFrom(it) }
+            .requireUnique("statuses") { it.petId }
+        val dailyTasks = payload.rows("dailyTasks") { dailyFrom(it) }
+            .requireUnique("dailyTasks") { it.id }
+            // Una tarea por mascota/día/tipo: ids distintos con la misma clave serían incoherentes.
+            .requireUnique("dailyTasks") { Triple(it.petId, it.dayKey, it.taskId) }
         val equippedCosmetics = if (legacy) {
             null
         } else {
-            payload.rows("equippedCosmetics") { equippedFrom(it) }.also { rows ->
-                require(rows.map { it.petId }.toSet().size == rows.size) { "equippedCosmetics" }
-            }
+            payload.rows("equippedCosmetics") { equippedFrom(it) }
+                .requireUnique("equippedCosmetics") { it.petId }
+        }
+        val treasureCollection = if (legacy) {
+            TreasureCollectionStateEntity()
+        } else {
+            TreasureCollectionRestore.normalize(
+                treasureStateFrom(payload.getJSONObject("treasureCollection")),
+                treasures,
+            )
         }
         ProgressBackup(
-            exportedAt = payload.getLong("exportedAt").also { require(it > 0) },
+            exportedAt = payload.getLong("exportedAt")
+                .also { require(it in 1L..ProgressBackupLimits.MAX_TIMESTAMP_MS) { "exportedAt" } },
             selectedPet = selectedPet,
-            homes = payload.rows("homes") { homeFrom(it) },
-            journal = payload.rows("journal") { journalFrom(it) },
+            homes = homes,
+            journal = journal,
             bonds = bonds,
-            statuses = payload.rows("statuses") { statusFrom(it) },
-            dailyTasks = payload.rows("dailyTasks") { dailyFrom(it) },
+            statuses = statuses,
+            dailyTasks = dailyTasks,
             treasures = treasures,
-            treasureCollection = if (legacy) TreasureCollectionStateEntity()
-            else treasureStateFrom(payload.getJSONObject("treasureCollection")),
+            treasureCollection = treasureCollection,
             petProgress = if (legacy) null
             else petProgressFrom(payload.getJSONObject("petProgress")),
-            userName = if (legacy) null else payload.text("userName"),
+            userName = if (legacy) {
+                null
+            } else {
+                payload.text("userName").truncateToCodePoints(ProgressBackupLimits.MAX_NICKNAME)
+            },
             equippedCosmetics = equippedCosmetics,
         )
     }.getOrNull()
@@ -136,12 +210,20 @@ object ProgressBackupCodec {
 
     private fun <T> JSONObject.rows(key: String, map: (JSONObject) -> T): List<T> {
         val array = getJSONArray(key)
-        require(array.length() <= MAX_ROWS) { key }
+        require(array.length() <= ProgressBackupLimits.MAX_ROWS) { key }
         return List(array.length()) { map(array.getJSONObject(it)) }
     }
 
+    private fun <T, K> List<T>.requireUnique(key: String, selector: (T) -> K): List<T> {
+        require(map(selector).toSet().size == size) { key }
+        return this
+    }
+
     private fun JSONObject.text(key: String): String =
-        getString(key).also { require(it.length <= MAX_TEXT) { key } }
+        getString(key).also { require(it.length <= ProgressBackupLimits.MAX_TEXT) { key } }
+
+    private fun JSONObject.requiredText(key: String): String =
+        text(key).also { require(it.isNotBlank()) { key } }
 
     private fun JSONObject.petId(key: String = "petId", allowWallet: Boolean = false): String =
         text(key).also { id ->
@@ -151,11 +233,39 @@ object ProgressBackupCodec {
             ) { key }
         }
 
+    private fun JSONObject.intIn(key: String, range: IntRange): Int {
+        // Se lee como Long para que un valor > Int.MAX no se trunque a un entero "válido".
+        val value: Long = getLong(key)
+        require(value in range.first.toLong()..range.last.toLong()) { key }
+        return value.toInt()
+    }
+
     private fun JSONObject.nonNegative(key: String): Int =
-        getInt(key).also { require(it >= 0) { key } }
+        intIn(key, 0..Int.MAX_VALUE)
 
     private fun JSONObject.timestamp(key: String): Long =
-        getLong(key).also { require(it >= 0) { key } }
+        getLong(key).also { require(it in 0L..ProgressBackupLimits.MAX_TIMESTAMP_MS) { key } }
+
+    private fun JSONObject.dayKey(key: String): String =
+        text(key).also { require(it.isEmpty() || isIsoLocalDate(it)) { key } }
+
+    private fun isIsoLocalDate(value: String): Boolean =
+        runCatching { LocalDate.parse(value) }.isSuccess
+
+    private fun JSONObject.homeEnvironment(): String {
+        val raw: String = text("environment")
+        return HomeEnvironment.entries.firstOrNull { it.name == raw }?.name ?: HomeEnvironment.COZY.name
+    }
+
+    private fun JSONObject.mood(): String {
+        val raw: String = text("mood")
+        return PetMood.entries.firstOrNull { it.name == raw }?.name ?: PetMood.HAPPY.name
+    }
+
+    private fun JSONObject.condition(): String {
+        val raw: String = text("condition")
+        return PetCondition.entries.firstOrNull { it.name == raw }?.name ?: PetCondition.HEALTHY.name
+    }
 
     private fun CompanionHomeEntity.toJson() = JSONObject()
         .put("petId", petId).put("nickname", nickname).put("environment", environment)
@@ -164,21 +274,46 @@ object ProgressBackupCodec {
         .put("favoriteObject", favoriteObject).put("desktopObject", desktopObject)
         .put("selectedTreasureId", selectedTreasureId ?: JSONObject.NULL)
 
-    private fun homeFrom(o: JSONObject) = CompanionHomeEntity(
-        petId = o.petId(), nickname = o.text("nickname"), environment = o.text("environment"),
-        adoptedAt = o.timestamp("adoptedAt"), feedCount = o.nonNegative("feedCount"),
-        playCount = o.nonNegative("playCount"), touchCount = o.nonNegative("touchCount"),
-        lastLearnedAt = o.timestamp("lastLearnedAt"), favoriteObject = o.text("favoriteObject"),
-        desktopObject = o.text("desktopObject"),
-        selectedTreasureId = if (o.isNull("selectedTreasureId")) null else o.text("selectedTreasureId"),
-    )
+    private fun homeFrom(o: JSONObject, discoveredEmojis: Set<String>): CompanionHomeEntity {
+        // Referencias a decoración/tesoros: se normalizan a vacío/null si no existen en
+        // el catálogo o (para el tesoro exhibido) si no está descubierto en esta copia.
+        // La restauración vuelve a sanear contra el inventario/tesoros fusionados.
+        val favoriteRaw: String = o.text("favoriteObject")
+        val desktopRaw: String = o.text("desktopObject")
+        val selectedTreasureRaw: String? = if (o.isNull("selectedTreasureId")) null else o.text("selectedTreasureId")
+        val selectedTreasure: String? = selectedTreasureRaw?.let { raw: String ->
+            when {
+                raw.isEmpty() -> ""
+                else -> {
+                    val emoji: String? = TreasureCatalog.getById(raw)?.emoji
+                    raw.takeIf { emoji != null && emoji in discoveredEmojis }
+                }
+            }
+        }
+        return CompanionHomeEntity(
+            petId = o.petId(),
+            nickname = o.text("nickname").truncateToCodePoints(ProgressBackupLimits.MAX_NICKNAME),
+            environment = o.homeEnvironment(),
+            adoptedAt = o.timestamp("adoptedAt"),
+            feedCount = o.intIn("feedCount", 0..ProgressBackupLimits.MAX_HOME_ACTION_COUNT),
+            playCount = o.intIn("playCount", 0..ProgressBackupLimits.MAX_HOME_ACTION_COUNT),
+            touchCount = o.intIn("touchCount", 0..ProgressBackupLimits.MAX_HOME_ACTION_COUNT),
+            lastLearnedAt = o.timestamp("lastLearnedAt"),
+            favoriteObject = favoriteRaw.takeIf { DecorationCatalog.find(it) != null }.orEmpty(),
+            desktopObject = desktopRaw.takeIf { DecorationCatalog.find(it) != null }.orEmpty(),
+            selectedTreasureId = selectedTreasure,
+        )
+    }
 
     private fun CompanionJournalEntity.toJson() = JSONObject()
         .put("id", id).put("petId", petId).put("kind", kind).put("detail", detail)
         .put("occurredAt", occurredAt)
 
     private fun journalFrom(o: JSONObject) = CompanionJournalEntity(
-        id = o.text("id"), petId = o.petId(), kind = o.text("kind"), detail = o.text("detail"),
+        id = o.requiredText("id"),
+        petId = o.petId(),
+        kind = o.requiredText("kind"),
+        detail = o.text("detail"),
         occurredAt = o.timestamp("occurredAt"),
     )
 
@@ -196,22 +331,32 @@ object ProgressBackupCodec {
     private fun bondFrom(o: JSONObject, allowWallet: Boolean): PetBondEntity {
         // Currency never travels: coins stay in the on-device wallet.
         o.nonNegative("softCurrency")
+        val treasuresGifted: Int = o.intIn(
+            "treasuresGifted",
+            0..ProgressBackupLimits.MAX_TREASURES_GIFTED,
+        )
         return PetBondEntity(
             petId = o.petId(allowWallet = allowWallet),
-            bondPoints = o.nonNegative("bondPoints"),
-            careStreakDays = o.nonNegative("careStreakDays"),
+            bondPoints = o.intIn("bondPoints", 0..ProgressBackupLimits.MAX_BOND_POINTS),
+            careStreakDays = o.intIn("careStreakDays", 0..ProgressBackupLimits.MAX_CARE_STREAK_DAYS),
             softCurrency = 0,
-            memoriesUnlocked = o.nonNegative("memoriesUnlocked"),
+            memoriesUnlocked = o.intIn("memoriesUnlocked", 0..ProgressBackupLimits.MAX_MEMORIES),
             firstSeenAt = o.timestamp("firstSeenAt"),
-            lastCheckInDay = o.text("lastCheckInDay"),
-            lastDailyCompletionDay = o.text("lastDailyCompletionDay"),
-            lastTreasureInteractionMilestone = o.nonNegative("lastTreasureInteractionMilestone"),
-            lastTreasureActiveMilestone = o.nonNegative("lastTreasureActiveMilestone"),
-            activeMinutes = o.nonNegative("activeMinutes"),
-            illnessRecoveries = o.nonNegative("illnessRecoveries"),
-            lastTreasureGiftDay = o.text("lastTreasureGiftDay"),
-            treasuresGifted = o.nonNegative("treasuresGifted"),
-            favoriteTreasuresGifted = o.nonNegative("favoriteTreasuresGifted"),
+            lastCheckInDay = o.dayKey("lastCheckInDay"),
+            lastDailyCompletionDay = o.dayKey("lastDailyCompletionDay"),
+            lastTreasureInteractionMilestone = o.intIn(
+                "lastTreasureInteractionMilestone",
+                0..ProgressBackupLimits.MAX_TREASURE_INTERACTION_MILESTONE,
+            ),
+            lastTreasureActiveMilestone = o.intIn(
+                "lastTreasureActiveMilestone",
+                0..ProgressBackupLimits.MAX_TREASURE_ACTIVE_MILESTONE,
+            ),
+            activeMinutes = o.intIn("activeMinutes", 0..ProgressBackupLimits.MAX_ACTIVE_MINUTES),
+            illnessRecoveries = o.intIn("illnessRecoveries", 0..ProgressBackupLimits.MAX_ILLNESS_RECOVERIES),
+            lastTreasureGiftDay = o.dayKey("lastTreasureGiftDay"),
+            treasuresGifted = treasuresGifted,
+            favoriteTreasuresGifted = o.intIn("favoriteTreasuresGifted", 0..treasuresGifted),
         )
     }
 
@@ -224,16 +369,16 @@ object ProgressBackupCodec {
         .put("lastMedicineAt", lastMedicineAt)
 
     private fun statusFrom(o: JSONObject): PetStatusEntity {
-        fun stat(key: String) = o.getInt(key).also { require(it in 0..100) { key } }
+        fun stat(key: String): Int = o.intIn(key, 0..100)
         return PetStatusEntity(
             petId = o.petId(), health = stat("health"), energy = stat("energy"),
-            satiety = stat("satiety"), hygiene = stat("hygiene"), mood = o.text("mood"),
+            satiety = stat("satiety"), hygiene = stat("hygiene"), mood = o.mood(),
             lastUpdatedAt = o.timestamp("lastUpdatedAt"),
             lastInteractionAt = o.timestamp("lastInteractionAt"),
-            condition = o.text("condition"),
+            condition = o.condition(),
             conditionStartedAt = o.timestamp("conditionStartedAt"),
             criticalNeedsStartedAt = o.timestamp("criticalNeedsStartedAt"),
-            recoveryProgress = o.nonNegative("recoveryProgress"),
+            recoveryProgress = o.intIn("recoveryProgress", 0..100),
             lastCareAt = o.timestamp("lastCareAt"),
             lastMedicineAt = o.timestamp("lastMedicineAt"),
         )
@@ -243,10 +388,20 @@ object ProgressBackupCodec {
         .put("id", id).put("petId", petId).put("taskId", taskId).put("dayKey", dayKey)
         .put("completedAt", completedAt).put("rewardCoins", rewardCoins)
 
-    private fun dailyFrom(o: JSONObject) = DailyTaskStateEntity(
-        o.text("id"), o.petId(), o.text("taskId"), o.text("dayKey"),
-        o.timestamp("completedAt"), o.nonNegative("rewardCoins"),
-    )
+    private fun dailyFrom(o: JSONObject): DailyTaskStateEntity {
+        val taskId: String = o.text("taskId")
+        require(taskId in ProgressBackupLimits.DAILY_TASK_IDS) { "taskId" }
+        val dayKey: String = o.text("dayKey")
+        require(isIsoLocalDate(dayKey)) { "dayKey" }
+        return DailyTaskStateEntity(
+            id = o.requiredText("id"),
+            petId = o.petId(),
+            taskId = taskId,
+            dayKey = dayKey,
+            completedAt = o.timestamp("completedAt"),
+            rewardCoins = o.intIn("rewardCoins", 0..ProgressBackupLimits.MAX_DAILY_TASK_REWARD_COINS),
+        )
+    }
 
     private fun TreasureItem.toJson() = JSONObject()
         .put("emoji", emoji).put("count", count).put("firstFoundAt", firstFoundAt)
@@ -255,9 +410,8 @@ object ProgressBackupCodec {
     private fun treasureFrom(o: JSONObject): TreasureItem {
         val emoji: String = o.text("emoji")
         require(TreasureCatalog.getByEmoji(emoji) != null) { "treasure" }
-        val count = o.nonNegative("count")
-        val totalFound = o.nonNegative("totalFound")
-        require(count <= totalFound) { "treasure" }
+        val totalFound: Int = o.intIn("totalFound", 0..ProgressBackupLimits.MAX_TREASURES_TOTAL_FOUND)
+        val count: Int = o.intIn("count", 0..totalFound)
         return TreasureItem(
             emoji,
             count,
@@ -277,8 +431,13 @@ object ProgressBackupCodec {
             "finalCollectorPetId"
         }
         return TreasureCollectionStateEntity(
-            id = o.getInt("id").also { require(it == TreasureCollectionStateEntity.SINGLETON_ID) },
-            lastRewardedMilestone = o.nonNegative("lastRewardedMilestone"),
+            id = o.getLong("id")
+                .also { require(it == TreasureCollectionStateEntity.SINGLETON_ID.toLong()) { "id" } }
+                .toInt(),
+            lastRewardedMilestone = o.intIn(
+                "lastRewardedMilestone",
+                0..ProgressBackupLimits.MAX_TREASURE_MILESTONE,
+            ),
             completedAt = o.timestamp("completedAt"),
             finalCollectorPetId = collector,
         )
@@ -291,10 +450,10 @@ object ProgressBackupCodec {
         .put("rareEventsWitnessed", rareEventsWitnessed)
 
     private fun petProgressFrom(o: JSONObject) = PetProgressBackup(
-        happinessPoints = o.nonNegative("happinessPoints"),
-        totalActiveMinutes = o.nonNegative("totalActiveMinutes"),
-        totalInteractions = o.nonNegative("totalInteractions"),
-        rareEventsWitnessed = o.nonNegative("rareEventsWitnessed"),
+        happinessPoints = o.intIn("happinessPoints", 0..ProgressBackupLimits.MAX_HAPPINESS_POINTS),
+        totalActiveMinutes = o.intIn("totalActiveMinutes", 0..ProgressBackupLimits.MAX_ACTIVE_MINUTES),
+        totalInteractions = o.intIn("totalInteractions", 0..ProgressBackupLimits.MAX_TOTAL_INTERACTIONS),
+        rareEventsWitnessed = o.intIn("rareEventsWitnessed", 0..ProgressBackupLimits.MAX_RARE_EVENTS),
     )
 
     private fun EquippedCosmeticBackup.toJson() = JSONObject()

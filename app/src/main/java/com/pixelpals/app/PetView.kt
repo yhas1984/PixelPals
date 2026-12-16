@@ -81,7 +81,10 @@ class PetView(
     private val repository: PixelPalsRepository = AppServices.repository(context)
     private val analytics: AnalyticsTracker = AppServices.analytics(context)
     private val uiScope = CoroutineScope(Dispatchers.Main + Job())
-    private val scheduledSleep by lazy { com.pixelpals.app.feature.home.ScheduledPetSleep(context, petType, uiScope) }
+    private val scheduledSleepDelegate: Lazy<com.pixelpals.app.feature.home.ScheduledPetSleep> = lazy {
+        com.pixelpals.app.feature.home.ScheduledPetSleep(context, petType, uiScope)
+    }
+    private val scheduledSleep: com.pixelpals.app.feature.home.ScheduledPetSleep by scheduledSleepDelegate
     private var companionHome: com.pixelpals.app.database.CompanionHomeEntity? = null
     private var companionTraits = com.pixelpals.app.feature.home.CompanionTraits(1f, 1f)
     fun setCompanionHome(home: com.pixelpals.app.database.CompanionHomeEntity?) {
@@ -333,19 +336,24 @@ class PetView(
     private var lastWindowY = 0
 
     /**
-     * Frame pacing adaptativo para minimizar batería:
+     * Frame pacing adaptativo para minimizar batería (ver [PetFramePacingPolicy]):
      *   - 60 FPS si hay actividad visible (movimiento, estados, burbuja, tesoro),
+     *   - 10 FPS durante el descanso programado o con movimiento reducido,
      *   - 30 FPS si solo anima un cosmético envolvente (aura/float),
      *   - 12 FPS en idle profundo (la mascota está quieta y sin efectos).
      */
-    private fun nextFrameDelayMs(wasMoving: Boolean): Long {
-        if (companionPreferences.reducedMotion && state == PetState.IDLE && desktopCare?.isActive != true) return 100L
-        if (desktopCare?.isActive == true || state != PetState.IDLE || bubbleTimer > 0f || treasureReactionTimer > 0f || wasMoving) {
-            return FRAME_INTERVAL_ACTIVE_MS
-        }
-        if (hasAnimatedCosmetic()) return FRAME_INTERVAL_COSMETIC_MS
-        return FRAME_INTERVAL_IDLE_MS
-    }
+    private fun nextFrameDelayMs(wasMoving: Boolean): Long = PetFramePacingPolicy.nextFrameDelayMs(
+        PetFramePacingPolicy.Input(
+            isReducedMotion = companionPreferences.reducedMotion,
+            isScheduledSleeping = scheduledSleepDelegate.isInitialized() && scheduledSleep.active,
+            isDesktopCareActive = desktopCare?.isActive == true,
+            isIdle = state == PetState.IDLE,
+            hasBubble = bubbleTimer > 0f,
+            hasTreasureReaction = treasureReactionTimer > 0f,
+            hasWindowMoved = wasMoving,
+            hasAnimatedCosmetic = hasAnimatedCosmetic(),
+        )
+    )
 
     private fun hasAnimatedCosmetic(): Boolean {
         val effect = equippedCosmetic?.effect
@@ -809,6 +817,10 @@ class PetView(
     }
 
     private fun update(dt: Float) {
+        // La burbuja y la reacción a tesoro son temporizadores visuales y deben
+        // avanzar también durante el descanso programado: si se congelaran, la
+        // burbuja no expiraría nunca y el bucle seguiría a 60 fps toda la noche (B3).
+        advanceTransientTimers(dt)
         val canRest: Boolean = state == PetState.IDLE && desktopCare?.isActive != true && !isTouchPending
         behavior?.onScheduledRestRequested(canRest && scheduledSleep.wantsRest())
         behavior?.advanceScheduledRestTransition(dt, companionPreferences.reducedMotion)
@@ -838,15 +850,6 @@ class PetView(
             }
         }
 
-        // bubbleTimer está en ms conceptualmente; dt viene en segundos.
-        if (bubbleTimer > 0f) {
-            bubbleTimer -= dt * 1000f
-            bubbleAlpha = (bubbleTimer / bubbleDurationMs).coerceIn(0f, 1f)
-            if (bubbleTimer <= 0f) {
-                bubbleText = null
-                bubbleAlpha = 0f
-            }
-        }
         ambientBubbleCooldown -= dt * companionTraits.initiative
         if (ambientBubbleCooldown <= 0f && bubbleText == null && state == PetState.IDLE) {
             maybeShowAmbientMoodBubble()
@@ -870,9 +873,6 @@ class PetView(
             }
         }
 
-        if (treasureReactionTimer > 0f) {
-            treasureReactionTimer = (treasureReactionTimer - dt).coerceAtLeast(0f)
-        }
         if (treasureReactionTimer > 0f && !companionPreferences.reducedMotion) {
             val progress = 1f - (treasureReactionTimer / treasureReactionDuration)
             val bounce = abs(sin(progress * PI.toFloat() * 3f))
@@ -888,6 +888,22 @@ class PetView(
             treasureEffectOffsetX = 0f
             treasureEffectOffsetY = 0f
             treasureEffectRotation = 0f
+        }
+    }
+
+    /** Avanza los temporizadores visuales transitorios (burbuja y reacción a tesoro). */
+    private fun advanceTransientTimers(dt: Float) {
+        // bubbleTimer está en ms conceptualmente; dt viene en segundos.
+        if (bubbleTimer > 0f) {
+            bubbleTimer -= dt * 1000f
+            bubbleAlpha = (bubbleTimer / bubbleDurationMs).coerceIn(0f, 1f)
+            if (bubbleTimer <= 0f) {
+                bubbleText = null
+                bubbleAlpha = 0f
+            }
+        }
+        if (treasureReactionTimer > 0f) {
+            treasureReactionTimer = (treasureReactionTimer - dt).coerceAtLeast(0f)
         }
     }
 
@@ -1296,7 +1312,11 @@ class PetView(
     }
 
     override fun onDetachedFromWindow() {
-        cancelDesktopCare()
+        // Si la vista se retira sin pasar por PetService.removePetOverlay, el
+        // bucle de frames debe detenerse antes de destruir el comportamiento:
+        // pauseAnimation cancela el cuidado, vuelca el progreso, retira el frame
+        // runnable y pausa el behavior (B3).
+        pauseAnimation()
         frameHandler.removeCallbacks(holdRunnable)
         isTouchPending = false
         behaviorOwnsTouch = false
@@ -1367,9 +1387,6 @@ class PetView(
         const val BUBBLE_TEXT_RATIO = 0.24f
         const val BUBBLE_MIN_TEXT_RATIO = 0.12f
         const val BUBBLE_TEXT_STEP_RATIO = 0.01f
-        const val FRAME_INTERVAL_ACTIVE_MS = 16L
-        const val FRAME_INTERVAL_COSMETIC_MS = 33L
-        const val FRAME_INTERVAL_IDLE_MS = 83L
         const val TIME_GREETING_CHECK_INTERVAL_MS = 60_000L
         const val MAX_PHYSICS_LAUNCH_SPEED = 2_200f
     }

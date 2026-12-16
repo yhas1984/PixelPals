@@ -305,6 +305,7 @@ class TreasureAlbumActivity : AppCompatActivity() {
         window.statusBarColor = ContextCompat.getColor(this, R.color.surface_base)
         window.navigationBarColor = ContextCompat.getColor(this, R.color.surface_base)
         com.pixelpals.app.core.ui.applySystemBarAppearance(this)
+        com.pixelpals.app.core.ui.SecureWindow.hideOverlayWindows(window)
     }
 
     private fun applySystemBarsInsets(): Unit {

@@ -39,6 +39,7 @@ import com.pixelpals.app.PetService
 import com.pixelpals.app.MainActivity
 import com.pixelpals.app.R
 import com.pixelpals.app.data.prefs.SelectedPetStore
+import com.pixelpals.app.data.repository.PetProgress
 import com.pixelpals.app.status.PetMood
 import com.pixelpals.app.status.PetPersonality
 import com.pixelpals.app.navigation.PixelPalsDestination
@@ -89,6 +90,8 @@ class PetDashboardActivity : AppCompatActivity() {
     private lateinit var txtBondJourney: TextView
     private lateinit var txtSuggestion: TextView
     private lateinit var txtProgressHighlights: TextView
+    private lateinit var txtCareLevel: TextView
+    private lateinit var txtCareStats: TextView
     private lateinit var txtHealth: TextView
     private lateinit var txtEnergy: TextView
     private lateinit var txtHunger: TextView
@@ -136,6 +139,7 @@ class PetDashboardActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.pixelpals.app.core.ui.SecureWindow.hideOverlayWindows(window)
         setTitle(R.string.dashboard_title)
         edgeToEdge()
         setContentView(R.layout.activity_pet_dashboard)
@@ -197,6 +201,7 @@ class PetDashboardActivity : AppCompatActivity() {
             bind(model)
             onResult = { result ->
                 if (result is CareSceneResult.Completed) lifecycleScope.launch {
+                    recordCompletedCare()
                     refreshDashboard(applyCheckIn = false)
                     val memoryUnlocked: Boolean = result.after.memoriesUnlocked > result.before.memoriesUnlocked
                     if (!offerReminderOptInAfterCare()) {
@@ -237,6 +242,8 @@ class PetDashboardActivity : AppCompatActivity() {
         txtBondJourney = findViewById(R.id.txtBondJourney)
         txtSuggestion = findViewById(R.id.txtSuggestion)
         txtProgressHighlights = findViewById(R.id.txtProgressHighlights)
+        txtCareLevel = findViewById(R.id.txtCareLevel)
+        txtCareStats = findViewById(R.id.txtCareStats)
         txtHealth = findViewById(R.id.txtHealth)
         txtEnergy = findViewById(R.id.txtEnergy)
         txtHunger = findViewById(R.id.txtHunger)
@@ -313,6 +320,9 @@ class PetDashboardActivity : AppCompatActivity() {
                 val before = repository.getStatusSnapshot(selectedPet)
                 val memoriesBefore = repository.getMemories(selectedPet).map { it.id }.toSet()
                 val after = repository.applyCareAction(selectedPet, action)
+                if (didCareActionApply(before, after)) {
+                    recordCompletedCare()
+                }
                 PetCareNotificationManager.cancel(this@PetDashboardActivity)
                 PetCareNotificationScheduler.schedule(this@PetDashboardActivity)
                 val newMemory = repository.getMemories(selectedPet).firstOrNull { it.id !in memoriesBefore }
@@ -354,6 +364,9 @@ class PetDashboardActivity : AppCompatActivity() {
             if (applyCheckIn && !isPetAway) {
                 val before = repository.getStatusSnapshot(selectedPet)
                 val after = repository.applyCareAction(selectedPet, CareAction.CHECK_IN)
+                if (didCareActionApply(before, after)) {
+                    recordCompletedCare()
+                }
                 if (after.bond > before.bond) {
                     PetService.requestPetRefresh(
                         this@PetDashboardActivity,
@@ -480,6 +493,10 @@ class PetDashboardActivity : AppCompatActivity() {
             tasks.size,
             memories.size
         )
+        val careProgress: PetProgress = PetProgress(this)
+        // Se pasa la Activity para resolver los textos en el idioma elegido en la app.
+        txtCareLevel.text = careProgress.careLevelSummary(this)
+        txtCareStats.text = careProgress.careStatsSummary(this)
         txtHealth.text = getString(R.string.dashboard_health_format, snapshot.health)
         txtEnergy.text = getString(R.string.dashboard_energy_format, snapshot.energy)
         txtHunger.text = getString(R.string.dashboard_hunger_format, snapshot.hunger)
@@ -668,6 +685,27 @@ class PetDashboardActivity : AppCompatActivity() {
         val goal = BondJourney.nextGoal(bond) ?: return getString(R.string.dashboard_bond_complete)
         return getString(R.string.dashboard_next_goal_format, getString(goal.first), goal.second)
     }
+
+    /**
+     * Registra una acción de cuidado completada en el progreso global de cuidado
+     * (+1 interacción y +5 XP) y vuelca los pendientes. Se llama una sola vez por
+     * acción completada, tanto desde el panel de escenas como en la ruta directa.
+     * El overlay ya registra sus propios toques en PetView y no se duplica aquí.
+     */
+    private fun recordCompletedCare(): Unit {
+        val progress: PetProgress = PetProgress(this)
+        progress.trackInteraction()
+        progress.flush()
+    }
+
+    /**
+     * Indica si el repositorio aplicó la acción de cuidado. Las acciones aplicadas
+     * actualizan `lastInteractionAt` (y CHECK_IN además puede subir el vínculo);
+     * CHECK_IN ya realizado hoy, o una acción bloqueada por expedición, devuelven
+     * el snapshot sin esos cambios y no deben contar como cuidado completado.
+     */
+    private fun didCareActionApply(before: PetStatusSnapshot, after: PetStatusSnapshot): Boolean =
+        after.bond > before.bond || after.lastInteractionAt != before.lastInteractionAt
 
     private fun careBubble(action: CareAction): String {
         return getString(

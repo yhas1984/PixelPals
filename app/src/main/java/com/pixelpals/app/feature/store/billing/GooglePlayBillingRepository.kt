@@ -16,6 +16,7 @@ import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryProductDetailsResult
 import com.android.billingclient.api.QueryPurchasesParams
 import com.pixelpals.app.BuildConfig
+import com.pixelpals.app.PetService
 import com.pixelpals.app.R
 import com.pixelpals.app.core.analytics.AnalyticsTracker
 import com.pixelpals.app.data.catalog.CoinProduct
@@ -198,8 +199,21 @@ class GooglePlayBillingRepository(
                 )
             )
             .build()
-        val result = billingClient.launchBillingFlow(activity, params)
+        // M4: el overlay (y su nube de cuidados) se suprime antes de abrir el
+        // checkout de Play y solo se libera cuando la compra termina, el
+        // watchdog actúa como red de seguridad o se cierra el repositorio.
+        updateBillingFlowSuppression(true)
+        val result: BillingResult = try {
+            billingClient.launchBillingFlow(activity, params)
+        } catch (error: Exception) {
+            updateBillingFlowSuppression(false)
+            val failureMessage: String = error.message?.takeIf { it.isNotBlank() }
+                ?: "No se pudo abrir Google Play"
+            resolveActive(request.token, PurchaseResult.Failure(failureMessage))
+            return
+        }
         if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+            updateBillingFlowSuppression(false)
             resolveActive(
                 request.token,
                 PurchaseResult.Failure(result.debugMessage.ifBlank { "No se pudo abrir Google Play" }),
@@ -211,6 +225,10 @@ class GooglePlayBillingRepository(
         // posibilidad de resolverla cuando llegue la actualización tardía.
         scope.launch {
             delay(PURCHASE_WATCHDOG_MS)
+            // Red de seguridad: si Play nunca devolvió el control (callback
+            // perdido), liberar la supresión para que el overlay no quede oculto
+            // indefinidamente.
+            updateBillingFlowSuppression(false)
             try {
                 resolveTimedOutRequest(request.token, productId)
             } catch (cancelled: CancellationException) {
@@ -276,6 +294,9 @@ class GooglePlayBillingRepository(
         billingResult: BillingResult,
         purchases: MutableList<Purchase>?,
     ) {
+        // Cualquier actualización (éxito, cancelación o error) devuelve el control
+        // desde Play: reevaluar la visibilidad del overlay (M4).
+        updateBillingFlowSuppression(false)
         if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
             resolveOrNotifyLate(PurchaseResult.Cancelled)
             return
@@ -661,6 +682,15 @@ class GooglePlayBillingRepository(
         listener?.invoke(result)
     }
 
+    /**
+     * Suprime o libera el overlay y la nube de cuidados durante el checkout de
+     * Google Play (M4). PetService oculta de inmediato al activarse y reevalúa
+     * la visibilidad al liberarse.
+     */
+    private fun updateBillingFlowSuppression(active: Boolean) {
+        PetService.setBillingFlowActive(appContext, active)
+    }
+
     private suspend fun queryPurchasesWithConnection(): Pair<BillingResult, List<Purchase>>? {
         val setup: BillingResult = withTimeoutOrNull(BILLING_TIMEOUT_MS) { ensureConnected() } ?: return null
         if (setup.responseCode != BillingClient.BillingResponseCode.OK) return null
@@ -765,6 +795,7 @@ class GooglePlayBillingRepository(
         .build()
 
     fun close() {
+        updateBillingFlowSuppression(false)
         latePurchaseListener = null
         billingClient.endConnection()
         scope.cancel()

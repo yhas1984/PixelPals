@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.*
 import android.widget.*
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.*
@@ -12,6 +13,7 @@ import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.feature.treasure.TreasureAlbumActivity
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.core.review.PlayReviewLauncher
+import com.pixelpals.app.core.review.ReviewPromptInput
 import kotlinx.coroutines.*
 import java.time.Instant
 import java.time.ZoneId
@@ -27,6 +29,9 @@ class AdventuresFragment : Fragment() {
     private var currentExpedition: com.pixelpals.app.database.CompanionExpeditionEntity? = null
     private var travelRemainingText: TextView? = null
     private var revealDeparture: Boolean = false
+    private var rewardDialog: AlertDialog? = null
+    private var rewardDialogShowing: Boolean = false
+    private var viewDestroyed: Boolean = false
     private val scenes: MutableList<HomeSceneView> = mutableListOf()
 
     private data class TravelRenderKey(
@@ -67,20 +72,41 @@ class AdventuresFragment : Fragment() {
         return ScrollView(requireContext()).apply { addView(column) }
     }
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
+        viewDestroyed = false
+        rewardDialog = null
+        rewardDialogShowing = false
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 launch { model.world.collect { renderTravel(it) } }
                 launch { model.journal.collect { renderJournal(it) } }
                 launch { model.memories.collect { renderJournal(model.journal.value) } }
                 launch { model.error.collect { if (it) { revealDeparture = false; Toast.makeText(requireContext(), R.string.home_error, Toast.LENGTH_LONG).show(); model.error.value = false } } }
-                launch { model.reviewMoments.collect { PlayReviewLauncher(requireContext()).maybeLaunch(requireActivity(), it) } }
-                launch { model.expeditionRewards.collect { reward -> showExpeditionReward(reward) } }
+                launch { model.pendingExpeditionEvents.collect { processPendingEvents() } }
                 launch { while (isActive) { model.refresh(); delay(10_000) } }
             }
         }
     }
+
+    /**
+     * Reparte los eventos pendientes de la vuelta de expedición una sola vez:
+     * primero el botín (se consume al mostrarlo para no duplicarlo al recrear)
+     * y, cuando ya no queda botín en pantalla, el momento de review.
+     */
+    private fun processPendingEvents(): Unit {
+        if (viewDestroyed || !isAdded) return
+        if (!viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        while (!rewardDialogShowing) {
+            val reward: ExpeditionReward = model.consumePendingExpeditionReward() ?: break
+            showExpeditionReward(reward)
+        }
+        if (rewardDialogShowing) return
+        while (!viewDestroyed && isAdded) {
+            val moment: ReviewPromptInput = model.consumePendingReviewMoment() ?: break
+            PlayReviewLauncher(requireContext()).maybeLaunch(requireActivity(), moment)
+        }
+    }
+
     private fun showExpeditionReward(reward: ExpeditionReward) {
-        if (!isAdded) return
         val lines = mutableListOf<String>()
         lines += getString(
             if (reward.isNewTreasure) R.string.adventure_loot_treasure_new
@@ -92,11 +118,21 @@ class AdventuresFragment : Fragment() {
         if (reward.decorationIds.isNotEmpty()) {
             lines += getString(R.string.adventure_loot_decoration, reward.decorationIds.size)
         }
-        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+        val dialog: AlertDialog = AlertDialog.Builder(requireContext())
             .setTitle(R.string.adventure_loot_title)
             .setMessage(lines.joinToString("\n"))
             .setPositiveButton(android.R.string.ok, null)
-            .show()
+            .create()
+        dialog.setOnDismissListener {
+            if (rewardDialog === dialog) {
+                rewardDialog = null
+                rewardDialogShowing = false
+            }
+            processPendingEvents()
+        }
+        rewardDialog = dialog
+        rewardDialogShowing = true
+        dialog.show()
     }
 
     private fun renderTravel(world: CompanionWorld): Unit {
@@ -177,6 +213,11 @@ class AdventuresFragment : Fragment() {
     override fun onResume(): Unit { super.onResume(); model.refresh(); scenes.forEach { it.resume() } }
     override fun onPause(): Unit { scenes.forEach { it.pause() }; super.onPause() }
     override fun onDestroyView(): Unit {
+        viewDestroyed = true
+        rewardDialog?.setOnDismissListener(null)
+        runCatching { rewardDialog?.dismiss() }
+        rewardDialog = null
+        rewardDialogShowing = false
         scenes.forEach { it.pause() }
         scenes.clear()
         body = null

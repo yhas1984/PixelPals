@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -170,31 +171,40 @@ android {
             // Gradle fails the release task when the configured keystore is
             // missing or incomplete.
             signingConfig = signingConfigs.getByName("release")
-            // La configuración de release usa los IDs reales facilitados para
-            // la app. El banner sigue siendo opcional y App Open se muestra
-            // solo desde el tercer uso, una vez por proceso.
-            val releaseAdMobAppId = ((project.findProperty("pixelpals.admob.appId") as String?)
-                ?: System.getenv("PIXELPALS_ADMOB_APP_ID"))
-                ?: "ca-app-pub-7237195189489154~5341119255"
-            val releaseAdMobAppOpenId =
-                ((project.findProperty("pixelpals.admob.appOpenId") as String?)
-                    ?: System.getenv("PIXELPALS_ADMOB_APP_OPEN_ID"))
-                    ?: "ca-app-pub-7237195189489154/2748569339"
-            val releaseAdMobBannerId = (project.findProperty("pixelpals.admob.bannerId") as String?)
-                ?: System.getenv("PIXELPALS_ADMOB_BANNER_ID")
-                ?: "ca-app-pub-7237195189489154/7396436951"
+            // Los IDs de producción NO se versionan. Se leen, por prioridad, de
+            // gradle.properties, variables de entorno o release.local.properties
+            // (ignorado por Git). Sin configuración, el build release usa el App ID
+            // de PRUEBA de Google con anuncios desactivados (fail-closed).
+            val releaseLocalProperties = Properties()
+            rootProject.file("release.local.properties").takeIf { it.exists() }?.inputStream()?.use {
+                releaseLocalProperties.load(it)
+            }
+            fun releaseAdsValue(property: String, environment: String): String? =
+                (project.findProperty(property) as String?)?.takeIf { it.isNotBlank() }
+                    ?: System.getenv(environment)?.takeIf { it.isNotBlank() }
+                    ?: releaseLocalProperties.getProperty(property)?.takeIf { it.isNotBlank() }
+            val releaseAdMobAppId: String? = releaseAdsValue("pixelpals.admob.appId", "PIXELPALS_ADMOB_APP_ID")
+            val releaseAdMobAppOpenId: String? = releaseAdsValue("pixelpals.admob.appOpenId", "PIXELPALS_ADMOB_APP_OPEN_ID")
+            val releaseAdMobBannerId: String? = releaseAdsValue("pixelpals.admob.bannerId", "PIXELPALS_ADMOB_BANNER_ID")
+            if (releaseAdMobAppId == null || (releaseAdMobAppOpenId == null && releaseAdMobBannerId == null)) {
+                logger.warn(
+                    "Release AdMob IDs are not configured; building with ads disabled and Google test App ID. " +
+                        "Set pixelpals.admob.appId/appOpenId/bannerId, PIXELPALS_ADMOB_* or release.local.properties.",
+                )
+            }
             manifestPlaceholders["adMobAppId"] = releaseAdMobAppId
+                ?: "ca-app-pub-3940256099942544~3347511713"
             buildConfigField(
                 "String",
                 "ADMOB_APP_OPEN_AD_UNIT_ID",
-                "\"$releaseAdMobAppOpenId\"",
+                "\"${releaseAdMobAppOpenId.orEmpty()}\"",
             )
             // Sin esto el banner de release heredaba la unidad de PRUEBA del
             // bloque defaultConfig (visto en QA 2.6.0 en dispositivo).
             buildConfigField(
                 "String",
                 "ADMOB_BANNER_AD_UNIT_ID",
-                "\"$releaseAdMobBannerId\"",
+                "\"${releaseAdMobBannerId.orEmpty()}\"",
             )
             buildConfigField(
                 "boolean",
