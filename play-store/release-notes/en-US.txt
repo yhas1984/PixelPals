@@ -1,7 +1,7 @@
-PixelPals 2.6.4 brings UI polish and logic fixes:
-· Settings on one screen, a clearer Store and a Home that puts care first.
-· Safer progress copy: no duplicate rewards, keeps your coins and purchases.
-· Accurate wallet, recoverable pending purchases and overlay hidden during checkout.
-· Reminders with real opt-in, a 2-hour snooze and post-care offer.
-· Coherent expeditions, better treasure pacing, visible care level and instant UMP consent revocation.
+PixelPals 2.6.5 brings accessibility and performance improvements:
+· Store and Companions stay readable at large text sizes.
+· Clearer, non-duplicated TalkBack descriptions.
+· Tela uses less battery on Home and in the desktop overlay.
+· Clear warning that progress copies are not encrypted.
+· Updated ads SDK and internal stability fixes.
 Thanks for caring for your companions.

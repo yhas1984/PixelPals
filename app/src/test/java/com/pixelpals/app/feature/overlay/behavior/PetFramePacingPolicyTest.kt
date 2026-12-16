@@ -91,4 +91,37 @@ class PetFramePacingPolicyTest {
             ),
         )
     }
+
+    @Test
+    fun telaAutonomousMovementUsesCalmPacingAndActiveInteractionsStayAtSixty() {
+        val telaMoving: PetFramePacingPolicy.Input = input().copy(isIdle = false, isCalmTela = true)
+        assertEquals(
+            PetFramePacingPolicy.TELA_CALM_INTERVAL_MS,
+            PetFramePacingPolicy.nextFrameDelayMs(telaMoving),
+        )
+        assertEquals(
+            "Tela autonomous window movement stays at calm pacing",
+            PetFramePacingPolicy.TELA_CALM_INTERVAL_MS,
+            PetFramePacingPolicy.nextFrameDelayMs(telaMoving.copy(hasWindowMoved = true)),
+        )
+        for (activeInput: PetFramePacingPolicy.Input in listOf(
+            telaMoving.copy(isDesktopCareActive = true),
+            telaMoving.copy(hasBubble = true),
+            telaMoving.copy(hasTreasureReaction = true),
+            telaMoving.copy(hasUserTouch = true),
+        )) {
+            assertEquals(
+                PetFramePacingPolicy.ACTIVE_INTERVAL_MS,
+                PetFramePacingPolicy.nextFrameDelayMs(activeInput),
+            )
+        }
+        assertEquals(
+            PetFramePacingPolicy.REDUCED_MOTION_INTERVAL_MS,
+            PetFramePacingPolicy.nextFrameDelayMs(telaMoving.copy(isReducedMotion = true)),
+        )
+        assertEquals(
+            PetFramePacingPolicy.SLEEP_INTERVAL_MS,
+            PetFramePacingPolicy.nextFrameDelayMs(telaMoving.copy(isScheduledSleeping = true)),
+        )
+    }
 }

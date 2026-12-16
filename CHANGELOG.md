@@ -2,6 +2,20 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.6.5] — 2026-12-16 (en preparación)
+
+Correcciones derivadas de las auditorías pre-producción de 2.6.4. Pendiente de build 2.6.5/30, verificación completa y subida a Play.
+
+### Fixed
+- **Dependencias/SDK:** `play-services-ads` 25.6.0 (hsdp 2.2.0: evita el posible crash de `HsdpShimActivity` en arranque/restauración y retira el aviso de SDK obsoleto), Billing 9.2.1, WorkManager 2.12.0, Room 2.8.5, AppCompat 1.8.0 y Lifecycle 2.11.1. `core-ktx` se mantiene en 1.18.0 porque 1.20.0 exige compileSdk 37/AGP 9.1.
+- **Accesibilidad:** tarjetas de Tienda/Compañeros a fuente 2.0 (estado en su propia línea, botón de acción en una línea con autoSize, descripción hasta 3 líneas); una sola descripción TalkBack por tarjeta y botón con nombre de mascota; vistas táctiles con `performClick` (`CareOverlayController`, `CorgiCareCloudView`, `MokiPreviewView`); test instrumentado `PetCatalogAccessibilityTest`.
+- **Rendimiento/batería (Tela):** Home de Tela a 30 fps; overlay de Tela autónomo a 30 fps (60 fps en cuidado, burbuja, tesoro o toque); `TelaWebOverlayController` evita relayouts/geometría/estado redundantes; `PetFramePacingPolicy` con `TELA_CALM_INTERVAL_MS` y tests.
+- **Privacidad/copy:** el aviso de copia de progreso indica que no está cifrada; README y notas de Play actualizados; se retira la afirmación no verificada de «retirada instantánea UMP».
+- **Docs:** informes de auditoría corregidos (falso positivo de `LogcatAnalyticsTracker`: release usa `NoOp`; `core-ktx` 1.20.0 incompatible con compileSdk 36) y evidencia de optimización de Tela.
+
+### Verificación
+- **484/484** unitarios (102 suites), lint 286 avisos / 0 errores / 0 accesibilidad; **suite instrumentada en OnePlus NE2213: 454 tests, 0 fallos, 54 saltados por diseño**, `PetCatalogAccessibilityTest` 2/2; release `2.6.5/30` firmada y verificada (AAB SHA-256 `3e49983a…`; APK `df950bad…`). Evidencia y pendientes en `docs/RELEASE-2.6.5.md`.
+
 ## [2.6.4] — 2026-12-16 (en pruebas internas)
 
 Subida a pruebas internas de Google Play el 2026-12-16; pendiente de promoción a producción tras revisar Android Vitals y completar las declaraciones de Play Console. Incluye mejoras de interfaz y las ráfagas lógicas 1, 2 y 3.

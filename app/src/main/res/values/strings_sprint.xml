@@ -4,7 +4,7 @@
     <string name="onboarding_adopt">Adopt %1$s</string>
     <string name="backup_export">Save a copy of your progress</string>
     <string name="backup_import">Restore a copy</string>
-    <string name="backup_export_done">Copy saved. Keep it somewhere safe: it holds your diary. Coins, purchases and home decorations are not included.</string>
+    <string name="backup_export_done">Copy saved. Keep it somewhere safe: it holds your diary and is not encrypted. Coins, purchases and home decorations are not included.</string>
     <string name="backup_import_invalid">That file is not a valid PixelPals copy.</string>
     <string name="backup_import_title">Restore this copy?</string>
     <string name="backup_import_message">Copy from %1$s. Adopted companions: %2$d. Restoring replaces earned progress on this phone, but keeps your coins, purchases and home decorations. Purchases made with money come back with “Restore purchases”. Any expedition in progress will be cancelled.</string>

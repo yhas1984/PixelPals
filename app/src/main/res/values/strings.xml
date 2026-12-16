@@ -94,6 +94,7 @@
     <string name="selection_selected_button">Selected</string>
     <string name="selection_launching_pet_format">%1$s is heading out to play! 🐾</string>
     <string name="selection_item_content_description">%1$s, %2$s. %3$s</string>
+    <string name="selection_action_content_description">%1$s %2$s</string>
 
     <!-- Dashboard -->
     <string name="dashboard_title">Your companion</string>

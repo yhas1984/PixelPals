@@ -67,9 +67,15 @@ class CareOverlayController(
             onClose = { close() }
             onResult = this@CareOverlayController.onResult
         }
-        val scroll: ScrollView = ScrollView(themed).apply { isFillViewport = false; addView(content) }
-        scroll.setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) { close(); true } else false
+        val scroll: ScrollView = CareScrollView(themed).apply { isFillViewport = false; addView(content) }
+        scroll.setOnTouchListener { view, event ->
+            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                close()
+                true
+            } else {
+                if (event.actionMasked == MotionEvent.ACTION_UP) view.performClick()
+                false
+            }
         }
         panel = content
         try {
@@ -115,4 +121,11 @@ class CareOverlayController(
     }
 
     private fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).toInt()
+}
+
+private class CareScrollView(context: Context) : ScrollView(context) {
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
 }

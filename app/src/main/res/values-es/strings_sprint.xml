@@ -4,7 +4,7 @@
     <string name="onboarding_adopt">Adoptar a %1$s</string>
     <string name="backup_export">Guardar una copia de tu progreso</string>
     <string name="backup_import">Restaurar una copia</string>
-    <string name="backup_export_done">Copia guardada. Guárdala en un sitio seguro: contiene tu diario. No incluye monedas, compras ni decoración del hogar.</string>
+    <string name="backup_export_done">Copia guardada. Guárdala en un sitio seguro: contiene tu diario y no está cifrada. No incluye monedas, compras ni decoración del hogar.</string>
     <string name="backup_import_invalid">Ese archivo no es una copia válida de PixelPals.</string>
     <string name="backup_import_title">¿Restaurar esta copia?</string>
     <string name="backup_import_message">Copia del %1$s. Compañeros adoptados: %2$d. Restaurar sustituye el progreso ganado de este móvil, pero conserva tus monedas, compras y decoración del hogar. Las compras con dinero vuelven con «Restaurar compras». Se cancelará la expedición en curso.</string>

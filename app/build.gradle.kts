@@ -33,8 +33,8 @@ android {
         applicationId = "com.pixelpals.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 29
-        versionName = "2.6.4"
+        versionCode = 30
+        versionName = "2.6.5"
         // Care scenes are a shipped feature in every build variant: an
         // ordinary release must never silently lose the care animations
         // (regression in 2.6.0, built without the old candidate flag).
@@ -274,20 +274,20 @@ android {
 dependencies {
     // AndroidX Core
     implementation("androidx.core:core-ktx:1.18.0")
-    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("androidx.appcompat:appcompat:1.8.0")
 
     // Material Design 3
     implementation("com.google.android.material:material:1.14.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
-    implementation("androidx.lifecycle:lifecycle-process:2.11.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-process:2.11.1")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
-    implementation("androidx.work:work-runtime-ktx:2.11.2")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
 
     // ConstraintLayout
     implementation("androidx.constraintlayout:constraintlayout:2.2.2")
 
     // Room Database
-    val roomVersion = "2.8.4"
+    val roomVersion = "2.8.5"
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
     ksp("androidx.room:room-compiler:$roomVersion")
@@ -297,7 +297,7 @@ dependencies {
     testImplementation("androidx.test:core:1.7.0")
     testImplementation("androidx.test:runner:1.7.0")
     testImplementation("androidx.room:room-testing:$roomVersion")
-    testImplementation("androidx.work:work-testing:2.11.2")
+    testImplementation("androidx.work:work-testing:2.12.0")
     testImplementation("org.json:json:20240303")
 
     androidTestImplementation("junit:junit:4.13.2")
@@ -312,14 +312,14 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     // Google Play Billing
-    implementation("com.android.billingclient:billing-ktx:9.1.0")
+    implementation("com.android.billingclient:billing-ktx:9.2.1")
 
     // Official Google Play in-app review flow.
     implementation("com.google.android.play:review:2.0.2")
     implementation("com.google.android.play:review-ktx:2.0.2")
 
     // AdMob (banner adaptativo en la tienda)
-    implementation("com.google.android.gms:play-services-ads:25.4.0")
+    implementation("com.google.android.gms:play-services-ads:25.6.0")
 
     // User Messaging Platform (consent before requesting ads)
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")

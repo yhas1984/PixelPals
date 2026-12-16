@@ -16,6 +16,8 @@ import com.pixelpals.app.database.HomeDecorationEntity
 import java.time.LocalTime
 import kotlin.math.*
 
+private const val TELA_HOME_FRAME_DELAY_MS: Long = 33L
+
 class HomeSceneView(context: Context) : View(context) {
     private val dreamPainter: PetDreamPainter = PetDreamPainter()
     private val painter: HomeScenePainter = HomeScenePainter()
@@ -560,6 +562,7 @@ class HomeSceneView(context: Context) : View(context) {
         running = true
         if (!showPet) postDelayed(tick, 60_000)
         else if (isMotionReduced || isTravelling || isEditing) postDelayed(tick, 1000)
+        else if (pet == PetType.TELA) postDelayed(tick, TELA_HOME_FRAME_DELAY_MS)
         else postOnAnimation(tick)
     }
     override fun onAttachedToWindow(): Unit { super.onAttachedToWindow(); schedule() }

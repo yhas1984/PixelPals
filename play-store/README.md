@@ -6,7 +6,7 @@ same visual assets and use independently localized metadata.
 
 - `metadata.json` contains titles, short descriptions and asset paths.
 - `listing/` contains the full descriptions uploaded to Google Play.
-- `release-notes/` contains the localized 2.6.3 notes.
+- `release-notes/` contains the localized 2.6.5 notes.
 - `assets/icon/` contains the 512 px store icon.
 - `assets/feature-graphic/` contains localized 1024×500 graphics.
 - `assets/screenshots/` contains eight localized 1080×1920 screenshots per language.

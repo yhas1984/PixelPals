@@ -191,6 +191,7 @@ internal class MokiPreviewView(context: Context) : View(context) {
         return true
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> return handleTouchDown(event)

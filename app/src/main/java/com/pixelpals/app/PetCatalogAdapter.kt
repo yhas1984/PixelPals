@@ -89,6 +89,11 @@ class PetCatalogAdapter(
             action.visibility = if (
                 mode == PetCatalogMode.SELECTION && item.state == CatalogItemState.SELECTED
             ) View.GONE else View.VISIBLE
+            action.contentDescription = context.getString(
+                R.string.selection_action_content_description,
+                action.text.toString(),
+                displayName,
+            )
             itemView.setBackgroundResource(
                 if (item.state == CatalogItemState.SELECTED && mode == PetCatalogMode.SELECTION) {
                     R.drawable.bg_card_pet_selected
@@ -103,9 +108,12 @@ class PetCatalogAdapter(
                 accessibleState,
                 description.text.toString(),
             )
-            image.contentDescription = itemView.contentDescription
             itemView.isClickable = false
-            itemView.isFocusable = false
+            // The summary root is the single accessible node for the card;
+            // name/description/badge/state are hidden descendants and the
+            // action button stays independently focusable.
+            itemView.isFocusable = true
+            itemView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
 
         private fun getStateText(item: PetCatalogItem): String {

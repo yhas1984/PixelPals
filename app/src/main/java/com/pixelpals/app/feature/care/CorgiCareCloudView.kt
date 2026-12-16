@@ -126,7 +126,13 @@ internal class CorgiCareCloudView(
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) { onDismiss(); return true }
+        if (event.actionMasked == MotionEvent.ACTION_UP) performClick()
         return super.onTouchEvent(event)
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 
     override fun onAttachedToWindow(): Unit { super.onAttachedToWindow(); post(animation) }

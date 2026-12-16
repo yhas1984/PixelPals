@@ -1,7 +1,7 @@
-PixelPals 2.6.4: mejoras de interfaz y lógica.
-· Ajustes en una pantalla, Tienda más clara e Inicio con los cuidados al frente.
-· Copia de progreso más segura: no duplica recompensas y conserva monedas y compras.
-· Monedero correcto, compras pendientes recuperables y overlay oculto al pagar.
-· Recordatorios con opt-in real y snooze de 2 h.
-· Expediciones coherentes, mejor ritmo de tesoros, nivel visible y consentimiento UMP respetado.
+PixelPals 2.6.5: mejoras de accesibilidad y rendimiento.
+· Tienda y Compañeros más legibles con texto grande.
+· TalkBack: descripciones más claras y sin duplicados.
+· Tela usa menos batería en Inicio y en el escritorio.
+· Aviso claro de que la copia de progreso no está cifrada.
+· SDK de anuncios actualizado y correcciones internas de estabilidad.
 Gracias por cuidar a tus compañeros.

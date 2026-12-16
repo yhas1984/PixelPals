@@ -352,6 +352,8 @@ class PetView(
             hasTreasureReaction = treasureReactionTimer > 0f,
             hasWindowMoved = wasMoving,
             hasAnimatedCosmetic = hasAnimatedCosmetic(),
+            isCalmTela = petType == PetType.TELA,
+            hasUserTouch = isTouchPending,
         )
     )
 

@@ -36,6 +36,10 @@ class TelaWebOverlayController(
     private var params = createParams()
     private var silkState: TelaSilkState? = null
     private var cornerWebState: TelaCornerWebState? = null
+    private var lastGeometryLeft: Int = Int.MIN_VALUE
+    private var lastGeometryTop: Int = Int.MIN_VALUE
+    private var appliedSilk: TelaSilkState? = null
+    private var appliedCornerWeb: TelaCornerWebState? = null
 
     fun render(state: TelaSilkState?) {
         silkState = state
@@ -56,7 +60,11 @@ class TelaWebOverlayController(
 
     private fun renderCurrent() {
         if (!visible || (silkState == null && cornerWebState == null)) {
-            view.setState(null, null)
+            if (appliedSilk != null || appliedCornerWeb != null) {
+                view.setState(null, null)
+                appliedSilk = null
+                appliedCornerWeb = null
+            }
             hideView()
             return
         }
@@ -95,14 +103,28 @@ class TelaWebOverlayController(
         val clampedRight = ceil(right).toInt().coerceIn(clampedLeft + 1, screenWidth)
         val clampedBottom = ceil(bottom).toInt().coerceIn(clampedTop + 1, screenHeight)
 
-        params.x = clampedLeft
-        params.y = clampedTop
-        params.width = (clampedRight - clampedLeft).coerceAtLeast(1)
-        params.height = (clampedBottom - clampedTop).coerceAtLeast(1)
-        view.setGeometry(clampedLeft, clampedTop)
-        view.setState(silkState, cornerWebState)
+        val nextWidth = (clampedRight - clampedLeft).coerceAtLeast(1)
+        val nextHeight = (clampedBottom - clampedTop).coerceAtLeast(1)
+        val layoutChanged = params.x != clampedLeft || params.y != clampedTop ||
+            params.width != nextWidth || params.height != nextHeight
+        if (layoutChanged) {
+            params.x = clampedLeft
+            params.y = clampedTop
+            params.width = nextWidth
+            params.height = nextHeight
+        }
+        if (lastGeometryLeft != clampedLeft || lastGeometryTop != clampedTop) {
+            view.setGeometry(clampedLeft, clampedTop)
+            lastGeometryLeft = clampedLeft
+            lastGeometryTop = clampedTop
+        }
+        if (appliedSilk != silkState || appliedCornerWeb != cornerWebState) {
+            view.setState(silkState, cornerWebState)
+            appliedSilk = silkState
+            appliedCornerWeb = cornerWebState
+        }
         showView()
-        if (attached) {
+        if (attached && layoutChanged) {
             runCatching { windowManager.updateViewLayout(view, params) }
         }
     }
@@ -192,6 +214,7 @@ private class TelaWebView(context: Context) : View(context) {
     }
 
     fun setState(nextSilk: TelaSilkState?, nextCornerWeb: TelaCornerWebState?) {
+        if (state == nextSilk && cornerWeb == nextCornerWeb) return
         state = nextSilk
         cornerWeb = nextCornerWeb
         invalidate()
