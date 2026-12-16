@@ -2,13 +2,20 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
-## [Sin publicar]
+## [2.6.3] — 2026-12-16 (sin publicar)
+
+Incluye todo lo de 2.6.2 (que no llegó a publicarse en Play) más las mejoras de memoria y verificación de release.
 
 ### Changed
 - Memoria (requisitos de Google Play, feb 2027): Inicio libera los atlas de la mascota al pasar a segundo plano y los recarga al volver, con protección frente a cargas tardías; el preview del carrusel mantiene su liberación al reciclar. Test instrumentado `HomeSceneReleaseTest`; política y mediciones en `docs/MEMORY-BITMAPS.md`.
 - Memoria del overlay: al ocultarse y en `onTrimMemory(UI_HIDDEN)` se vacían las caches de frames/atlas/máscaras de mordida sin reciclar los bitmaps activos; `OverlayCacheTrimTest`. Tela confirmada como vista Canvas propia (sin WebView) y cubierta en `HomeSceneReleaseTest` (3/3).
+- Verificación de release: `tools/release/verify_release.py` comprueba versión, firma JAR, certificado de upload, DEX, mapping R8 y manifiesto AAB/APK; CI valida versión, tests/lint de debug y release, compila `androidTest`, construye AAB/APK release con R8 y verifica los artefactos. README en `tools/release/README.md`.
+- Documentación de memoria: requisitos de Play, mapa de dueños de bitmaps, política de Inicio/overlay, mediciones de Corgi/Tela/Lumi/Taro/Ginger y guía de Android Vitals en `docs/MEMORY-BITMAPS.md`.
 
-## [2.6.2] — 2026-12-15 (sin publicar)
+### Added
+- Notas de Play actualizadas para 2.6.3 en `play-store/release-notes/`.
+
+## [2.6.2] — 2026-12-15 (sin publicar; incluida en 2.6.3)
 
 ### Added
 - En el primer inicio, un carrusel a pantalla completa permite elegir entre las siete mascotas base. Corgi aparece primero y cada mascota muestra su animación de reposo. Tras la adopción se pregunta si quieres cambiar el nombre.

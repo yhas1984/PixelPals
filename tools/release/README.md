@@ -37,7 +37,7 @@ warning is printed (signature, DEX and R8 mapping are still verified).
   fingerprint, ZIP integrity and DEX size.
 
 Expected upload certificate fingerprint (public information) is stored in
-`DEFAULT_EXPECTED_CERT_SHA256` in the script (current: CN=YmiyDev, 2.6.2). If the Play
+`DEFAULT_EXPECTED_CERT_SHA256` in the script (current upload key: CN=YmiyDev). If the Play
 upload key changes, update it or pass `--expected-cert-sha256`. CI signs a throwaway
 release build with a temporary key and passes `--allow-any-cert`; it still checks that
 there is exactly one signer and that both `jarsigner` and `apksigner` verify.
@@ -60,12 +60,12 @@ the release store fails closed (Gradle warns).
 
 ## Play technical quality requirements (deadline 2027-02-15)
 
-DEX size is checked here (our 2.6.2 DEX is ~6.7 MB, so the >10 MB R8 coverage threshold
+DEX size is checked here (our 2.6.3 DEX is ~6.7 MB, so the >10 MB R8 coverage threshold
 does not apply). **Memory and bitmap memory** are not measurable from the AAB: check
 Play Console > Android vitals after internal testing and profile release builds locally.
 See the [announcement](https://support.google.com/googleplay/android-developer/answer/19029379),
 [policy deadlines](https://support.google.com/googleplay/android-developer/table/12921780)
 and [Android vitals thresholds](https://developer.android.com/google/play/vitals).
 
-Current 2.6.2 AAB (for reference): `f20e7d37`, signed `CN=YmiyDev`, DEX 6.71 MB,
-R8 mapping included, `targetSdk 36`, not debuggable.
+Current 2.6.3 release: versionCode 28, signed with the same upload key (`CN=YmiyDev`),
+DEX ~6.7 MB, R8 mapping included, `targetSdk 36`, not debuggable.

@@ -1,1 +1,1 @@
-The care cloud is back with its animations: tap your pet over other apps and choose feed, play, pet, bathe, rest or medicine, without leaving what you are doing.
+Pick your companion in an animated carousel and choose whether to rename them after adoption. Home now releases your pet's memory in the background and the overlay trims its caches. We also fixed UMP consent, the overlay touch window, the store, and purchase verification.
