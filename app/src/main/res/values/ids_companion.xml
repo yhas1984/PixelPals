@@ -7,4 +7,6 @@
     <item name="companionScene" type="id" />
     <item name="companionCare" type="id" />
     <item name="companionSettings" type="id" />
+    <item name="settingsBack" type="id" />
+    <item name="homeSettings" type="id" />
 </resources>

@@ -19,87 +19,109 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="24dp"
+            android:paddingTop="12dp"
             android:paddingBottom="24dp">
 
             <TextView
-                android:id="@+id/titleText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-rounded"
-                android:letterSpacing="0.02"
-                android:text="@string/app_name"
-                android:textColor="@color/text_primary"
-                android:textSize="32sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/subtitleText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:layout_marginBottom="18dp"
-                android:text="@string/subtitle"
-                android:textColor="@color/text_secondary"
-                android:textSize="16sp" />
-
-            <LinearLayout
-                android:id="@+id/languageSelector"
+                android:layout_marginBottom="8dp"
+                android:text="@string/settings_section_companion"
+                android:textColor="@color/text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+            <Button
+                android:id="@+id/btnUserName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="10dp">
-
-                <TextView
-                    android:id="@+id/txtLanguageTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/language_title"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <RadioGroup
-                    android:id="@+id/languageOptions"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <RadioButton
-                        android:id="@+id/btnLanguageSystem"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:buttonTint="@color/purple_soft"
-                        android:minHeight="48dp"
-                        android:text="@string/language_system"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <RadioButton
-                        android:id="@+id/btnLanguageEnglish"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:buttonTint="@color/purple_soft"
-                        android:minHeight="48dp"
-                        android:text="@string/language_english"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <RadioButton
-                        android:id="@+id/btnLanguageSpanish"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:buttonTint="@color/purple_soft"
-                        android:minHeight="48dp"
-                        android:text="@string/language_spanish"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-                </RadioGroup>
-            </LinearLayout>
-
+                android:minHeight="52dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="@color/surface_subtle"
+                android:insetBottom="0dp"
+                android:insetTop="0dp"
+                android:text="@string/identity_name_button_empty"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold" />
+            <Button
+                android:id="@+id/btnDashboard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="@color/surface_subtle"
+                android:insetBottom="0dp"
+                android:text="@string/open_dashboard"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold" />
+            <Button
+                android:id="@+id/btnAlbum"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="@color/surface_tinted"
+                android:insetBottom="0dp"
+                android:text="@string/open_treasure_album"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/settings_section_care"
+                android:textColor="@color/text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchSound"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/home_sound"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchHaptics"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/home_haptics"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchReducedMotion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/home_reduced_motion"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
+            <Button
+                android:id="@+id/btnRestSettings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="@color/surface_tinted"
+                android:insetBottom="0dp"
+                android:insetTop="0dp"
+                android:text="@string/rest_settings"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/settings_section_desktop"
+                android:textColor="@color/text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
             <LinearLayout
                 android:id="@+id/cardPermissionSummary"
                 android:layout_width="match_parent"
@@ -134,7 +156,6 @@
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/cardOverlay"
                 android:layout_width="match_parent"
@@ -199,7 +220,6 @@
                     android:textColor="@color/text_on_accent"
                     android:textStyle="bold" />
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/cardNotification"
                 android:layout_width="match_parent"
@@ -283,7 +303,6 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/cardUsage"
                 android:layout_width="match_parent"
@@ -347,11 +366,11 @@
                     android:textColor="@color/text_primary"
                     android:textStyle="bold" />
             </LinearLayout>
-
             <Button
                 android:id="@+id/btnLaunch"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
+                android:layout_marginTop="12dp"
                 android:backgroundTint="@color/purple_soft"
                 android:enabled="false"
                 android:insetBottom="0dp"
@@ -361,7 +380,6 @@
                 android:textColor="@color/on_brand"
                 android:textSize="16sp"
                 android:textStyle="bold" />
-
             <Button
                 android:id="@+id/btnStopPet"
                 android:layout_width="match_parent"
@@ -374,45 +392,27 @@
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnAlbum"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="16dp"
-                android:backgroundTint="@color/surface_tinted"
-                android:insetBottom="0dp"
-                android:text="@string/open_treasure_album"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnDashboard"
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="52dp"
-                android:layout_marginTop="8dp"
-                android:backgroundTint="@color/surface_subtle"
-                android:insetBottom="0dp"
-                android:text="@string/open_dashboard"
-                android:textAllCaps="false"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/settings_section_data"
                 android:textColor="@color/text_primary"
+                android:textSize="18sp"
                 android:textStyle="bold" />
-
             <Button
                 android:id="@+id/btnExportProgress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="52dp"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="8dp"
                 android:backgroundTint="@color/surface_tinted"
                 android:insetBottom="0dp"
                 android:text="@string/backup_export"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
-
             <Button
                 android:id="@+id/btnImportProgress"
                 android:layout_width="match_parent"
@@ -425,19 +425,88 @@
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
-
+            <Button
+                android:id="@+id/btnPrivacyOptions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="@color/surface_subtle"
+                android:insetBottom="0dp"
+                android:insetTop="0dp"
+                android:visibility="gone"
+                android:text="@string/store_privacy_options"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold" />
             <Button
                 android:id="@+id/btnRateApp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="52dp"
                 android:layout_marginTop="8dp"
-                android:backgroundTint="@color/surface_warm"
+                android:backgroundTint="@color/surface_subtle"
                 android:insetBottom="0dp"
                 android:text="@string/rate_pixelpals"
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
+            <LinearLayout
+                android:id="@+id/languageSelector"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp">
+
+                <TextView
+                    android:id="@+id/txtLanguageTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/language_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/languageOptions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <RadioButton
+                        android:id="@+id/btnLanguageSystem"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:buttonTint="@color/purple_soft"
+                        android:minHeight="48dp"
+                        android:text="@string/language_system"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <RadioButton
+                        android:id="@+id/btnLanguageEnglish"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:buttonTint="@color/purple_soft"
+                        android:minHeight="48dp"
+                        android:text="@string/language_english"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <RadioButton
+                        android:id="@+id/btnLanguageSpanish"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:buttonTint="@color/purple_soft"
+                        android:minHeight="48dp"
+                        android:text="@string/language_spanish"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </RadioGroup>
+            </LinearLayout>
 
         </LinearLayout>
     </ScrollView>

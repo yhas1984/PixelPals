@@ -18,6 +18,9 @@
     </plurals>
     <string name="economy_summary_affordable">Caring every day earns at least %1$d coins. You can already afford %2$s (%3$d coins).</string>
     <string name="economy_summary_complete">Caring every day earns at least %1$d coins. Every companion already lives with you.</string>
+    <string name="economy_compact">Earn at least %1$d coins/day · Next: %2$s (%3$d); %4$d to go (about %5$s).</string>
+    <string name="economy_compact_affordable">Earn at least %1$d coins/day · You can already afford %2$s (%3$d).</string>
+    <string name="economy_compact_complete">Earn at least %1$d coins/day · Every companion already lives with you.</string>
     <string name="onboarding_adopt_button">Adopt</string>
     <string name="onboarding_choose_message">Seven companions are waiting, no account needed. Pick the one you like; you can change their name afterwards.</string>
 

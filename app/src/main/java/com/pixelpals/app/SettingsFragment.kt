@@ -8,11 +8,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Toast
+import android.widget.TextView
+import androidx.appcompat.widget.SwitchCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
@@ -29,7 +32,11 @@ import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import com.pixelpals.app.core.analytics.AnalyticsTracker
+import com.pixelpals.app.core.ads.GoogleMobileAdsConsentManager
 import com.pixelpals.app.core.services.AppServices
+import com.pixelpals.app.feature.home.CompanionPreferences
+import com.pixelpals.app.feature.home.HomeUi
+import com.pixelpals.app.feature.home.UserNameDialogFragment
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.databinding.ActivityMainBinding
 import com.pixelpals.app.feature.treasure.TreasureAlbumActivity
@@ -57,6 +64,10 @@ class SettingsFragment : Fragment() {
         PetCareReminderPreferences(requireContext())
     }
     private var hasAnimated: Boolean = false
+    private val preferences: CompanionPreferences by lazy { CompanionPreferences(requireContext()) }
+    private val consentManager: GoogleMobileAdsConsentManager by lazy {
+        GoogleMobileAdsConsentManager.getInstance(requireContext())
+    }
     private val overlayPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) {
@@ -103,6 +114,10 @@ class SettingsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        configureIdentity()
+        configureQuickPreferences()
+        configureRestSettings()
+        configurePrivacyOptions()
         configureLanguageSelector()
         configureActions()
         configureCareReminders()
@@ -115,6 +130,7 @@ class SettingsFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        refreshUserNameButton()
         PetService.refreshNotificationChannel(requireContext())
         PetCareNotificationManager.createChannel(requireContext())
         updatePermissionUi()
@@ -141,6 +157,123 @@ class SettingsFragment : Fragment() {
         binding.btnLanguageSpanish.setOnClickListener {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("es"))
         }
+    }
+
+    private fun configureIdentity() {
+        refreshUserNameButton()
+        binding.btnUserName.setOnClickListener { showUserNameDialog() }
+        parentFragmentManager.setFragmentResultListener(UserNameDialogFragment.RESULT, viewLifecycleOwner) { _, _ ->
+            refreshUserNameButton()
+        }
+    }
+
+    private fun refreshUserNameButton() {
+        if (bindingReference == null) return
+        binding.btnUserName.text = preferences.userName.takeIf { it.isNotEmpty() }
+            ?.let { getString(R.string.identity_name_button_format, it) }
+            ?: getString(R.string.identity_name_button_empty)
+    }
+
+    private fun showUserNameDialog() {
+        if (parentFragmentManager.isStateSaved ||
+            parentFragmentManager.findFragmentByTag(UserNameDialogFragment.TAG) != null
+        ) return
+        UserNameDialogFragment.create().show(parentFragmentManager, UserNameDialogFragment.TAG)
+    }
+
+    private fun configureQuickPreferences() {
+        binding.switchSound.isChecked = preferences.sound
+        binding.switchSound.setOnCheckedChangeListener { _, checked -> preferences.sound = checked }
+        binding.switchHaptics.isChecked = preferences.haptics
+        binding.switchHaptics.setOnCheckedChangeListener { _, checked -> preferences.haptics = checked }
+        binding.switchReducedMotion.isChecked = preferences.reducedMotion
+        binding.switchReducedMotion.setOnCheckedChangeListener { _, checked -> preferences.reducedMotion = checked }
+    }
+
+    private fun configureRestSettings() {
+        binding.btnRestSettings.setOnClickListener { showRestSettings() }
+    }
+
+    private fun configurePrivacyOptions() {
+        binding.btnPrivacyOptions.setOnClickListener {
+            consentManager.showPrivacyOptionsForm(requireActivity()) { error ->
+                if (error != null) Log.w("UMP", "Privacy options failed: ${error.message}")
+                updatePrivacyOptionsVisibility()
+            }
+        }
+        updatePrivacyOptionsVisibility()
+        if (BuildConfig.ADS_ENABLED) {
+            consentManager.gatherConsent(requireActivity()) { error ->
+                if (error != null) Log.w("UMP", "Consent failed: ${error.errorCode} ${error.message}")
+                updatePrivacyOptionsVisibility()
+            }
+        }
+    }
+
+    private fun updatePrivacyOptionsVisibility() {
+        bindingReference?.btnPrivacyOptions?.visibility = if (
+            BuildConfig.ADS_ENABLED && consentManager.isPrivacyOptionsRequired
+        ) View.VISIBLE else View.GONE
+    }
+
+    private fun showRestSettings() {
+        val context = requireContext()
+        val content = HomeUi.column(context)
+        content.addView(TextView(context).apply {
+            setText(R.string.rest_description)
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+        })
+        fun toggle(label: Int, initial: Boolean, change: (Boolean) -> Unit) {
+            content.addView(SwitchCompat(context).apply {
+                setText(label)
+                isChecked = initial
+                minHeight = HomeUi.dp(context, 48)
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                setOnCheckedChangeListener { _, value -> change(value) }
+            })
+        }
+        toggle(R.string.rest_follow_dnd, preferences.restSchedule.followDoNotDisturb) {
+            preferences.restSchedule = preferences.restSchedule.copy(followDoNotDisturb = it)
+        }
+        toggle(R.string.rest_schedule_enabled, preferences.restSchedule.enabled) {
+            preferences.restSchedule = preferences.restSchedule.copy(enabled = it)
+        }
+        fun timeButton(label: Int, start: Boolean) {
+            val button = HomeUi.button(context, "") {}
+            fun refresh() {
+                val minute = if (start) preferences.restSchedule.startMinute else preferences.restSchedule.endMinute
+                val time = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(
+                    java.util.Calendar.getInstance().apply {
+                        set(java.util.Calendar.HOUR_OF_DAY, minute / 60)
+                        set(java.util.Calendar.MINUTE, minute % 60)
+                    }.time,
+                )
+                button.text = context.getString(label, time)
+            }
+            refresh()
+            button.setOnClickListener {
+                val minute = if (start) preferences.restSchedule.startMinute else preferences.restSchedule.endMinute
+                android.app.TimePickerDialog(
+                    context,
+                    { _, hour, minutes ->
+                        val value = hour * 60 + minutes
+                        preferences.restSchedule = if (start) preferences.restSchedule.copy(startMinute = value)
+                        else preferences.restSchedule.copy(endMinute = value)
+                        refresh()
+                    },
+                    minute / 60, minute % 60,
+                    android.text.format.DateFormat.is24HourFormat(context),
+                ).show()
+            }
+            content.addView(button)
+        }
+        timeButton(R.string.rest_start, true)
+        timeButton(R.string.rest_end, false)
+        AlertDialog.Builder(context)
+            .setTitle(R.string.rest_settings)
+            .setView(android.widget.ScrollView(context).apply { addView(content) })
+            .setPositiveButton(R.string.home_close, null)
+            .show()
     }
 
     private fun configureActions() {
@@ -437,8 +570,13 @@ class SettingsFragment : Fragment() {
 
     private fun animateEntrance() {
         val views: List<View> = listOf(
-            binding.titleText,
-            binding.subtitleText,
+            binding.btnUserName,
+            binding.btnDashboard,
+            binding.btnAlbum,
+            binding.switchSound,
+            binding.switchHaptics,
+            binding.switchReducedMotion,
+            binding.btnRestSettings,
             binding.languageSelector,
             binding.cardPermissionSummary,
             binding.cardOverlay,
@@ -446,8 +584,9 @@ class SettingsFragment : Fragment() {
             binding.cardUsage,
             binding.btnLaunch,
             binding.btnStopPet,
-            binding.btnAlbum,
-            binding.btnDashboard,
+            binding.btnExportProgress,
+            binding.btnImportProgress,
+            binding.btnPrivacyOptions,
             binding.btnRateApp,
         )
         views.forEachIndexed { index, item ->

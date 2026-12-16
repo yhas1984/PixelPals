@@ -92,8 +92,14 @@ class StoreFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         selectedPetStore = SelectedPetStore(requireContext())
         selectedPet = selectedPetStore.load()
-        configurePrivacyAction()
         binding.btnRestorePurchases.setOnClickListener { storeViewModel.restorePurchases() }
+        binding.btnStoreEconomyInfo.setOnClickListener {
+            val show: Boolean = binding.txtStoreEconomyDetail.visibility != View.VISIBLE
+            binding.txtStoreEconomyDetail.visibility = if (show) View.VISIBLE else View.GONE
+            binding.btnStoreEconomyInfo.setText(
+                if (show) R.string.store_economy_info_hide else R.string.store_economy_info,
+            )
+        }
         configurePager()
         binding.storePager.registerOnPageChangeCallback(pageChangeCallback)
         if (binding.storePager.currentItem == StoreSection.COINS.pageIndex) {
@@ -179,26 +185,15 @@ class StoreFragment : Fragment() {
         }
     }
 
-    private fun configurePrivacyAction() {
-        binding.btnPrivacyOptions.setOnClickListener {
-            consentManager.showPrivacyOptionsForm(requireActivity()) { error ->
-                if (error != null) {
-                    android.util.Log.w("UMP", "Privacy options failed: ${error.message}")
-                }
-                updatePrivacyOptionsVisibility()
-            }
-        }
-    }
-
     private fun configurePager() {
         binding.storePager.adapter = StorePagerAdapter(this)
         binding.storePager.offscreenPageLimit = StoreSection.entries.size - 1
         tabMediator = TabLayoutMediator(binding.storeTabs, binding.storePager) { tab, position ->
             tab.text = getString(
                 when (position) {
-                    StoreSection.PREMIUM.pageIndex -> R.string.store_tab_premium
-                    StoreSection.COSMETICS.pageIndex -> R.string.store_tab_cosmetics
-                    StoreSection.DECORATIONS.pageIndex -> R.string.home_decoration_shop
+                    StoreSection.PREMIUM.pageIndex -> R.string.store_tab_pets
+                    StoreSection.COSMETICS.pageIndex -> R.string.store_tab_extras
+                    StoreSection.DECORATIONS.pageIndex -> R.string.store_tab_home
                     else -> R.string.store_tab_coins
                 },
             )
@@ -211,14 +206,18 @@ class StoreFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 storeViewModel.uiState.collect { state ->
                     if (bindingReference == null) return@collect
-                    binding.txtStoreWallet.text = getString(R.string.coins_wallet_format, state.balance) +
-                        "\n" + com.pixelpals.app.core.economy.economySummaryText(
-                            requireContext(),
-                            state.balance,
-                            state.lockedPremiumPets.mapNotNull { item ->
-                                item.coinPrice?.let { item.displayName to it }
-                            },
-                        )
+                    binding.txtStoreWallet.text = getString(
+                        R.string.store_wallet_compact_format,
+                        state.balance,
+                        com.pixelpals.app.core.economy.EconomyTransparency.DAILY_CARE_COINS,
+                    )
+                    binding.txtStoreEconomyDetail.text = com.pixelpals.app.core.economy.economySummaryText(
+                        requireContext(),
+                        state.balance,
+                        state.lockedPremiumPets.mapNotNull { item ->
+                            item.coinPrice?.let { item.displayName to it }
+                        },
+                    )
                     renderStoreState(state)
                 }
             }
@@ -307,28 +306,15 @@ class StoreFragment : Fragment() {
     private fun configureConsentAndAds() {
         if (!BuildConfig.BANNER_ADS_ENABLED) {
             binding.bannerAdContainer.visibility = View.GONE
-            updatePrivacyOptionsVisibility()
             return
         }
-        updatePrivacyOptionsVisibility()
         // UMP must be asked for an update in this process before the banner
         // may initialize; gatherConsent() starts that refresh.
         consentManager.gatherConsent(requireActivity()) { error ->
             if (error != null) {
                 android.util.Log.w("UMP", "Consent failed: ${error.errorCode} ${error.message}")
             }
-            updatePrivacyOptionsVisibility()
             if (consentManager.canLoadAds) initializeMobileAds()
-        }
-    }
-
-    private fun updatePrivacyOptionsVisibility() {
-        bindingReference?.btnPrivacyOptions?.visibility = if (
-            BuildConfig.ADS_ENABLED && consentManager.isPrivacyOptionsRequired
-        ) {
-            View.VISIBLE
-        } else {
-            View.GONE
         }
     }
 

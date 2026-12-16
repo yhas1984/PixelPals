@@ -54,7 +54,7 @@ class PetCatalogLocalePresentationTest {
                 val holder = adapter.onCreateViewHolder(parent, 0)
                 adapter.onBindViewHolder(holder, 0)
                 val expectedName = context.getString(PetType.ANGEL.displayNameResId)
-                val expectedDescription = context.getString(PetType.ANGEL.descriptionResId).replace('\n', ' ')
+                val expectedDescription = context.getString(PetType.ANGEL.descriptionResId).replace("\n", " · ")
                 assertEquals(expectedName, holder.itemView.findViewById<android.widget.TextView>(R.id.txtPetName).text)
                 assertEquals(expectedDescription, holder.itemView.findViewById<android.widget.TextView>(R.id.txtPetDesc).text)
                 assertTrue(holder.itemView.contentDescription.toString().contains(expectedName))

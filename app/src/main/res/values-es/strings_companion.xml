@@ -42,6 +42,12 @@
     <string name="home_save_name">Guardar nombre</string>
     <string name="home_saving_name">Guardando…</string>
     <string name="home_close">Volver al hogar</string>
+    <string name="settings_back">Volver</string>
+    <string name="settings_section_companion">Compañero</string>
+    <string name="settings_section_care">Cuidados</string>
+    <string name="settings_section_desktop">Escritorio y permisos</string>
+    <string name="settings_section_data">Datos y privacidad</string>
+    <string name="settings_section_language">Idioma</string>
     <string name="home_environment">Elige tu ambiente</string>
     <string name="home_place">Colocar en el hogar</string>
     <string name="home_stored">Guardar</string>

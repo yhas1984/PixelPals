@@ -18,6 +18,9 @@
     </plurals>
     <string name="economy_summary_affordable">Cuidando cada día ganas al menos %1$d monedas. Ya puedes permitirte a %2$s (%3$d monedas).</string>
     <string name="economy_summary_complete">Cuidando cada día ganas al menos %1$d monedas. Todos los compañeros ya viven contigo.</string>
+    <string name="economy_compact">Ganas al menos %1$d monedas/día · Siguiente: %2$s (%3$d); faltan %4$d (aprox. %5$s).</string>
+    <string name="economy_compact_affordable">Ganas al menos %1$d monedas/día · Ya puedes permitirte a %2$s (%3$d).</string>
+    <string name="economy_compact_complete">Ganas al menos %1$d monedas/día · Todos los compañeros ya viven contigo.</string>
     <string name="onboarding_adopt_button">Adoptar</string>
     <string name="onboarding_choose_message">Siete compañeros te esperan, sin cuenta. Elige el que te guste; después puedes cambiarle el nombre.</string>
 
