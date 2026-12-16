@@ -115,6 +115,54 @@ class PetService : Service() {
             context.stopService(Intent(context, PetService::class.java))
         }
 
+        /**
+         * Sincroniza el overlay con la mascota restaurada tras importar una copia
+         * (`ProgressBackupManager.restore`).
+         *
+         * - Si el servicio no está corriendo, limpia un posible `pet_enabled` huérfano y
+         *   sale: restaurar no debe dejar la mascota marcada como activa sin overlay.
+         * - Si corre pero está desactivado o falta el permiso de overlay, lo detiene para
+         *   no dejar un servicio inconsistente.
+         * - Si corre, está activo y hay permiso de overlay, cambia el overlay a
+         *   [selectedPet] con [requestPetChange] (guarda selección, activa y reinicia).
+         */
+        fun syncAfterRestore(context: Context, selectedPet: PetType) {
+            val appContext: Context = context.applicationContext
+            val selectedPetStore = SelectedPetStore(appContext)
+            if (!isRunning) {
+                selectedPetStore.setPetEnabled(false)
+                return
+            }
+            val canDrawOverlays: Boolean = android.provider.Settings.canDrawOverlays(appContext)
+            if (!selectedPetStore.isPetEnabled() || !canDrawOverlays) {
+                stopPet(appContext)
+                return
+            }
+            requestPetChange(appContext, selectedPet)
+        }
+
+        /**
+         * Reconcilia el flag `pet_enabled` con el estado real del servicio al abrir la UI.
+         *
+         * Debe llamarse desde `MainActivity.onCreate` (y pantallas de entrada equivalentes)
+         * y NUNCA desde `Application.onCreate`: el proceso puede arrancar solo para iniciar
+         * el servicio y `isRunning` todavía sería false.
+         *
+         * - Servicio parado + `pet_enabled` true: limpia el flag huérfano.
+         * - Servicio corriendo + `pet_enabled` false: lo detiene con [stopPet].
+         */
+        fun reconcileEnabledState(context: Context) {
+            val appContext: Context = context.applicationContext
+            val selectedPetStore = SelectedPetStore(appContext)
+            if (!isRunning) {
+                if (selectedPetStore.isPetEnabled()) selectedPetStore.setPetEnabled(false)
+                return
+            }
+            if (!selectedPetStore.isPetEnabled()) {
+                stopPet(appContext)
+            }
+        }
+
         fun requestTreasureReactionIfRunning(context: Context, emoji: String) {
             if (!isRunning) return
             val intent = Intent(context, PetService::class.java).apply {
@@ -744,6 +792,11 @@ class PetService : Service() {
         careScope.cancel()
         removePetOverlay()
         isForegroundStarted = false
+        // Un servicio destruido no debe dejar `pet_enabled` huérfano. Si el proceso muere
+        // sin pasar por onDestroy, `MainActivity` lo reconcilia al arrancar la UI.
+        if (::selectedPetStore.isInitialized) {
+            selectedPetStore.setPetEnabled(false)
+        }
         try { 
             batteryReceiver?.let { unregisterReceiver(it) }
             airplaneReceiver?.let { unregisterReceiver(it) }

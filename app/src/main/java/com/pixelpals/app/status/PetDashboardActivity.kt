@@ -21,6 +21,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.core.care.scene.CareSceneAction
@@ -62,10 +63,16 @@ class PetDashboardActivity : AppCompatActivity() {
         private const val EXTRA_SUGGESTED_ACTION: String = "suggested_care_action"
         private const val EXTRA_SOURCE: String = "care_source"
 
-        fun createIntent(context: Context, action: CareAction? = null, source: String? = null): Intent =
+        fun createIntent(
+            context: Context,
+            action: CareAction? = null,
+            source: String? = null,
+            petId: String? = null,
+        ): Intent =
             Intent(context, PetDashboardActivity::class.java).apply {
                 action?.let { putExtra(EXTRA_SUGGESTED_ACTION, it.name) }
                 source?.let { putExtra(EXTRA_SOURCE, it) }
+                petId?.let { putExtra(PetCareNotificationManager.EXTRA_PET_ID, it) }
             }
     }
 
@@ -123,6 +130,7 @@ class PetDashboardActivity : AppCompatActivity() {
         )
     }
     private var hasRenderedDashboard: Boolean = false
+    private var isPetAway: Boolean = false
     private var careModel: CareSceneViewModel? = null
     private var carePanel: CareScenePanel? = null
 
@@ -131,23 +139,52 @@ class PetDashboardActivity : AppCompatActivity() {
         setTitle(R.string.dashboard_title)
         edgeToEdge()
         setContentView(R.layout.activity_pet_dashboard)
+        PetService.reconcileEnabledState(this)
         selectedPetStore = SelectedPetStore(this)
         selectedPet = selectedPetStore.load()
         requestedCareAction = intent.getStringExtra(EXTRA_SUGGESTED_ACTION)
             ?.let { value -> CareAction.entries.firstOrNull { it.name == value } }
         if (intent.getStringExtra(EXTRA_SOURCE) == "care_notification") {
             PetCareNotificationManager.cancel(this)
-            analytics.track(
-                "care_notification_opened",
-                mapOf("pet_id" to selectedPet.name.lowercase()),
-            )
         }
         bindViews()
         updateDashboardTitle()
         applySystemBarsInsets()
         setupActions()
-        setupCareScenes()
-        lifecycleScope.launch { refreshDashboard(applyCheckIn = true) }
+        lifecycleScope.launch {
+            val previousPet: PetType = selectedPet
+            selectedPet = resolveSelectedPetForOpen()
+            if (selectedPet != previousPet) {
+                PetService.syncAfterRestore(applicationContext, selectedPet)
+            }
+            updateDashboardTitle()
+            if (intent.getStringExtra(EXTRA_SOURCE) == "care_notification") {
+                analytics.track(
+                    "care_notification_opened",
+                    mapOf("pet_id" to selectedPet.name.lowercase()),
+                )
+            }
+            setupCareScenes()
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                careModel?.setRoomVisible(true)
+                carePanel?.resumePresentation()
+            }
+            refreshDashboard(applyCheckIn = true)
+        }
+    }
+
+    /** Opens the pet the reminder was generated for when it is still owned; otherwise heals selection. */
+    private suspend fun resolveSelectedPetForOpen(): PetType {
+        val current: PetType = selectedPetStore.load()
+        val notifiedId: String? = intent.getStringExtra(PetCareNotificationManager.EXTRA_PET_ID)
+        val notified: PetType? = notifiedId?.let { id ->
+            PetType.entries.firstOrNull { it.name.lowercase() == id }
+        }
+        if (notified != null && notified != current && repository.isPetUnlocked(notified)) {
+            selectedPetStore.save(notified)
+            return notified
+        }
+        return runCatching { repository.ensureSelectedPetOwned() }.getOrDefault(current)
     }
 
     private fun setupCareScenes(): Unit {
@@ -156,12 +193,15 @@ class PetDashboardActivity : AppCompatActivity() {
             CareSceneViewModel.Factory(application, selectedPet, CareSceneOrigin.ROOM))[CareSceneViewModel::class.java]
         careModel = model
         carePanel = findViewById<CareScenePanel>(R.id.careScenePanel).apply {
-            visibility = View.VISIBLE
+            visibility = if (isPetAway) View.GONE else View.VISIBLE
             bind(model)
             onResult = { result ->
                 if (result is CareSceneResult.Completed) lifecycleScope.launch {
                     refreshDashboard(applyCheckIn = false)
-                    offerReviewAfterCare(result.before, result.after, memoryUnlocked = false)
+                    val memoryUnlocked: Boolean = result.after.memoriesUnlocked > result.before.memoriesUnlocked
+                    if (!offerReminderOptInAfterCare()) {
+                        offerReviewAfterCare(result.before, result.after, memoryUnlocked)
+                    }
                 }
             }
         }
@@ -256,6 +296,10 @@ class PetDashboardActivity : AppCompatActivity() {
     }
 
     private fun performCare(action: CareAction) {
+        if (isPetAway) {
+            showExpeditionState()
+            return
+        }
         if (carePanel != null && action != CareAction.CHECK_IN) {
             requestedCareAction = null
             CareSceneAction.entries.firstOrNull { it.careAction == action }?.let { carePanel?.start(it) }
@@ -305,7 +349,9 @@ class PetDashboardActivity : AppCompatActivity() {
     private suspend fun refreshDashboard(applyCheckIn: Boolean) {
         showLoadingState(getString(R.string.dashboard_loading))
         runCatching {
-            if (applyCheckIn) {
+            isPetAway = AppServices.companions(this@PetDashboardActivity).dao.getExpedition()?.petId ==
+                selectedPet.name.lowercase()
+            if (applyCheckIn && !isPetAway) {
                 val before = repository.getStatusSnapshot(selectedPet)
                 val after = repository.applyCareAction(selectedPet, CareAction.CHECK_IN)
                 if (after.bond > before.bond) {
@@ -368,6 +414,7 @@ class PetDashboardActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton(R.string.care_reminders_opt_in_decline) { _, _ ->
+                preferences.setEnabled(false)
                 analytics.track("care_reminders_opt_in_declined")
             }
             .show()
@@ -496,8 +543,23 @@ class PetDashboardActivity : AppCompatActivity() {
         cardDashboardState.setBackgroundResource(R.drawable.bg_status_success)
         progressDashboardLoading.visibility = View.GONE
         btnDashboardRetry.visibility = View.GONE
-        updateActionButtonEmphasis(requestedCareAction ?: snapshot.dominantSuggestion)
+        if (isPetAway) {
+            carePanel?.visibility = View.GONE
+            btnMedicine.isEnabled = false
+            showExpeditionState()
+        } else {
+            if (careModel != null) carePanel?.visibility = View.VISIBLE
+            updateActionButtonEmphasis(requestedCareAction ?: snapshot.dominantSuggestion)
+        }
         hasRenderedDashboard = true
+    }
+
+    private fun showExpeditionState() {
+        txtDashboardState.text = getString(R.string.dashboard_expedition_notice)
+        txtDashboardState.setTextColor(ContextCompat.getColor(this, R.color.status_info_fg))
+        cardDashboardState.setBackgroundResource(R.drawable.bg_status_info)
+        progressDashboardLoading.visibility = View.GONE
+        btnDashboardRetry.visibility = View.GONE
     }
 
     private fun renderCollection(summary: TreasureCollectionSummary): Unit {

@@ -40,16 +40,18 @@ class PetsViewModel(application: Application) : AndroidViewModel(application) {
         val generation: Long = refreshGeneration
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
+            val targetPet: PetType = runCatching { repository.ensureSelectedPetOwned() }
+                .getOrDefault(selectedPetStore.load())
             mutableUiState.update { state ->
                 state.copy(
-                    selectedPet = selectedPet,
+                    selectedPet = targetPet,
                     isLoading = state.items.isEmpty(),
                     errorMessage = null,
                 )
             }
             runCatching {
-                val snapshot: PetStatusSnapshot = repository.getStatusSnapshot(selectedPet)
-                val items: List<PetCatalogItem> = repository.getCatalog(selectedPet).sortedWith(
+                val snapshot: PetStatusSnapshot = repository.getStatusSnapshot(targetPet)
+                val items: List<PetCatalogItem> = repository.getCatalog(targetPet).sortedWith(
                     compareBy<PetCatalogItem> { item ->
                         when (item.state) {
                             CatalogItemState.SELECTED -> 0
@@ -62,7 +64,7 @@ class PetsViewModel(application: Application) : AndroidViewModel(application) {
             }.onSuccess { result ->
                 if (generation != refreshGeneration) return@onSuccess
                 mutableUiState.value = PetsUiState(
-                    selectedPet = selectedPet,
+                    selectedPet = targetPet,
                     snapshot = result.first,
                     items = result.second,
                     isLoading = false,

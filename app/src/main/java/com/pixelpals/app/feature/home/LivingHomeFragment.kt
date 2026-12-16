@@ -76,7 +76,15 @@ open class LivingHomeFragment : Fragment() {
     private val reminderPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) com.pixelpals.app.notifications.PetCareNotificationScheduler.schedule(requireContext())
+        val preferences = com.pixelpals.app.notifications.PetCareReminderPreferences(requireContext())
+        if (granted) {
+            if (preferences.isOptedIn()) {
+                com.pixelpals.app.notifications.PetCareNotificationScheduler.schedule(requireContext())
+            }
+        } else {
+            preferences.setEnabled(false)
+            com.pixelpals.app.notifications.PetCareNotificationScheduler.cancel(requireContext())
+        }
     }
     private var lastWorld: CompanionWorld = CompanionWorld()
     private var introductionDialog: AlertDialog? = null
@@ -274,7 +282,9 @@ open class LivingHomeFragment : Fragment() {
                     com.pixelpals.app.notifications.PetCareNotificationScheduler.schedule(requireContext())
                 }
             }
-            .setNegativeButton(R.string.care_reminders_opt_in_decline, null)
+            .setNegativeButton(R.string.care_reminders_opt_in_decline) { _, _ ->
+                preferences.setEnabled(false)
+            }
             .show()
         return true
     }

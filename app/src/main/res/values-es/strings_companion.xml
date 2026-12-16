@@ -76,6 +76,7 @@
     <string name="adventure_night">Sendero de estrellas</string>
     <string name="adventure_depart">Explorar · %1$d min</string>
     <string name="adventure_travel">%1$s está explorando %2$s. Los cuidados y su presencia en el escritorio están en pausa.</string>
+    <string name="dashboard_expedition_notice">Está de expedición. Los cuidados y los regalos se pausan hasta que vuelva.</string>
     <string name="adventure_remaining">Faltan %1$d min</string>
     <string name="adventure_return">Bienvenido a casa · Recoger hallazgos</string>
     <string name="adventure_cancel">Volver sin recompensa</string>

@@ -1,7 +1,9 @@
 package com.pixelpals.app
 
 import android.content.Intent
+import android.content.Context
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -18,6 +20,7 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.PetCatalogItem
+import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.databinding.ActivityPetSelectionBinding
 import com.pixelpals.app.navigation.PixelPalsDestination
 import com.pixelpals.app.navigation.RootNavigator
@@ -188,8 +191,19 @@ class PetsFragment : Fragment() {
                 "display_name" to getString(petType.displayNameResId),
             ),
         )
-        PetService.stopPet(requireContext())
-        com.pixelpals.app.data.prefs.SelectedPetStore(requireContext()).save(petType)
+        val context: Context = requireContext()
+        val selectedPetStore = SelectedPetStore(context)
+        // Elegir compañero no debe apagar el overlay si estaba activo: se cambia a la
+        // nueva mascota cuando hay permiso de overlay o el servicio sigue corriendo.
+        // Si no estaba activo, se guarda la selección sin arrancar nada.
+        val shouldKeepOverlay: Boolean = selectedPetStore.isPetEnabled() &&
+            (Settings.canDrawOverlays(context) || PetService.isRunning)
+        if (shouldKeepOverlay) {
+            PetService.requestPetChange(context, petType)
+        } else {
+            PetService.stopPet(context)
+        }
+        selectedPetStore.save(petType)
         viewModel.refreshIfNeeded(isForced = true)
         isLaunchingPet = false
         (requireActivity() as RootNavigator).navigate(PixelPalsDestination.HOME)

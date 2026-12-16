@@ -30,6 +30,9 @@ class AppOpenAdController private constructor(context: Context) {
     private val launchGate: AppOpenLaunchGate = AppOpenLaunchGate()
     private val coldStartGate: AppOpenColdStartGate = AppOpenColdStartGate()
     private val mainHandler: Handler = Handler(Looper.getMainLooper())
+    private val consentListener: ConsentStateListener = ConsentStateListener { canLoadAds ->
+        if (!canLoadAds) discardLoadedAd("consent revoked")
+    }
 
     private var hasRegisteredLaunch: Boolean = false
     private var isLaunchEligible: Boolean = false
@@ -43,14 +46,25 @@ class AppOpenAdController private constructor(context: Context) {
     private var currentActivity: WeakReference<Activity>? = null
     private var launchWindowOpen: Boolean = false
     private val closeLaunchWindowRunnable: Runnable = Runnable {
-        launchWindowOpen = false
-        Log.d(TAG, "Foreground window closed; keeping any loaded ad for the next cold start")
+        closeLaunchWindow()
+        Log.d(TAG, "Foreground window closed; discarding any unshown App Open ad")
+    }
+
+    init {
+        // Un cambio de consentimiento (p. ej. retirada en Ajustes) invalida
+        // cualquier App Open ya cargado: no debe mostrarse con el consentimiento
+        // anterior.
+        consentManager.addListener(consentListener)
     }
 
     val isShowingAd: Boolean
         get() = isShowing
 
-    /** Starts SDK initialization early when consent from a previous session permits it. */
+    /**
+     * Inicia la carga temprana solo si la ventana de arranque en frío ya está
+     * abierta y el lanzamiento es elegible. Nunca carga en Application.onCreate
+     * ni en vueltas desde background, donde el anuncio no podría mostrarse.
+     */
     @MainThread
     fun preloadIfPossible() {
         if (!BuildConfig.APP_OPEN_ADS_ENABLED) {
@@ -60,7 +74,8 @@ class AppOpenAdController private constructor(context: Context) {
         // UMP refresh is requested from the first resumed activity. Never
         // load ads in Application.onCreate before that request is issued.
         if (!consentManager.isConsentUpdateStarted) return
-        if (consentManager.canLoadAds) initializeAndLoad()
+        if (!canRequestAd()) return
+        initializeAndLoad()
     }
 
     @MainThread
@@ -79,15 +94,17 @@ class AppOpenAdController private constructor(context: Context) {
             if (error != null) {
                 Log.w(TAG, "Consent failed: ${error.errorCode} ${error.message}")
             }
-            if (BuildConfig.APP_OPEN_ADS_ENABLED && consentManager.canLoadAds) {
+            if (canRequestAd()) {
                 initializeAndLoad()
                 showIfReady()
             }
         }
         // UMP allows using the previous-session decision right after
         // requestConsentInfoUpdate() has been called (done by gatherConsent
-        // above) while the refresh is still in flight.
-        if (BuildConfig.APP_OPEN_ADS_ENABLED && consentManager.canLoadAds) {
+        // above) while the refresh is still in flight. Solo cargamos si la
+        // ventana de arranque en frío está abierta y es elegible; en vueltas
+        // calientes o lanzamientos 1-2 no se pide ningún anuncio.
+        if (canRequestAd()) {
             initializeAndLoad()
             showIfReady()
         }
@@ -103,12 +120,15 @@ class AppOpenAdController private constructor(context: Context) {
     fun onAppForegrounded() {
         if (!BuildConfig.APP_OPEN_ADS_ENABLED || hasShown || isShowing) return
         registerLaunchOnce()
-        preloadIfPossible()
         // Only a cold start may open the presentation window. Returning from
         // background is already an active session; never interrupt it with an ad.
         if (!coldStartGate.shouldOpenWindow()) return
         if (!isLaunchEligible) return
         openLaunchWindow()
+        // Cargamos solo después de abrir la ventana elegible: antes se pedían
+        // anuncios en vueltas calientes o lanzamientos no elegibles que nunca
+        // podían mostrarse.
+        preloadIfPossible()
         showIfReady()
     }
 
@@ -133,7 +153,6 @@ class AppOpenAdController private constructor(context: Context) {
         Log.d(TAG, "Launch ${decision.launchCount}; eligible=${decision.isEligible}")
     }
 
-
     private fun openLaunchWindow() {
         launchWindowOpen = true
         mainHandler.removeCallbacks(closeLaunchWindowRunnable)
@@ -143,10 +162,31 @@ class AppOpenAdController private constructor(context: Context) {
     private fun closeLaunchWindow() {
         launchWindowOpen = false
         mainHandler.removeCallbacks(closeLaunchWindowRunnable)
+        // La ventana es la única oportunidad de este proceso para mostrar el
+        // anuncio; si se cierra (interacción, background o timeout), un anuncio
+        // cargado o en carga ya no puede mostrarse y se descarta.
+        discardLoadedAd("launch window closed")
     }
 
+    private fun canRequestAd(): Boolean = AppOpenLoadPolicy.canLoad(
+        adsEnabled = BuildConfig.APP_OPEN_ADS_ENABLED,
+        canLoadAds = consentManager.canLoadAds,
+        isLaunchEligible = isLaunchEligible,
+        launchWindowOpen = launchWindowOpen,
+        hasShown = hasShown,
+        isShowing = isShowing,
+    )
+
+    private fun canKeepLoadedAd(): Boolean = AppOpenLoadPolicy.canUseLoadedAd(
+        canLoadAds = consentManager.canLoadAds,
+        isLaunchEligible = isLaunchEligible,
+        launchWindowOpen = launchWindowOpen,
+        hasShown = hasShown,
+        isShowing = isShowing,
+    )
+
     private fun initializeAndLoad() {
-        if (!consentManager.canLoadAds || hasShown || isLoading || isAdAvailable()) return
+        if (!canRequestAd() || isLoading || isAdAvailable()) return
         if (isMobileAdsInitialized) {
             loadAd()
             return
@@ -163,7 +203,7 @@ class AppOpenAdController private constructor(context: Context) {
     }
 
     private fun loadAd() {
-        if (!consentManager.canLoadAds || hasShown || isLoading || isAdAvailable()) return
+        if (!canRequestAd() || isLoading || isAdAvailable()) return
         isLoading = true
         AppOpenAd.load(
             applicationContext,
@@ -172,6 +212,10 @@ class AppOpenAdController private constructor(context: Context) {
             object : AppOpenAd.AppOpenAdLoadCallback() {
                 override fun onAdLoaded(appOpenAd: AppOpenAd) {
                     isLoading = false
+                    if (!canKeepLoadedAd()) {
+                        Log.d(TAG, "Discarded App Open ad loaded outside the launch window or after consent changed")
+                        return
+                    }
                     loadedAd = appOpenAd
                     loadedAtMillis = System.currentTimeMillis()
                     Log.d(TAG, "App Open loaded")
@@ -219,6 +263,16 @@ class AppOpenAdController private constructor(context: Context) {
             }
         }
         appOpenAd.show(activity)
+    }
+
+    private fun discardLoadedAd(reason: String) {
+        if (loadedAd != null) {
+            loadedAd = null
+            loadedAtMillis = 0L
+            Log.d(TAG, "Discarded App Open ad: $reason")
+        } else {
+            loadedAtMillis = 0L
+        }
     }
 
     private fun isAdAvailable(nowMillis: Long = System.currentTimeMillis()): Boolean {

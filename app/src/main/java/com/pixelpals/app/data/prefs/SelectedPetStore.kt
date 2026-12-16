@@ -3,9 +3,19 @@ package com.pixelpals.app.data.prefs
 import android.content.Context
 import com.pixelpals.app.core.domain.PetType
 
+/**
+ * Persiste la mascota seleccionada y el estado de activación del overlay.
+ *
+ * [save] y [setPetEnabled] son estados independientes: guardar una mascota nunca
+ * activa el overlay. [isPetEnabled] lee solo la clave explícita `pet_enabled`
+ * (por defecto false); los usuarios heredados que solo tenían `selected_pet` se
+ * migran una única vez con [migrateLegacyEnabledIfNeeded].
+ */
 class SelectedPetStore(context: Context) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext
+        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /** Guarda la mascota seleccionada sin tocar el estado de activación del overlay. */
     fun save(type: PetType) {
         val previous: String? = prefs.getString(KEY_SELECTED_PET, null)
         prefs.edit().apply {
@@ -28,10 +38,8 @@ class SelectedPetStore(context: Context) {
         }.commit()
     }
 
-    fun isPetEnabled(): Boolean {
-        if (prefs.contains(KEY_PET_ENABLED)) return prefs.getBoolean(KEY_PET_ENABLED, false)
-        return prefs.contains(KEY_SELECTED_PET)
-    }
+    /** Estado explícito de activación del overlay; nunca se infiere de `selected_pet`. */
+    fun isPetEnabled(): Boolean = prefs.getBoolean(KEY_PET_ENABLED, false)
 
     fun getPetEnabledAt(): Long? {
         if (!prefs.contains(KEY_PET_ENABLED_AT)) return null
@@ -58,5 +66,45 @@ class SelectedPetStore(context: Context) {
         private const val KEY_PET_ENABLED = "pet_enabled"
         private const val KEY_PET_ENABLED_AT = "pet_enabled_at"
         private const val KEY_SELECTED_AT = "selected_at"
+        private const val KEY_LEGACY_ENABLED_MIGRATED = "legacy_enabled_migrated"
+
+        /**
+         * Migra una única vez el fallback legacy de [isPetEnabled] (antes: existir
+         * `selected_pet` implicaba mascota activa).
+         *
+         * - Si el marcador `legacy_enabled_migrated` ya está en las prefs, no hace nada.
+         * - Usuario heredado (sin elección explícita de `pet_enabled` y con una selección
+         *   válida en `selected_pet`): activa el overlay conservando su estado anterior.
+         * - Instalación nueva (sin `selected_pet`): deja `pet_enabled` desactivado.
+         * - Si ya existe una elección explícita de `pet_enabled` (true o false), se respeta.
+         *
+         * Escribe el marcador en las mismas prefs, por lo que es idempotente y segura de
+         * invocar en cada arranque del proceso (`PixelPalsApplication.onCreate`). No debe
+         * usarse para reconciliar con el servicio: para eso está
+         * `PetService.reconcileEnabledState`, que no puede llamarse desde Application.
+         *
+         * @return true si en esta llamada se activó la mascota heredada; false si no hubo
+         * cambios (ya migrado, elección explícita o instalación nueva).
+         */
+        fun migrateLegacyEnabledIfNeeded(context: Context): Boolean {
+            val prefs = context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (prefs.getBoolean(KEY_LEGACY_ENABLED_MIGRATED, false)) return false
+            val hasExplicitEnabledChoice: Boolean = prefs.contains(KEY_PET_ENABLED)
+            val legacySelection: String? = prefs.getString(KEY_SELECTED_PET, null)
+            val hasValidLegacySelection: Boolean = legacySelection != null &&
+                PetType.entries.any { it.name == legacySelection }
+            val migratedToEnabled: Boolean = !hasExplicitEnabledChoice && hasValidLegacySelection
+            val editor = prefs.edit()
+            if (migratedToEnabled) {
+                val now: Long = System.currentTimeMillis()
+                editor.putBoolean(KEY_PET_ENABLED, true)
+                editor.putLong(KEY_PET_ENABLED_AT, now)
+                if (!prefs.contains(KEY_SELECTED_AT)) editor.putLong(KEY_SELECTED_AT, now)
+            }
+            editor.putBoolean(KEY_LEGACY_ENABLED_MIGRATED, true)
+            editor.commit()
+            return migratedToEnabled
+        }
     }
 }

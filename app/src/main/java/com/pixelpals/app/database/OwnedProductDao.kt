@@ -20,6 +20,8 @@ interface OwnedProductDao {
     suspend fun deletePlayEntitlements()
     @Query("DELETE FROM owned_product WHERE source = 'soft_currency'")
     suspend fun deleteCoinEntitlements()
+    @Query("DELETE FROM owned_product WHERE productId = :productId")
+    suspend fun deleteByProductId(productId: String)
 
     @Query(
         "DELETE FROM owned_product WHERE source IN ('billing', 'reconcile') " +

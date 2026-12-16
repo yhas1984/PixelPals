@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
+import java.io.ByteArrayOutputStream
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -52,6 +53,7 @@ class SettingsFragment : Fragment() {
     companion object {
         private const val STATE_HAS_ANIMATED: String = "home_has_animated"
         private const val PERMISSIONS_PREFS: String = "pixelpals_permissions"
+        private const val MAX_BACKUP_FILE_BYTES: Long = 2L * 1024L * 1024L
         private const val REQUESTED_NOTIFICATIONS: String = "requested_notifications"
     }
 
@@ -64,6 +66,7 @@ class SettingsFragment : Fragment() {
         PetCareReminderPreferences(requireContext())
     }
     private var hasAnimated: Boolean = false
+    private var isSyncingCareReminders: Boolean = false
     private val preferences: CompanionPreferences by lazy { CompanionPreferences(requireContext()) }
     private val consentManager: GoogleMobileAdsConsentManager by lazy {
         GoogleMobileAdsConsentManager.getInstance(requireContext())
@@ -86,8 +89,8 @@ class SettingsFragment : Fragment() {
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
-            refreshCareReminderSchedule()
-        } else if (careReminderPreferences.isEnabled()) {
+            syncCareReminderUi()
+        } else if (careReminderPreferences.isOptedIn()) {
             // The user asked for reminders but declined the permission:
             // keep the switch honest instead of silently doing nothing.
             careReminderPreferences.setEnabled(false)
@@ -134,6 +137,7 @@ class SettingsFragment : Fragment() {
         PetService.refreshNotificationChannel(requireContext())
         PetCareNotificationManager.createChannel(requireContext())
         updatePermissionUi()
+        syncCareReminderUi()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -312,35 +316,38 @@ class SettingsFragment : Fragment() {
     }
 
     private fun exportProgress(uri: Uri) {
-        viewLifecycleOwner.lifecycleScope.launch {
+        val appContext: Context = requireContext().applicationContext
+        val doneMessage: String = getString(R.string.backup_export_done)
+        val failedMessage: String = getString(R.string.backup_failed)
+        AppServices.applicationScope.launch {
             val ok = runCatching {
-                val backup = ProgressBackupManager(requireContext()).snapshot()
-                val text = ProgressBackupCodec.encode(backup)
                 withContext(Dispatchers.IO) {
-                    requireContext().contentResolver.openOutputStream(uri)?.use {
+                    // Serialization + checksum are CPU/IO work and can grow with long journals.
+                    val backup = ProgressBackupManager(appContext).snapshot()
+                    val text = ProgressBackupCodec.encode(backup)
+                    appContext.contentResolver.openOutputStream(uri)?.use {
                         it.write(text.toByteArray(Charsets.UTF_8))
                     } ?: error("no output stream")
                 }
             }.isSuccess
             if (isAdded) Toast.makeText(
-                requireContext(),
-                getString(if (ok) R.string.backup_export_done else R.string.backup_failed),
+                appContext,
+                if (ok) doneMessage else failedMessage,
                 Toast.LENGTH_LONG,
             ).show()
         }
     }
 
     private fun previewImport(uri: Uri) {
-        viewLifecycleOwner.lifecycleScope.launch {
+        val appContext: Context = requireContext().applicationContext
+        AppServices.applicationScope.launch {
             val backup: ProgressBackup? = runCatching {
-                val text = withContext(Dispatchers.IO) {
-                    requireContext().contentResolver.openInputStream(uri)?.use {
-                        it.readBytes().toString(Charsets.UTF_8)
-                    } ?: error("no input stream")
+                withContext(Dispatchers.IO) {
+                    val text = readBackupText(appContext, uri) ?: error("backup too large or unreadable")
+                    ProgressBackupCodec.decode(text)
                 }
-                ProgressBackupCodec.decode(text)
             }.getOrNull()
-            if (!isAdded) return@launch
+            if (!isAdded || activity == null) return@launch
             if (backup == null) {
                 Toast.makeText(requireContext(), R.string.backup_import_invalid, Toast.LENGTH_LONG).show()
                 return@launch
@@ -356,20 +363,47 @@ class SettingsFragment : Fragment() {
     }
 
     private fun restoreProgress(backup: ProgressBackup) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val ok = runCatching { ProgressBackupManager(requireContext()).restore(backup) }.isSuccess
-            if (isAdded) Toast.makeText(
-                requireContext(),
-                getString(if (ok) R.string.backup_import_done else R.string.backup_failed),
+        val appContext: Context = requireContext().applicationContext
+        val doneMessage: String = getString(R.string.backup_import_done)
+        val failedMessage: String = getString(R.string.backup_failed)
+        // Application scope + NonCancellable inside the manager: leaving Settings mid-import
+        // must not leave the database restored while preferences/cosmetics stay old.
+        AppServices.applicationScope.launch {
+            val ok = runCatching {
+                withContext(Dispatchers.IO) { ProgressBackupManager(appContext).restore(backup) }
+            }.isSuccess
+            Toast.makeText(
+                appContext,
+                if (ok) doneMessage else failedMessage,
                 Toast.LENGTH_LONG,
             ).show()
         }
     }
 
+    private fun readBackupText(context: Context, uri: Uri): String? {
+        val resolver = context.contentResolver
+        val declaredLength: Long = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+        if (declaredLength > MAX_BACKUP_FILE_BYTES) return null
+        val stream = resolver.openInputStream(uri) ?: return null
+        return stream.use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8_192)
+            var total: Long = 0L
+            while (true) {
+                val read: Int = input.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total > MAX_BACKUP_FILE_BYTES) return null
+                output.write(buffer, 0, read)
+            }
+            output.toString(Charsets.UTF_8.name())
+        }
+    }
+
     private fun configureCareReminders() {
-        binding.switchCareReminders.isChecked =
-            careReminderPreferences.isEnabled(hasNotificationPermission())
+        binding.switchCareReminders.isChecked = careReminderPreferences.isOptedIn()
         binding.switchCareReminders.setOnCheckedChangeListener { _, isChecked ->
+            if (isSyncingCareReminders) return@setOnCheckedChangeListener
             careReminderPreferences.setEnabled(isChecked)
             if (isChecked && !hasNotificationPermission()) {
                 requestNotificationPermission()
@@ -378,6 +412,18 @@ class SettingsFragment : Fragment() {
             updatePermissionUi()
             analytics.track("care_reminders_changed", mapOf("enabled" to isChecked.toString()))
         }
+    }
+
+    /** Keeps the switch and the WorkManager chain in sync with the real opt-in + permission. */
+    private fun syncCareReminderUi() {
+        if (bindingReference == null) return
+        val optedIn: Boolean = careReminderPreferences.isOptedIn()
+        if (binding.switchCareReminders.isChecked != optedIn) {
+            isSyncingCareReminders = true
+            binding.switchCareReminders.isChecked = optedIn
+            isSyncingCareReminders = false
+        }
+        refreshCareReminderSchedule()
     }
 
     private fun refreshCareReminderSchedule() {
@@ -465,8 +511,10 @@ class SettingsFragment : Fragment() {
         updateOverlayCard(isOverlayGranted)
         updateNotificationCard(isNotificationGranted)
         updateUsageCard(isUsageGranted)
-        binding.btnLaunch.isEnabled = isOverlayGranted
-        binding.btnLaunch.alpha = if (isOverlayGranted) 1f else 0.4f
+        // Choosing a companion no longer requires the overlay permission: the desktop
+        // mode is optional and is only needed when the user wants the floating pet.
+        binding.btnLaunch.isEnabled = true
+        binding.btnLaunch.alpha = 1f
         val isPetEnabled: Boolean = selectedPetStore.isPetEnabled()
         binding.btnStopPet.isEnabled = isPetEnabled
         binding.btnStopPet.alpha = if (isPetEnabled) 1f else 0.5f
@@ -561,10 +609,6 @@ class SettingsFragment : Fragment() {
     }
 
     private fun openPetSelection() {
-        if (!hasOverlayPermission()) {
-            Toast.makeText(requireContext(), getString(R.string.overlay_needed), Toast.LENGTH_SHORT).show()
-            return
-        }
         (requireActivity() as RootNavigator).navigate(PixelPalsDestination.PETS)
     }
 

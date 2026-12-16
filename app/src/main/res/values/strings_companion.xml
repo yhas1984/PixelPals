@@ -76,6 +76,7 @@
     <string name="adventure_night">Starlight trail</string>
     <string name="adventure_depart">Explore · %1$d min</string>
     <string name="adventure_travel">%1$s is exploring %2$s. Care and desktop presence are paused.</string>
+    <string name="dashboard_expedition_notice">Away on an expedition. Care and gifts are paused until their return.</string>
     <string name="adventure_remaining">%1$d min remaining</string>
     <string name="adventure_return">Welcome home · Collect discoveries</string>
     <string name="adventure_cancel">Return without a reward</string>

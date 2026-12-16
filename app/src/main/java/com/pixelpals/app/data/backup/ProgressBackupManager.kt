@@ -2,20 +2,37 @@ package com.pixelpals.app.data.backup
 
 import android.content.Context
 import androidx.room.withTransaction
+import com.pixelpals.app.PetService
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.data.catalog.CosmeticCatalog
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.data.repository.PetProgress
 import com.pixelpals.app.data.repository.PixelPalsRepository
 import com.pixelpals.app.database.AppDatabase
+import com.pixelpals.app.database.CompanionHomeEntity
+import com.pixelpals.app.database.DailyTaskStateEntity
+import com.pixelpals.app.database.DecorationInventoryEntity
+import com.pixelpals.app.database.HomeDecorationEntity
+import com.pixelpals.app.database.PetBondEntity
 import com.pixelpals.app.database.TreasureCollectionStateEntity
+import com.pixelpals.app.database.TreasureItem
 import com.pixelpals.app.feature.home.CompanionPreferences
+import com.pixelpals.app.feature.home.DecorationCatalog
+import com.pixelpals.app.feature.home.DecorationKind
+import com.pixelpals.app.feature.treasure.TreasureBadge
+import com.pixelpals.app.feature.treasure.TreasureCatalog
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
- * Reads and replaces earned local progress for export/import.
+ * Reads and reconciles earned local progress for export/import.
  *
  * Coins, Play entitlements and coin-bought product entitlements are intentionally
  * never exported and never modified by a restore: they stay bound to the device.
+ * Because the wallet is preserved, reward-gating state (daily tasks, treasures,
+ * collection milestones and bond counters) is merged monotonically: importing an
+ * older copy can never lower it, so rewards already collected cannot be farmed
+ * again by re-importing a valid backup.
  */
 class ProgressBackupManager(
     private val context: Context,
@@ -27,16 +44,23 @@ class ProgressBackupManager(
 
     suspend fun snapshot(): ProgressBackup = db.withTransaction {
         val progress = PetProgress(appContext)
+        // Export must never emit more rows than the importer accepts (MAX_ROWS=5.000).
+        val journal = db.companionDao().getAllJournal()
+            .sortedByDescending { it.occurredAt }
+            .take(MAX_EXPORT_JOURNAL)
+        val dailyTasks = db.dailyTaskStateDao().getAll()
+            .sortedByDescending { it.completedAt }
+            .take(MAX_EXPORT_DAILY_TASKS)
         ProgressBackup(
             exportedAt = System.currentTimeMillis(),
             selectedPet = SelectedPetStore(appContext).load().name,
             homes = db.companionDao().getAllHomes(),
-            journal = db.companionDao().getAllJournal(),
+            journal = journal,
             bonds = db.petBondDao().getAll()
                 .filter { it.petId != ProgressBackup.WALLET_ID }
                 .map { it.copy(softCurrency = 0) },
             statuses = db.petStatusDao().getAll(),
-            dailyTasks = db.dailyTaskStateDao().getAll(),
+            dailyTasks = dailyTasks,
             treasures = db.treasureDao().getAllTreasuresSnapshot(),
             treasureCollection = db.treasureCollectionStateDao().getState()
                 ?: TreasureCollectionStateEntity(),
@@ -51,48 +75,238 @@ class ProgressBackupManager(
         )
     }
 
-    /** Replaces earned progress with [backup] atomically. Caller confirms with the user first. */
-    suspend fun restore(backup: ProgressBackup) {
-        db.withTransaction {
+    /**
+     * Reconciles earned progress with [backup]. Reward-gating state is monotonic
+     * (local or imported, whichever is ahead), so a valid older copy cannot be
+     * replayed for coins. Runs under NonCancellable so rotation cannot leave the
+     * DB and preferences half-restored.
+     */
+    suspend fun restore(backup: ProgressBackup): Unit = withContext(NonCancellable) {
+        val appliedSelectedPet: PetType? = db.withTransaction {
+            val localBonds: List<PetBondEntity> = db.petBondDao().getAll()
+            val localDaily: List<DailyTaskStateEntity> = db.dailyTaskStateDao().getAll()
+            val localTreasures: List<TreasureItem> = db.treasureDao().getAllTreasuresSnapshot()
+            val localCollection: TreasureCollectionStateEntity? = db.treasureCollectionStateDao().getState()
+
+            // Non-reward companion data is replaced as before.
             db.companionDao().deleteExpedition()
             db.companionDao().deleteAllHomes()
             db.companionDao().deleteAllJournal()
-            // Keep the wallet balance: coins are device-local and never part of a backup.
-            db.petBondDao().deleteAllExcept(ProgressBackup.WALLET_ID)
             db.petStatusDao().deleteAll()
-            db.dailyTaskStateDao().deleteAll()
-            db.treasureDao().deleteAll()
-            db.treasureCollectionStateDao().deleteAll()
-            backup.homes.forEach { db.companionDao().saveHome(it) }
+
+            // Bonds are merged monotonically per pet; local-only pets keep their counters.
+            val mergedBonds: List<PetBondEntity> = mergeBonds(localBonds, backup.bonds)
+            db.petBondDao().deleteAllExcept(ProgressBackup.WALLET_ID)
+            mergedBonds.forEach { db.petBondDao().upsert(it.copy(softCurrency = 0)) }
+
+            // Daily tasks: union by id, local rows win (already rewarded on this device).
+            val mergedDaily: Map<String, DailyTaskStateEntity> = buildMap {
+                backup.dailyTasks.forEach { put(it.id, it) }
+                localDaily.forEach { put(it.id, it) }
+            }
+            mergedDaily.values.forEach { db.dailyTaskStateDao().upsert(it) }
+
+            // Treasures: lifetime count never decreases; local inventory is preserved and
+            // newly imported discoveries are added to it.
+            val mergedTreasures: List<TreasureItem> = mergeTreasures(localTreasures, backup.treasures)
+            mergedTreasures.forEach { db.treasureDao().insertTreasure(it) }
+            val mergedCollection: TreasureCollectionStateEntity = mergeCollection(
+                local = localCollection,
+                imported = backup.treasureCollection,
+                mergedTreasures = mergedTreasures,
+            )
+            db.treasureCollectionStateDao().upsert(mergedCollection)
+
+            // Restore homes, recreating earned decorations (starters + expedition rewards)
+            // and sanitizing references that no longer exist or are not owned.
+            val journal = backup.journal
+            val discoveredEmojis: Set<String> = mergedTreasures
+                .filter { it.totalFound > 0 }
+                .map { it.emoji }
+                .toSet()
+            backup.homes.forEach { home ->
+                ensureEarnedDecorations(home.petId, journal)
+                db.companionDao().saveHome(sanitizeHome(home, discoveredEmojis))
+            }
             backup.journal.forEach { db.companionDao().remember(it) }
-            backup.bonds
-                .filter { it.petId != ProgressBackup.WALLET_ID }
-                .forEach { db.petBondDao().upsert(it.copy(softCurrency = 0)) }
             backup.statuses.forEach { db.petStatusDao().upsert(it) }
-            backup.dailyTasks.forEach { db.dailyTaskStateDao().upsert(it) }
-            backup.treasures.forEach { db.treasureDao().insertTreasure(it) }
-            db.treasureCollectionStateDao().upsert(
-                TreasureCollectionRestore.normalize(backup.treasureCollection, backup.treasures)
-            )
+
+            PetType.entries.firstOrNull { it.name == backup.selectedPet }
+                ?.takeIf { repository.isPetUnlocked(it) }
         }
-        restoreSelectedPet(backup.selectedPet)
+
+        if (appliedSelectedPet != null) SelectedPetStore(appContext).save(appliedSelectedPet)
+        // Keep any running overlay on the restored selection; clear orphan "enabled" flags.
+        PetService.syncAfterRestore(appContext, SelectedPetStore(appContext).load())
+
         backup.petProgress?.let { progress ->
+            val current = PetProgress(appContext)
             PetProgress(appContext).restore(
-                happinessPoints = progress.happinessPoints,
-                totalActiveMinutes = progress.totalActiveMinutes,
-                totalInteractions = progress.totalInteractions,
-                rareEventsWitnessed = progress.rareEventsWitnessed,
+                happinessPoints = maxOf(current.happinessPoints, progress.happinessPoints),
+                totalActiveMinutes = maxOf(current.totalActiveMinutes, progress.totalActiveMinutes),
+                totalInteractions = maxOf(current.totalInteractions, progress.totalInteractions),
+                rareEventsWitnessed = maxOf(current.rareEventsWitnessed, progress.rareEventsWitnessed),
             )
         }
-        backup.userName?.let { CompanionPreferences(appContext).userName = it }
+        backup.userName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
+            CompanionPreferences(appContext).userName = name.take(24)
+        }
         restoreEquippedCosmetics(backup.equippedCosmetics)
         CompanionPreferences(appContext).hasSeenIntroduction = true
     }
 
-    private suspend fun restoreSelectedPet(selectedPetName: String) {
-        val petType = PetType.entries.firstOrNull { it.name == selectedPetName } ?: return
-        if (!repository.isPetUnlocked(petType)) return
-        SelectedPetStore(appContext).save(petType)
+    private fun mergeBonds(local: List<PetBondEntity>, imported: List<PetBondEntity>): List<PetBondEntity> {
+        val localById: Map<String, PetBondEntity> = local
+            .filter { it.petId != ProgressBackup.WALLET_ID }
+            .associateBy { it.petId }
+        val importedById: Map<String, PetBondEntity> = imported
+            .filter { it.petId != ProgressBackup.WALLET_ID }
+            .associateBy { it.petId }
+        return (localById.keys + importedById.keys).map { petId ->
+            val localBond: PetBondEntity? = localById[petId]
+            val importedBond: PetBondEntity? = importedById[petId]
+            when {
+                localBond == null -> requireNotNull(importedBond).copy(
+                    softCurrency = 0,
+                    bondPoints = importedBond.bondPoints.coerceIn(0, MAX_BOND),
+                    memoriesUnlocked = importedBond.memoriesUnlocked.coerceIn(0, MAX_MEMORIES),
+                )
+                importedBond == null -> localBond.copy(softCurrency = 0)
+                else -> PetBondEntity(
+                    petId = petId,
+                    bondPoints = maxOf(localBond.bondPoints, importedBond.bondPoints).coerceIn(0, MAX_BOND),
+                    careStreakDays = maxOf(localBond.careStreakDays, importedBond.careStreakDays).coerceAtLeast(0),
+                    softCurrency = 0,
+                    memoriesUnlocked = maxOf(localBond.memoriesUnlocked, importedBond.memoriesUnlocked).coerceIn(0, MAX_MEMORIES),
+                    firstSeenAt = earliestPositive(localBond.firstSeenAt, importedBond.firstSeenAt),
+                    lastCheckInDay = maxOf(localBond.lastCheckInDay, importedBond.lastCheckInDay),
+                    lastDailyCompletionDay = maxOf(localBond.lastDailyCompletionDay, importedBond.lastDailyCompletionDay),
+                    lastTreasureInteractionMilestone = maxOf(
+                        localBond.lastTreasureInteractionMilestone,
+                        importedBond.lastTreasureInteractionMilestone,
+                    ),
+                    lastTreasureActiveMilestone = maxOf(
+                        localBond.lastTreasureActiveMilestone,
+                        importedBond.lastTreasureActiveMilestone,
+                    ),
+                    activeMinutes = maxOf(localBond.activeMinutes, importedBond.activeMinutes),
+                    illnessRecoveries = maxOf(localBond.illnessRecoveries, importedBond.illnessRecoveries),
+                    lastTreasureGiftDay = maxOf(localBond.lastTreasureGiftDay, importedBond.lastTreasureGiftDay),
+                    treasuresGifted = maxOf(localBond.treasuresGifted, importedBond.treasuresGifted),
+                    favoriteTreasuresGifted = maxOf(
+                        localBond.favoriteTreasuresGifted,
+                        importedBond.favoriteTreasuresGifted,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun mergeTreasures(local: List<TreasureItem>, imported: List<TreasureItem>): List<TreasureItem> {
+        val localByEmoji: Map<String, TreasureItem> = local.associateBy { it.emoji }
+        val importedByEmoji: Map<String, TreasureItem> = imported.associateBy { it.emoji }
+        return (localByEmoji.keys + importedByEmoji.keys).map { emoji ->
+            val localItem: TreasureItem? = localByEmoji[emoji]
+            val importedItem: TreasureItem? = importedByEmoji[emoji]
+            when {
+                localItem == null -> requireNotNull(importedItem)
+                importedItem == null -> localItem
+                else -> {
+                    val newlyImported: Int = (importedItem.totalFound - localItem.totalFound).coerceAtLeast(0)
+                    TreasureItem(
+                        emoji = emoji,
+                        count = localItem.count + newlyImported,
+                        firstFoundAt = earliestPositive(localItem.firstFoundAt, importedItem.firstFoundAt),
+                        lastFoundAt = maxOf(localItem.lastFoundAt, importedItem.lastFoundAt),
+                        totalFound = maxOf(localItem.totalFound, importedItem.totalFound),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun mergeCollection(
+        local: TreasureCollectionStateEntity?,
+        imported: TreasureCollectionStateEntity,
+        mergedTreasures: List<TreasureItem>,
+    ): TreasureCollectionStateEntity {
+        val localState: TreasureCollectionStateEntity = local ?: TreasureCollectionStateEntity()
+        val discovered: Int = TreasureCatalog.all.count { definition ->
+            mergedTreasures.any { item -> item.emoji == definition.emoji && item.totalFound > 0 }
+        }
+        val reached: Int = TreasureBadge.getForProgress(discovered).milestone
+        val highest: Int = TreasureBadge.entries.maxOf { it.milestone }
+        val merged: TreasureCollectionStateEntity = TreasureCollectionStateEntity(
+            id = TreasureCollectionStateEntity.SINGLETON_ID,
+            lastRewardedMilestone = maxOf(
+                localState.lastRewardedMilestone,
+                imported.lastRewardedMilestone,
+                reached,
+            ).coerceAtMost(highest),
+            completedAt = when {
+                localState.completedAt > 0L -> localState.completedAt
+                imported.completedAt > 0L -> imported.completedAt
+                else -> 0L
+            },
+            finalCollectorPetId = when {
+                localState.finalCollectorPetId.isNotBlank() -> localState.finalCollectorPetId
+                imported.finalCollectorPetId.isNotBlank() -> imported.finalCollectorPetId
+                else -> ""
+            },
+        )
+        return TreasureCollectionRestore.normalize(merged, mergedTreasures)
+    }
+
+    private suspend fun ensureEarnedDecorations(petId: String, journal: List<com.pixelpals.app.database.CompanionJournalEntity>) {
+        val dao = db.companionDao()
+        val visitedDestinations: Set<String> = journal
+            .filter { it.petId == petId && it.kind == "expedition" }
+            .map { it.detail }
+            .toSet()
+        val earned = DecorationCatalog.starters + DecorationCatalog.all.filter { item ->
+            item.expedition != null && item.expedition in visitedDestinations
+        }
+        earned.forEach { item -> dao.own(DecorationInventoryEntity(item.id, System.currentTimeMillis())) }
+        if (dao.getPlacements(petId).isEmpty()) {
+            DecorationCatalog.starters.forEachIndexed { index, item ->
+                dao.place(
+                    HomeDecorationEntity(
+                        petId = petId,
+                        decorationId = item.id,
+                        column = index,
+                        row = if (item.kind == DecorationKind.DISPLAY) 0 else 2,
+                    ),
+                )
+            }
+        }
+    }
+
+    private suspend fun sanitizeHome(home: CompanionHomeEntity, discoveredEmojis: Set<String>): CompanionHomeEntity {
+        val ownedIds: Set<String> = db.companionDao().getAllInventory().map { it.decorationId }.toSet()
+        fun validObject(id: String): String = id.takeIf { candidate ->
+            candidate in ownedIds && DecorationCatalog.find(candidate)?.action != null
+        }.orEmpty()
+        val favorite: String = validObject(home.favoriteObject).ifBlank {
+            validObject(DEFAULT_FAVORITE_OBJECT)
+        }
+        val desktop: String = validObject(home.desktopObject)
+        val selectedTreasure: String? = home.selectedTreasureId?.let { id ->
+            when {
+                id.isEmpty() -> ""
+                else -> {
+                    val emoji: String? = TreasureCatalog.getById(id)?.emoji
+                    if (emoji != null && emoji in discoveredEmojis) id else null
+                }
+            }
+        }
+        return home.copy(favoriteObject = favorite, desktopObject = desktop, selectedTreasureId = selectedTreasure)
+    }
+
+    private fun earliestPositive(first: Long, second: Long): Long = when {
+        first > 0L && second > 0L -> minOf(first, second)
+        first > 0L -> first
+        second > 0L -> second
+        else -> 0L
     }
 
     private fun equippedCosmeticsSnapshot(): List<EquippedCosmeticBackup> =
@@ -114,5 +328,13 @@ class ProgressBackupManager(
             }
         }
         editor.apply()
+    }
+
+    private companion object {
+        const val MAX_EXPORT_JOURNAL: Int = 2_000
+        const val MAX_EXPORT_DAILY_TASKS: Int = 4_500
+        const val MAX_BOND: Int = 100
+        const val MAX_MEMORIES: Int = 3
+        const val DEFAULT_FAVORITE_OBJECT: String = "ball"
     }
 }

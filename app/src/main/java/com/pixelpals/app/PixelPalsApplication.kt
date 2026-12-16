@@ -9,7 +9,10 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.pixelpals.app.core.ads.AppOpenAdController
+import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
+import com.pixelpals.app.notifications.PetCareNotificationManager
+import com.pixelpals.app.notifications.PetCareReminderPreferences
 
 /** Application-level lifecycle bridge for App Open ads. */
 class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbacks,
@@ -21,6 +24,10 @@ class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbac
 
     override fun onCreate() {
         super<Application>.onCreate()
+        // One-time compatibility migrations: explicit opt-in/enabled flags replace
+        // the old implicit fallbacks without auto-enabling overlay or reminders on new installs.
+        SelectedPetStore.migrateLegacyEnabledIfNeeded(this)
+        PetCareReminderPreferences(this).migrateLegacyIfNeeded(this, PetCareNotificationManager.canNotify(this))
         registerActivityLifecycleCallbacks(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         appOpenAdController.preloadIfPossible()

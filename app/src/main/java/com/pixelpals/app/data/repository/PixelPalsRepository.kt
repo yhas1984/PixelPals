@@ -178,6 +178,7 @@ class PixelPalsRepository(
     }
 
     suspend fun getStatusSnapshot(petId: String): PetStatusSnapshot = db.withTransaction {
+        ensureWalletMigrated()
         val statusEntity = ensureStatusEntity(petId)
         var bondEntity = ensureBondEntity(petId)
         if (db.companionDao().getExpedition()?.petId == petId) return@withTransaction toSnapshot(statusEntity, bondEntity)
@@ -358,8 +359,11 @@ class PixelPalsRepository(
         val petId = petIdOf(petType)
         val bond = ensureBondEntity(petId)
         val snapshot = getStatusSnapshot(petId)
-        val firstDay = if (bond.firstSeenAt > 0L) {
-            val date = java.time.Instant.ofEpochMilli(bond.firstSeenAt)
+        val firstSeenAt: Long = bond.firstSeenAt.takeIf { it > 0L }
+            ?: db.companionDao().getHome(petId)?.adoptedAt?.takeIf { it > 0L }
+            ?: 0L
+        val firstDay = if (firstSeenAt > 0L) {
+            val date = java.time.Instant.ofEpochMilli(firstSeenAt)
                 .atZone(java.time.ZoneId.systemDefault())
                 .toLocalDate()
             presentationContext.getString(
@@ -440,6 +444,9 @@ class PixelPalsRepository(
             val productId = premiumPetProductIds[petType]
             val owned = productId == null || ownedProducts.containsKey(productId)
             val state = when {
+                // A revoked premium pet must never stay SELECTED just because it is
+                // the stored selection; fall back to LOCKED so the UI can offer recovery.
+                !owned -> CatalogItemState.LOCKED
                 petType == selectedType -> CatalogItemState.SELECTED
                 owned -> CatalogItemState.OWNED
                 else -> CatalogItemState.LOCKED
@@ -526,16 +533,22 @@ class PixelPalsRepository(
     }
 
     suspend fun reconcilePlayEntitlements(activeProductIds: Set<String>) {
+        // An empty query is ambiguous (Play account switch, cache, offline).
+        // Revoking on it would erase legitimate paid entitlements; wait for a
+        // conclusive list (or server evidence) instead.
+        if (activeProductIds.isEmpty()) return
         db.withTransaction {
-            if (activeProductIds.isEmpty()) {
-                db.ownedProductDao().deletePlayEntitlements()
-            } else {
-                db.ownedProductDao().deletePlayEntitlementsNotIn(activeProductIds.toList())
-            }
+            db.ownedProductDao().deletePlayEntitlementsNotIn(activeProductIds.toList())
         }
     }
 
     private suspend fun grantOwnedProductInternal(productId: String, source: String) {
+        val existing = db.ownedProductDao().getByProductId(productId)
+        // Never overwrite a coin purchase with a Play entitlement: if Play is later
+        // revoked/refunded, the coins spent must keep the product owned.
+        if (existing?.let(::isEligibleEntitlement) == true && existing.source == "soft_currency" && source != "soft_currency") {
+            return
+        }
         val productType = when {
             productId.startsWith("acc_") -> "accessory"
             productId.startsWith("pet_") -> "pet"
@@ -597,6 +610,19 @@ class PixelPalsRepository(
             CoinSpendResult.Purchased
         }
     }
+
+    /** Returns the selected pet, falling back to the base pet when its entitlement was revoked. */
+    suspend fun ensureSelectedPetOwned(): PetType {
+        val selected: PetType = selectedPetStore.load()
+        if (isPetUnlocked(selected)) return selected
+        val fallback: PetType = PetType.CORGI
+        selectedPetStore.save(fallback)
+        return fallback
+    }
+
+    /** True while [petType] is away on an expedition (care, gifts and reminder state are paused). */
+    suspend fun isPetOnExpedition(petType: PetType): Boolean =
+        db.companionDao().getExpedition()?.petId == petIdOf(petType)
 
     /**
      * Otorga monedas al MONEDERO GLOBAL (las monedas son del jugador, no del pet).
@@ -739,15 +765,20 @@ class PixelPalsRepository(
     }
 
     private suspend fun ensureBondEntity(petId: String): PetBondEntity {
-        return db.petBondDao().getByPetId(petId) ?: PetBondEntity(petId = petId).also {
+        return db.petBondDao().getByPetId(petId) ?: PetBondEntity(
+            petId = petId,
+            firstSeenAt = if (petId == walletId) 0L else timeProvider.getCurrentTimeMillis(),
+        ).also {
             db.petBondDao().upsert(it)
         }
     }
 
-    private fun toSnapshot(status: PetStatusEntity, bond: PetBondEntity): PetStatusSnapshot {
+    private suspend fun toSnapshot(status: PetStatusEntity, bond: PetBondEntity): PetStatusSnapshot {
         val bondLevel = bond.bondPoints.coerceIn(0, 100)
         val mood = runCatching { PetMood.valueOf(status.mood) }.getOrElse { deriveMood(status) }
         val condition = runCatching { PetCondition.valueOf(status.condition) }.getOrDefault(PetCondition.HEALTHY)
+        // Coins live in the global wallet row (v1.6+); per-pet softCurrency is legacy 0.
+        val walletBalance: Int = ensureBondEntity(walletId).softCurrency
         return PetStatusSnapshot(
             petId = status.petId,
             health = status.health,
@@ -757,7 +788,7 @@ class PixelPalsRepository(
             bond = bondLevel,
             mood = mood,
             careStreakDays = bond.careStreakDays,
-            softCurrency = bond.softCurrency,
+            softCurrency = walletBalance,
             dominantSuggestion = dominantSuggestionFor(status, mood),
             memoriesUnlocked = max(bond.memoriesUnlocked, memoryCountForBond(bondLevel)),
             condition = condition,
@@ -928,6 +959,7 @@ class PixelPalsRepository(
             lastUpdatedAt = selectedAt,
             lastInteractionAt = shiftTimestamp(state.lastInteractionAt, inactiveDuration),
             lastCareAt = shiftTimestamp(state.lastCareAt, inactiveDuration),
+            lastMedicineAt = shiftTimestamp(state.lastMedicineAt, inactiveDuration),
         )
     }
 
@@ -1013,7 +1045,8 @@ class PixelPalsRepository(
                 completionTime = treasures.maxOfOrNull { item -> item.lastFoundAt } ?: 0L,
             )
             val bond: PetBondEntity = ensureBondEntity(petId)
-            val isPetActive: Boolean = isCareActive(petId)
+            val isPetActive: Boolean = isCareActive(petId) &&
+                db.companionDao().getExpedition()?.petId != petId
             val hasGiftedToday: Boolean = bond.lastTreasureGiftDay == todayKey()
             val favorites: Set<String> = TreasureCatalog.getFavorites(getPersonality(petType))
             val canGiftToday: Boolean = isPetActive && !hasGiftedToday
@@ -1057,7 +1090,9 @@ class PixelPalsRepository(
         acceptsNoBondReward: Boolean = false,
     ): TreasureGiftResult = db.withTransaction {
         val petId: String = petIdOf(petType)
-        if (!isCareActive(petId)) return@withTransaction TreasureGiftResult.PetNotActive
+        if (!isCareActive(petId) || db.companionDao().getExpedition()?.petId == petId) {
+            return@withTransaction TreasureGiftResult.PetNotActive
+        }
         val definition = TreasureCatalog.getById(treasureId)
             ?: TreasureCatalog.getByEmoji(treasureId)
             ?: return@withTransaction TreasureGiftResult.TreasureUnavailable

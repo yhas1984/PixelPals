@@ -25,6 +25,7 @@ import com.google.android.material.tabs.TabLayoutMediator
 import androidx.viewpager2.widget.ViewPager2
 import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.R
+import com.pixelpals.app.core.ads.ConsentStateListener
 import com.pixelpals.app.core.ads.GoogleMobileAdsConsentManager
 import com.pixelpals.app.core.analytics.AnalyticsTracker
 import com.pixelpals.app.core.domain.PetType
@@ -57,6 +58,12 @@ class StoreFragment : Fragment() {
     private var isPurchaseInProgress: Boolean = false
     private var bannerWidthDp: Int? = null
     private var pendingSection: StoreSection? = null
+    // El listener se ata al ciclo de vida de la vista (alta en onViewCreated,
+    // baja en onDestroyView) para retirar/recrear el banner si cambia el
+    // consentimiento UMP, por ejemplo al volver de Ajustes.
+    private val consentListener: ConsentStateListener = ConsentStateListener { canLoadAds ->
+        onConsentStateChanged(canLoadAds)
+    }
     private val pageChangeCallback: ViewPager2.OnPageChangeCallback =
         object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
@@ -107,9 +114,12 @@ class StoreFragment : Fragment() {
         }
         refreshHeader()
         collectStoreState()
+        if (BuildConfig.BANNER_ADS_ENABLED) {
+            consentManager.addListener(consentListener)
+        }
         configureConsentAndAds()
         binding.storeRoot.addOnLayoutChangeListener(bannerLayoutChangeListener)
-        storeViewModel.reconcilePurchasesOnce()
+        storeViewModel.reconcilePurchasesIfDue()
         analytics.track("store_opened_v16")
     }
 
@@ -117,7 +127,11 @@ class StoreFragment : Fragment() {
         super.onResume()
         if (bindingReference == null) return
         refreshHeader()
+        // Reconciliación con throttle en cada primer plano de la Tienda: reintenta
+        // PENDING/consume/ack y refresca el saldo aunque haya un aviso visible.
+        storeViewModel.reconcilePurchasesIfDue()
         storeViewModel.refreshIfStale()
+        syncBannerWithConsent()
         adView?.resume()
     }
 
@@ -131,9 +145,10 @@ class StoreFragment : Fragment() {
         tabMediator = null
         binding.storePager.unregisterOnPageChangeCallback(pageChangeCallback)
         binding.storeRoot.removeOnLayoutChangeListener(bannerLayoutChangeListener)
-        adView?.destroy()
-        adView = null
-        bannerWidthDp = null
+        if (BuildConfig.BANNER_ADS_ENABLED) {
+            consentManager.removeListener(consentListener)
+        }
+        destroyBanner()
         bindingReference = null
         super.onDestroyView()
     }
@@ -314,7 +329,49 @@ class StoreFragment : Fragment() {
             if (error != null) {
                 android.util.Log.w("UMP", "Consent failed: ${error.errorCode} ${error.message}")
             }
-            if (consentManager.canLoadAds) initializeMobileAds()
+            syncBannerWithConsent()
+        }
+    }
+
+    /**
+     * Reacción a un cambio de consentimiento UMP (formulario de privacidad o
+     * actualización de consentimiento). Si se revoca, el banner ya cargado se
+     * destruye y no se vuelve a pedir; si se permite de nuevo, se descarta el
+     * anterior (la personalización pudo cambiar) y se recrea al estar visible.
+     */
+    private fun onConsentStateChanged(canLoadAds: Boolean) {
+        if (bindingReference == null) return
+        if (!canLoadAds) {
+            destroyBanner()
+            return
+        }
+        destroyBanner()
+        syncBannerWithConsent()
+    }
+
+    /**
+     * Sincroniza el banner con el consentimiento actual. Se llama en onResume,
+     * en el callback de gatherConsent y en el listener de consentimiento.
+     */
+    private fun syncBannerWithConsent() {
+        if (bindingReference == null) return
+        if (!BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) {
+            destroyBanner()
+            return
+        }
+        // No cargar mientras la Tienda está oculta/en pausa: onResume volverá a
+        // sincronizar y cargará con el ancho ya medido.
+        if (!isResumed) return
+        initializeMobileAds()
+    }
+
+    private fun destroyBanner() {
+        adView?.destroy()
+        adView = null
+        bannerWidthDp = null
+        bindingReference?.bannerAdContainer?.let { container ->
+            container.removeAllViews()
+            container.visibility = View.GONE
         }
     }
 
@@ -323,7 +380,7 @@ class StoreFragment : Fragment() {
         // UMP completes on a later main-thread callback. The store can have
         // been hidden or its view destroyed in the meantime, so never start
         // banner work without an attached view/context.
-        if (!isAdded || bindingReference == null) return
+        if (!isAdded || bindingReference == null || !isResumed) return
         if (!isMobileAdsInitialized.compareAndSet(false, true)) {
             configureBannerAd()
             return
@@ -337,18 +394,22 @@ class StoreFragment : Fragment() {
         }
         MobileAds.initialize(requireContext()) {
             activity?.runOnUiThread {
-                if (isAdded && bindingReference != null) configureBannerAd()
+                if (isAdded && isResumed && bindingReference != null && consentManager.canLoadAds) {
+                    configureBannerAd()
+                }
             }
         }
     }
 
     private fun configureBannerAd() {
-        if (!isAdded) return
+        if (!BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) return
+        if (!isAdded || !isResumed) return
         val currentBinding: ActivityStoreBinding = bindingReference ?: return
         val container: FrameLayout = currentBinding.bannerAdContainer
         val currentContext: Context = context ?: return
         container.post {
-            if (!isAdded || bindingReference?.bannerAdContainer !== container) return@post
+            if (!BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) return@post
+            if (!isAdded || !isResumed || bindingReference?.bannerAdContainer !== container) return@post
             val widthDp: Int = calculateBannerWidthDp(currentBinding)
             if (adView != null && bannerWidthDp == widthDp) return@post
             adView?.destroy()
@@ -363,33 +424,38 @@ class StoreFragment : Fragment() {
                     FrameLayout.LayoutParams.WRAP_CONTENT,
                 ),
             )
-            bannerView.loadAd(AdRequest.Builder().build())
             adView = bannerView
+            bannerView.loadAd(AdRequest.Builder().build())
         }
     }
 
-    private fun createBannerView(context: Context, container: FrameLayout, widthDp: Int): AdView =
-        AdView(context).apply {
-            setAdUnitId(BuildConfig.ADMOB_BANNER_AD_UNIT_ID)
-            setAdSize(
-                AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp),
-            )
-            adListener = object : AdListener() {
-                override fun onAdLoaded() {
-                    if (bindingReference == null) return
-                    container.visibility = View.VISIBLE
-                    container.requestLayout()
-                }
+    private fun createBannerView(context: Context, container: FrameLayout, widthDp: Int): AdView {
+        val bannerView: AdView = AdView(context)
+        bannerView.setAdUnitId(BuildConfig.ADMOB_BANNER_AD_UNIT_ID)
+        bannerView.setAdSize(
+            AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp),
+        )
+        bannerView.adListener = object : AdListener() {
+            override fun onAdLoaded() {
+                // Un banner destruido por revocación/ocultación no debe volver a
+                // mostrarse si su callback llega tarde.
+                if (adView !== bannerView || bindingReference == null || !consentManager.canLoadAds) return
+                container.visibility = View.VISIBLE
+                container.requestLayout()
+            }
 
-                override fun onAdFailedToLoad(adError: LoadAdError) {
-                    android.util.Log.w(
-                        "AdMob",
-                        "Banner failed: code=${adError.code} msg=${adError.message}",
-                    )
-                    if (bindingReference != null) container.visibility = View.GONE
+            override fun onAdFailedToLoad(adError: LoadAdError) {
+                android.util.Log.w(
+                    "AdMob",
+                    "Banner failed: code=${adError.code} msg=${adError.message}",
+                )
+                if (adView === bannerView && bindingReference != null) {
+                    container.visibility = View.GONE
                 }
             }
         }
+        return bannerView
+    }
 
     private fun calculateBannerWidthDp(storeBinding: ActivityStoreBinding): Int =
         ((storeBinding.storeRoot.width - storeBinding.bannerAdContainer.paddingLeft -
