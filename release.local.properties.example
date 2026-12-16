@@ -1,0 +1,5 @@
+# Copy this file to release.local.properties (ignored by Git) and fill the production ad unit IDs.
+# You can also use Gradle properties or PIXELPALS_ADMOB_* environment variables.
+pixelpals.admob.appId=ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
+pixelpals.admob.appOpenId=ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY
+pixelpals.admob.bannerId=ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY

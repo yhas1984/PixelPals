@@ -4,6 +4,8 @@
 
     <!-- Overlay permission for floating window -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Defense-in-depth against tapjacking: hide other overlays on sensitive screens (Android 12+). -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
     <!-- Foreground service permission -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

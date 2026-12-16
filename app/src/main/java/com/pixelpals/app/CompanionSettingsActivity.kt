@@ -15,6 +15,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentContainerView
 import com.pixelpals.app.core.ui.applySystemBarAppearance
+import com.pixelpals.app.core.ui.SecureWindow
 import com.pixelpals.app.navigation.PixelPalsDestination
 import com.pixelpals.app.navigation.RootNavigator
 import com.pixelpals.app.navigation.StoreSection
@@ -27,6 +28,7 @@ class CompanionSettingsActivity : AppCompatActivity(), RootNavigator {
         window.statusBarColor = ContextCompat.getColor(this, R.color.surface_base)
         window.navigationBarColor = ContextCompat.getColor(this, R.color.surface_base)
         applySystemBarAppearance(this)
+        SecureWindow.hideOverlayWindows(window)
 
         val topBarHeight: Int = resources.getDimensionPixelSize(R.dimen.top_bar_height)
         val touchTarget: Int = resources.getDimensionPixelSize(R.dimen.touch_min)

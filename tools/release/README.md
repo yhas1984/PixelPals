@@ -58,6 +58,16 @@ export PIXELPALS_KEY_PASSWORD=***
 Keep `pixelpals.play.publicKey` configured in `~/.gradle/gradle.properties`; without it
 the release store fails closed (Gradle warns).
 
+Production AdMob unit IDs are never committed. Put them in `release.local.properties`
+(gitignored; see `release.local.properties.example`) or pass `pixelpals.admob.*`
+Gradle properties / `PIXELPALS_ADMOB_*` environment variables. Without them, the
+release build uses the Google test App ID with banner and App Open disabled
+(fail-closed) and logs a warning; such an AAB is suitable for CI verification
+only, not for Play production. CI signs a throwaway release build with test IDs
+and `--allow-any-cert`; before uploading, build with the upload key and production
+ad IDs and confirm `BANNER_ADS_ENABLED`/`APP_OPEN_ADS_ENABLED` are true in the
+release BuildConfig or by inspecting the APK behavior on a test device.
+
 ## Play technical quality requirements (deadline 2027-02-15)
 
 DEX size is checked here (our 2.6.3 DEX is ~6.7 MB, so the >10 MB R8 coverage threshold

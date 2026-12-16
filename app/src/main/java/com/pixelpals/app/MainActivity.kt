@@ -19,8 +19,10 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.pixelpals.app.core.ads.AppOpenAdController
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.review.PendingReviewMomentPolicy
 import com.pixelpals.app.core.review.PendingReviewMomentStore
 import com.pixelpals.app.core.review.PlayReviewLauncher
+import com.pixelpals.app.core.review.ReviewLaunchOutcome
 import com.pixelpals.app.core.review.ReviewPromptInput
 import com.pixelpals.app.core.review.ReviewUsageStore
 import com.pixelpals.app.core.services.AppServices
@@ -40,7 +42,6 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         private const val EXTRA_STORE_SECTION: String = "root_store_section"
         private const val STATE_DESTINATION: String = "state_root_destination"
         private const val STATE_STORE_SECTION: String = "state_store_section"
-        private const val PENDING_REVIEW_MOMENT_LIFETIME_MS: Long = 24L * 60L * 60L * 1000L
 
         fun createIntent(
             context: Context,
@@ -63,6 +64,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.pixelpals.app.core.ui.SecureWindow.hideOverlayWindows(window)
         if (BuildConfig.DEBUG) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
@@ -193,7 +195,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         // Peek first: deleting before the eligibility check used to throw
         // away moments from users who were not eligible yet that day.
         val pending = store.peek() ?: return
-        if (System.currentTimeMillis() - pending.eventAt > PENDING_REVIEW_MOMENT_LIFETIME_MS) {
+        if (PendingReviewMomentPolicy.isExpired(pending, System.currentTimeMillis())) {
             store.clear()
             return
         }
@@ -201,7 +203,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         lifecycleScope.launch {
             val home = AppServices.companions(this@MainActivity).dao.getHome(pending.petId) ?: return@launch
             val status = AppServices.repository(this@MainActivity).getStatusSnapshot(pet)
-            val requested: Boolean = PlayReviewLauncher(this@MainActivity).maybeLaunch(
+            PlayReviewLauncher(this@MainActivity).maybeLaunch(
                 this@MainActivity,
                 ReviewPromptInput(
                     moment = pending.moment,
@@ -210,8 +212,17 @@ class MainActivity : AppCompatActivity(), RootNavigator {
                     careStreakDays = status.careStreakDays,
                     eventAt = pending.eventAt,
                 ),
-            )
-            if (requested) store.clear()
+            ) { outcome: ReviewLaunchOutcome ->
+                // El pendiente solo se consume cuando Play confirma que el
+                // flujo se lanzó. Si falla (sin Play/red) la reserva se revierte
+                // y el momento se conserva hasta caducar para reintentarlo en
+                // el próximo primer plano; pedir el flujo (STARTED) tampoco
+                // borra nada todavía. Solo se borra si sigue siendo el mismo
+                // momento que se lanzó (no uno más nuevo grabado entretanto).
+                if (PendingReviewMomentPolicy.shouldClearOnOutcome(outcome, pending, store.peek())) {
+                    store.clear()
+                }
+            }
         }
     }
 

@@ -52,7 +52,7 @@ Definidas en [`app/build.gradle.kts`](app/build.gradle.kts):
 
 ### Requisitos
 
-- JDK 17
+- JDK 17 o superior (CI usa JDK 17; `gradle/gradle-daemon-jvm.properties` fija toolchain 21, que Gradle puede auto-provisionar)
 - Android SDK (instalar la plataforma de `compileSdk`, p. ej. Android API 36)
 - Gradle Wrapper incluido (`./gradlew`)
 - Dispositivo físico o emulador Android 8.0+ (`minSdk` 26).
@@ -98,7 +98,7 @@ Tests:
 La app muestra un **App Open desde el tercer uso, como máximo una vez por proceso**, y la tienda conserva un **banner adaptativo no inmersivo** al pie (`StoreFragment`; `StoreActivity` solo redirige por compatibilidad). El App Open nunca se dispara al mostrar mascotas ni al abrir el overlay flotante. Funcionamiento por build:
 
 - **Debug**: banner y App Open están habilitados. App Open usa siempre la unidad de prueba de Google, está activo por defecto en instalaciones debug, se desactiva automáticamente al construir pruebas instrumentadas y puede controlarse con `-Ppixelpals.ads.debugAppOpen=false`. El banner usa la unidad configurada por propiedad/entorno o, si no hay ninguna, el ID de prueba de Google; no configures IDs reales para probar en tus dispositivos.
-- **Release**: los IDs de producción están configurados en el build de release; banner y App Open están habilitados cuando sus unidades están configuradas, con App Open desde el tercer uso y como máximo una vez por proceso.
+- **Release**: los IDs de producción **no se versionan**. Se leen de `release.local.properties` (ignorado por Git; copia `release.local.properties.example`), de propiedades de Gradle o de variables `PIXELPALS_ADMOB_*`. Si faltan, el build release usa el App ID de prueba de Google con anuncios desactivados (fail-closed) y emite un aviso; el AAB de CI no es apto para producción. Con IDs configurados, banner y App Open quedan habilitados y App Open se muestra desde el tercer uso y como máximo una vez por proceso.
 
 No existe una compra de monedas para eliminar anuncios; la tienda solo contiene mascotas premium, cosméticos y packs de monedas.
 
@@ -106,7 +106,7 @@ Para activar anuncios reales:
 
 1. Crea la cuenta en [admob.google.com](https://admob.google.com) (se puede vincular a una cuenta AdSense existente). Si la app está en prueba cerrada y Play no la detecta, añádela manualmente con el nombre y paquete (`com.pixelpals.app`).
 2. En AdMob: **Apps** → tu app → **Ad units** → crea un **Banner adaptativo** (anclado).
-3. Añade en `gradle.properties` (NO comitear estos valores):
+3. Configura las unidades en `release.local.properties` (recomendado; ignorado por Git, ver `release.local.properties.example`) o en `gradle.properties`/variables de entorno (NO comitear estos valores):
 
 ```properties
 pixelpals.admob.appId=ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXX
@@ -211,7 +211,7 @@ Defined in [`app/build.gradle.kts`](app/build.gradle.kts):
 
 ### Requirements
 
-- JDK 17
+- JDK 17 or newer (CI uses JDK 17; `gradle/gradle-daemon-jvm.properties` pins a toolchain 21 that Gradle can auto-provision)
 - Android SDK (install the `compileSdk` platform, e.g. Android API 36)
 - Included Gradle Wrapper (`./gradlew`)
 - Android 8.0+ device or emulator (`minSdk` 26).
@@ -268,7 +268,7 @@ Current Play policy requires **minimum target API 36**; this project uses `targe
 The app shows an **App Open ad from the third use, at most once per process**, and the store shows a **non-intrusive adaptive banner** at the bottom (`StoreFragment`; `StoreActivity` is a compatibility redirect). The App Open ad is never triggered when pets are rendered or when the floating overlay opens. Behavior per build:
 
 - **Debug**: banner and App Open are enabled. App Open always uses Google's test unit, is enabled by default in debug installs, is automatically disabled when building instrumented tests, and can be controlled with `-Ppixelpals.ads.debugAppOpen=false`. The banner uses the unit configured by property/environment or, if none is configured, Google's test ID; do not configure production IDs for testing on your own devices.
-- **Release**: production IDs are configured in the release build; banner and App Open are enabled when their units are configured, with App Open from the third use and at most once per process.
+- **Release**: production IDs are **not versioned**. They are read from `release.local.properties` (gitignored; copy `release.local.properties.example`), Gradle properties or `PIXELPALS_ADMOB_*` environment variables. If missing, the release build falls back to Google test App ID with ads disabled (fail-closed) and logs a warning; the CI AAB is not production-ready. With IDs configured, banner and App Open are enabled and App Open shows from the third use, at most once per process.
 
 There is no coin purchase to remove ads; the store only contains premium pets, cosmetics, and coin packs.
 
@@ -276,7 +276,7 @@ To enable real ads:
 
 1. Create the account at [admob.google.com](https://admob.google.com) (can be linked to an existing AdSense account). If the app is in closed testing and Play does not detect it, add it manually with name and package (`com.pixelpals.app`).
 2. In AdMob: **Apps** → your app → **Ad units** → create an **Adaptive banner** (anchored).
-3. Add to `gradle.properties` (do NOT commit these values):
+3. Configure the units in `release.local.properties` (recommended; gitignored, see `release.local.properties.example`) or in `gradle.properties`/environment variables (do NOT commit these values):
 
 ```properties
 pixelpals.admob.appId=ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXX

@@ -21,6 +21,7 @@ import com.pixelpals.app.core.review.ReviewMoment
 import com.pixelpals.app.core.review.BondMilestones
 import com.pixelpals.app.core.review.ReviewPromptInput
 import com.pixelpals.app.data.prefs.SelectedPetStore
+import com.pixelpals.app.data.repository.PetProgress
 import com.pixelpals.app.feature.care.*
 import com.pixelpals.app.navigation.*
 import kotlinx.coroutines.*
@@ -206,6 +207,7 @@ open class LivingHomeFragment : Fragment() {
             it.visibility = View.GONE
             it.onResult = { result ->
                 if (result is CareSceneResult.Completed) {
+                    recordCompletedCare()
                     CompanionPreferences(requireContext()).completeFirstHomeCare((careModel?.pet ?: model.pet.value).name.lowercase())
                     firstHomeGuide?.render(lastWorld.home, scene?.isTravelling == true)
                     // Reminder offer first; review never stacks on top of it.
@@ -313,6 +315,7 @@ open class LivingHomeFragment : Fragment() {
             finishHunt = { success -> scene?.finishWebMeal(success) },
             setBusy = { busy -> webButton?.isEnabled = !busy && scene?.isTravelling != true && scene?.isEditing != true },
             onFed = {
+                recordCompletedCare()
                 model.refresh(); careModel?.refresh()
                 CompanionPreferences(requireContext()).completeFirstHomeCare("tela")
                 firstHomeGuide?.render(lastWorld.home, false)
@@ -708,6 +711,20 @@ open class LivingHomeFragment : Fragment() {
     }
 
     private fun notifyUser(resource: Int): Unit { if (isAdded) Toast.makeText(requireContext(), resource, Toast.LENGTH_LONG).show() }
+
+    /**
+     * Registra un cuidado completado en Inicio (panel de escenas o alimentación de
+     * Tela con la telaraña) en el progreso global: +1 interacción y +5 XP, con
+     * volcado inmediato. El overlay ya registra sus propios toques en PetView y no
+     * se duplica aquí.
+     */
+    private fun recordCompletedCare(): Unit {
+        if (!isAdded) return
+        val progress: PetProgress = PetProgress(requireContext())
+        progress.trackInteraction()
+        progress.flush()
+    }
+
     override fun onResume(): Unit {
         super.onResume()
         model.refresh()

@@ -11,16 +11,16 @@
     <string name="backup_import_confirm">Replace my progress</string>
     <string name="backup_import_done">Progress restored. Welcome back!</string>
     <string name="backup_failed">Something went wrong. Your current progress was not changed.</string>
-    <string name="economy_summary">Caring every day earns at least %1$d coins. Next companion: %2$s (%3$d coins) — %4$d to go, about %5$s of care.</string>
+    <string name="economy_summary">Caring for a companion every day earns at least %1$d coins (each companion adds the same). Next companion: %2$s (%3$d coins) — %4$d to go, about %5$s of care with one companion.</string>
     <plurals name="economy_days">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
-    <string name="economy_summary_affordable">Caring every day earns at least %1$d coins. You can already afford %2$s (%3$d coins).</string>
-    <string name="economy_summary_complete">Caring every day earns at least %1$d coins. Every companion already lives with you.</string>
-    <string name="economy_compact">Earn at least %1$d coins/day · Next: %2$s (%3$d); %4$d to go (about %5$s).</string>
-    <string name="economy_compact_affordable">Earn at least %1$d coins/day · You can already afford %2$s (%3$d).</string>
-    <string name="economy_compact_complete">Earn at least %1$d coins/day · Every companion already lives with you.</string>
+    <string name="economy_summary_affordable">Caring for a companion every day earns at least %1$d coins (each companion adds the same). You can already afford %2$s (%3$d coins).</string>
+    <string name="economy_summary_complete">Caring for a companion every day earns at least %1$d coins (each companion adds the same). Every companion already lives with you.</string>
+    <string name="economy_compact">Earn at least %1$d coins/day with each companion · Next: %2$s (%3$d); %4$d to go (about %5$s with one companion).</string>
+    <string name="economy_compact_affordable">Earn at least %1$d coins/day with each companion · You can already afford %2$s (%3$d).</string>
+    <string name="economy_compact_complete">Earn at least %1$d coins/day with each companion · Every companion already lives with you.</string>
     <string name="onboarding_adopt_button">Adopt</string>
     <string name="onboarding_choose_message">Seven companions are waiting, no account needed. Pick the one you like; you can change their name afterwards.</string>
 

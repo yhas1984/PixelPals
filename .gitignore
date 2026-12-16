@@ -4,6 +4,8 @@
 /.gradle-local/
 /.signing/
 /local.properties
+# Local-only AdMob production unit IDs for release builds (never commit).
+/release.local.properties
 /.idea/
 /build/
 /app/build/

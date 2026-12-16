@@ -247,7 +247,7 @@
     <string name="store_tab_coins">Monedas</string>
     <string name="store_tab_extras">Extras</string>
     <string name="store_tab_home">Hogar</string>
-    <string name="store_wallet_compact_format">%1$d monedas\nGanas al menos %2$d monedas/día</string>
+    <string name="store_wallet_compact_format">%1$d monedas\nGanas al menos %2$d monedas/día con cada compañero</string>
     <string name="store_economy_info">¿Cómo gano monedas?</string>
     <string name="store_economy_info_hide">Ocultar detalle</string>
         

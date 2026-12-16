@@ -26,7 +26,7 @@ Preview pets, cosmetics and decorations before choosing. Earn coins by playing a
 
 LOCAL AND ACCOUNT-FREE
 
-Your progress, homes, memories and preferences stay on your device. Ads and purchases are handled by Google services as described in the privacy policy. No account or personal analytics is required. Notification access can provide care reminders; usage access improves optional behavior over other apps. PixelPals explains every permission in context, and you can deny or revoke it through Android.
+Your progress, homes, memories and preferences stay on your device. Ads and purchases are handled by Google services as described in the privacy policy. No account or personal analytics is required. Notification access can provide care reminders; usage access lets PixelPals hide the pet when you open other apps (and show it on the launcher); it is optional. PixelPals explains every permission in context, and you can deny or revoke it through Android.
 
 PixelPals is intended for users aged 13 and older.
 
