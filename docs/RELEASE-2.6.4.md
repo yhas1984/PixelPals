@@ -34,7 +34,16 @@ cp artifacts/release-2.6.4/pixelpals-2.6.4-29-5033346a.aab \
 
 - **Suite instrumentada completa: 452/452 OK** en OnePlus NE2213 (231,9 s), tras desactivar UMP solo en builds instrumentados (`UMP_FLOW_ENABLED=false`) y estabilizar el scroll del test del álbum; el release y el debug normal mantienen UMP activo.
 - **Smoke del APK release (modo avión, sin red):** instalado `2.6.4 (29)`; onboarding «Elige a tu compañero» → Corgi → «Dejarlo como Corgi» → Inicio; Ajustes abre con todas las secciones; Tienda abre con la copy por compañero («Ganas al menos 58 monedas/día con cada compañero»); sin crash/FATAL; App Open no elegible en el primer lanzamiento (`Launch 1; eligible=false`); errores de red de UMP esperados por modo avión.
-- **No verificado en real:** compra/restauración con Play, UMP online en EEA, impresiones reales de banner/App Open, worker WorkManager en dispositivo, transferencia D2D/OEM.
+- **No verificado en real:** pago real/3DS/PENDING, restauración de no consumibles (no hay flujo UI de compra no consumible en 2.6.4), backup SAF, transferencia D2D/OEM, Android 8–15, rotación/Tela, M4 en checkout real y worker en su temporizador natural.
+
+## Validaciones reales en dispositivo (2026-12-16)
+
+- **Compra de prueba (cuenta de licencias):** pack de 100 monedas (1,19 €) con «Tarjeta de prueba: siempre se aprueba» y «pedido de prueba, sin cargo»; saldo 40 → 140; sin errores. **Restaurar compras:** «No hay compras que restaurar», saldo intacto y aviso de consumibles. Cancelación de compra no completada (tap fallido tras reflujo; sin bug observado).
+- **Overlay:** inicia desde Inicio; FGS y overlay de Moki sobre el lanzador; sin acceso de uso también sobre Ajustes; con «Acceso de uso» se oculta en Ajustes y en la propia app y reaparece en el lanzador; elegir Bloop cambia el overlay sin detener el servicio; «Detener mascota» lo apaga y limpia. Rotación no aplicada por el dispositivo y Tela no desbloqueada: no validadas.
+- **Recordatorios (build debug, misma lógica):** permiso solicitado en app, opt-in, job WorkManager; notificación real con acciones «Cuidarlo»/«Más tarde»; «Cuidarlo» abre el Dashboard de Corgi; «Más tarde» cancela, guarda snooze a 2 h y reprograma el job a +1h59m59s. Worker forzado con estado de atención preparado vía `run-as`; no se esperó el temporizador natural ni Doze/OEM.
+- **UMP/test ads (debug):** formulario UMP desde «Opciones de privacidad», banner y App Open de prueba (lanzamiento 7). «Do not consent» en opciones no cambió TCString y el banner siguió (UMP sigue permitiendo no personalizado), así que la retirada total real no queda demostrada en dispositivo; sí la apertura/cierre del formulario y la lógica cubierta por tests.
+- **Caveat de anuncios reales:** al abrir la Tienda de la release se cargó un banner real (una impresión sin clic) y un lanzamiento posterior mostró App Open real; un tap automático de la prueba cayó sobre él y abrió Chrome en una landing de Temu (cerrada sin instalar/comprar). Evitar automatizar la release online; usar debug con test ads para UI.
+- **Evidencia:** `artifacts/device-validations-2.6.4/REPORT.md` y capturas/XML en esa carpeta. Al terminar: solo release de Play instalada, Moki seleccionada, 140 monedas (prueba), recordatorios off, overlay detenido, avión off, claro, fuente 1.0; debug/test desinstalados.
 
 ## Android Vitals (seguimiento)
 
