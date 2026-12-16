@@ -89,7 +89,7 @@
                 android:insetTop="0dp"
                 android:text="@string/dashboard_retry"
                 android:textAllCaps="false"
-                android:textColor="@color/text_on_accent"
+                android:textColor="@color/on_brand"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
@@ -386,7 +386,7 @@
                 android:backgroundTint="@color/purple_soft"
                 android:text="@string/treasure_collection_open"
                 android:textAllCaps="false"
-                android:textColor="@color/text_on_accent"
+                android:textColor="@color/on_brand"
                 android:textStyle="bold" />
         </LinearLayout>
 

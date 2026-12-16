@@ -12,6 +12,9 @@
     <color name="text_primary">#E8EDE4</color>
     <color name="text_secondary">#B9C2B2</color>
     <color name="brand_primary">#8FBF9F</color>
+    <color name="on_brand">#0E1A12</color>
+    <color name="price_text">#F2C46B</color>
+    <color name="coral_text">#F2A0B0</color>
     <color name="status_success_bg">#1E3325</color>
     <color name="status_success_fg">#8FD6A4</color>
     <color name="status_error_bg">#3A2229</color>

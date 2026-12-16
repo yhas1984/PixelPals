@@ -358,7 +358,7 @@
                 android:insetTop="0dp"
                 android:text="@string/launch_pet"
                 android:textAllCaps="false"
-                android:textColor="@color/text_on_accent"
+                android:textColor="@color/on_brand"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 

@@ -50,7 +50,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="@color/golden_accent"
+                android:textColor="@color/price_text"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 tools:text="🪙 40 monedas"
@@ -78,5 +78,5 @@
         android:minHeight="48dp"
         android:text="@string/store_buy_with_coins"
         android:textAllCaps="false"
-        android:textColor="@color/dark_bg_deep" />
+        android:textColor="@color/on_golden" />
 </LinearLayout>

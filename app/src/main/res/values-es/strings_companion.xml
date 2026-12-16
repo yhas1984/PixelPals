@@ -2,11 +2,11 @@
 <resources>
     <string name="adventure_unknown">No se reconoce este viaje guardado. Puedes cancelarlo para seguir jugando; no se concederán recompensas.</string>
     <string name="home_guide_care">Saluda a %1$s con una caricia. También puedes tocar a tu mascota en el hogar.</string>
-    <string name="home_guide_desktop">¡Vuestro primer momento juntos! %1$s también puede acompañarte en la pantalla. Es opcional: el hogar funciona sin ese permiso.</string>
+    <string name="home_guide_desktop">¡Tu primer momento juntos! %1$s también puede acompañarte en la pantalla. Es opcional: el hogar funciona sin ese permiso.</string>
     <string name="home_guide_pet">Dar una caricia</string>
-    <string name="home_guide_skip">Explorar por mi cuenta</string>
+    <string name="home_guide_skip">Seguir sin guía</string>
     <string name="home_title">Un pequeño mundo, juntos</string>
-    <string name="home_subtitle">Aquí empieza vuestra historia</string>
+    <string name="home_subtitle">Aquí empieza tu historia</string>
     <string name="home_cozy">Habitación acogedora</string>
     <string name="home_garden">Jardín</string>
     <string name="home_night">Refugio nocturno</string>
@@ -18,7 +18,7 @@
     <string name="home_stop">Pausar mascota del escritorio</string>
     <string name="home_name_new_title">¿Quieres cambiar el nombre de tu nueva mascota?</string>
     <string name="home_name_new_prompt_message">Ahora se llama %1$s. Podrás cambiarle el nombre cuando quieras.</string>
-    <string name="home_name_change_yes">Sí</string>
+    <string name="home_name_change_yes">Cambiar</string>
     <string name="home_name_entry_title">¿Cómo quieres llamar a %1$s?</string>
     <string name="home_name_new_help">Escribe su nombre (máx. 24 caracteres). Podrás cambiarlo cuando quieras.</string>
     <string name="home_keep_default_name">Dejarlo como %1$s</string>
@@ -26,7 +26,7 @@
     <string name="home_name_hint">Nombre (1–24 caracteres)</string>
     <string name="home_adopt">Empezar nuestra historia</string>
     <string name="home_rename">Cambiar nombre</string>
-    <string name="home_welcome">Tu mascota y tu progreso siguen aquí. Descubre vuestro nuevo hogar.</string>
+    <string name="home_welcome">Tu mascota y tu progreso siguen aquí. Descubre tu nuevo hogar.</string>
     <string name="home_greeting_new">%1$s está conociéndote. Prueba una caricia.</string>
     <string name="home_greeting_friend">%1$s te reconoce y se acerca un poquito más.</string>
     <string name="home_greeting_close">%1$s se siente en casa contigo.</string>
@@ -35,14 +35,14 @@
         <item quantity="other">Favorito: %1$s · %2$d juegos compartidos</item>
     </plurals>
     <string name="home_needs">Comida %1$d · Energía %2$d · Higiene %3$d · Vínculo %4$d</string>
-    <string name="home_loading">Preparando vuestro hogar…</string>
+    <string name="home_loading">Preparando tu hogar…</string>
     <string name="home_error">No se ha podido guardar o cargar este cambio. Inténtalo de nuevo.</string>
     <string name="home_retry">Reintentar</string>
     <string name="home_done">Listo</string>
     <string name="home_save_name">Guardar nombre</string>
     <string name="home_saving_name">Guardando…</string>
     <string name="home_close">Volver al hogar</string>
-    <string name="home_environment">Elige vuestro ambiente</string>
+    <string name="home_environment">Elige tu ambiente</string>
     <string name="home_place">Colocar en el hogar</string>
     <string name="home_stored">Guardar</string>
     <string name="home_empty_slot">Posición %1$d, %2$d</string>
@@ -79,7 +79,7 @@
     <string name="encounter_forest">Bajo las ramas antiguas, una luz amable revela un claro escondido. Una seta curiosa quiere acompañarle.</string>
     <string name="encounter_night">Una estrella caída ilumina el camino. Tu compañero descansa bajo la luna y vuelve con un recuerdo del cielo.</string>
     <string name="journal_title">Nuestra historia</string>
-    <string name="journal_empty">Vuestros primeros momentos aparecerán aquí.</string>
+    <string name="journal_empty">Tus primeros momentos aparecerán aquí.</string>
     <string name="journal_adopt">El día que empezó nuestra historia</string>
     <string name="journal_object">Un momento juntos · %1$s</string>
     <string name="journal_object_unknown">Un momento juntos en el hogar</string>
@@ -89,7 +89,7 @@
     <string name="home_postcard">Un pequeño mundo con %1$s · PixelPals</string>
     <string name="home_scene_description">Hogar de %1$s. Utiliza los botones de cuidados y decoración para interactuar.</string>
     <string name="home_wander">Explorando un rincón favorito</string>
-    <string name="home_introduction">Conoce a Corgi, tu primer compañero. Cuéntale cómo te llamas y compartid vuestro primer momento juntos.</string>
+    <string name="home_introduction">Conoce a Corgi, tu primer compañero. Cuéntale cómo te llamas y disfruta de tu primer momento juntos.</string>
     <string name="home_choose_pet">Conocer a los demás compañeros</string>
     <string name="home_first_touch">Saludar</string>
     <string name="decor_linen_bed">Cojín de lino</string>

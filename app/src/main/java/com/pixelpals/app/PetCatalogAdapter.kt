@@ -72,7 +72,7 @@ class PetCatalogAdapter(
             val descriptionText: String = item.petType?.let { context.getString(it.descriptionResId) } ?: item.description
             image.setImageResource(item.previewResId)
             name.text = displayName
-            description.text = descriptionText.replace('\n', ' ')
+            description.text = descriptionText.replace("\n", " · ")
             badge.text = context.getString(
                 if (item.isPremium) R.string.selection_premium_badge else R.string.selection_base_badge,
             )

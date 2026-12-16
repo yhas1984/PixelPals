@@ -36,7 +36,7 @@
             android:background="@drawable/bg_card"
             android:paddingHorizontal="8dp"
             android:paddingVertical="2dp"
-            android:textColor="@color/golden_accent"
+            android:textColor="@color/price_text"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
@@ -52,7 +52,7 @@
             android:id="@+id/txtCoinPackPrice"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/golden_accent"
+            android:textColor="@color/price_text"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -64,6 +64,6 @@
             android:backgroundTint="@color/golden_accent"
             android:minHeight="48dp"
             android:text="@string/store_buy_with_real_money"
-            android:textColor="@color/dark_bg_deep" />
+            android:textColor="@color/on_golden" />
     </LinearLayout>
 </LinearLayout>

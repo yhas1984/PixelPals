@@ -23,8 +23,13 @@
 
     <!-- Shared companion UI accent; historical names remain compatible. -->
     <color name="brand_primary">#436653</color>
+    <!-- Foregrounds for fixed-accent surfaces (light and night). -->
+    <color name="on_brand">#FFFDFE</color>
+    <color name="on_golden">#2B2415</color>
+    <color name="price_text">#8A5A00</color>
+    <color name="coral_text">#B23A52</color>
     <!-- Accent Colors -->
-    <color name="coral_accent">#C84A64</color>
+    <color name="coral_accent">#B23A52</color>
     <color name="golden_accent">#F2B843</color>
     <color name="purple_soft">@color/brand_primary</color>
     <color name="teal_accent">#168C7A</color>

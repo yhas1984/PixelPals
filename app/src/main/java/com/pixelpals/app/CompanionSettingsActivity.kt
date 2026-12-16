@@ -4,10 +4,12 @@ import android.os.Bundle
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentContainerView
 import com.pixelpals.app.feature.home.CompanionPreferences
 import com.pixelpals.app.feature.home.HomeUi
 import com.pixelpals.app.feature.home.UserNameDialogFragment
+import com.pixelpals.app.core.ui.applySystemBarAppearance
 import com.pixelpals.app.navigation.*
 
 class CompanionSettingsActivity : AppCompatActivity(), RootNavigator {
@@ -28,7 +30,7 @@ class CompanionSettingsActivity : AppCompatActivity(), RootNavigator {
         fun toggle(title: Int, value: Boolean, changed: (Boolean) -> Unit): Unit {
             root.addView(SwitchCompat(this).apply {
                 setText(title); isChecked = value; minHeight = HomeUi.dp(context, 48)
-                setTextColor(HomeUi.ink)
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
                 setOnCheckedChangeListener { _, checked -> changed(checked) }
             })
         }
@@ -38,6 +40,7 @@ class CompanionSettingsActivity : AppCompatActivity(), RootNavigator {
         root.addView(HomeUi.button(this, getString(R.string.rest_settings)) { showRestSettings(preferences) })
         root.addView(FragmentContainerView(this).apply { id = R.id.companionSettings }, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+        applySystemBarAppearance(this)
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
             view.setPadding(HomeUi.dp(this, 16) + bars.left, bars.top, HomeUi.dp(this, 16) + bars.right, bars.bottom)
@@ -53,12 +56,12 @@ class CompanionSettingsActivity : AppCompatActivity(), RootNavigator {
         val content = HomeUi.column(this)
         content.addView(android.widget.TextView(this).apply {
             setText(R.string.rest_description)
-            setTextColor(HomeUi.ink)
+            setTextColor(ContextCompat.getColor(this@CompanionSettingsActivity, R.color.text_primary))
         })
         fun toggle(label: Int, initial: Boolean, change: (Boolean) -> Unit) {
             content.addView(SwitchCompat(this).apply {
                 setText(label); isChecked = initial; minHeight = HomeUi.dp(context, 48)
-                setTextColor(HomeUi.ink)
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
                 setOnCheckedChangeListener { _, value -> change(value) }
             })
         }
