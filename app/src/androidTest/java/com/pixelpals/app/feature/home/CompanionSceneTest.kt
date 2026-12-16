@@ -152,7 +152,7 @@ class CompanionSceneTest {
         }
     }
 
-    @Test fun allFifteenCompanionsHaveVisibleHomeArtwork(): Unit {
+    @Test fun allTwelveCompanionsHaveVisibleHomeArtwork(): Unit {
         val context: Context = ApplicationProvider.getApplicationContext()
         val sheet: Bitmap = Bitmap.createBitmap(1500, 2100, Bitmap.Config.ARGB_8888)
         val sheetCanvas: Canvas = Canvas(sheet)

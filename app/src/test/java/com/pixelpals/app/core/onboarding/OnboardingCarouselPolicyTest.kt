@@ -8,11 +8,10 @@ import org.junit.Test
 
 class OnboardingCarouselPolicyTest {
     @Test
-    fun `seven base pets in order, no premium pages`() {
+    fun `five base pets in order, no premium pages`() {
         assertEquals(
             listOf(
-                PetType.CORGI, PetType.BLOOP, PetType.NUBE_MICHI, PetType.JELLY,
-                PetType.GINGER, PetType.PATITO, PetType.MOKI,
+                PetType.CORGI, PetType.BLOOP, PetType.GINGER, PetType.PATITO, PetType.MOKI,
             ),
             OnboardingCarouselPolicy.pages,
         )
@@ -80,10 +79,10 @@ class OnboardingCarouselPolicyTest {
     @Test
     fun `page is clamped to the carousel range`() {
         assertEquals(0, OnboardingCarouselPolicy.clampPage(-3))
-        assertEquals(6, OnboardingCarouselPolicy.clampPage(99))
+        assertEquals(4, OnboardingCarouselPolicy.clampPage(99))
         assertEquals(PetType.CORGI, OnboardingCarouselPolicy.petAt(-1))
         assertEquals(PetType.MOKI, OnboardingCarouselPolicy.petAt(42))
-        assertTrue(OnboardingCarouselPolicy.isLastPage(6))
+        assertTrue(OnboardingCarouselPolicy.isLastPage(4))
         assertFalse(OnboardingCarouselPolicy.isLastPage(0))
     }
 
@@ -93,7 +92,7 @@ class OnboardingCarouselPolicyTest {
         assertEquals(0, OnboardingCarouselPolicy.pageForOffset(499, 1000))
         assertEquals(1, OnboardingCarouselPolicy.pageForOffset(500, 1000))
         assertEquals(3, OnboardingCarouselPolicy.pageForOffset(3100, 1000))
-        assertEquals(6, OnboardingCarouselPolicy.pageForOffset(99999, 1000))
+        assertEquals(4, OnboardingCarouselPolicy.pageForOffset(99999, 1000))
         assertEquals(0, OnboardingCarouselPolicy.pageForOffset(500, 0))
     }
 
@@ -109,7 +108,7 @@ class OnboardingCarouselPolicyTest {
         // with a negative left edge until it settles.
         assertEquals(1, page(0, -600))
         assertEquals(0, page(0, -400))
-        assertEquals(6, page(6, 0))
+        assertEquals(4, page(4, 0))
     }
 
     @Test
@@ -124,7 +123,7 @@ class OnboardingCarouselPolicyTest {
         // visible page is 0 with a large positive left edge that shrinks.
         assertEquals(1, page(0, 600))
         assertEquals(0, page(0, 400))
-        assertEquals(6, page(6, 0))
+        assertEquals(4, page(4, 0))
         assertEquals(3, OnboardingCarouselPolicy.pageForFirstVisible(3, 0, 0, isRtl = true))
     }
 

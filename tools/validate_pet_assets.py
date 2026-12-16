@@ -17,8 +17,6 @@ BEHAVIORS = ROOT / "app/src/main/java/com/pixelpals/app/feature/overlay/behavior
 
 RASTER_PETS = {
     "bloop": ("BloopBehavior.kt", "fantasma", [1, 2, 3, 4, 5, 7, 8]),
-    "nube_michi": ("NubeMichiBehavior.kt", "gato", list(range(11))),
-    "jelly": ("JellyBehavior.kt", "jelly", list(range(8))),
     "corgi": ("CorgiBehavior.kt", "corgi", list(range(14))),
     "patito": ("DuckBehavior.kt", "patito", list(range(10))),
     "diablillo": ("ImpBehavior.kt", "diablillo", list(range(10))),
@@ -29,7 +27,6 @@ ATLASES = {
     "angel": ("AngelBehavior.kt", "pets/angel/angel_sheet_v4.json"),
     "moki": ("MokiBehavior.kt", "pets/moki/moki_sheet_v1.json"),
     "yuki": ("YukiBehavior.kt", "pets/yuki/yuki_sheet_v1.json"),
-    "piru": ("PiruBehavior.kt", "pets/piru/piru_sheet_v1.json"),
     "taro": ("TaroBehavior.kt", "pets/taro/taro_motion_v2.json"),
     "menta": ("MentaBehavior.kt", "pets/menta/menta_sheet_v1.json"),
     "tela": ("TelaBehavior.kt", "pets/tela/tela_motion_v2.json"),

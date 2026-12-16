@@ -49,8 +49,6 @@
     <string name="choose_your_pet">Choose your companion</string>
     <string name="choose_subtitle">Who will join you today? ✨</string>
     <string name="bloop_desc">The Shy Ghost\nFloats &amp; fades</string>
-    <string name="nube_michi_desc">The Cloud Kitty\nSleepy &amp; soft</string>
-    <string name="jelly_desc">The Jelly Slime\nBouncy &amp; wobbly</string>
     <string name="corgi_desc">The Explorer Corgi\nEnergetic &amp; loyal</string>
     <string name="ginger_desc">The Heart-Kissed Kitten\nCurious &amp; affectionate</string>
     <string name="angel_desc">The Little Cherub\nRadiant &amp; serene</string>
@@ -328,8 +326,6 @@
     <string name="language_spanish">Español</string>
 
     <string name="pet_name_bloop">Bloop</string>
-    <string name="pet_name_nube_michi">Nube-Michi</string>
-    <string name="pet_name_jelly">Jelly</string>
     <string name="pet_name_corgi">Corgi</string>
     <string name="pet_name_ginger">Ginger</string>
     <string name="pet_name_angel">Cherub</string>
@@ -337,14 +333,12 @@
     <string name="pet_name_diablillo">Imp</string>
     <string name="pet_name_moki">Moki</string>
     <string name="pet_name_yuki">Yuki</string>
-    <string name="pet_name_piru">Piru</string>
     <string name="pet_name_taro">Taro</string>
     <string name="pet_name_menta">Menta</string>
     <string name="pet_name_tela">Tela</string>
     <string name="pet_name_lumi">Lumi</string>
     <string name="moki_desc">The Sticky Chameleon\nClings &amp; blends</string>
     <string name="yuki_desc">The Snow Buddy\nChilly &amp; soft</string>
-    <string name="piru_desc">The Curious Penguin\nWaddles &amp; slides</string>
     <string name="taro_desc">The Garden Turtle\nCalm &amp; patient</string>
     <string name="menta_desc">The Minty Snake\nSlithers &amp; glides</string>
     <string name="tela_desc">The Web Weaver\nClimbs &amp; swings</string>

@@ -51,20 +51,22 @@ class ProgressBackupManager(
         val progress = PetProgress(appContext)
         // Export must never emit more rows than the importer accepts (MAX_ROWS=5.000).
         val journal = db.companionDao().getAllJournal()
+            .filter { isActivePetId(it.petId) }
             .sortedByDescending { it.occurredAt }
             .take(MAX_EXPORT_JOURNAL)
         val dailyTasks = db.dailyTaskStateDao().getAll()
+            .filter { isActivePetId(it.petId) }
             .sortedByDescending { it.completedAt }
             .take(MAX_EXPORT_DAILY_TASKS)
         ProgressBackup(
             exportedAt = System.currentTimeMillis(),
             selectedPet = SelectedPetStore(appContext).load().name,
-            homes = db.companionDao().getAllHomes(),
+            homes = db.companionDao().getAllHomes().filter { isActivePetId(it.petId) },
             journal = journal,
             bonds = db.petBondDao().getAll()
-                .filter { it.petId != ProgressBackup.WALLET_ID }
+                .filter { it.petId != ProgressBackup.WALLET_ID && isActivePetId(it.petId) }
                 .map { it.copy(softCurrency = 0) },
-            statuses = db.petStatusDao().getAll(),
+            statuses = db.petStatusDao().getAll().filter { isActivePetId(it.petId) },
             dailyTasks = dailyTasks,
             treasures = db.treasureDao().getAllTreasuresSnapshot(),
             treasureCollection = db.treasureCollectionStateDao().getState()
@@ -436,4 +438,7 @@ class ProgressBackupManager(
         const val MAX_EXPORT_DAILY_TASKS: Int = 4_500
         const val DEFAULT_FAVORITE_OBJECT: String = "ball"
     }
+
+    private fun isActivePetId(petId: String): Boolean =
+        PetType.entries.any { it.name.lowercase() == petId }
 }

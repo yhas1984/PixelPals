@@ -67,8 +67,6 @@ class TestPetBridge(context: Context, petType: PetType, override val petSpriteSi
     )
     override val petPersonality: PetPersonality = when (petType) {
         PetType.BLOOP -> PetPersonality.DREAMY
-        PetType.NUBE_MICHI -> PetPersonality.SWEET
-        PetType.JELLY -> PetPersonality.BOUNCY
         PetType.CORGI -> PetPersonality.LOYAL
         PetType.GINGER -> PetPersonality.ELEGANT
         PetType.ANGEL -> PetPersonality.ANGELIC
@@ -76,7 +74,6 @@ class TestPetBridge(context: Context, petType: PetType, override val petSpriteSi
         PetType.DIABLILLO -> PetPersonality.CHAOTIC
         PetType.MOKI -> PetPersonality.CURIOUS
         PetType.YUKI -> PetPersonality.DREAMY
-        PetType.PIRU -> PetPersonality.CURIOUS
         PetType.TARO -> PetPersonality.DREAMY
         PetType.MENTA -> PetPersonality.ELEGANT
         PetType.TELA -> PetPersonality.CURIOUS

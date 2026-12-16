@@ -34,7 +34,7 @@ class PetHabitatRenderingTest {
                     canvas.drawText(pet.name, x + 12f, y + 326f, paint)
                 } finally { scene.recycle() }
             }
-            assertEquals("Each species needs its own scene", 15, signatures.size)
+            assertEquals("Each species needs its own scene", 12, signatures.size)
             File(context.getExternalFilesDir(null), "habitats-$label.png").outputStream().use {
                 sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
             }

@@ -12,7 +12,7 @@ class SpeciesRestRecoveryTest {
         assertEquals(12, SpeciesRestRecovery.getFrame(CareBed.BASKET, 1f, true))
     }
     @Test fun wakingFinishesWithNeutralProportionsAndOpacity() {
-        for (pet: PetType in listOf(PetType.JELLY, PetType.MENTA, PetType.BLOOP)) {
+        for (pet: PetType in listOf(PetType.MENTA, PetType.BLOOP)) {
             val profile: PetCareProfile = PetCareProfile.forPet(pet)
             for (reduced: Boolean in listOf(false, true)) {
                 val pose: SpeciesCarePose = SpeciesCareMotion.sample(profile, CareSceneAction.REST, 1f, reduced)

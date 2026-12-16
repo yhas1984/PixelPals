@@ -169,4 +169,41 @@ class ProgressBackupCodecTest {
         assertNotNull(decoded)
         assertEquals("CORGI", decoded?.selectedPet)
     }
+
+    @Test
+    fun `older backups drop retired pets and fall back to the default selection`() {
+        val payload = payloadOf(ProgressBackupCodec.encode(sample()))
+        payload.put("selectedPet", "JELLY")
+        val homes = payload.getJSONArray("homes")
+        homes.put(JSONObject(homes.getJSONObject(0).toString()).put("petId", "jelly"))
+        val bonds = payload.getJSONArray("bonds")
+        bonds.put(JSONObject(bonds.getJSONObject(0).toString()).put("petId", "piru"))
+        val statuses = payload.getJSONArray("statuses")
+        statuses.put(JSONObject(statuses.getJSONObject(0).toString()).put("petId", "jelly"))
+        val journal = payload.getJSONArray("journal")
+        journal.put(JSONObject(journal.getJSONObject(0).toString()).put("id", "adopt:jelly").put("petId", "jelly"))
+        val dailyTasks = payload.getJSONArray("dailyTasks")
+        dailyTasks.put(JSONObject(dailyTasks.getJSONObject(0).toString())
+            .put("id", "daily:2026-12-15:feed:jelly").put("petId", "jelly"))
+        val cosmetics = payload.getJSONArray("equippedCosmetics")
+        cosmetics.put(JSONObject(cosmetics.getJSONObject(0).toString()).put("petId", "jelly"))
+
+        val decoded = requireNotNull(ProgressBackupCodec.decode(rewrap(payload)))
+        assertEquals("CORGI", decoded.selectedPet)
+        assertEquals(listOf("moki"), decoded.homes.map { it.petId })
+        assertEquals(listOf("moki"), decoded.bonds.map { it.petId })
+        assertEquals(listOf("moki"), decoded.statuses.map { it.petId })
+        assertEquals(listOf("moki"), decoded.journal.map { it.petId })
+        assertEquals(listOf("moki"), decoded.dailyTasks.map { it.petId })
+        assertEquals(listOf("moki"), decoded.equippedCosmetics?.map { it.petId })
+        assertTrue(decoded.homes.none { it.petId in RETIRED_PET_IDS })
+    }
+
+    @Test
+    fun `unknown pets remain invalid in backups`() {
+        val payload = payloadOf(ProgressBackupCodec.encode(sample()))
+        val homes = payload.getJSONArray("homes")
+        homes.getJSONObject(0).put("petId", "dragon")
+        assertNull(ProgressBackupCodec.decode(rewrap(payload)))
+    }
 }

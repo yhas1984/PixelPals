@@ -1,9 +1,5 @@
 package com.pixelpals.app.feature.care
 
-import com.pixelpals.app.core.motion.JellySpringPlayMotion
-import com.pixelpals.app.core.motion.JellyMedicineMotion
-import com.pixelpals.app.core.motion.JellyMedicinePose
-import com.pixelpals.app.core.motion.JellyRestMotion
 import android.graphics.ColorFilter
 import android.graphics.Canvas
 import android.graphics.Color
@@ -39,7 +35,6 @@ class SpeciesCareRenderer {
     private val yukiEffects: YukiCarePainter = YukiCarePainter()
     private val dreams: PetDreamPainter = PetDreamPainter(use3d = true)
     private val foam: CareFoamPainter = CareFoamPainter()
-    private val cloud: CloudCarePainter = CloudCarePainter()
     private val impWings: ImpWingPainter = ImpWingPainter()
     private val impFire: ImpFirePainter = ImpFirePainter()
     private val impBalloonPlay: ImpBalloonPlayPainter = ImpBalloonPlayPainter()
@@ -59,13 +54,9 @@ class SpeciesCareRenderer {
                         variation: CarePlayVariation, desktopBaselineOffsetY: Float? = null, colorFilter: ColorFilter? = null): Unit {
         val next: PetType = PetType.valueOf(pack.spec.atlas.petId.uppercase(java.util.Locale.ROOT))
         if (pet != next) { pet = next; profile = PetCareProfile.forPet(next) }
-        val jellyRest: Boolean = action == CareSceneAction.REST && pet == PetType.JELLY &&
-            pack.spec.atlas.frameCount >= 30
         val entryAnchors: CarePoseAnchors = pack.spec.anchors[pack.spec.getFrame(action, 0L)]
         interactionDirection = if (entryAnchors.mouth.x < entryAnchors.body.x) -1f else 1f
         val poseElapsed: Long = when {
-            action == CareSceneAction.MEDICINE && pet == PetType.JELLY && reduced && progress < 1f ->
-                pack.spec.timings.getValue(action).durationMs / 4L
             action == CareSceneAction.PLAY && !reduced && profile.play != CarePlayStyle.BALLOON_POP && profile.play != CarePlayStyle.SNOW_THROW && profile.play != CarePlayStyle.BOUNCE ->
                 (CarePlayChoreography.sample(progress, variation).poseProgress * pack.spec.timings.getValue(action).durationMs).toLong()
             else -> elapsed
@@ -77,17 +68,11 @@ class SpeciesCareRenderer {
             frame = pack.spec.getFrame(action, 0L)
         if (pet == PetType.DIABLILLO && reduced) frame = ImpCareMotion.getReducedFrame(action,
             (progress * pack.spec.timings.getValue(action).durationMs).toLong()) ?: frame
-        if (action == CareSceneAction.REST && !jellyRest)
+        if (action == CareSceneAction.REST)
             SpeciesRestRecovery.getFrame(profile.bed, progress, reduced)?.let { frame = it }
         if (pet == PetType.YUKI && action == CareSceneAction.PLAY && !reduced)
             frame = YukiCareMotion.playFrame(progress)
-        if (jellyRest) {
-            val rest: com.pixelpals.app.core.motion.JellyRestPose = JellyRestMotion.sampleCare(progress, reduced)
-            frame = rest.frame
-            pose = rest.body
-        } else {
-            pose = SpeciesCareMotion.sample(profile, action, progress, reduced, variation)
-        }
+        pose = SpeciesCareMotion.sample(profile, action, progress, reduced, variation)
         val careCamera: Float = if (pet == PetType.GINGER) {
             if (action == CareSceneAction.REST) com.pixelpals.app.core.motion.GingerArtworkScale.careRest(frame)
             else com.pixelpals.app.core.motion.GingerArtworkScale.CARE_SEATED
@@ -185,12 +170,8 @@ class SpeciesCareRenderer {
             }
             canvas.restore()
         }
-        if (pet == PetType.NUBE_MICHI) cloud.draw(canvas, ground, actor.width(),
-            if (reduced) .2f else sin((scene?.progress ?: 0f) * PI).toFloat())
         if (pet == PetType.YUKI && action == CareSceneAction.CLEAN && scene?.hasContact == true && !reduced)
             yukiEffects.drawPuddle(canvas, ground, actor.width(), YukiCareMotion.meltAt(scene.progress))
-        val springPlay: Boolean = action == CareSceneAction.PLAY && profile.play == CarePlayStyle.BOUNCE &&
-            scene?.hasContact == true && !scene.isCancelled
         val meltFrame: Int? = if (pet == PetType.YUKI && yukiMelt != null && yukiMeltSeconds > 0f) {
             yukiMelt.frameAt(yukiMeltSeconds)
         } else null
@@ -223,11 +204,10 @@ class SpeciesCareRenderer {
         if (isWingRest) impWings.draw(canvas, wingCenter, actor.width(), wingFold, true, wingRest)
         canvas.restore()
         paint.alpha = 255
-        if (springPlay) drawSpring(canvas, requireNotNull(scene), reduced)
         if (scene?.hasContact == true && action == CareSceneAction.CLEAN && pet != PetType.YUKI) {
             foam.draw(canvas, contact(anchors, action), actor.width(), CareWashMotion.sample(scene.progress, reduced))
         }
-        if (scene != null && action != CareSceneAction.REST && !springPlay) {
+        if (scene != null && action != CareSceneAction.REST) {
             if (preview != null) {
                 drawPreviewTool(canvas, preview, scene, action, anchors, elapsed, reduced)
             } else {
@@ -238,30 +218,13 @@ class SpeciesCareRenderer {
             impFire.draw(canvas, point(anchors.mouth), actor.width(), ImpCareMotion.sampleFire(scene.animationMs, reduced || gentle))
         }
         if (scene?.hasContact == true && !reduced && !gentle) drawReaction(canvas, scene, anchors)
-        if ((desktopSize != null || pet == PetType.JELLY && pack.spec.atlas.frameCount >= 30) &&
+        if (desktopSize != null &&
             action == CareSceneAction.REST && scene?.hasContact == true && !scene.isCancelled) {
-            val dreamAlpha: Float = if (pet == PetType.JELLY && pack.spec.atlas.frameCount >= 30)
-                JellyRestMotion.sampleCare(scene.progress, reduced).sleepAmount
-            else SpeciesRestRecovery.getDreamAlpha(profile.bed, scene.progress)
+            val dreamAlpha: Float = SpeciesRestRecovery.getDreamAlpha(profile.bed, scene.progress)
             if (dreamAlpha < 1f) canvas.saveLayerAlpha(null, (255 * dreamAlpha).toInt()) else canvas.save()
             dreams.drawDesktop(canvas, ground.x, ground.y, actor.width(), scene.animationMs / 1_000f, reduced)
             canvas.restore()
         }
-    }
-
-    private fun drawSpring(canvas: Canvas, scene: CareSceneController, reduced: Boolean): Unit {
-        val size: Float = actor.width()
-        val toySize: Float = size * JellySpringPlayMotion.TOOL_SCALE
-        val x: Float = stageCenterX + size * JellySpringPlayMotion.SPRING_X
-        val compression: Float = JellySpringPlayMotion.sample(scene.progress, reduced, scene.playVariation).springCompression
-        canvas.save()
-        // Transform around the spring's lower painted edge, never the pet's
-        // ground anchor: its base stays planted while the coils compress.
-        canvas.scale(1f, compression, x, stageGround)
-        props.toyRotation = 0f
-        props.draw(canvas, CareSceneAction.PLAY, x,
-            stageGround - toySize * JellySpringPlayMotion.SPRING_BOTTOM, toySize, pet = pet)
-        canvas.restore()
     }
 
     /** DEBUG-ONLY Bloop A replacement for the 2D care/desktop-care drawing. */
@@ -354,10 +317,6 @@ class SpeciesCareRenderer {
 
     private fun drawTool(canvas: Canvas, scene: CareSceneController, anchors: CarePoseAnchors, reduced: Boolean): Unit {
         val size: Float = actor.width()
-        if (pet == PetType.JELLY && scene.action == CareSceneAction.MEDICINE && scene.hasContact && !scene.isCancelled) {
-            drawJellyMedicine(canvas, scene, point(anchors.mouth), reduced)
-            return
-        }
         if (pet == PetType.YUKI && scene.hasContact && !scene.isCancelled) {
             if (scene.action == CareSceneAction.PLAY) {
                 val hand: CarePoint = point(CarePoint(.74f, .59f))
@@ -441,18 +400,6 @@ class SpeciesCareRenderer {
         props.toyRotation = if (scene.action == CareSceneAction.PLAY && scene.hasContact && !reduced)
             (scene.animationMs * .09f) % 360f else 0f
         props.draw(canvas, scene.action, position.x, position.y, size * toolScale, amount, pet)
-    }
-
-    private fun drawJellyMedicine(canvas: Canvas, scene: CareSceneController, mouth: CarePoint, reduced: Boolean): Unit {
-        val motion: JellyMedicinePose = JellyMedicineMotion.sample(scene.progress, reduced)
-        if (motion.spoonAlpha <= 0f) return
-        val size: Float = actor.width()
-        val origin: CarePoint = CareSpoonGeometry.originAt(mouth, size * .30f)
-        val retreat: Float = 1f - motion.spoonReach
-        canvas.saveLayerAlpha(null, (255 * motion.spoonAlpha).toInt())
-        props.draw(canvas, CareSceneAction.MEDICINE, origin.x + size * .28f * retreat,
-            origin.y + size * .12f * retreat, size * .30f, motion.medicineAmount, pet)
-        canvas.restore()
     }
 
     private fun feedingPosition(mouth: CarePoint, body: CarePoint, ground: CarePoint, size: Float, p: Float, reduced: Boolean): CarePoint {

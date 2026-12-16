@@ -31,16 +31,16 @@ class CareAtlasTests(unittest.TestCase):
         self.assertEqual(len(cells), 24)
         self.assertTrue(all(cell.size == (61, 66) for cell in cells))
 
-    def test_all_fifteen_packs_are_complete_transparent_and_padded(self):
+    def test_all_twelve_packs_are_complete_transparent_and_padded(self):
         paths = sorted((ROOT / "app/src/carePreview/assets/pets").glob("*/care_v1.json"))
-        self.assertEqual(len(paths), 15)
+        self.assertEqual(len(paths), 12)
         for path in paths:
             with self.subTest(pet=path.parent.name):
                 spec = json.loads(path.read_text())
                 image = Image.open(path.with_suffix(".png"))
                 self.assertEqual(image.mode, "RGBA")
-                expected_count = 30 if spec["petId"] == "jelly" else 24
-                self.assertEqual(image.size, (1024, 2048 if expected_count == 30 else 1536))
+                expected_count = 24
+                self.assertEqual(image.size, (1024, 1536))
                 self.assertLessEqual(image.width * image.height * 4, 16 * 1024 * 1024)
                 self.assertEqual(spec["frameCount"], expected_count)
                 self.assertEqual([clip["id"] for clip in spec["clips"]], list(ACTIONS))
@@ -94,16 +94,13 @@ class CareAtlasTests(unittest.TestCase):
         self.assertEqual(clips["pet"]["frames"], [3, 9, 9, 10, 10, 11])
         self.assertEqual(clips["rest"]["frames"], [16, 17] + [9] * 8)
 
-    def test_cloud_cat_does_not_pounce_and_moki_does_not_eat_its_toy(self):
-        for row in (0, 1):
-            self.assertNotEqual(clip_frames("nube_michi", row), clip_frames("ginger", row))
-            self.assertFalse({4, 5, 6, 7}.intersection(clip_frames("nube_michi", row)))
+    def test_moki_does_not_eat_its_toy(self):
         self.assertFalse({0, 1, 2, 3, 5, 6}.intersection(clip_frames("moki", 1)))
 
     def test_assets_remain_debug_only(self):
         self.assertFalse(list((ROOT / "app/src/main/assets").glob("**/care_v1.*")))
         calibration = json.loads((Path(__file__).parent / "anchors.json").read_text())
-        self.assertEqual(len(calibration), 15)
+        self.assertEqual(len(calibration), 12)
         self.assertTrue(all(len(pet["mouth"]) == 24 for pet in calibration.values()))
 
 

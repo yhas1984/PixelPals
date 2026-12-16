@@ -26,7 +26,6 @@ class HomeLocomotion private constructor(
     private val usesGingerTurnPack: Boolean = false,
     private val usesTelaGait: Boolean = false,
     private val usesDuckGait: Boolean = false,
-    private val usesJellyElastic: Boolean = false,
     private val frameMirrors: List<Boolean>? = null,
     private val desktopCellScale: Float? = null,
     referenceBounds: List<Rect>? = null,
@@ -46,11 +45,6 @@ class HomeLocomotion private constructor(
     internal val gingerPosturePack: Boolean get() = usesGingerPostures
     internal val gingerRestPack: Boolean get() = usesGingerRest
     fun draw(canvas: Canvas, paint: Paint, target: RectF, motion: CompanionMotion, reduced: Boolean, poseClip: String? = null, poseSeconds: Float = 0f, restStartsSeated: Boolean = false): Unit {
-        if (usesJellyElastic &&
-            motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE) {
-            sprites.draw(canvas, paint, target, 0)
-            return
-        }
         if (usesGingerPostures && poseClip == null && drawGingerState(canvas, paint, target, motion, reduced, restStartsSeated)) return
         if (poseClip == null && restArtwork != null && (motion.activity == CompanionActivity.REST || motion.activity == CompanionActivity.WAKE)) {
             if (usesCorgiPostures) {
@@ -316,14 +310,6 @@ class HomeLocomotion private constructor(
             val frames: List<Pair<Bitmap, Rect>> = bank.resources.map { resource ->
                 val bitmap: Bitmap = requireNotNull(BitmapFactory.decodeResource(context.resources, resource, BitmapFactory.Options().apply { inScaled = false; inSampleSize = 2 }))
                 bitmap to Rect(0, 0, bitmap.width, bitmap.height)
-            }
-            if (pet == PetType.JELLY) {
-                val size = frames.first().second.width().toFloat()
-                return HomeLocomotion(frames, bank.clips, false,
-                    anchor = PointF(size / 2f, size * com.pixelpals.app.core.motion.JellyElasticMotion.GROUND),
-                    cellScale = .82f, usesJellyElastic = true,
-                    desktopCellScale = com.pixelpals.app.core.motion.PetArtworkScale.forPet(pet),
-                    restArtwork = HomeRestArtwork.load(context, pet))
             }
             if (pet == PetType.CORGI) {
                 val size: Float = frames.first().second.width().toFloat()

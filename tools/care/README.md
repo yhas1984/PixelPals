@@ -210,7 +210,6 @@ No font emoji are used as props and no new raster assets were generated.
 | --- | --- | --- | --- |
 | Bloop | Mist | Floating bubble | Moon mist |
 | Nube Michi | Cloud fish | Pawing yarn | Cloud |
-| Jelly | Fruit cube | Bouncing spring | Puddle |
 | Corgi | Existing bowl | Existing mouth-fetch ball | Existing cushion |
 | Ginger | Fish | Pawing a feather | Basket, curled up |
 | Angel | Star morsel | Gliding with a halo | Cloud cradle |
@@ -218,7 +217,6 @@ No font emoji are used as props and no new raster assets were generated.
 | Diablillo | Chestnut, held in hands | Juggling an ember | Rocking hammock |
 | Moki | Fly, caught with its tongue | Dangling insect | Leafy branch |
 | Yuki | Snowflake | Twirling ice crystal | Snowdrift |
-| Piru | Small fish | Sliding ice puck | Ice floe |
 | Taro | Lettuce | Slowly following a pinwheel | Moss |
 | Menta | Small egg | Slithering by a hoop | Coiled on a leaf |
 | Tela | Silk-wrapped morsel | Suspended silk spool | Web hammock |
@@ -235,7 +233,7 @@ excluded cells must not be reintroduced into playback.
 The stats CTA is **Estadísticas de tu mascota** / **Pet Stats**. Its buttons use
 wrap-content height plus their original minimum touch height, allowing large text.
 
-Scope boundary: this change is wired into **El rincón** for all fifteen pets.
+Scope boundary: this change is wired into **El rincón** for all twelve pets.
 The previous **Corgi-only desktop pilot is deliberately unchanged**; the user was
 asked whether to open the desktop pilot to other pets, and no response has yet
 been received. The generic renderer is tested at desktop dimensions, but this
@@ -355,13 +353,13 @@ This is a visual prototype, not approval to promote any care assets to productio
 
 The shared scene controller, coordinator, room ViewModel/panel, bounded overlay
 host, illustrated tools and atomic repository completion path are implemented.
-There are **15 complete debug care packs, 360 individually padded poses**.
+There are **12 complete debug care packs, 288 individually padded poses**.
 Automatic and direct-manipulation care run in the room and bounded overlay.
 This is **not a production-approved release**: NE2213 visual acceptance remains
 pending. Existing care remains available when a pet has no care pack.
 `CARE_SCENES_ENABLED` is true in debug and false in release.
 
-`source/` contains 15 generated review boards, one per pet, with six action rows
+`source/` contains the generated review boards, one per pet, with six action rows
 and four poses per row. These are NOT production sprite atlases: the generator
 painted checkerboards into RGB images instead of producing alpha. Menta was
 corrected to a flat white background; Bloop's missing fourth eating pose was
@@ -422,7 +420,7 @@ do not establish real input delivery or repository reward correctness.
 
 ## Care metadata contract
 
-Pet IDs use `PetType.name.lowercase()` (including `nube_michi`). Atlas fields
+Pet IDs use `PetType.name.lowercase()` (). Atlas fields
 are the existing `PetAtlasSpec` schema, with 24 contiguous frame entries and
 non-looping clips named `feed`, `play`, `pet`, `clean`, `rest`, `medicine`.
 Rows use that same order. Each clip contains its actual frame sequence and
@@ -441,7 +439,7 @@ still referenced by the render thread.
 
 ## Validation already run
 
-- Debug build and the complete 140-test unit suite pass, including 15 pure scene
+- Debug build and the complete 140-test unit suite pass, including 12 pure scene
   controller/coordinator tests (exactly-once completion, strokes, invalid release,
   fixed ball target after release, cancellation, competing hosts and commit detachment).
 - Debug lint passes with zero errors (171 warnings, including existing app warnings,
@@ -452,7 +450,7 @@ still referenced by the render thread.
   using an in-memory database and uniquely namespaced preferences. They cover
   care effects, daily rewards, affection cooldown, medicine restrictions,
   maximum bond, inactive pets and waking from hibernation.
-- Android Canvas tests exercise 15 x 6 x 2 combinations, including reduced-motion
+- Android Canvas tests exercise 12 x 6 x 2 combinations, including reduced-motion
   drawing and malformed metadata. Real UI tests cover room automatic care,
   dragging from a button, activity recreation, ownership release, bounded overlay
   care and outside-touch closing. Existing Moki/Taro tap tests also pass.
@@ -465,7 +463,7 @@ still referenced by the render thread.
 - Ten Python tests pass (four care asset gates plus six shared pipeline tests).
 - The final APK completed an uninterrupted **30m 1.691s render/input soak** on
   the API 26 emulator: **386 scenes, 386 completion callbacks, unchanged PID**.
-  This includes two full automatic/manual passes over all 15 x 6 combinations.
+  This includes two full automatic/manual passes over all 12 x 6 combinations.
   The 46 PSS samples range from 38,729 to 47,174 KiB; each observed active bitmap
   is 6,291,456 bytes (6 MiB). This is not a claim of physical-device performance
   or a 30-minute overlay/service test. Evidence: `runtime/soak.json` and

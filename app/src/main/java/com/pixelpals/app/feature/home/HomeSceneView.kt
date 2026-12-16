@@ -111,7 +111,6 @@ class HomeSceneView(context: Context) : View(context) {
         com.pixelpals.app.core.thermal.YukiThermalSignal.readEffectiveCelsius(context)
     }
     private var web: TelaHomeWeb = TelaHomeWeb()
-    private var jellyHomeMotion: JellyHomeMotion = JellyHomeMotion()
     private val webPainter: TelaHomeWebPainter = TelaHomeWebPainter()
     var onWebHuntRequested: ((Int) -> Unit)? = null
     var onWebMealReady: (() -> Unit)? = null
@@ -241,7 +240,7 @@ class HomeSceneView(context: Context) : View(context) {
         if (restPreview) {
             // Keep the official REST state forever: low energy, no bed/toy, no wake
             // selection. advanceScheduledRest drives the same rest clock Home uses,
-            // including Corgi sit-down, Ginger rest pack, Jelly sleep and dreams,
+            // including Corgi sit-down and Ginger rest pack,
             // but at the gentle preview tempo (0.8x) so the entry reads clearly.
             motion.context = CompanionIntentContext(
                 energy = 0,
@@ -253,9 +252,6 @@ class HomeSceneView(context: Context) : View(context) {
                 confidence = 0f,
             )
             motion.advanceScheduledRest(true, step / 1000f, tempo = profile.tempo * traits.tempo)
-            if (pet == PetType.JELLY) jellyHomeMotion.advance(
-                step / 1000f, motion.distanceTravelled, motion.activity, motion.speed, isMotionReduced,
-            )
             return
         }
         if (pet == PetType.YUKI) {
@@ -301,12 +297,10 @@ class HomeSceneView(context: Context) : View(context) {
                 bed?.takeUnless { isMotionReduced }?.let { objectBounds(it).centerX() },
                 bed?.let { objectBounds(it).bottom - 30f } ?: 650f,
                 profile.tempo * traits.tempo * traits.initiative)) {
-            if (pet == PetType.JELLY) jellyHomeMotion.advance(delta / 1000f, motion.distanceTravelled, motion.activity, motion.speed, isMotionReduced)
             return
         }
         if (isMotionReduced) {
             motion.settleWithoutMovement(energy <= 25 || isUnwell, reduced = true)
-            if (pet == PetType.JELLY) jellyHomeMotion.advance(delta / 1000f, motion.distanceTravelled, motion.activity, motion.speed, true)
             return
         }
         val toyCenter: Float = toy?.let { objectBounds(it).centerX() } ?: 500f
@@ -316,8 +310,6 @@ class HomeSceneView(context: Context) : View(context) {
         motion.advance(delta / 1000f, toyStand,
             bed?.let { objectBounds(it).centerX() } ?: 500f, profile.tempo * traits.tempo * traits.initiative, bond,
             toy?.let { objectBounds(it).bottom - 30f } ?: 650f, bed?.let { objectBounds(it).bottom - 30f } ?: 650f, toy?.let { toyCenter < toyStand })
-        if (pet == PetType.JELLY) jellyHomeMotion.advance(delta / 1000f, motion.distanceTravelled,
-            motion.activity, motion.speed, isMotionReduced)
     }
 
     suspend fun loadPet(type: PetType): Unit {
@@ -329,7 +321,6 @@ class HomeSceneView(context: Context) : View(context) {
             parent?.requestDisallowInterceptTouchEvent(false)
         }
         pet = type
-        jellyHomeMotion = JellyHomeMotion()
         treeVisit = null
         yukiHeat = YukiHomeHeat()
         nextTemperatureRead = 0L
@@ -433,8 +424,7 @@ class HomeSceneView(context: Context) : View(context) {
         val spinningToy: Boolean = item.id == "pinwheel" || (item.id == "ball" && pet == com.pixelpals.app.core.domain.PetType.TARO)
         val toyRotation: Float = if (spinningToy) toyAngles[item.id] ?: 0f else 0f
         if (!isMotionReduced && motion.activity == CompanionActivity.PLAY && !motion.isTurning && position == activeToy) {
-            val nudge: Float = if (pet == PetType.JELLY) jellyHomeMotion.toyResponse
-                else locomotion?.toyResponse(motion.elapsed) ?: 0f
+            val nudge: Float = locomotion?.toyResponse(motion.elapsed) ?: 0f
             val direction: Float = if (motion.x < bounds.centerX()) 1f else -1f
             if (!spinningToy) {
                 canvas.translate(nudge * 24f * direction, -nudge * 14f)
@@ -509,14 +499,13 @@ class HomeSceneView(context: Context) : View(context) {
         val x: Float = if (onWeb) web.x - cos(webRadians) * size * .24f else visit?.x ?: motion.x
         val actorY: Float = if (onWeb) web.y - sin(webRadians) * size * .24f + size * .4f else visit?.y ?: motion.y
         val gait: HomeGait = HomeGait.forPet(pet)
-        val jellyPose: JellyHomeMotion.Pose? = if (pet == PetType.JELLY) jellyHomeMotion.pose else null
         val phase: Float = (if (pet == PetType.CORGI) com.pixelpals.app.core.motion.CorgiGait.phaseAt(motion.distanceTravelled, size)
             else motion.distanceTravelled / 105f) * (2f * PI.toFloat())
         val amount: Float = if (visit != null || reduced) 0f else (motion.speed / 75f).coerceIn(0f, 1f)
-        val lift: Float = if (pet == PetType.JELLY || reduced) 0f else if (gait.isFloating && motion.activity != CompanionActivity.REST)
+        val lift: Float = if (reduced) 0f else if (gait.isFloating && motion.activity != CompanionActivity.REST)
             7f + sin(activeTime / 1000f * 2f) * 3f else abs(sin(phase)) * gait.bounce * amount
         val preparation: Float = if (visit == null && !reduced && motion.isPreparing) sin(motion.elapsed / CompanionMotion.ANTICIPATION_SECONDS * PI.toFloat()) else 0f
-        val breath: Float = if (pet == PetType.JELLY || reduced) 0f else sin(activeTime / 1000f * 2f) * 1.1f
+        val breath: Float = if (reduced) 0f else sin(activeTime / 1000f * 2f) * 1.1f
         actor.set(x - size / 2, actorY - size, x + size / 2, actorY)
         paint.color = 0x25736954
         val shadowWidth: Float = size * .21f * (1f - lift / 100f)
@@ -526,19 +515,11 @@ class HomeSceneView(context: Context) : View(context) {
         paint.colorFilter = cosmeticFilter
         canvas.save()
         canvas.translate(0f, -lift)
-        canvas.rotate(if (pet == PetType.JELLY || reduced) 0f else sin(phase) * gait.sway * amount, x, actorY)
-        // Anticipation must not stretch shells, bones or wings. Only the three
-        // amorphous companions use whole-body deformation; other pets use their poses.
-        if (pet == PetType.BLOOP || pet == PetType.NUBE_MICHI)
+        canvas.rotate(if (reduced) 0f else sin(phase) * gait.sway * amount, x, actorY)
+        // Anticipation must not stretch shells, bones or wings. Only the
+        // amorphous companion uses whole-body deformation; other pets use their poses.
+        if (pet == PetType.BLOOP)
             canvas.scale(1f + preparation * .035f, 1f - preparation * .035f + breath / size, x, actorY)
-        if (pet == PetType.JELLY && motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE) {
-            val scale = jellyPose?.scaleY ?: 1f
-            canvas.translate(0f, jellyPose?.lift ?: 0f)
-            // The source art's feet sit a little above the logical actor bottom.
-            // Keep that artistic ground fixed while the body compresses.
-            val jellyGround = actorY - size * .04f
-            canvas.scale(1f / scale, scale, x, jellyGround)
-        }
         if (!onWeb && (visit?.facingLeft ?: if (motion.isTurning) motion.turnFromFacingLeft else motion.isFacingLeft)) canvas.scale(-1f, 1f, x, actorY)
         if (onWeb) canvas.rotate(web.angleDegrees, x, actorY - size * .4f)
         val webClip: String? = if (onWeb && motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE) "walk" else null
@@ -636,7 +617,6 @@ class HomeSceneView(context: Context) : View(context) {
     override fun performClick(): Boolean {
         super.performClick()
         if (!isEditing && !isTravelling && showPet) {
-            if (pet == PetType.JELLY) jellyHomeMotion.touch()
             onPet?.invoke()
         }
         return true

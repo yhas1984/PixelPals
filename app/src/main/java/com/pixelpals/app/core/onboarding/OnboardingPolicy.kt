@@ -9,8 +9,6 @@ import com.pixelpals.app.core.domain.PetType
 object OnboardingPolicy {
     val basePets: List<PetType> = listOf(
         PetType.BLOOP,
-        PetType.NUBE_MICHI,
-        PetType.JELLY,
         PetType.CORGI,
         PetType.GINGER,
         PetType.PATITO,

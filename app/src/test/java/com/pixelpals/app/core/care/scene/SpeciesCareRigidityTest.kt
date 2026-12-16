@@ -19,12 +19,11 @@ class SpeciesCareRigidityTest {
 
     @Test fun shellRigidityPreservesToyFollowingAndSoftSpeciesReactions() {
         val taro: PetCareProfile = PetCareProfile.forPet(PetType.TARO)
-        val jelly: PetCareProfile = PetCareProfile.forPet(PetType.JELLY)
         assertTrue((0..100).any {
             SpeciesCareMotion.sample(taro, CareSceneAction.PLAY, it / 100f, false).x > 0f
         })
         assertTrue((0..100).any {
-            SpeciesCareMotion.sample(jelly, CareSceneAction.PET, it / 100f, false).scaleX > 1f
+            SpeciesCareMotion.sample(PetCareProfile.forPet(PetType.BLOOP), CareSceneAction.PET, it / 100f, false).alpha < 1f
         })
     }
 }

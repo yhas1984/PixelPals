@@ -13,7 +13,7 @@ Cada mascota tiene lógica de movimiento propia, animaciones, interacción táct
 
 ### Características principales
 
-- **15 mascotas** con comportamientos personalizados (terrestres, voladoras, acuáticas y trepadoras de bordes).
+- **12 mascotas** con comportamientos personalizados (terrestres, voladoras, acuáticas y trepadoras de bordes).
 - Servicio en primer plano para mantener el pet activo sobre otras apps, con visibilidad por política (solo lanzador con acceso de uso).
 - Sistema de interacción táctil (tap, arrastre y fling con física por especie).
 - **Tienda**: cosméticos (tint, aura, float), mascotas premium y monedas con monedero global (Room) + Google Play Billing.
@@ -34,7 +34,7 @@ Cada mascota tiene lógica de movimiento propia, animaciones, interacción táct
 
 - `app/src/main/java/com/pixelpals/app/`: `MainActivity`, `PetSelectionActivity`, `PetService`, `PetView` y soporte del overlay (`DesktopForegroundHelper`, `ScreenStateReceiver`).
 - `app/src/main/java/com/pixelpals/app/core/`: dominio (`PetType`, `PetState`), física (`MotionEngine`, `PetBounds`, `MokiMotionController`), analytics y servicios (`AppServices`).
-- `app/src/main/java/com/pixelpals/app/feature/overlay/behavior/`: lógica por mascota (`BaseBehavior` + 15 behaviors) y contrato con la vista (`PetViewBridge`).
+- `app/src/main/java/com/pixelpals/app/feature/overlay/behavior/`: lógica por mascota (`BaseBehavior` + 12 behaviors) y contrato con la vista (`PetViewBridge`).
 - `app/src/main/java/com/pixelpals/app/feature/store/`: tienda (cosméticos, mascotas, monedas) y billing.
 - `app/src/main/java/com/pixelpals/app/feature/treasure/`: álbum de tesoros.
 - `app/src/main/java/com/pixelpals/app/data/`: catálogos, prefs y repositorios (`PixelPalsRepository`, `PetProgress`).
@@ -172,7 +172,7 @@ Each pet has its own movement logic, animation set, touch interactions, equippab
 
 ### Main features
 
-- **15 pets** with custom behaviors (ground, flying, aquatic, and edge-crawling species).
+- **12 pets** with custom behaviors (ground, flying, aquatic, and edge-crawling species).
 - Foreground service to keep pets active above other apps, with policy-based visibility (launcher-only when usage access is granted).
 - Touch interactions (tap, drag, and species-aware fling physics).
 - **Store**: cosmetics (tint, aura, float), premium pets, and coins with a global wallet (Room) + Google Play Billing.
@@ -193,7 +193,7 @@ Each pet has its own movement logic, animation set, touch interactions, equippab
 
 - `app/src/main/java/com/pixelpals/app/`: `MainActivity`, `PetSelectionActivity`, `PetService`, `PetView`, and overlay support (`DesktopForegroundHelper`, `ScreenStateReceiver`).
 - `app/src/main/java/com/pixelpals/app/core/`: domain (`PetType`, `PetState`), physics (`MotionEngine`, `PetBounds`, `MokiMotionController`), analytics, and services (`AppServices`).
-- `app/src/main/java/com/pixelpals/app/feature/overlay/behavior/`: per-pet logic (`BaseBehavior` + 15 behaviors) and the view contract (`PetViewBridge`).
+- `app/src/main/java/com/pixelpals/app/feature/overlay/behavior/`: per-pet logic (`BaseBehavior` + 12 behaviors) and the view contract (`PetViewBridge`).
 - `app/src/main/java/com/pixelpals/app/feature/store/`: store (cosmetics, pets, coins) and billing.
 - `app/src/main/java/com/pixelpals/app/feature/treasure/`: treasure album.
 - `app/src/main/java/com/pixelpals/app/data/`: catalogs, prefs, and repositories (`PixelPalsRepository`, `PetProgress`).

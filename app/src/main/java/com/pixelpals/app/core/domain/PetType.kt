@@ -37,34 +37,7 @@ enum class PetType(
         interactionStyle = InteractionStyle.FADE_SHRINK
     ),
 
-    NUBE_MICHI(
-        displayNameResId = R.string.pet_name_nube_michi,
-        descriptionResId = R.string.nube_michi_desc,
-        spriteResId = R.drawable.pet_nube_michi,
-        gravity = 0.2f,           // Falls like a feather
-        terminalVelocity = 4f,
-        bounceDamping = 0.1f,
-        agility = 0.8f,           // Gentle, slow reactions
-        boredomRate = 0.6f,       // Occasionally wants attention
-        movementStyle = MovementStyle.STATIC_PERCH,
-        idleStyle = IdleStyle.BREATHING,
-        interactionStyle = InteractionStyle.FEATHER_FALL
-    ),
 
-    JELLY(
-        displayNameResId = R.string.pet_name_jelly,
-        descriptionResId = R.string.jelly_desc,
-        spriteResId = R.drawable.pet_jelly,
-        gravity = 2.2f,           // High dynamic gravity for quick snappy falls
-        terminalVelocity = 30f,
-        bounceDamping = 0.5f,     // Half elastic recovery
-        jumpInterval = 4000L,     // Base charge interval
-        agility = 1.2f,           // Bouncy, quick reactions
-        boredomRate = 1.3f,       // Always wants to bounce
-        movementStyle = MovementStyle.PARABOLIC_JUMP,
-        idleStyle = IdleStyle.JELLY_WOBBLE,
-        interactionStyle = InteractionStyle.SQUISH_BOUNCE
-    ),
 
     CORGI(
         displayNameResId = R.string.pet_name_corgi,
@@ -168,20 +141,6 @@ enum class PetType(
         interactionStyle = InteractionStyle.SQUISH_BOUNCE
     ),
 
-    PIRU(
-        displayNameResId = R.string.pet_name_piru,
-        descriptionResId = R.string.piru_desc,
-        spriteResId = R.drawable.pet_piru,
-        gravity = 1.1f,
-        terminalVelocity = 15f,
-        bounceDamping = 0.4f,     // Rebote gomoso
-        agility = 1.3f,           // Alegre y vivaz
-        boredomRate = 1.1f,
-        exploreInterval = 3000L,
-        movementStyle = MovementStyle.WADDLE_EXPLORE,
-        idleStyle = IdleStyle.DUCK_IDLE,
-        interactionStyle = InteractionStyle.SQUISH_BOUNCE
-    ),
 
     TARO(
         displayNameResId = R.string.pet_name_taro,
@@ -246,9 +205,8 @@ enum class PetType(
 
 /** How the pet moves autonomously */
 enum class MovementStyle {
-    DRIFT_SLOW,       // Bloop: slow erratic drift
-    STATIC_PERCH,     // Nube-Michi: sits on edges, rarely moves
-    PARABOLIC_JUMP,   // Jelly: constant bouncing jumps along bottom
+    DRIFT_SLOW,       // Bloop, Angel, Menta: slow, ethereal drift
+    STATIC_PERCH,     // Moki: perches in place and watches
     WALK_RUN,         // Corgi: walks left/right, climbs edges
     ELEGANT_STRETCH,  // Ginger: graceful stretches and elegant movements
     WADDLE_EXPLORE,   // Patito: curious waddle exploration
@@ -258,8 +216,7 @@ enum class MovementStyle {
 /** How the pet animates when idle */
 enum class IdleStyle {
     SINE_FLOAT,       // Bloop: smooth sine wave floating
-    BREATHING,        // Nube-Michi: expand/contract breathing
-    JELLY_WOBBLE,     // Jelly: wobbly jelly physics
+    BREATHING,        // Gentle expand/contract breathing
     SIT_BARK,         // Corgi: sits, occasionally shows bark bubble
     GROOMING,         // Ginger: grooming sequence - clean face, lick paw, wink
     DUCK_IDLE,        // Patito: peek and look around
@@ -269,8 +226,8 @@ enum class IdleStyle {
 /** How the pet responds to touch interaction */
 enum class InteractionStyle {
     FADE_SHRINK,      // Bloop: becomes semi-transparent and shrinks
-    FEATHER_FALL,     // Nube-Michi: falls very slowly like a feather
-    SQUISH_BOUNCE,    // Jelly: squash animation then elastic bounce
+    FEATHER_FALL,     // Light, floating fall
+    SQUISH_BOUNCE,    // Soft squash before an elastic bounce
     BELLY_RUB,        // Corgi/Ginger: rolls onto back
     QUACK_REACTION,   // Patito: quack supremo with jump
     CHAOTIC_JUMP      // Diablillo: fire jump with staccato haptic

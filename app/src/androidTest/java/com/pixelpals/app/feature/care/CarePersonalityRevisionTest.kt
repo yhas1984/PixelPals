@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CarePersonalityRevisionTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val pets: List<PetType> = listOf(PetType.NUBE_MICHI, PetType.GINGER, PetType.DIABLILLO,
+    private val pets: List<PetType> = listOf(PetType.GINGER, PetType.DIABLILLO,
         PetType.MOKI, PetType.LUMI, PetType.TELA)
 
     @Test fun foodAndToysRemainVisibleAtMenuSizeAndProduceAReviewSheet(): Unit {

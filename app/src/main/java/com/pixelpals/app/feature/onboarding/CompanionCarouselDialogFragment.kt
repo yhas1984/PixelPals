@@ -421,8 +421,6 @@ class CompanionCarouselDialogFragment : DialogFragment() {
 
         fun personalityResId(pet: PetType): Int = when (pet) {
             PetType.BLOOP -> R.string.onboarding_personality_bloop
-            PetType.NUBE_MICHI -> R.string.onboarding_personality_nube_michi
-            PetType.JELLY -> R.string.onboarding_personality_jelly
             PetType.CORGI -> R.string.onboarding_personality_corgi
             PetType.GINGER -> R.string.onboarding_personality_ginger
             PetType.PATITO -> R.string.onboarding_personality_patito

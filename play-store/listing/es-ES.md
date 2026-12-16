@@ -1,4 +1,4 @@
-PixelPals convierte tu móvil en el hogar de una mascota virtual con personalidad propia. Conoce 15 compañeros, descubre qué hace único a cada uno, cuídalos en su hogar y, si quieres, llévalos contigo sobre otras aplicaciones.
+PixelPals convierte tu móvil en el hogar de una mascota virtual con personalidad propia. Conoce 12 compañeros, descubre qué hace único a cada uno, cuídalos en su hogar y, si quieres, llévalos contigo sobre otras aplicaciones.
 
 UN COMPAÑERO QUE SE SIENTE VIVO
 

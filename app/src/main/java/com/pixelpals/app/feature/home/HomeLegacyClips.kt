@@ -12,8 +12,6 @@ internal data class HomeLegacyClips(val resources: List<Int>, val clips: Map<Str
             PetType.PATITO -> create(listOf(R.drawable.patito_4, R.drawable.patito_5, R.drawable.patito_8, R.drawable.patito_9), listOf(2), listOf(0, 1), listOf(3, 2), listOf(2))
             PetType.DIABLILLO -> create(listOf(R.drawable.diablillo_0, R.drawable.diablillo_1, R.drawable.diablillo_2, R.drawable.diablillo_3), listOf(0, 1), listOf(2, 3), listOf(0, 1), listOf(0))
             PetType.BLOOP -> create(listOf(R.drawable.fantasma_1, R.drawable.fantasma_2, R.drawable.fantasma_3), listOf(0), listOf(0, 1), listOf(2, 0), listOf(0))
-            PetType.NUBE_MICHI -> create(listOf(R.drawable.gato_0, R.drawable.gato_1, R.drawable.gato_3, R.drawable.gato_4), listOf(1), listOf(2, 3), listOf(1, 2), listOf(0))
-            PetType.JELLY -> create(listOf(R.drawable.jelly_0, R.drawable.jelly_1, R.drawable.jelly_2, R.drawable.jelly_3, R.drawable.jelly_6, R.drawable.jelly_7), listOf(0), listOf(1, 2, 3, 0), listOf(4, 5), listOf(0))
             else -> error("Missing home clips for $pet")
         }
         private fun create(resources: List<Int>, idle: List<Int>, walk: List<Int>, play: List<Int>, sleep: List<Int>): HomeLegacyClips = HomeLegacyClips(resources,

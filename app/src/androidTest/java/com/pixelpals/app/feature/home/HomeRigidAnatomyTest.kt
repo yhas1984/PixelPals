@@ -22,7 +22,7 @@ class HomeRigidAnatomyTest {
         val preferences: CompanionPreferences = CompanionPreferences(context)
         val previous: Boolean = preferences.reducedMotion
         val bitmap: Bitmap = Bitmap.createBitmap(500, 380, Bitmap.Config.ARGB_8888)
-        val soft: Set<PetType> = setOf(PetType.BLOOP, PetType.NUBE_MICHI, PetType.JELLY)
+        val soft: Set<PetType> = setOf(PetType.BLOOP)
         try {
             preferences.reducedMotion = false
             for (pet: PetType in PetType.entries) instrumentation.runOnMainSync {

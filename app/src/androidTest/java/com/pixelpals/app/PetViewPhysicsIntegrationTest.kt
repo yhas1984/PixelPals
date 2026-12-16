@@ -134,7 +134,7 @@ class PetViewPhysicsIntegrationTest {
 
     @Test
     fun fallingPetsKeepTheirFacingAndRigidSpeciesKeepTheirShape() {
-        val soft: Set<PetType> = setOf(PetType.JELLY, PetType.BLOOP, PetType.NUBE_MICHI)
+        val soft: Set<PetType> = setOf(PetType.BLOOP)
         for (pet: PetType in PetType.entries) for (direction: Float in listOf(-1f, 1f)) {
             val view: PetView = newPetView(pet)
             view.animScaleX = direction
@@ -201,19 +201,6 @@ class PetViewPhysicsIntegrationTest {
         assertTrue(view.windowY < view.bounds.floor)
     }
 
-    @Test
-    fun aquaticPetFallsSlowlyThenResumesItsPoseOnTheFloor() {
-        val view = newPetView(PetType.PIRU)
-        view.windowY = 1_000
-        launchPhysics(view, 100f, 50f)
-        assertEquals(PetState.FALLING, view.state)
-
-        // Tras el settle, PiruBehavior.reset retoma su pose (se posa en el suelo).
-        advanceFalling(view, 10f)
-
-        assertEquals(PetState.IDLE, view.state)
-        assertEquals(view.bounds.floor, view.windowY)
-    }
     @Test fun tappingDuringSharedFlightKeepsMomentumAndFacingUntilSettlement(): Unit {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val body = PetView::class.java.getDeclaredField("physicsBody").apply { isAccessible = true }
@@ -297,9 +284,9 @@ class PetViewPhysicsIntegrationTest {
     }
 
     @Test
-    fun piruTapDuringFallingRetainsBodyAndProgresses(): Unit {
+    fun patitoTapDuringFallingRetainsBodyAndProgresses(): Unit {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val view: PetView = newPetView(PetType.PIRU)
+            val view: PetView = newPetView(PetType.PATITO)
             val body: java.lang.reflect.Field = PetView::class.java.getDeclaredField("physicsBody").apply { isAccessible = true }
             try {
                 launchPhysics(view, 0f, 160f)
@@ -308,13 +295,13 @@ class PetViewPhysicsIntegrationTest {
                 val up: MotionEvent = MotionEvent.obtain(downTime, downTime + 20L, MotionEvent.ACTION_UP, 0f, 0f, 0)
                 try {
                     assertTrue(view.onTouchEvent(down))
-                    assertTrue("Piru tap cleared its flight body on DOWN", body.get(view) != null)
+                    assertTrue("Patito tap cleared its flight body on DOWN", body.get(view) != null)
                     assertTrue(view.onTouchEvent(up))
                     assertEquals(PetState.FALLING, view.state)
-                    assertTrue("Piru tap cleared its flight body", body.get(view) != null)
+                    assertTrue("Patito tap cleared its flight body", body.get(view) != null)
                     val beforeY: Int = view.windowY
                     advanceFalling(view, 1f / 60f)
-                    assertTrue("Piru flight stopped after tap", view.windowY != beforeY)
+                    assertTrue("Patito flight stopped after tap", view.windowY != beforeY)
                 } finally {
                     down.recycle()
                     up.recycle()
@@ -326,9 +313,9 @@ class PetViewPhysicsIntegrationTest {
     }
 
     @Test
-    fun piruHoldDuringFallingRetainsBodyAndProgresses(): Unit {
+    fun patitoHoldDuringFallingRetainsBodyAndProgresses(): Unit {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val view: PetView = newPetView(PetType.PIRU)
+            val view: PetView = newPetView(PetType.PATITO)
             val body: java.lang.reflect.Field = PetView::class.java.getDeclaredField("physicsBody").apply { isAccessible = true }
             val holdRunnable: java.lang.reflect.Field = PetView::class.java.getDeclaredField("holdRunnable").apply { isAccessible = true }
             try {
@@ -338,15 +325,15 @@ class PetViewPhysicsIntegrationTest {
                 val up: MotionEvent = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 0f, 0f, 0)
                 try {
                     assertTrue(view.onTouchEvent(down))
-                    assertTrue("Piru hold cleared its flight body on DOWN", body.get(view) != null)
+                    assertTrue("Patito hold cleared its flight body on DOWN", body.get(view) != null)
                     (holdRunnable.get(view) as Runnable).run()
                     assertEquals(PetState.FALLING, view.state)
-                    assertTrue("Piru hold cleared its flight body", body.get(view) != null)
+                    assertTrue("Patito hold cleared its flight body", body.get(view) != null)
                     assertTrue(view.onTouchEvent(up))
                     assertEquals(PetState.FALLING, view.state)
                     val beforeY: Int = view.windowY
                     advanceFalling(view, 1f / 60f)
-                    assertTrue("Piru flight stopped after hold", view.windowY != beforeY)
+                    assertTrue("Patito flight stopped after hold", view.windowY != beforeY)
                 } finally {
                     down.recycle()
                     up.recycle()
@@ -358,9 +345,9 @@ class PetViewPhysicsIntegrationTest {
     }
 
     @Test
-    fun piruDragMoveClearsBodyAfterCrossingSlop(): Unit {
+    fun patitoDragMoveClearsBodyAfterCrossingSlop(): Unit {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val view: PetView = newPetView(PetType.PIRU)
+            val view: PetView = newPetView(PetType.PATITO)
             val body: java.lang.reflect.Field = PetView::class.java.getDeclaredField("physicsBody").apply { isAccessible = true }
             try {
                 launchPhysics(view, 0f, 160f)
@@ -374,9 +361,9 @@ class PetViewPhysicsIntegrationTest {
                     val beforeY: Int = view.windowY
                     assertTrue(view.onTouchEvent(move))
                     assertEquals(PetState.DRAGGING, view.state)
-                    assertTrue("Piru drag did not clear shared flight body", body.get(view) == null)
-                    assertEquals("Piru drag jumped in X when it crossed slop", beforeX, view.windowX)
-                    assertEquals("Piru drag jumped in Y when it crossed slop", beforeY, view.windowY)
+                    assertTrue("Patito drag did not clear shared flight body", body.get(view) == null)
+                    assertEquals("Patito drag jumped in X when it crossed slop", beforeX, view.windowX)
+                    assertEquals("Patito drag jumped in Y when it crossed slop", beforeY, view.windowY)
                 } finally {
                     down.recycle()
                     move.recycle()
@@ -389,7 +376,7 @@ class PetViewPhysicsIntegrationTest {
 
     @Test fun cancelledTouchPreservesTheExistingFall(): Unit {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val view: PetView = newPetView(PetType.PIRU)
+            val view: PetView = newPetView(PetType.PATITO)
             val body = PetView::class.java.getDeclaredField("physicsBody").apply { isAccessible = true }
             try {
                 launchPhysics(view, -200f, 160f)

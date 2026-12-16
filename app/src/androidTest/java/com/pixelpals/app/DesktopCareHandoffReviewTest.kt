@@ -55,7 +55,6 @@ class DesktopCareHandoffReviewTest {
                         delay(50)
                     }
                     assertTrue("$pet original behavior must finish loading", visible)
-                    val originalPixels: IntArray = pixels.copyOf()
                     instrumentation.runOnMainSync {
                         sheet.eraseColor(Color.rgb(250, 247, 239))
                         val canvas: Canvas = Canvas(sheet)
@@ -79,23 +78,6 @@ class DesktopCareHandoffReviewTest {
                             val x: Float = (index + 1) * 320f
                             canvas.drawBitmap(tile, x, 24f, null)
                             canvas.drawText("$action entry", x + 6f, 18f, label)
-                            if (pet == PetType.JELLY && action == CareSceneAction.FEED) {
-                                tile.eraseColor(Color.TRANSPARENT)
-                                renderer.draw(Canvas(tile), pack,
-                                    CareSceneController(action, CareSceneMode.AUTOMATIC, pack.spec.timings.getValue(action)),
-                                    false, false, desktopSize = 160, desktopBaselineOffsetY = baseline,
-                                    colorFilter = android.graphics.PorterDuffColorFilter(Color.MAGENTA, android.graphics.PorterDuff.Mode.SRC_IN))
-                                tile.getPixels(pixels, 0, 320, 0, 0, 320, 320)
-                                val original: List<Int> = originalPixels.indices.filter { Color.alpha(originalPixels[it]) >= 128 }
-                                val body: List<Int> = pixels.indices.filter { pixels[it] == Color.MAGENTA }
-                                assertTrue("Jelly body mask must be visible", body.size > 500)
-                                val widthRatio: Float = (body.maxOf { it % 320 } - body.minOf { it % 320 }).toFloat() /
-                                    (original.maxOf { it % 320 } - original.minOf { it % 320 })
-                                val heightRatio: Float = (body.maxOf { it / 320 } - body.minOf { it / 320 }).toFloat() /
-                                    (original.maxOf { it / 320 } - original.minOf { it / 320 })
-                                assertTrue("Jelly handoff width ratio $widthRatio", widthRatio in .90f..1.10f)
-                                assertTrue("Jelly handoff height ratio $heightRatio", heightRatio in .90f..1.10f)
-                            }
                         }
                         File(directory, "${pet.name.lowercase()}.png").outputStream().use {
                             sheet.compress(Bitmap.CompressFormat.PNG, 100, it)

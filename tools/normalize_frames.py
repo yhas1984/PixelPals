@@ -31,7 +31,6 @@ SETS = {
     "corgi": "corgi_*.png",
     "patito": "patito_*.png",
     "diablillo": "diablillo_*.png",
-    "jelly": "jelly_*.png",
     "gato": "gato_*.png",
     "fantasma": "fantasma_*.png",
 }

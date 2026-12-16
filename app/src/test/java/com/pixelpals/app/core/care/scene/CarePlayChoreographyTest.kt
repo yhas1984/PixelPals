@@ -10,9 +10,9 @@ class CarePlayChoreographyTest {
         val variations: CarePlayVariations = CarePlayVariations()
         val expected: List<CarePlayVariation> = CarePlayVariation.entries
         assertEquals(expected + expected, List(6) { variations.nextFor(PetType.MOKI) })
-        assertEquals(CarePlayVariation.DIRECT, variations.nextFor(PetType.NUBE_MICHI))
+        assertEquals(CarePlayVariation.DIRECT, variations.nextFor(PetType.CORGI))
         assertEquals(CarePlayVariation.DIRECT, variations.nextFor(PetType.MOKI))
-        assertEquals(CarePlayVariation.FEINT, variations.nextFor(PetType.NUBE_MICHI))
+        assertEquals(CarePlayVariation.FEINT, variations.nextFor(PetType.CORGI))
     }
 
     @Test fun allThreePathsAreDistinctContinuousBoundedAndSettle(): Unit {

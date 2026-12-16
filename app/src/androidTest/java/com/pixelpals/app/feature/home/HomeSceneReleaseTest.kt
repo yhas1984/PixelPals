@@ -55,7 +55,7 @@ class HomeSceneReleaseTest {
         // Dispatchers.IO; releasing in the same main turn must win over the
         // in-flight decode.
         instrumentation.runOnMainSync {
-            load = scope.launch { scene.loadPet(PetType.JELLY) }
+            load = scope.launch { scene.loadPet(PetType.TELA) }
             scene.releasePet()
         }
         runBlocking { load?.join() }

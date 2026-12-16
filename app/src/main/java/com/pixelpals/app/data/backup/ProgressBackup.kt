@@ -76,6 +76,11 @@ data class EquippedCosmeticBackup(
     val cosmeticId: String,
 )
 
+/** Pets retired from the roster; old backups may still contain their rows. */
+internal val RETIRED_PET_IDS: Set<String> = setOf("nube_michi", "jelly", "piru")
+
+internal fun isRetiredPetId(id: String): Boolean = id.lowercase() in RETIRED_PET_IDS
+
 /**
  * Versioned local progress snapshot (format v2).
  *
@@ -141,8 +146,9 @@ object ProgressBackupCodec {
         val version: Long = payload.getLong("version")
         require(version == LEGACY_VERSION.toLong() || version == VERSION.toLong()) { "version" }
         val legacy = version == LEGACY_VERSION.toLong()
-        val selectedPet = payload.getString("selectedPet")
-        require(PetType.entries.any { it.name == selectedPet }) { "selectedPet" }
+        val rawSelectedPet = payload.getString("selectedPet")
+        require(PetType.entries.any { it.name == rawSelectedPet } || isRetiredPetId(rawSelectedPet)) { "selectedPet" }
+        val selectedPet = if (isRetiredPetId(rawSelectedPet)) PetType.CORGI.name else rawSelectedPet
         val treasures = payload.rows("treasures") { treasureFrom(it) }.requireUnique("treasures") { it.emoji }
         val discoveredEmojis: Set<String> = treasures
             .filter { it.totalFound > 0 }
@@ -150,29 +156,34 @@ object ProgressBackupCodec {
             .toSet()
         // v1 backups could contain the wallet bond and per-pet legacy currency.
         // The currency is discarded and the wallet row is never part of v2.
-        val bonds = if (legacy) {
+        val bonds = (if (legacy) {
             payload.rows("bonds") { bondFrom(it, allowWallet = true) }
                 .filter { it.petId != ProgressBackup.WALLET_ID }
                 .requireUnique("bonds") { it.petId }
         } else {
             payload.rows("bonds") { bondFrom(it, allowWallet = false) }
                 .requireUnique("bonds") { it.petId }
-        }
+        }).filter { !isRetiredPetId(it.petId) }
         val homes = payload.rows("homes") { homeFrom(it, discoveredEmojis) }
             .requireUnique("homes") { it.petId }
+            .filter { !isRetiredPetId(it.petId) }
         val journal = payload.rows("journal") { journalFrom(it) }
             .requireUnique("journal") { it.id }
+            .filter { !isRetiredPetId(it.petId) }
         val statuses = payload.rows("statuses") { statusFrom(it) }
             .requireUnique("statuses") { it.petId }
+            .filter { !isRetiredPetId(it.petId) }
         val dailyTasks = payload.rows("dailyTasks") { dailyFrom(it) }
             .requireUnique("dailyTasks") { it.id }
             // Una tarea por mascota/día/tipo: ids distintos con la misma clave serían incoherentes.
             .requireUnique("dailyTasks") { Triple(it.petId, it.dayKey, it.taskId) }
+            .filter { !isRetiredPetId(it.petId) }
         val equippedCosmetics = if (legacy) {
             null
         } else {
             payload.rows("equippedCosmetics") { equippedFrom(it) }
                 .requireUnique("equippedCosmetics") { it.petId }
+                .filter { !isRetiredPetId(it.petId) }
         }
         val treasureCollection = if (legacy) {
             TreasureCollectionStateEntity()
@@ -229,6 +240,7 @@ object ProgressBackupCodec {
         text(key).also { id ->
             require(
                 (allowWallet && id == ProgressBackup.WALLET_ID) ||
+                    isRetiredPetId(id) ||
                     PetType.entries.any { it.name.lowercase() == id }
             ) { key }
         }

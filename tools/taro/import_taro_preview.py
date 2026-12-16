@@ -247,7 +247,7 @@ def build_avatar(frame0: np.ndarray, scale: float) -> None:
     new_w = max(1, round(content.width * scale))
     new_h = max(1, round(content.height * scale))
     resized = content.resize((new_w, new_h), Image.Resampling.LANCZOS)
-    # Escala al alto de referencia del resto de avatares (Piru usa 470 -> 491).
+    # Escala al alto de referencia del resto de avatares (referencia de avatares altos).
     target_h = 470
     ratio = target_h / resized.height
     if ratio > 1.0:

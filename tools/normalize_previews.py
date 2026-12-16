@@ -28,7 +28,6 @@ FILES = [
     "drawable-xxhdpi/pet_bloop.png",
     "drawable-xxhdpi/pet_corgi.png",
     "drawable-xxhdpi/pet_diablillo.png",
-    "drawable-xxhdpi/pet_nube_michi.png",
     "drawable-xxhdpi/pet_patito.png",
 ]
 
@@ -86,8 +85,6 @@ def main() -> None:
         normalize(path, dry_run)
         changed += 1
     print(f"\n{changed} previews revisados. Backup en {BACKUP}")
-    print("Recordatorio: pet_jelly.xml (layer-list -> jelly_0) se reemplaza "
-          "por pet_jelly.png normalizado (borrar el XML).")
 
 
 if __name__ == "__main__":

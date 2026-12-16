@@ -75,8 +75,8 @@ class PetHabitatPainter {
 
     fun draw(c: Canvas, pet: PetType, environment: HomeEnvironment, hour: Int) {
         val night = environment == HomeEnvironment.NIGHT || hour < 7 || hour >= 20
-        val frozen = pet == PetType.YUKI || pet == PetType.PIRU
-        val skyPet = pet == PetType.ANGEL || pet == PetType.NUBE_MICHI
+        val frozen = pet == PetType.YUKI
+        val skyPet = pet == PetType.ANGEL
         val water = pet == PetType.PATITO
         val sky = when {
             night -> "#283C4D"
@@ -84,7 +84,6 @@ class PetHabitatPainter {
             skyPet -> "#D7D7EA"
             pet == PetType.BLOOP -> "#CDD8E3"
             pet == PetType.DIABLILLO -> "#E4C6B6"
-            pet == PetType.JELLY -> "#E1D4DE"
             else -> "#CDE1D8"
         }
         val top = color(sky)
@@ -97,7 +96,7 @@ class PetHabitatPainter {
         c.drawRect(0f, 0f, 1000f, 760f, paint); paint.shader = null
         oval(c, if (night) "#F2DFAC" else "#FFF2CC", 755f, 65f, 100f, 100f)
         cloud(c, if (night) "#657C89" else "#F6F2E8", 215f, 110f, 225f)
-        if (frozen) { snow(c, night, pet == PetType.PIRU); drawShelter(c, environment, night); return }
+        if (frozen) { snow(c, night, false); drawShelter(c, environment, night); return }
         hill(c, if (night) "#496D68" else "#A3BEA1", 420f, 105f)
         hill(c, if (night) "#647D70" else "#C5D3AE", 495f, 50f)
         val leaf = if (night) "#42665D" else "#82A77D"
@@ -149,12 +148,12 @@ class PetHabitatPainter {
             }
         }
         if (pet == PetType.BLOOP) drawMistClearing(c, night)
-        if (pet == PetType.JELLY || pet == PetType.LUMI) for (x in listOf(30f, 890f)) {
+        if (pet == PetType.LUMI) for (x in listOf(30f, 890f)) {
             line(c, "#DFCCAF", 17f, x + 40f, 455f, x + 40f, 385f)
-            oval(c, if (pet == PetType.JELLY) "#C99EAF" else "#C6BE8D", x, 350f, 100f, 55f)
+            oval(c, "#C6BE8D", x, 350f, 100f, 55f)
             oval(c, "#FFF0D3", x + 22f, 360f, 12f, 10f)
         }
-        if (pet == PetType.ANGEL || pet == PetType.LUMI || pet == PetType.JELLY) for (i in 0..11) {
+        if (pet == PetType.ANGEL || pet == PetType.LUMI) for (i in 0..11) {
             val x = ((i * 191 + 65) % 980).toFloat(); val y = 170f + i % 4 * 57f
             line(c, "#EFE2B6", 3f, x - 4f, y, x + 4f, y)
             line(c, "#EFE2B6", 3f, x, y - 4f, x, y + 4f)

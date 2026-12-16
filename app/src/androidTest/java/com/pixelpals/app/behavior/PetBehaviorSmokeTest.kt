@@ -122,8 +122,6 @@ class PetBehaviorSmokeTest {
         /** Último índice de frame válido por pet (según sus resourceIds / atlas). */
         val maxFrameByPet: Map<PetType, Int> = mapOf(
             PetType.BLOOP to 6,
-            PetType.NUBE_MICHI to 10,
-            PetType.JELLY to 7,
             PetType.CORGI to 13,
             PetType.PATITO to 9,
             PetType.DIABLILLO to 9,
@@ -131,7 +129,6 @@ class PetBehaviorSmokeTest {
             PetType.ANGEL to 15,
             PetType.GINGER to 18,
             PetType.YUKI to 15,
-            PetType.PIRU to 15,
             PetType.TARO to 39,
             PetType.MENTA to 15,
             PetType.TELA to 15,

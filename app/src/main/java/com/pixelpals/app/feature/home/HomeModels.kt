@@ -98,15 +98,12 @@ object CompanionProfiles {
             PetType.CORGI -> R.string.companion_corgi
             PetType.TARO -> R.string.companion_taro
             PetType.BLOOP -> R.string.companion_bloop
-            PetType.NUBE_MICHI -> R.string.companion_nube_michi
-            PetType.JELLY -> R.string.companion_jelly
             PetType.GINGER -> R.string.companion_ginger
             PetType.ANGEL -> R.string.companion_angel
             PetType.PATITO -> R.string.companion_patito
             PetType.DIABLILLO -> R.string.companion_diablillo
             PetType.MOKI -> R.string.companion_moki
             PetType.YUKI -> R.string.companion_yuki
-            PetType.PIRU -> R.string.companion_piru
             PetType.MENTA -> R.string.companion_menta
             PetType.TELA -> R.string.companion_tela
             PetType.LUMI -> R.string.companion_lumi

@@ -24,9 +24,6 @@ from tools.bloop.cleanup import clean_care_cell
 from tools.diablillo.import_care import CELL as DIABLILLO_CELL, import_care_atlas
 from tools.ginger.cleanup_care import clean_care_cell as clean_ginger_care_cell
 from tools.ginger.rest_care import apply_rest_care
-from tools.jelly.cleanup_outline import remove_outline as clean_jelly_outline
-from tools.jelly.medicine_artwork import apply_medicine
-from tools.jelly.rest_artwork import REST_CLIP, REST_FRAMES, apply_rest
 from tools.menta.palette import care_palette
 CELL = 256
 PADDING = 18
@@ -72,8 +69,6 @@ def clip_frames(pet: str, row: int) -> list[int]:
     keeps the established indices used by reduced-motion and recovery code.
     """
     frames = [row * 4 + value for value in SEQUENCES[row]]
-    if pet == "jelly" and row == 4:
-        return list(REST_CLIP)
     if pet == "diablillo":
         frames = [3 if frame in (0, 4, 8) else frame for frame in frames]
         if row == 0:
@@ -90,26 +85,16 @@ def clip_frames(pet: str, row: int) -> list[int]:
     if pet == "moki" and row == 1:
         # Peek around a leaf; tongue-catching belongs to feeding, not playing.
         frames = [4, 4, 8, 8, 9, 9, 8, 8, 11, 11]
-    if pet == "nube_michi":
-        if row == 0:
-            frames = [3, 3, 9, 9, 9, 10, 10, 3]
-        if row == 1:
-            # Airy cloud poses, never Ginger's crouch/paw/pounce sequence.
-            frames = [3, 3, 8, 8, 9, 9, 11, 11, 3, 3]
     return frames
 
 
 def clip_frame_ms(pet: str, row: int) -> int:
-    if pet == "jelly" and row == 4:
-        return 250
     if pet == "diablillo":
         return (300, 300, 700, 400, 500, 400)[row]
     return 500
 
 
 def completion_ms(pet: str, row: int) -> int:
-    if pet == "jelly" and row == 4:
-        return 4000
     if pet == "diablillo" and row == 1:
         return 3600
     return MARKERS[row] * clip_frame_ms(pet, row) // 500
@@ -177,13 +162,13 @@ def build(pet: str, calibration: dict) -> dict:
     clean = extract_background(original)
     cells, bounds = extract_cells(clean)
     scale = (CELL - 2 * PADDING) / max(max(cell.size) for cell in cells)
-    frame_count = 30 if pet == "jelly" else 24
-    atlas_rows = 8 if pet == "jelly" else 6
+    frame_count = 24
+    atlas_rows = 6
     atlas = Image.new("RGBA", (CELL * 4, CELL * atlas_rows))
     anchors, transforms = [], []
     for index, (cell, bbox) in enumerate(zip(cells, bounds)):
         size = tuple(round(dimension * scale) for dimension in cell.size)
-        sprite = cell.resize(size, Image.Resampling.NEAREST if pet == "nube_michi" else Image.Resampling.LANCZOS)
+        sprite = cell.resize(size, Image.Resampling.LANCZOS)
         offset = ((CELL - size[0]) // 2, CELL - PADDING - size[1])
         atlas.alpha_composite(sprite, (index % 4 * CELL + offset[0], index // 4 * CELL + offset[1]))
         transform = {"sourceBounds": bbox, "offset": offset, "scale": scale}
@@ -219,28 +204,6 @@ def build(pet: str, calibration: dict) -> dict:
             mouth = tuple(calibration[pet]["mouth"][index])
             atlas.paste(clean_ginger_care_cell(atlas.crop(box), index, mouth), box[:2])
         atlas = apply_rest_care(atlas, anchors, transforms)
-    if pet == "jelly":
-        # Remove the sticker edge after placement to retain calibrated contacts
-        # and source cameras. The gel reflections and dream bubbles survive.
-        for index in range(24):
-            box = (index % 4 * CELL, index // 4 * CELL,
-                   (index % 4 + 1) * CELL, (index // 4 + 1) * CELL)
-            cleaned = clean_jelly_outline(atlas.crop(box), care_index=index)
-            atlas.paste(cleaned, box[:2])
-            alpha = np.asarray(cleaned.getchannel("A"))
-            visible_rows = np.where((alpha >= 32).any(axis=1))[0]
-            if len(visible_rows) == 0:
-                raise ValueError(f"Jelly care frame {index} has no visible pixels after cleanup")
-            anchors[index]["ground"][1] = (int(visible_rows[-1]) + 1) / CELL
-        apply_medicine(atlas, anchors)
-        for index in range(4):
-            medicine_source = ROOT / 'tools/jelly/clean' / f'medicine_{index}.png'
-            transforms[20 + index] = {
-                'source': str(medicine_source.relative_to(ROOT)),
-                'sourceSha256': hashlib.sha256(medicine_source.read_bytes()).hexdigest(),
-                'sourceBounds': [0, 0, CELL, CELL], 'offset': [0, 0], 'scale': 1.0,
-            }
-        transforms.extend(apply_rest(atlas, anchors))
     if pet == "menta":
         atlas = care_palette()
         palette_source = ROOT / "tools/menta/raw/palette-2026-09-20/generated.png"
@@ -253,11 +216,11 @@ def build(pet: str, calibration: dict) -> dict:
     spec = {"version": 1, "petId": pet, "atlasPath": f"pets/{pet}/care_v1.png",
             "frameWidth": CELL, "frameHeight": CELL, "columns": 4, "rows": atlas_rows, "frameCount": frame_count,
             "pivot": {"x": CELL // 2, "y": CELL - PADDING},
-            "renderHints": {"innerTransparentPaddingPx": 16, "filterBitmap": pet != "nube_michi",
+            "renderHints": {"innerTransparentPaddingPx": 16, "filterBitmap": True,
                             "useFrameOccupancyNormalization": False},
             "clips": [{"id": action, "frames": clip_frames(pet, row),
                        "loop": False, "frameDurationMs": clip_frame_ms(pet, row)} for row, action in enumerate(ACTIONS)],
-            "frames": [{"index": index, "name": (f"rest_expression_{index - 24}" if index in REST_FRAMES else f"{ACTIONS[index // 4]}_{index % 4}")} for index in range(frame_count)],
+            "frames": [{"index": index, "name": f"{ACTIONS[index // 4]}_{index % 4}"} for index in range(frame_count)],
             "careActions": {action: {"completionMs": completion_ms(pet, row)} for row, action in enumerate(ACTIONS)},
             "anchors": anchors}
     (directory / "care_v1.json").write_text(json.dumps(spec, indent=2) + "\n")
@@ -267,7 +230,7 @@ def build(pet: str, calibration: dict) -> dict:
     for index, points in enumerate(anchors):
         x, y = index % 4 * CELL, index // 4 * CELL
         drawing.rectangle((x, y, x + CELL - 1, y + CELL - 1), outline="#998aaa")
-        label = f"rest_expression_{index - 24}" if index in REST_FRAMES else f"{ACTIONS[index // 4]}_{index % 4}"
+        label = f"{ACTIONS[index // 4]}_{index % 4}"
         drawing.text((x + 5, y + 5), f"{index}: {label}", fill="#312640")
         for name, color in (("mouth", "red"), ("head", "cyan"), ("body", "blue"), ("ground", "green")):
             px, py = x + points[name][0] * CELL, y + points[name][1] * CELL

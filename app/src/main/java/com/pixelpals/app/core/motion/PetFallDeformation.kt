@@ -8,11 +8,7 @@ import kotlin.math.exp
 object PetFallDeformation {
     fun heightScale(pet: PetType, verticalSpeed: Float, spriteSize: Int,
         currentScale: Float, deltaSeconds: Float, reducedMotion: Boolean): Float {
-        val elasticity: Float = when (pet) {
-            PetType.JELLY -> .15f
-            PetType.BLOOP, PetType.NUBE_MICHI -> .04f
-            else -> 0f
-        }
+        val elasticity: Float = if (pet == PetType.BLOOP) .04f else 0f
         if (elasticity == 0f || reducedMotion) return 1f
         val speed: Float = if (verticalSpeed.isFinite()) abs(verticalSpeed) else 0f
         val target: Float = 1f + elasticity * (speed / (spriteSize.coerceAtLeast(1) * 5f)).coerceIn(0f, 1f)

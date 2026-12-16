@@ -26,7 +26,6 @@ class SpeciesRestRecoveryRenderingTest {
                 PetType.DIABLILLO -> listOf(9, 9, 11, 11, 15, 15)
                 PetType.TELA -> listOf(19, 18, 17, 16, 15, 15)
                 PetType.LUMI -> listOf(19, 18, 17, 10, 1, 1)
-                PetType.JELLY -> listOf(28, 27, 26, 25, 24, 20)
                 else -> listOf(19, 18, 17, 16, 12, 12)
             }
             val pack: CarePosePack = CarePoseLoader.load(context.assets, pet)
@@ -49,7 +48,7 @@ class SpeciesRestRecoveryRenderingTest {
                         val expectedFrame: Int = if (reduced && time < 5000L) {
                             // Ginger's reduced mode holds the native closed-eye curl;
                             // frame 16 is now the awake entry to the normal transition.
-                            when (pet) { PetType.DIABLILLO -> 9; PetType.JELLY -> 29; PetType.GINGER -> 19; else -> 16 }
+                            when (pet) { PetType.DIABLILLO -> 9; PetType.GINGER -> 19; else -> 16 }
                         } else expected[index]
                         assertEquals("$pet at $time reduced=$reduced", expectedFrame, frameField.getInt(renderer))
                         if (!reduced) {

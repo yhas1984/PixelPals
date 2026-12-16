@@ -49,8 +49,6 @@
     <string name="choose_your_pet">Elige a tu compañero</string>
     <string name="choose_subtitle">¿Quién te acompañará hoy? ✨</string>
     <string name="bloop_desc">El Fantasmita Tímido\nFlota y se desvanece</string>
-    <string name="nube_michi_desc">El Gatito de Nube\nDormilón y esponjoso</string>
-    <string name="jelly_desc">El Slime de Gelatina\nRebotón y elástico</string>
     <string name="corgi_desc">El Perrito Explorador\nEnérgico y leal</string>
     <string name="ginger_desc">La Gatita del Corazón\nCuriosa y cariñosa</string>
     <string name="angel_desc">El Querubin\nLuminoso y sereno</string>
@@ -326,8 +324,6 @@
     <string name="language_spanish">Español</string>
 
     <string name="pet_name_bloop">Bloop</string>
-    <string name="pet_name_nube_michi">Nube-Michi</string>
-    <string name="pet_name_jelly">Jelly</string>
     <string name="pet_name_corgi">Corgi</string>
     <string name="pet_name_ginger">Ginger</string>
     <string name="pet_name_angel">Querubín</string>
@@ -335,14 +331,12 @@
     <string name="pet_name_diablillo">Diablillo</string>
     <string name="pet_name_moki">Moki</string>
     <string name="pet_name_yuki">Yuki</string>
-    <string name="pet_name_piru">Piru</string>
     <string name="pet_name_taro">Taro</string>
     <string name="pet_name_menta">Menta</string>
     <string name="pet_name_tela">Tela</string>
     <string name="pet_name_lumi">Lumi</string>
     <string name="moki_desc">El Camaleón Adhesivo\nSe pega y se camufla</string>
     <string name="yuki_desc">El Muñeco de Nieve\nFrío y blandito</string>
-    <string name="piru_desc">El Pingüinito Curioso\nCamina y se desliza</string>
     <string name="taro_desc">La Tortuguita de Jardín\nTranquila y paciente</string>
     <string name="menta_desc">La Serpientita de Menta\nSe desliza con gracia</string>
     <string name="tela_desc">La Arañita Tejedora\nTrepa y se balancea</string>

@@ -30,13 +30,10 @@ efectos.
 | Taro | Tortuga bípeda compacta y amable | Suelo | `GROUND` | Tap: social; drag/fling: salto corto y aterrizaje estable | Leal y pausado |
 | Yuki | Mascota nevada ligera | Suelo y saltos | `GROUND` | Tap: curiosidad; drag/fling: rebote suave | Curiosa y soñadora |
 | Menta | Serpiente mint flexible | Suelo, con deslizamiento continuo | `GROUND` | Tap: se enrolla; drag: sigue el dedo sin teletransporte | Elegante y tranquila |
-| Piru | Pingüino pequeño | Suelo y agua simulada | `AQUATIC` | Tap: aleteo; drag/fling: deslizamiento amortiguado | Bouncy y social |
 | Angel | Criatura alada | Espacio libre | `FLYING` | Tap: aleteo; drag/fling: deriva aérea limitada | Angelical |
 | Ginger | Gato naranja | Suelo | `GROUND` | Tap: aseo/ronroneo; drag/fling: aterrizaje con patas | Dulce y curiosa |
 | Moki | Roedor trepador | Suelo, paredes y techo | `EDGE` | Tap: inspección; drag/fling: se agarra y vuelve a una superficie | Curiosa |
 | Bloop | Fantasma flotante | Espacio libre | `FLYING` | Tap: cambia forma; drag/fling: deriva elástica | Caótica y juguetona |
-| Nube-Michi | Gato nube | Espacio libre | `FLYING` | Tap: ronroneo; drag/fling: flotación con amortiguación | Soñadora |
-| Jelly | Gelatina blanda | Suelo | `GROUND` | Tap: squash/stretch; drag/fling: rebote sin atravesar suelo | Bouncy |
 | Corgi | Perro pequeño | Suelo | `GROUND` | Tap: saludo; drag/fling: corre y frena | Leal |
 | Patito | Pato | Suelo/agua simulada | `AQUATIC` | Tap: chapoteo; drag/fling: deslizamiento | Bouncy |
 | Diablillo | Criatura traviesa | Suelo | `GROUND` | Tap: reacción traviesa; drag/fling: salto controlado | Caótica |

@@ -9,7 +9,6 @@ class PetArtworkScaleTest {
     @Test
     fun `overlay window wraps larger artwork without shrinking below the pet`() {
         val size = 80
-        assertEquals(130, PetArtworkScale.overlayWindowSize(PetType.JELLY, size))
         assertEquals(100, PetArtworkScale.overlayWindowSize(PetType.CORGI, size))
         assertEquals(100, PetArtworkScale.overlayWindowSize(PetType.TELA, size))
         assertTrue(PetType.entries.all { PetArtworkScale.overlayWindowSize(it, size) >= size })

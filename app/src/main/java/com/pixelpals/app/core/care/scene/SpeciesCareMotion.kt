@@ -1,7 +1,5 @@
 package com.pixelpals.app.core.care.scene
 
-import com.pixelpals.app.core.motion.JellySpringPlayMotion
-import com.pixelpals.app.core.motion.JellyMedicineMotion
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -19,10 +17,6 @@ data class SpeciesCarePose(
 object SpeciesCareMotion {
     fun sample(profile: PetCareProfile, action: CareSceneAction, progress: Float, reduced: Boolean,
                variation: CarePlayVariation = CarePlayVariation.DIRECT): SpeciesCarePose {
-        if (action == CareSceneAction.MEDICINE && profile.touch == CareTouchStyle.SQUISH)
-            return JellyMedicineMotion.sample(progress, reduced).body
-        if (action == CareSceneAction.PLAY && profile.play == CarePlayStyle.BOUNCE)
-            return JellySpringPlayMotion.sample(progress, reduced, variation).body
         if (reduced) return SpeciesCarePose()
         if (action == CareSceneAction.PET && profile.touch == CareTouchStyle.MISCHIEF)
             return SpeciesCarePose(rotation = ImpCareMotion.samplePetting(progress, false).leanDegrees)

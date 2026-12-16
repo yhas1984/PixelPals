@@ -8,8 +8,8 @@ import org.junit.Test
 
 class OnboardingPolicyTest {
     @Test
-    fun `seven base pets and no premium in onboarding`() {
-        assertEquals(7, OnboardingPolicy.basePets.size)
+    fun `five base pets and no premium in onboarding`() {
+        assertEquals(5, OnboardingPolicy.basePets.size)
         assertEquals(OnboardingPolicy.basePets.size, OnboardingPolicy.basePets.distinct().size)
         assertTrue(OnboardingPolicy.isBasePet(PetType.CORGI))
         assertFalse(OnboardingPolicy.isBasePet(PetType.DIABLILLO))

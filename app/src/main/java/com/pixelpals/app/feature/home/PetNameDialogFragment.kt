@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Optional pet naming. For a newly adopted pet it first asks whether to change
- * the default species name ("Dejarlo como Jelly" goes straight back to Home);
+ * the default species name ("Dejarlo como Corgi" goes straight back to Home);
  * only "Cambiar" opens the name field. Renaming from Home opens the field directly.
  * The pet identity and uncommitted draft belong to the dialog, including after
  * recreation.

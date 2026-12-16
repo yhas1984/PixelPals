@@ -53,7 +53,6 @@ class GooglePlayBillingRepository(
             "pet_angel_premium",
             "pet_diablillo_premium",
             "pet_yuki_premium",
-            "pet_piru_premium",
             "pet_taro_premium",
             "pet_menta_premium",
             "pet_tela_premium",

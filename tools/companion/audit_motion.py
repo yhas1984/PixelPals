@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-PETS = "corgi taro bloop nube_michi jelly ginger angel patito diablillo moki yuki piru menta tela lumi".split()
+PETS = "corgi taro bloop ginger angel patito diablillo moki yuki menta tela lumi".split()
 
 # HomeLegacyClips.forPet, as distinct frame indices per routed clip.
 LEGACY = {
@@ -18,15 +18,13 @@ LEGACY = {
     "patito": ([2], [0, 1], [3, 2], [2]),
     "diablillo": ([0, 1], [2, 3], [0, 1], [0]),
     "bloop": ([0], [0, 1], [2, 0], [0]),
-    "nube_michi": ([1], [2, 3], [1, 2], [0]),
-    "jelly": ([0], [1, 2, 3, 0], [4, 5], [0]),
 }
 # Read directly from HomeRestArtwork.load. The source atlas is checked below.
 REST_SEQUENCES = {
     "corgi": [16, 17, 18, 19],
     "patito": [16, 17, 18], "bloop": [16, 17, 18],
     "moki": [16, 17, 18], "menta": [16, 17, 18],
-    "jelly": [16, 17, 17], "diablillo": [3, 17, 9],
+    "diablillo": [3, 17, 9],
 }
 
 
@@ -107,8 +105,6 @@ def legacy_counts(pet):
 
 
 def effective_rest(pet, packaged, path):
-    if pet == "jelly" and packaged:
-        return "JellyRestMotion 7/7"
     if pet == "tela" and path is not None:
         spec = read_spec(path)
         if spec.get("frameCount") == 40:
@@ -133,7 +129,7 @@ def effective_rest(pet, packaged, path):
 
 
 def main():
-    lines = [f"# Home asset audit — {date.today().isoformat()}", "", "The audit follows the current `HomeLocomotion`, `HomeRestArtwork`, and `HomeLegacyClips` selectors. Debug merges `main` + `debug` + `carePreview`; release default uses `main`; release RC adds `carePreview`. Base counts are distinct frame indices after clip fallbacks; effective rest is reported separately because reviewed care art and special Corgi/Ginger/Tela/Jelly routes replace the base sleep route. These are structural counts, not quality scores.", "", "| Pet | Debug home JSON / fallback | Release home JSON / fallback | Release RC home JSON / fallback | Base counts debug (idle/walk/turn/play/sleep/wake) | Base counts release (idle/walk/turn/play/sleep/wake) | Base counts release RC (idle/walk/turn/play/sleep/wake) | Effective rest debug | Effective rest release default | Effective rest release RC | Care art packaged debug/RC |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [f"# Home asset audit — {date.today().isoformat()}", "", "The audit follows the current `HomeLocomotion`, `HomeRestArtwork`, and `HomeLegacyClips` selectors. Debug merges `main` + `debug` + `carePreview`; release default uses `main`; release RC adds `carePreview`. Base counts are distinct frame indices after clip fallbacks; effective rest is reported separately because reviewed care art and special Corgi/Ginger/Tela routes replace the base sleep route. These are structural counts, not quality scores.", "", "| Pet | Debug home JSON / fallback | Release home JSON / fallback | Release RC home JSON / fallback | Base counts debug (idle/walk/turn/play/sleep/wake) | Base counts release (idle/walk/turn/play/sleep/wake) | Base counts release RC (idle/walk/turn/play/sleep/wake) | Effective rest debug | Effective rest release default | Effective rest release RC | Care art packaged debug/RC |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     for pet in PETS:
         debug_path, debug_source = route_manifest(pet, "debug")
         release_path, release_source = route_manifest(pet, "release")
@@ -150,7 +146,7 @@ def main():
         default_rest = effective_rest(pet, False, release_path)
         rc_rest = effective_rest(pet, packaged, rc_path)
         lines.append(f"| {pet} | {debug_route} | {release_route} | {rc_route} | {debug_counts} | {release_counts} | {rc_counts} | {debug_rest} | {default_rest} | {rc_rest} | {'yes (carePreview)' if packaged else 'no'} |")
-    lines += ["", "## Interpretation and limits", "", "- Source-set routing is structural: debug merges `main` + `debug` + `carePreview`, release default uses `main`, and release RC adds `carePreview`. The report does not claim that an unbuilt source set is packaged.", "- Corgi uses `corgi_motion_v2.json` only when present; otherwise it falls back to legacy drawables. Ginger prefers `ginger_turn_v2.json`, then `ginger_rest_v2.json`, then `ginger_motion_v2.json`; Tela prefers `tela_rest_v2.json`; Patito selects `patito_motion_v2.json` when the optional pack is present. These optional packs are therefore variant-dependent.", "- Jelly keeps legacy locomotion in every variant, but `HomeRestArtwork` uses the 30-frame care atlas when packaged and switches to `JellyRestMotion`; its care rest sequence is represented here as structural care art, not as a quality judgment.", "- `HomeRestArtwork` consumes care rest sequences for Corgi, Patito, Bloop, Moki, Menta, Jelly, and Diablillo. Tela uses its dedicated `TelaRestPose` handoff on the 40/43-frame motion routes. Care art packaging and home-rest usage are separate facts.", "- The selector is duplicated here because a Python audit cannot execute Android `AssetManager`, `BuildConfig`, or Gradle source-set merging. If Kotlin routing changes, this report must be updated; the checks are not runtime proof.", "- Ginger's 24-frame supplement uses `GingerTurnMotion`: five timed steps from three distinct drawings (18, 22, 23), with mirroring on the return. The base JSON turn count above excludes this runtime override.", "- Missing dedicated clip names use Kotlin's fallback behavior. The audit makes no claim about artistic quality, visual continuity, or a need for new frames from a missing name.", ""]
+    lines += ["", "## Interpretation and limits", "", "- Source-set routing is structural: debug merges `main` + `debug` + `carePreview`, release default uses `main`, and release RC adds `carePreview`. The report does not claim that an unbuilt source set is packaged.", "- Corgi uses `corgi_motion_v2.json` only when present; otherwise it falls back to legacy drawables. Ginger prefers `ginger_turn_v2.json`, then `ginger_rest_v2.json`, then `ginger_motion_v2.json`; Tela prefers `tela_rest_v2.json`; Patito selects `patito_motion_v2.json` when the optional pack is present. These optional packs are therefore variant-dependent.", "- Jelly no longer belongs to the roster; backups from older versions drop its rows.", "- `HomeRestArtwork` consumes care rest sequences for Corgi, Patito, Bloop, Moki, Menta and Diablillo. Tela uses its dedicated `TelaRestPose` handoff on the 40/43-frame motion routes. Care art packaging and home-rest usage are separate facts.", "- The selector is duplicated here because a Python audit cannot execute Android `AssetManager`, `BuildConfig`, or Gradle source-set merging. If Kotlin routing changes, this report must be updated; the checks are not runtime proof.", "- Ginger's 24-frame supplement uses `GingerTurnMotion`: five timed steps from three distinct drawings (18, 22, 23), with mirroring on the return. The base JSON turn count above excludes this runtime override.", "- Missing dedicated clip names use Kotlin's fallback behavior. The audit makes no claim about artistic quality, visual continuity, or a need for new frames from a missing name.", ""]
     destination = ROOT / "docs/companion/MOTION-ASSET-AUDIT.md"
     destination.write_text("\n".join(lines))
     print(f"{len(PETS)} pet routes audited; report written to {destination}")

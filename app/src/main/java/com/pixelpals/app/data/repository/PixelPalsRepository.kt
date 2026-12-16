@@ -106,7 +106,6 @@ class PixelPalsRepository(
         PetType.ANGEL to "pet_angel_premium",
         PetType.DIABLILLO to "pet_diablillo_premium",
         PetType.YUKI to "pet_yuki_premium",
-        PetType.PIRU to "pet_piru_premium",
         PetType.TARO to "pet_taro_premium",
         PetType.MENTA to "pet_menta_premium",
         PetType.TELA to "pet_tela_premium",
@@ -118,7 +117,6 @@ class PixelPalsRepository(
         PetType.ANGEL to 400,
         PetType.DIABLILLO to 350,
         PetType.YUKI to 500,
-        PetType.PIRU to 500,
         PetType.TARO to 450,
         PetType.MENTA to 450,
         PetType.TELA to 550,
@@ -676,8 +674,6 @@ class PixelPalsRepository(
     fun getPersonality(petType: PetType): PetPersonality {
         return when (petType) {
             PetType.BLOOP -> PetPersonality.DREAMY
-            PetType.NUBE_MICHI -> PetPersonality.SWEET
-            PetType.JELLY -> PetPersonality.BOUNCY
             PetType.CORGI -> PetPersonality.LOYAL
             PetType.GINGER -> PetPersonality.ELEGANT
             PetType.ANGEL -> PetPersonality.ANGELIC
@@ -685,7 +681,6 @@ class PixelPalsRepository(
             PetType.DIABLILLO -> PetPersonality.CHAOTIC
             PetType.MOKI -> PetPersonality.CURIOUS
             PetType.YUKI -> PetPersonality.SWEET
-            PetType.PIRU -> PetPersonality.BOUNCY
             PetType.TARO -> PetPersonality.ELEGANT
             PetType.MENTA -> PetPersonality.DREAMY
             PetType.TELA -> PetPersonality.CHAOTIC
@@ -916,8 +911,6 @@ class PixelPalsRepository(
     private fun petIdOf(petType: PetType): String {
         return when (petType) {
             PetType.BLOOP -> "bloop"
-            PetType.NUBE_MICHI -> "nube_michi"
-            PetType.JELLY -> "jelly"
             PetType.CORGI -> "corgi"
             PetType.GINGER -> "ginger"
             PetType.ANGEL -> "angel"
@@ -925,7 +918,6 @@ class PixelPalsRepository(
             PetType.DIABLILLO -> "diablillo"
             PetType.MOKI -> "moki"
             PetType.YUKI -> "yuki"
-            PetType.PIRU -> "piru"
             PetType.TARO -> "taro"
             PetType.MENTA -> "menta"
             PetType.TELA -> "tela"

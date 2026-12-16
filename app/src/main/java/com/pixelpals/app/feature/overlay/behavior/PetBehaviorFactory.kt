@@ -13,8 +13,6 @@ object PetBehaviorFactory {
         BuildVariantPetBehaviorFactory.create(petType, bridge, random)?.let { return it }
         return when (petType) {
             PetType.BLOOP -> BloopBehavior(bridge, random)
-            PetType.NUBE_MICHI -> NubeMichiBehavior(bridge, random)
-            PetType.JELLY -> JellyBehavior(bridge, random)
             PetType.CORGI -> CorgiBehavior(bridge, random)
             PetType.GINGER -> GingerBehavior(bridge, random)
             PetType.ANGEL -> AngelBehavior(bridge, random)
@@ -22,7 +20,6 @@ object PetBehaviorFactory {
             PetType.DIABLILLO -> ImpBehavior(bridge, random)
             PetType.MOKI -> MokiBehavior(bridge, random)
             PetType.YUKI -> YukiRuntimeBehavior(bridge, random)
-            PetType.PIRU -> PiruBehavior(bridge, random)
             PetType.TARO -> TaroRuntimeBehavior(bridge, random)
             PetType.MENTA -> MentaBehavior(bridge, random)
             PetType.TELA -> TelaBehavior(bridge, random)

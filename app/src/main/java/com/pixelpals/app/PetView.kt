@@ -156,7 +156,7 @@ class PetView(
     /**
      * Normaliza el tamaño visible de todos los pets al de Moki (referencia):
      * cada sprite ocupa un % distinto del alto de su frame (Moki perch 80%,
-     * Corgi idle 81%, Jelly idle 62%...), así que sin esto se ven de tamaños
+     * Corgi idle 81%, Bloop idle 72%...), así que sin esto se ven de tamaños
      * distintos en pantalla. Factor = occMoki / occIdleDelPet (0.802 / occ).
      * Solo afecta al DIBUJO. Ocupaciones medidas con bbox de alfa (PIL).
      */
@@ -170,15 +170,12 @@ class PetView(
     override val spriteIdleContentFraction: Float = when (petType) {
         PetType.MOKI -> 0.8021f         // perch (idx 0)
         PetType.CORGI -> 0.8047f        // REST (idx 6)
-        PetType.JELLY -> 0.6159f        // idle blob (idx 0)
         PetType.BLOOP -> 0.7214f        // flotando (idx 0)
-        PetType.NUBE_MICHI -> 0.6979f   // flotando (idx 0)
         PetType.ANGEL -> 0.9167f        // hover (idx 0)
         PetType.GINGER -> 0.9167f       // sit (idx 0)
         PetType.DIABLILLO -> 0.875f     // idle (idx 0)
         PetType.PATITO -> 0.5951f       // ciclo natación (idx 0)
         PetType.YUKI -> 0.8906f         // idle Pixar opaco (idx 0), atlas 3D premium
-        PetType.PIRU -> 0.9102f         // idle pingüino Pixar (idx 0), atlas 3D premium
         PetType.TARO -> 0.8633f         // idle tortuga (idx 0), hoja nueva importada
         PetType.MENTA -> 0.8828f         // idle serpiente Pixar (idx 0), atlas 3D premium
         PetType.TELA -> 0.9102f         // idle araña Pixar (idx 0), atlas 3D premium
@@ -189,22 +186,19 @@ class PetView(
      * Fracción de contenido (alto) de cada frame, índice = frame del pet.
      * Medidas PIL sobre los assets actuales (ver tools/normalize_frames.py).
      * Se usa junto a [spriteIdleContentFraction] para que los frames de animación
-     * "estirados" (jelly al interactuar, patito frames 4/9, corgi caminando) no se
+     * "estirados" (patito frames 4/9, corgi caminando) no se
      * dibujen más altos que el idle. Las posturas bajas (squash, sniff, dormir,
      * gatear) se mantienen a su tamaño natural.
      */
     override val spriteFrameContentFractions: FloatArray = when (petType) {
         PetType.CORGI -> floatArrayOf(0.7018f, 0.7018f, 0.6693f, 0.4818f, 0.737f, 0.7096f, 0.8047f, 0.8047f, 0.7943f, 0.5807f, 0.8099f, 0.8542f, 0.7956f, 0.8281f)
-        PetType.JELLY -> floatArrayOf(0.6159f, 0.3581f, 0.4661f, 0.6797f, 0.6276f, 0.6263f, 0.388f, 0.3958f)  // 6/7 = aplastado
         PetType.BLOOP -> floatArrayOf(0.7214f, 0.7083f, 0.6016f, 0.8451f, 0.7227f, 0.7227f, 0.6758f)
-        PetType.NUBE_MICHI -> floatArrayOf(0.6979f, 0.6576f, 0.7083f, 0.7578f, 0.444f, 0.7685f, 0.526f, 0.5339f, 0.4661f, 0.5638f, 0.4896f)
         PetType.PATITO -> floatArrayOf(0.5951f, 0.5846f, 0.4609f, 0.3594f, 0.7982f, 0.6419f, 0.7031f, 0.681f, 0.6823f, 0.7982f)
         PetType.DIABLILLO -> floatArrayOf(0.875f, 0.8568f, 0.875f, 0.8607f, 0.862f, 0.8529f, 0.8503f, 0.8646f, 0.8646f, 0.8672f)
         PetType.MOKI -> floatArrayOf(0.8021f, 0.8021f, 0.8021f, 0.8021f, 0.4401f, 0.4193f, 0.4167f, 0.4271f, 0.362f, 0.5651f, 0.7292f, 0.7292f, 0.8021f, 0.4583f, 0.3281f, 0.3411f, 0.8021f, 0.4427f, 0.8021f, 0.3568f)
         PetType.ANGEL -> floatArrayOf(0.9167f, 0.9167f, 0.9167f, 0.7891f, 0.9167f, 0.9167f, 0.7266f, 0.8802f, 0.9167f, 0.9167f, 0.9167f, 0.9167f, 0.9167f, 0.8724f, 0.9167f, 0.9167f)
         PetType.GINGER -> floatArrayOf(0.9167f, 0.9167f, 0.5703f, 0.6484f, 0.6536f, 0.6615f, 0.6667f, 0.6615f, 0.2682f, 0.3229f, 0.2812f, 0.3542f, 0.4531f, 0.4245f, 0.6432f, 0.5365f)
         PetType.YUKI -> floatArrayOf(0.8906f, 0.8984f, 0.8789f, 0.8984f, 0.8281f, 0.8086f, 0.7461f, 0.7930f, 0.8008f, 0.8047f, 0.8008f, 0.8125f, 0.7422f, 0.7969f, 0.7773f, 0.8125f)
-        PetType.PIRU -> floatArrayOf(0.9102f, 0.9141f, 0.8945f, 0.9141f, 0.8711f, 0.8555f, 0.8086f, 0.8164f, 0.8320f, 0.8359f, 0.8633f, 0.8633f, 0.7383f, 0.6719f, 0.8164f, 0.8711f)
         PetType.TARO -> floatArrayOf(0.8633f, 0.8594f, 0.8516f, 0.8125f, 0.8359f, 0.8477f, 0.6758f, 0.6484f, 0.9062f, 0.8789f, 0.8398f, 0.8711f, 0.7656f, 0.7578f, 0.7812f, 0.7656f)
         PetType.MENTA -> floatArrayOf(0.8516f, 0.8516f, 0.8320f, 0.8242f, 0.4141f, 0.4102f, 0.4102f, 0.4141f, 0.4102f, 0.4219f, 0.4102f, 0.4102f, 0.8516f, 0.8516f, 0.8320f, 0.8438f)
         PetType.TELA -> floatArrayOf(0.9102f, 0.9102f, 0.8945f, 0.8984f, 0.6875f, 0.7188f, 0.8164f, 0.7109f, 0.5469f, 0.7305f, 0.7422f, 0.7500f, 0.4648f, 0.5508f, 0.7578f, 0.6211f)
@@ -1054,8 +1048,8 @@ class PetView(
     }
 
     private fun physicsProfileFor(type: PetType): PhysicsProfile = when (type) {
-        PetType.BLOOP, PetType.NUBE_MICHI, PetType.ANGEL -> PhysicsProfile.FLYING
-        PetType.PATITO, PetType.PIRU -> PhysicsProfile.AQUATIC
+        PetType.BLOOP, PetType.ANGEL -> PhysicsProfile.FLYING
+        PetType.PATITO -> PhysicsProfile.AQUATIC
         PetType.TELA, PetType.MOKI -> PhysicsProfile.EDGE
         PetType.LUMI -> PhysicsProfile.GROUND
         else -> PhysicsProfile.GROUND

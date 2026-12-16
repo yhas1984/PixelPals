@@ -315,14 +315,6 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
         retryButton.visibility = if (result == CareSceneResult.Error) VISIBLE else GONE
         if (result is CareSceneResult.Completed) stage.celebrate()
         onResult?.invoke(result)
-        // Jelly's REST and MEDICINE actions finish on authored poses. Keep the
-        // final frame while releasing ownership; resetting here would switch to
-        // the idle PET pose at a different room baseline.
-        if (result is CareSceneResult.Completed &&
-            session.request.pet == com.pixelpals.app.core.domain.PetType.JELLY &&
-            session.request.action in setOf(CareSceneAction.REST, CareSceneAction.MEDICINE) && isAnimationFinished) {
-            activeRequest = null
-        }
         model?.cancel()
         model?.refresh()
     }
