@@ -32,6 +32,7 @@ class HomeSceneView(context: Context) : View(context) {
     private var lastMinute: Long = 0L
     private val preferences: CompanionPreferences = CompanionPreferences(context)
     private var locomotion: HomeLocomotion? = null
+    private var loadGeneration: Int = 0
     var pet: PetType = PetType.CORGI
         private set
     private var traits = CompanionTraits.derive(PetType.CORGI, null, 0)
@@ -195,11 +196,27 @@ class HomeSceneView(context: Context) : View(context) {
     /** Drops the loaded locomotion bitmaps when the onboarding page is recycled. */
     fun releaseRestPreview() {
         if (!restPreview) return
+        releasePet()
+    }
+
+    /**
+     * Drops the pet atlas when Home goes to the background so bitmaps are not
+     * retained in background/cached states. The caller reloads with [loadPet]
+     * when Home is visible again.
+     */
+    fun releasePet() {
+        loadGeneration++
         locomotion = null
+        treeVisit = null
+        web = TelaHomeWeb()
+        yukiHeat = YukiHomeHeat()
+        nextTemperatureRead = 0L
+        cancelTick()
         invalidate()
     }
 
     internal val renderedActorSize: Float get() = actor.width()
+    internal val isPetLoaded: Boolean get() = locomotion != null
 
     internal val activity: CompanionActivity get() = motion.activity
 
@@ -289,6 +306,7 @@ class HomeSceneView(context: Context) : View(context) {
     }
 
     suspend fun loadPet(type: PetType): Unit {
+        val generation: Int = ++loadGeneration
         if (pet != type) {
             isEditing = false
             didMove = true // Ignore the release of a gesture begun with the previous pet.
@@ -305,7 +323,8 @@ class HomeSceneView(context: Context) : View(context) {
         traits = CompanionTraits.derive(type, home, bond)
         locomotion = null
         val walk: HomeLocomotion = HomeLocomotion.load(context, type)
-        if (pet != type) return
+        // A release or a newer load while the atlas was decoding owns the scene now.
+        if (pet != type || generation != loadGeneration) return
         motion = CompanionMotion(
             CompanionIntentSelector(reviewSeed?.let { kotlin.random.Random(it) } ?: kotlin.random.Random.Default),
             walk.turnDurationSeconds,
