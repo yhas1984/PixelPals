@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 /**
  * Optional pet naming. For a newly adopted pet it first asks whether to change
  * the default species name ("Dejarlo como Jelly" goes straight back to Home);
- * only "Sí" opens the name field. Renaming from Home opens the field directly.
+ * only "Cambiar" opens the name field. Renaming from Home opens the field directly.
  * The pet identity and uncommitted draft belong to the dialog, including after
  * recreation.
  */
@@ -139,7 +139,7 @@ class PetNameDialogFragment : DialogFragment() {
         updatePositiveEnabled()
     }
 
-    /** "Sí" on the new-pet prompt: replace the question with the name field. */
+    /** "Cambiar" on the new-pet prompt: replace the question with the name field. */
     private fun openNameEntry() {
         val manager = parentFragmentManager
         manager.beginTransaction().remove(this).commitNowAllowingStateLoss()
@@ -233,7 +233,7 @@ class PetNameDialogFragment : DialogFragment() {
             }
         }
 
-        /** Second step after answering "Sí": enter the new name. */
+        /** Second step after answering "Cambiar": enter the new name. */
         fun createForNewPetName(pet: PetType): PetNameDialogFragment = PetNameDialogFragment().apply {
             arguments = Bundle().apply {
                 putString(PET, pet.name)

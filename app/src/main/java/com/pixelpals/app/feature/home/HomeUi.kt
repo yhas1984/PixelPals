@@ -33,7 +33,10 @@ object HomeUi {
     }
     fun button(context: Context, value: CharSequence, primary: Boolean = false, action: () -> Unit): Button = Button(context).apply {
         text = value; isAllCaps = false; textSize = 14f
-        setTextColor(if (primary) Color.WHITE else ContextCompat.getColor(context, R.color.text_primary))
+        setTextColor(
+            if (primary) ContextCompat.getColor(context, R.color.on_brand)
+            else ContextCompat.getColor(context, R.color.text_primary),
+        )
         background = surface(if (primary) ContextCompat.getColor(context, R.color.brand_primary) else ContextCompat.getColor(context, R.color.surface_subtle), dp(context, 16).toFloat())
         minHeight = dp(context, 48)
         setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8))

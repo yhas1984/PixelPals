@@ -216,10 +216,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = ContextCompat.getColor(this, R.color.surface_base)
         window.navigationBarColor = ContextCompat.getColor(this, R.color.surface_base)
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
-        }
+        com.pixelpals.app.core.ui.applySystemBarAppearance(this)
     }
 
     private fun applySystemBarInsets() {

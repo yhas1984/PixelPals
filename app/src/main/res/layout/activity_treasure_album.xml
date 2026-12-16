@@ -144,7 +144,7 @@
                         android:minHeight="48dp"
                         android:text="@string/treasure_album_retry"
                         android:textAllCaps="false"
-                        android:textColor="@color/text_on_accent"
+                        android:textColor="@color/on_brand"
                         android:textStyle="bold"
                         android:visibility="gone" />
                 </LinearLayout>

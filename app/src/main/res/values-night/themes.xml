@@ -3,7 +3,7 @@
     <style name="Theme.PixelPals" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/brand_primary</item>
         <item name="colorPrimaryContainer">@color/surface_tinted</item>
-        <item name="colorOnPrimary">@color/text_on_accent</item>
+        <item name="colorOnPrimary">@color/on_brand</item>
         <item name="colorSecondary">@color/coral_accent</item>
         <item name="colorSecondaryContainer">@color/surface_warm</item>
         <item name="colorTertiary">@color/teal_accent</item>

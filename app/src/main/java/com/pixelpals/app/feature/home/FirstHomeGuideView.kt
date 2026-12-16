@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.home
 import android.content.Context
 import android.view.View
 import android.widget.LinearLayout
+import androidx.core.content.ContextCompat
 import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.database.CompanionHomeEntity
@@ -17,7 +18,10 @@ internal class FirstHomeGuideView(context: Context, private val onCare: () -> Un
         id = R.id.firstHomeGuide
         orientation = VERTICAL
         setPadding(HomeUi.dp(context, 16), HomeUi.dp(context, 12), HomeUi.dp(context, 16), HomeUi.dp(context, 12))
-        background = HomeUi.surface()
+        background = HomeUi.surface(
+            ContextCompat.getColor(context, R.color.surface_elevated),
+            HomeUi.dp(context, 22).toFloat(),
+        )
         visibility = GONE
         addView(message)
         action.id = R.id.firstHomeAction

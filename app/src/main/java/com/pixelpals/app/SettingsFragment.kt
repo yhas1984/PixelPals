@@ -370,7 +370,7 @@ class SettingsFragment : Fragment() {
     private fun updateOverlayCard(isGranted: Boolean) {
         val color: Int = ContextCompat.getColor(
             requireContext(),
-            if (isGranted) R.color.green_success else R.color.coral_accent,
+            if (isGranted) R.color.status_success_fg else R.color.coral_text,
         )
         binding.statusOverlay.text = getString(
             if (isGranted) R.string.permission_granted else R.string.permission_required,
@@ -387,7 +387,7 @@ class SettingsFragment : Fragment() {
     private fun updateNotificationCard(isGranted: Boolean) {
         val color: Int = ContextCompat.getColor(
             requireContext(),
-            if (isGranted) R.color.green_success else R.color.coral_accent,
+            if (isGranted) R.color.status_success_fg else R.color.coral_text,
         )
         binding.statusNotification.text = getString(
             if (isGranted) R.string.permission_granted else R.string.permission_optional,
@@ -413,7 +413,7 @@ class SettingsFragment : Fragment() {
     private fun updateUsageCard(isGranted: Boolean) {
         val color: Int = ContextCompat.getColor(
             requireContext(),
-            if (isGranted) R.color.green_success else R.color.coral_accent,
+            if (isGranted) R.color.status_success_fg else R.color.coral_text,
         )
         binding.statusUsage.text = getString(
             if (isGranted) R.string.permission_granted else R.string.permission_optional,

@@ -16,10 +16,15 @@ fun economySummaryText(context: Context, balance: Int, lockedPets: List<Pair<Str
             EconomyTransparency.DAILY_CARE_COINS, goal.petName, goal.price,
         )
     } else {
+        val daysText: String = context.resources.getQuantityString(
+            R.plurals.economy_days,
+            goal.daysAtDailyCareRate,
+            goal.daysAtDailyCareRate,
+        )
         context.getString(
             R.string.economy_summary,
             EconomyTransparency.DAILY_CARE_COINS, goal.petName, goal.price,
-            goal.missing, goal.daysAtDailyCareRate,
+            goal.missing, daysText,
         )
     }
 }

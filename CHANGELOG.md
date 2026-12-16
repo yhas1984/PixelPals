@@ -2,6 +2,17 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [Sin publicar]
+
+### Fixed
+- Contraste y modo oscuro (WCAG AA): nuevos tokens `on_brand`, `on_golden`, `price_text` y `coral_text`; botones primarios y dorados, precios, guía de primera vez, etiquetas de Ajustes y estados de permisos legibles en claro y oscuro. Test `UiColorContrastTest`.
+- Barras de estado y navegación claras/oscuras según el tema en Inicio, Ajustes, panel y álbum.
+- Copy: descripciones de mascotas separadas con «·»; plurales reales en economía y copia de seguridad; diálogo de nombre con «Cambiar»; guía «Seguir sin guía»; hint de onboarding sin contradicción sobre el nombre; español neutro (sin «vuestra/vuestro») para es-419.
+- Tienda: pestañas con padding compacto (las cuatro caben en tamaño normal) y precios legibles; estado de permisos con colores accesibles.
+
+### Changed
+- Ajustes: etiquetas de switches y diálogo de rutina usan el color de texto del tema; el refactor estructural de Ajustes queda para la ráfaga 2.
+
 ## [2.6.3] — 2026-12-16 (en pruebas internas)
 
 Subida a la pista de pruebas internas de Google Play el 2026-12-16; pendiente de promoción a producción. Incluye todo lo de 2.6.2 (que no llegó a publicarse en Play) más las mejoras de memoria y verificación de release.
