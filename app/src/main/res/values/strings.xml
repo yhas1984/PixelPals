@@ -263,6 +263,11 @@
 
     <!-- Store V1.5: tabs -->
     <string name="store_tab_coins">Coins</string>
+    <string name="store_tab_extras">Extras</string>
+    <string name="store_tab_home">Home</string>
+    <string name="store_wallet_compact_format">💰 %1$d coins\nEarn at least %2$d coins/day</string>
+    <string name="store_economy_info">How do I earn coins?</string>
+    <string name="store_economy_info_hide">Hide details</string>
         
     <!-- Store V1.5: coin packs -->
     <string name="coins_pack_small_title">Starter Pack</string>

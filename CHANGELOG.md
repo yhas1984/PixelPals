@@ -11,7 +11,10 @@ Todas las versiones notables se documentan aquí. El formato sigue [Keep a Chang
 - Tienda: pestañas con padding compacto (las cuatro caben en tamaño normal) y precios legibles; estado de permisos con colores accesibles.
 
 ### Changed
-- Ajustes: etiquetas de switches y diálogo de rutina usan el color de texto del tema; el refactor estructural de Ajustes queda para la ráfaga 2.
+- Ajustes: una sola pantalla con barra superior (flecha + «Ajustes») y scroll único; secciones «Compañero», «Cuidados», «Escritorio y permisos», «Datos y privacidad» e «Idioma»; nombre, switches y rutina integrados en el scroll; «Opciones de privacidad» movidas desde la Tienda. Se elimina la cabecera fija y la UI heredada.
+- Tienda: saldo compacto con «¿Cómo gano monedas?» desplegable; botón «Desbloquear» único (sin repetir precio); pestañas «Mascotas / Extras / Monedas / Hogar» que caben en 1.0 y 1.3; «Opciones de privacidad» fuera de la cabecera.
+- Inicio: botón «Ajustes» en la cabecera; CTA principal «Pasar tiempo juntos» junto a la escena; economía en una línea compacta; acciones secundarias debajo; «Cambiar nombre» sin fila duplicada.
+- Tests: `PetCatalogLocalePresentationTest` actualizado al separador «·»; verificados en dispositivo Ajustes/permisos, selector de idioma, catálogo localizado, tienda premium, visibilidad/introducción de Inicio, navegación raíz y diálogo de nombre.
 
 ## [2.6.3] — 2026-12-16 (en pruebas internas)
 

@@ -114,7 +114,9 @@ class PetCatalogAdapter(
 
         private fun getActionText(item: PetCatalogItem, mode: PetCatalogMode): String {
             if (mode == PetCatalogMode.PREMIUM_STORE) {
-                return itemView.context.getString(R.string.store_buy_pet_with_coins, item.coinPrice ?: 0)
+                // The price is already shown above the button; a single short
+                // label fits one line at normal and large font scales.
+                return itemView.context.getString(R.string.selection_unlock_button)
             }
             val resource: Int = when (item.state) {
                 CatalogItemState.LOCKED -> R.string.selection_unlock_button

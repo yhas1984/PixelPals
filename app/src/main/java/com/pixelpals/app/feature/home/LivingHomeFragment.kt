@@ -8,6 +8,7 @@ import android.view.*
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.*
@@ -112,7 +113,29 @@ open class LivingHomeFragment : Fragment() {
         val context = requireContext()
         val column: LinearLayout = HomeUi.column(context)
         content = column
-        column.addView(HomeUi.text(context, "PIXELPALS  /  " + getString(R.string.home_subtitle), 12f))
+        val headerRow: LinearLayout = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        headerRow.addView(HomeUi.text(context, "PIXELPALS  /  " + getString(R.string.home_subtitle), 12f).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        headerRow.addView(Button(context).apply {
+            id = R.id.homeSettings
+            text = getString(R.string.home_settings)
+            isAllCaps = false
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            background = HomeUi.surface(
+                ContextCompat.getColor(context, R.color.surface_subtle),
+                HomeUi.dp(context, 14).toFloat(),
+            )
+            minHeight = HomeUi.dp(context, 48)
+            minWidth = HomeUi.dp(context, 48)
+            setPadding(HomeUi.dp(context, 14), 0, HomeUi.dp(context, 14), 0)
+            setOnClickListener { startActivity(Intent(context, CompanionSettingsActivity::class.java)) }
+        })
+        column.addView(headerRow)
         heading = HomeUi.text(context, getString(R.string.home_title), 30f).also(column::addView)
         description = HomeUi.text(context, getString(R.string.home_loading), 14f).also(column::addView)
         scene = HomeSceneView(context).also { view ->
@@ -144,13 +167,11 @@ open class LivingHomeFragment : Fragment() {
         ).also { it.visibility = View.GONE; column.addView(it) }
         firstHomeGuide = FirstHomeGuideView(context, { openCare(CareSceneAction.PET) }, ::requestDesktop)
             .also(column::addView)
-        greeting = HomeUi.text(context, "", 15f).also(column::addView)
-        favorite = HomeUi.text(context, "", 13f).also(column::addView)
-        needs = HomeUi.text(context, "", 14f).also(column::addView)
-        economyText = HomeUi.text(context, "", 13f).also(column::addView)
-        errorText = HomeUi.button(context, getString(R.string.home_error)) { model.error.value = false; model.refresh(); currentPet = null; bindPet(model.pet.value) }
-            .also { it.visibility = View.GONE; column.addView(it) }
-        careButton = HomeUi.button(context, getString(R.string.home_care), true) { openCare() }.also { it.id = R.id.companionCare; column.addView(it) }
+        // Primary care CTA right after the scene/guide, before status and secondary actions.
+        careButton = HomeUi.button(context, getString(R.string.home_care), true) { openCare() }.also {
+            it.id = R.id.companionCare
+            column.addView(it)
+        }
         treeButton = HomeUi.button(context, getString(R.string.home_explore_tree)) { scene?.exploreTree() }.also {
             it.visibility = View.GONE
             column.addView(it)
@@ -159,14 +180,18 @@ open class LivingHomeFragment : Fragment() {
             it.visibility = View.GONE
             column.addView(it)
         }
+        greeting = HomeUi.text(context, "", 15f).also(column::addView)
+        favorite = HomeUi.text(context, "", 13f).also(column::addView)
+        needs = HomeUi.text(context, "", 14f).also(column::addView)
+        economyText = HomeUi.text(context, "", 13f).also(column::addView)
+        errorText = HomeUi.button(context, getString(R.string.home_error)) { model.error.value = false; model.refresh(); currentPet = null; bindPet(model.pet.value) }
+            .also { it.visibility = View.GONE; column.addView(it) }
         column.addView(HomeUi.row(context,
             HomeUi.button(context, getString(R.string.home_decorate)) { showDecorations() },
             HomeUi.button(context, getString(R.string.home_share)) { sharePostcard() }.also { postcardButton = it }))
         travel = HomeUi.button(context, getString(R.string.home_desktop)) { requestDesktop() }.also(column::addView)
         column.addView(HomeUi.button(context, getString(R.string.home_choose_pet)) { (activity as? RootNavigator)?.navigate(PixelPalsDestination.PETS) })
-        column.addView(HomeUi.row(context,
-            HomeUi.button(context, getString(R.string.home_rename)) { showAdoption() },
-            HomeUi.button(context, getString(R.string.home_settings)) { startActivity(Intent(context, CompanionSettingsActivity::class.java)) }))
+        column.addView(HomeUi.button(context, getString(R.string.home_rename)) { showAdoption() })
         panel = CareScenePanel(context).also {
             it.visibility = View.GONE
             it.onResult = { result ->
@@ -492,7 +517,7 @@ open class LivingHomeFragment : Fragment() {
                     .filter { it.state == com.pixelpals.app.data.catalog.CatalogItemState.LOCKED }
                     .mapNotNull { item -> item.coinPrice?.let { item.displayName to it } }
                 if (isAdded && model.pet.value == pet) {
-                    economyText?.text = com.pixelpals.app.core.economy.economySummaryText(
+                    economyText?.text = com.pixelpals.app.core.economy.economySummaryCompactText(
                         requireContext(), balance, locked,
                     )
                 }

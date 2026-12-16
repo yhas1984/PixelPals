@@ -42,6 +42,12 @@
     <string name="home_save_name">Save name</string>
     <string name="home_saving_name">Saving…</string>
     <string name="home_close">Back to home</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_section_companion">Companion</string>
+    <string name="settings_section_care">Care</string>
+    <string name="settings_section_desktop">Desktop &amp; permissions</string>
+    <string name="settings_section_data">Data &amp; privacy</string>
+    <string name="settings_section_language">Language</string>
     <string name="home_environment">Choose your surroundings</string>
     <string name="home_place">Place in the room</string>
     <string name="home_stored">Put away</string>
