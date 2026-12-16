@@ -1,1 +1,1 @@
-Vuelve la nube de cuidados con sus animaciones: toca a tu mascota sobre otras apps y elige alimentar, jugar, acariciar, bañar, descansar o medicina, sin salir de lo que estás haciendo.
+Elige a tu compañero en un carrusel animado y decide si quieres cambiarle el nombre al adoptarlo. Inicio libera ahora la memoria de tu mascota en segundo plano y el overlay cuida sus caches. Además corregimos el consentimiento UMP, la ventana táctil del overlay, la tienda y la verificación de compras.

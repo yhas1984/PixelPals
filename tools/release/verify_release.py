@@ -27,7 +27,7 @@ GRADLE = ROOT / "app" / "build.gradle.kts"
 README = ROOT / "README.md"
 CHANGELOG = ROOT / "CHANGELOG.md"
 
-# Upload-key certificate used for the 2.6.2 AAB (CN=YmiyDev). Public information;
+# Upload-key certificate used for release AABs (CN=YmiyDev). Public information;
 # override with --expected-cert-sha256 if the upload key changes.
 DEFAULT_EXPECTED_CERT_SHA256 = (
     "83f35ea0c25d3e65f6aa2fa9fe03744b4a94e5a4cb4b6aa37722320b6af1b2a9"
