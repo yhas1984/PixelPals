@@ -52,3 +52,5 @@ signing.properties
 secrets.properties
 credentials.json
 service-account*.json
+
+.audit-android-home/
