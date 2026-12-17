@@ -56,10 +56,12 @@ cp artifacts/release-2.6.4/pixelpals-2.6.4-29-5033346a.aab \
 ## Android Vitals (seguimiento)
 
 - **Primera consulta (2026-12-16 16:58 UTC, Play Developer Reporting API):** 0 filas en crash/ANR daily y hourly, slow start, wakeups, wakelocks, memoria anónima+swap, bitmaps y LMK; 0 `errorIssues` y 0 `errorReports`.
-- **Frescura:** crash/ANR hourly hasta 2026-12-16 14:00 UTC y daily hasta 2026-12-15 (LA); memoria daily hasta 2026-12-16 (LA); slow start/wakeups/wakelocks/LMK daily hasta 2026-12-15 (LA).
-- **Tracks observados:** production 28 (2.6.3), alpha 27 (2.6.2), internal 29 (2.6.4).
-- **Interpretación:** aún no hay muestras de Vitals. Los testers deben instalar 2.6.4 desde el enlace de internal testing con «Uso y diagnóstico» activo y usar la app; Play agrega por hora (crash/ANR) y a diario (resto), normalmente 24–72 h.
-- **Informe y script:** `artifacts/vitals-2.6.4/REPORT.md` y `artifacts/vitals-2.6.4/query_vitals.py`. Consultas programadas a 24 h y 48 h (2026-12-17 y 2026-12-18, 18:30 Europe/Madrid).
+- **Consulta 2026-12-17 23:24 UTC (2026-12-18 00:24 CET; recordatorio de 18:30 CET ejecutado con retraso):** todas las consultas HTTP 200 con **0 filas** (crash/ANR daily y hourly; slow start; wakeups; wakelocks; memoria anónima+swap; bitmaps; LMK), también en `APP_TESTERS` donde se admite; `errorIssues: 0` y `errorReports: 0`. Sin stack traces, dispositivos ni horas que reportar.
+- **Frescura (17/12):** crash/ANR hourly hasta 2026-12-17 20:00 UTC y daily hasta 2026-12-17 (America/Los_Angeles); slow start, wakeups, wakelocks, memoria y LMK daily hasta 2026-12-17 (America/Los_Angeles).
+- **Tracks observados:** production **30 (2.6.5)**, alpha **29 (2.6.4)**, internal **30 (2.6.5)**; beta sin release. Cambio frente al 16/12: production 28→30, alpha 27→29, internal 29→30. **La premisa inicial (2.6.4 en internal frente a 2.6.3 en production) ya no se cumple:** 2.6.4/29 está ahora en alpha (Closed testing) y 2.6.5/30 aparece sirviendo en production e internal. No se ha promovido ni cambiado nada desde esta sesión; confirmar en Play Console que el estado es intencional y actualizar la documentación de 2.6.5.
+- **Interpretación:** sigue sin haber muestras de Vitals para ninguna versión (29, 30 ni 28), así que no se puede evaluar estabilidad, memoria, arranque ni batería. Para datos de 2.6.4/29 hay que instalar desde **alpha** (Closed testing); para 2.6.5/30, desde production o internal; siempre desde Play en dispositivo físico con «Uso y diagnóstico» activo. Play agrega por hora (crash/ANR) y a diario (resto), normalmente 24–72 h.
+- **Riesgo y recomendación:** esperar; no hay base para afirmar que 2.6.5/30 o 2.6.4/29 son estables ni para promover 2.6.4 (ya no está en internal). Verificar en Play Console el rollout de 2.6.5/30; si la exposición en producción no es intencional, es un punto a revisar de inmediato. Próxima consulta sugerida: 18/12 18:30 CET.
+- **Informe y script:** `artifacts/vitals-2.6.4/REPORT.md`, `artifacts/vitals-2.6.4/query_vitals.py` y salida `artifacts/vitals-2.6.4/query-2026-12-18.log`. Consultas programadas a 24 h y 48 h (2026-12-17 y 2026-12-18, 18:30 Europe/Madrid).
 - Umbrales de Play a vigilar: crash percibido 1,09 % global (8 % por modelo), ANR percibido 0,47 % global (8 % por modelo), partial wake locks 5 %; memoria P90 diaria en ventana móvil de 7 días.
 
 ## Cambios principales
