@@ -1,0 +1,79 @@
+package com.pixelpals.app.feature.home
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import androidx.test.platform.app.InstrumentationRegistry
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.database.HomeDecorationEntity
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+import java.io.File
+
+/** Guards the raster home/object pass: assets must resolve and render for every pet. */
+class Home3dArtworkTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test fun everyPetResolvesAll3dAssets() {
+        runBlocking {
+            assertEquals(24, DecorationCatalog.all.size)
+            for (pet in PetType.entries) {
+                val art = Home3dArtwork.load(context, pet)
+                assertNotNull("backdrop " + pet, art.backdrop)
+                assertNotNull("signature " + pet, art.signature)
+                assertEquals("decor " + pet, 24, art.decorSpriteCount)
+                assertEquals("starters " + pet, 3, art.starterSpriteCount)
+                for (item in DecorationCatalog.all) assertNotNull(pet.name + "/" + item.id, art.decorationBitmap(item.id))
+            }
+        }
+    }
+
+    @Test fun renderAll3dHomes() {
+        val sheet = Bitmap.createBitmap(1200, 1400, Bitmap.Config.ARGB_8888)
+        val sheetCanvas = Canvas(sheet)
+        sheetCanvas.drawColor(Color.rgb(246, 242, 235))
+        val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(40, 60, 77); textSize = 20f }
+        try {
+            for ((index, pet) in PetType.entries.withIndex()) {
+                val view = HomeSceneView(context).apply {
+                    reviewSeed = 42
+                    reviewHour = 14
+                    environment = HomeEnvironment.COZY
+                    treasure = "🪙"
+                    placements = listOf(
+                        HomeDecorationEntity(pet.name.lowercase(), "linen_bed", 0, 2),
+                        HomeDecorationEntity(pet.name.lowercase(), "ball", 1, 2),
+                        HomeDecorationEntity(pet.name.lowercase(), "ceramic_bowl", 2, 2),
+                        HomeDecorationEntity(pet.name.lowercase(), "oak_shelf", 3, 0),
+                        HomeDecorationEntity(pet.name.lowercase(), "glass_case", 4, 0),
+                        HomeDecorationEntity(pet.name.lowercase(), "fern", 4, 2),
+                    )
+                }
+                try {
+                    runBlocking { view.loadPet(pet) }
+                    view.measure(
+                        android.view.View.MeasureSpec.makeMeasureSpec(1000, android.view.View.MeasureSpec.EXACTLY),
+                        android.view.View.MeasureSpec.makeMeasureSpec(760, android.view.View.MeasureSpec.EXACTLY),
+                    )
+                    view.layout(0, 0, 1000, 760)
+                    val scene = Bitmap.createBitmap(400, 304, Bitmap.Config.ARGB_8888)
+                    try {
+                        val canvas = Canvas(scene)
+                        canvas.scale(400f / 1000f, 304f / 760f)
+                        view.draw(canvas)
+                        val x = index % 3 * 400f
+                        val y = index / 3 * 334f
+                        sheetCanvas.drawBitmap(scene, x, y, null)
+                        sheetCanvas.drawText(pet.name, x + 12f, y + 326f, label)
+                    } finally { scene.recycle() }
+                } finally { view.releasePet() }
+            }
+            File(context.filesDir, "home3d-render-all.png").outputStream().use {
+                sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        } finally { sheet.recycle() }
+    }
+}

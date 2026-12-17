@@ -1,7 +1,9 @@
 package com.pixelpals.app.feature.home
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.RectF
 import android.view.View
 import android.widget.Toast
@@ -9,11 +11,34 @@ import androidx.appcompat.app.AlertDialog
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class DecorationPreview(context: Context, private val item: Decoration, private val pet: PetType = PetType.CORGI) : View(context) {
     private val painter: HomeScenePainter = HomeScenePainter()
     private val bounds: RectF = RectF()
+    private val bitmapPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val loadGeneration: AtomicInteger = AtomicInteger(0)
+    private var art: Bitmap? = null
     init { contentDescription = DecorationPresentation.title(context, item, pet); minimumHeight = HomeUi.dp(context, 150) }
+    init {
+        val generation: Int = loadGeneration.incrementAndGet()
+        scope.launch {
+            val loaded: Bitmap? = try { Home3dArtwork.loadPreview(context, pet, item.id) } catch (_: Exception) { null }
+            post { if (generation == loadGeneration.get()) { art = loaded; invalidate() } }
+        }
+    }
+    override fun onDetachedFromWindow() {
+        loadGeneration.incrementAndGet()
+        scope.cancel()
+        super.onDetachedFromWindow()
+    }
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int): Unit {
         // A dialog supplies AT_MOST: plain View otherwise consumes its entire height.
         setMeasuredDimension(getDefaultSize(suggestedMinimumWidth, widthMeasureSpec),
@@ -23,7 +48,20 @@ class DecorationPreview(context: Context, private val item: Decoration, private 
         super.onDraw(canvas)
         val size: Float = minOf(width.toFloat(), height.toFloat()) * .88f
         bounds.set((width - size) / 2, (height - size) / 2, (width + size) / 2, (height + size) / 2)
-        painter.drawObject(canvas, item, bounds, pet = pet)
+        val bitmap: Bitmap? = art
+        if (bitmap == null) {
+            painter.drawObject(canvas, item, bounds, pet = pet)
+            return
+        }
+        val scale: Float = minOf(bounds.width() / bitmap.width, bounds.height() / bitmap.height)
+        val drawnWidth: Float = bitmap.width * scale
+        val drawnHeight: Float = bitmap.height * scale
+        canvas.drawBitmap(bitmap, null, RectF(
+            bounds.centerX() - drawnWidth / 2f,
+            bounds.bottom - drawnHeight,
+            bounds.centerX() + drawnWidth / 2f,
+            bounds.bottom,
+        ), bitmapPaint)
     }
 }
 

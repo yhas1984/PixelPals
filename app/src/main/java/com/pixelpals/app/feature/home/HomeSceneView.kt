@@ -13,6 +13,7 @@ import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.HomeDecorationEntity
+import com.pixelpals.app.feature.treasure.TreasureSymbol
 import java.time.LocalTime
 import kotlin.math.*
 
@@ -21,7 +22,11 @@ private const val TELA_HOME_FRAME_DELAY_MS: Long = 33L
 class HomeSceneView(context: Context) : View(context) {
     private val dreamPainter: PetDreamPainter = PetDreamPainter()
     private val painter: HomeScenePainter = HomeScenePainter()
+    private var art3d: Home3dArtwork? = null
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val bitmapPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val nightPaint: Paint = Paint().apply { color = 0x5523304D }
+    private val treasurePaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val actor: RectF = RectF()
     private val draggedBounds: RectF = RectF()
     private val gridBounds: Array<RectF> = Array(HomeGrid.COLUMNS * HomeGrid.ROWS) { index ->
@@ -129,6 +134,7 @@ class HomeSceneView(context: Context) : View(context) {
     }
     private var motion: CompanionMotion = CompanionMotion()
     internal var reviewSeed: Int? = null
+    internal var reviewHour: Int? = null
     internal var previewTimeScale: Float = 1f
     internal var previewReducedMotion: Boolean = false
     private var restPreview: Boolean = false
@@ -209,6 +215,7 @@ class HomeSceneView(context: Context) : View(context) {
     fun releasePet() {
         loadGeneration++
         locomotion = null
+        art3d = null
         treeVisit = null
         web = TelaHomeWeb()
         yukiHeat = YukiHomeHeat()
@@ -324,7 +331,9 @@ class HomeSceneView(context: Context) : View(context) {
         profile = CompanionProfiles.forPet(type)
         traits = CompanionTraits.derive(type, home, bond)
         locomotion = null
+        art3d = null
         val walk: HomeLocomotion = HomeLocomotion.load(context, type)
+        val sceneArt: Home3dArtwork? = if (restPreview) null else Home3dArtwork.load(context, type)
         // A release or a newer load while the atlas was decoding owns the scene now.
         if (pet != type || generation != loadGeneration) return
         motion = CompanionMotion(
@@ -339,6 +348,7 @@ class HomeSceneView(context: Context) : View(context) {
             motion.beginIntent(CompanionIntent.REST)
         }
         locomotion = walk
+        art3d = sceneArt
         contentDescription = context.getString(R.string.home_scene_description, context.getString(type.displayNameResId))
         invalidate(); schedule()
     }
@@ -360,7 +370,8 @@ class HomeSceneView(context: Context) : View(context) {
         }
         canvas.save(); canvas.scale(width / 1000f, height / 760f)
         canvas.clipRect(0f, 0f, 1000f, 760f)
-        painter.drawBackground(canvas, environment, hour, pet)
+        drawBackground(canvas)
+        drawSignature(canvas)
         if (isEditing && !isDrawingPostcard) drawGrid(canvas)
         val actorVisible = showPet && !isTravelling
         drawDecorations(canvas) { pet == PetType.TELA || !actorVisible || HomeDepth.isBehindPet(objectBounds(it).bottom - 30f, motion.y) }
@@ -376,7 +387,8 @@ class HomeSceneView(context: Context) : View(context) {
             paint.color = if (canPlace(item.decorationId, slot)) 0xff426b56.toInt() else 0xffac3e42.toInt()
             canvas.drawRoundRect(draggedBounds, 18f, 18f, paint)
             paint.style = Paint.Style.FILL
-            painter.drawObject(canvas, it, draggedBounds, treasure, pet)
+            if (!drawRasterObject(canvas, it, draggedBounds, 0f))
+                painter.drawObject(canvas, it, draggedBounds, treasure, pet)
         } }
         canvas.restore()
     }
@@ -413,8 +425,61 @@ class HomeSceneView(context: Context) : View(context) {
                 canvas.rotate(nudge * 25f * direction, bounds.centerX(), bounds.bottom - 30f)
             }
         }
-        painter.drawObject(canvas, item, bounds, treasure, pet, toyRotation)
+        if (!drawRasterObject(canvas, item, bounds, toyRotation))
+            painter.drawObject(canvas, item, bounds, treasure, pet, toyRotation)
         canvas.restore()
+    }
+
+    private fun drawBackground(canvas: Canvas): Unit {
+        val backdrop: Bitmap? = art3d?.backdrop
+        val displayHour: Int = reviewHour ?: hour
+        if (environment == HomeEnvironment.COZY && backdrop != null) {
+            canvas.drawBitmap(backdrop, null, RectF(0f, 0f, 1000f, 760f), bitmapPaint)
+            if (displayHour < 7 || displayHour >= 20) canvas.drawRect(0f, 0f, 1000f, 760f, nightPaint)
+        } else {
+            painter.drawBackground(canvas, environment, displayHour, pet)
+        }
+    }
+
+    private fun drawSignature(canvas: Canvas): Unit {
+        val bitmap: Bitmap = art3d?.signature ?: return
+        val box: RectF = RectF(800f, 662f, 975f, 754f)
+        canvas.drawBitmap(bitmap, null, fittedRect(bitmap, box), bitmapPaint)
+    }
+
+    private fun drawRasterObject(canvas: Canvas, item: Decoration, bounds: RectF, toyRotation: Float): Boolean {
+        val bitmap: Bitmap = art3d?.decorationBitmap(item.id) ?: return false
+        val dst: RectF = fittedRect(bitmap, bounds)
+        canvas.save()
+        if (toyRotation != 0f) canvas.rotate(toyRotation, dst.centerX(), dst.centerY())
+        canvas.drawBitmap(bitmap, null, dst, bitmapPaint)
+        if (item.kind == DecorationKind.DISPLAY && treasure != null) drawTreasure(canvas, treasure!!, dst)
+        canvas.restore()
+        return true
+    }
+
+    private fun fittedRect(bitmap: Bitmap, bounds: RectF): RectF {
+        val scale: Float = minOf(bounds.width() / bitmap.width, bounds.height() / bitmap.height)
+        val drawnWidth: Float = bitmap.width * scale
+        val drawnHeight: Float = bitmap.height * scale
+        val left: Float = bounds.centerX() - drawnWidth / 2f
+        val top: Float = bounds.bottom - drawnHeight
+        return RectF(left, top, left + drawnWidth, top + drawnHeight)
+    }
+
+    private fun drawTreasure(canvas: Canvas, symbol: String, dst: RectF): Unit {
+        val side: Float = minOf(dst.width(), dst.height()) * 0.38f
+        val rect: RectF = RectF(
+            dst.centerX() - side / 2f, dst.top + dst.height() * 0.36f - side / 2f,
+            dst.centerX() + side / 2f, dst.top + dst.height() * 0.36f + side / 2f,
+        )
+        if (TreasureSymbol.draw(canvas, symbol, rect)) return
+        treasurePaint.reset()
+        treasurePaint.isAntiAlias = true
+        treasurePaint.color = 0xFFE8C77E.toInt()
+        treasurePaint.textAlign = Paint.Align.CENTER
+        treasurePaint.textSize = rect.height() * 0.9f
+        canvas.drawText(symbol, rect.centerX(), rect.centerY() + rect.height() * 0.3f, treasurePaint)
     }
 
     private fun drawCompanion(canvas: Canvas): Unit {
