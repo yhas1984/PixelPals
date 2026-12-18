@@ -1,6 +1,5 @@
-PixelPals 2.6.6 simplifica la app:
-· Home reúne ahora los cuidados, la decoración y el estado de tu mascota.
-· Las notificaciones de cuidado te llevan directamente a la acción en Home.
-· Menos pantallas duplicadas y una decoración más clara.
-· Correcciones internas de estabilidad.
+PixelPals 2.6.7: menos pasos repetidos.
+· Desbloquea mascotas premium directamente en Compañeros.
+· Inicio es el único sitio para colocar decoración; la tienda es para comprar.
+· Accesos más claros a Compañeros y al álbum de tesoros.
 Gracias por cuidar a tus compañeros.

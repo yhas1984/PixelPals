@@ -40,9 +40,6 @@ import com.pixelpals.app.feature.home.HomeUi
 import com.pixelpals.app.feature.home.UserNameDialogFragment
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.databinding.ActivityMainBinding
-import com.pixelpals.app.feature.treasure.TreasureAlbumActivity
-import com.pixelpals.app.navigation.PixelPalsDestination
-import com.pixelpals.app.navigation.RootNavigator
 import com.pixelpals.app.notifications.PetCareNotificationManager
 import com.pixelpals.app.notifications.PetCareNotificationScheduler
 import com.pixelpals.app.notifications.PetCareReminderPreferences
@@ -286,18 +283,10 @@ class SettingsFragment : Fragment() {
             analytics.track("usage_access_requested")
             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         }
-        binding.btnLaunch.setOnClickListener {
-            analytics.track("main_launch_tapped")
-            openPetSelection()
-        }
         binding.btnStopPet.setOnClickListener {
             PetService.stopPet(requireContext())
             updatePermissionUi()
             Toast.makeText(requireContext(), getString(R.string.pet_stopped), Toast.LENGTH_SHORT).show()
-        }
-        binding.btnAlbum.setOnClickListener {
-            analytics.track("album_opened")
-            startActivity(Intent(requireContext(), TreasureAlbumActivity::class.java))
         }
         binding.btnExportProgress.setOnClickListener {
             exportProgressLauncher.launch("pixelpals-progress.json")
@@ -506,10 +495,6 @@ class SettingsFragment : Fragment() {
         updateOverlayCard(isOverlayGranted)
         updateNotificationCard(isNotificationGranted)
         updateUsageCard(isUsageGranted)
-        // Choosing a companion no longer requires the overlay permission: the desktop
-        // mode is optional and is only needed when the user wants the floating pet.
-        binding.btnLaunch.isEnabled = true
-        binding.btnLaunch.alpha = 1f
         val isPetEnabled: Boolean = selectedPetStore.isPetEnabled()
         binding.btnStopPet.isEnabled = isPetEnabled
         binding.btnStopPet.alpha = if (isPetEnabled) 1f else 0.5f
@@ -521,23 +506,6 @@ class SettingsFragment : Fragment() {
         isNotificationGranted: Boolean,
         isUsageGranted: Boolean,
     ) {
-        val launchReason: String = when {
-            !isOverlayGranted -> getString(R.string.launch_disabled_reason_overlay)
-            !isNotificationGranted -> getString(R.string.launch_ready_without_notifications)
-            else -> getString(R.string.launch_ready)
-        }
-        binding.txtLaunchReason.text = launchReason
-        binding.txtLaunchReason.setTextColor(
-            ContextCompat.getColor(
-                requireContext(),
-                if (isOverlayGranted) {
-                    R.color.status_success_fg
-                } else {
-                    R.color.status_info_fg
-                },
-            ),
-        )
-        binding.btnLaunch.contentDescription = launchReason
         binding.txtPermissionSummary.text = getString(
             if (isUsageGranted) R.string.permissions_optional_label else R.string.usage_optional_note,
         )
@@ -603,14 +571,9 @@ class SettingsFragment : Fragment() {
         )
     }
 
-    private fun openPetSelection() {
-        (requireActivity() as RootNavigator).navigate(PixelPalsDestination.PETS)
-    }
-
     private fun animateEntrance() {
         val views: List<View> = listOf(
             binding.btnUserName,
-            binding.btnAlbum,
             binding.switchSound,
             binding.switchHaptics,
             binding.switchReducedMotion,
@@ -620,7 +583,6 @@ class SettingsFragment : Fragment() {
             binding.cardOverlay,
             binding.cardNotification,
             binding.cardUsage,
-            binding.btnLaunch,
             binding.btnStopPet,
             binding.btnExportProgress,
             binding.btnImportProgress,

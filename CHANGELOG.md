@@ -2,6 +2,20 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.6.7] — 2026-12-18
+
+Deduplicación de interacciones (opción A).
+
+### Changed
+- **Pals:** las mascotas premium se desbloquean directamente desde Compañeros; se retira la pestaña Mascotas de Tienda, que duplicaba el mismo catálogo.
+- **Decoración:** Tienda → Hogar queda como catálogo/compra y preview; ya no inicia la colocación. Inicio es el único sitio para colocar objetos.
+- **Compañeros:** se retiran el botón de Inicio “Conocer a los demás compañeros” y el de Ajustes “Elegir compañero”; queda la pestaña Compañeros.
+- **Álbum de tesoros:** se retira el acceso desde Ajustes; se mantiene en Aventuras.
+- Copy de desbloqueo adaptada y tests de Pals, Tienda y Ajustes actualizados.
+
+### Verificación
+- Compilación, tests unitarios y de UI actualizados; ver detalle en la PR.
+
 ## [2.6.6] — 2026-12-18
 
 Limpieza de pantallas y navegación (PR #44).

@@ -543,6 +543,6 @@
     <string name="store_pet_preview_description">Vista previa de %1$s</string>
     <string name="rate_pixelpals">Valorar PixelPals</string>
     <string name="selection_locked_missing_format">%1$s cuesta %2$d monedas. Tienes %3$d, así que te faltan %4$d. Consigue monedas cuidando, con tareas diarias y expediciones, o en la tienda.</string>
-    <string name="selection_locked_ready_format">%1$s cuesta %2$d monedas y tienes %3$d. Puedes desbloquearlo en la tienda.</string>
+    <string name="selection_locked_ready_format">%1$s cuesta %2$d monedas y tienes %3$d. Puedes desbloquearlo aquí mismo.</string>
     <string name="selection_locked_go_store">Ir a la tienda</string>
 </resources>

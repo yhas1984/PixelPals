@@ -21,7 +21,9 @@ import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.PetCatalogItem
 import com.pixelpals.app.data.prefs.SelectedPetStore
+import com.pixelpals.app.data.repository.CoinSpendResult
 import com.pixelpals.app.databinding.ActivityPetSelectionBinding
+import com.pixelpals.app.feature.home.CompanionPreview
 import com.pixelpals.app.navigation.PixelPalsDestination
 import com.pixelpals.app.navigation.RootNavigator
 import com.pixelpals.app.navigation.StoreSection
@@ -157,6 +159,7 @@ class PetsFragment : Fragment() {
 
     private fun showLockedPetDialog(item: PetCatalogItem) {
         val price: Int = item.coinPrice ?: 0
+        val petType: PetType = item.petType ?: return
         val balance: Int = viewModel.uiState.value.snapshot?.softCurrency ?: 0
         val missing: Int = (price - balance).coerceAtLeast(0)
         val message: String = if (missing > 0) {
@@ -164,16 +167,47 @@ class PetsFragment : Fragment() {
         } else {
             getString(R.string.selection_locked_ready_format, item.displayName, price, balance)
         }
-        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+        val builder = androidx.appcompat.app.AlertDialog.Builder(requireContext())
             .setTitle(item.displayName)
+            .setView(CompanionPreview.create(this, petType))
             .setMessage(message)
-            .setPositiveButton(R.string.selection_locked_go_store) { _, _ ->
+            .setNegativeButton(android.R.string.cancel, null)
+        if (missing > 0) {
+            builder.setPositiveButton(R.string.store_open_coins) { _, _ ->
                 (requireActivity() as RootNavigator).navigate(
                     PixelPalsDestination.STORE,
-                    StoreSection.PREMIUM,
+                    StoreSection.COINS,
                 )
             }
+        } else {
+            builder.setPositiveButton(R.string.store_buy_button) { _, _ -> purchaseLockedPet(item) }
+        }
+        builder.show()
+    }
+
+    private fun purchaseLockedPet(item: PetCatalogItem) {
+        viewModel.unlockPremiumPet(item) { result ->
+            if (!isAdded) return@unlockPremiumPet
+            when (result) {
+                CoinSpendResult.Purchased, CoinSpendResult.AlreadyOwned -> Unit
+                CoinSpendResult.InsufficientFunds -> showInsufficientCoins()
+                is CoinSpendResult.Failure ->
+                    Toast.makeText(requireContext(), R.string.store_purchase_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun showInsufficientCoins() {
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle(R.string.store_insufficient_coins)
+            .setMessage(R.string.store_insufficient_coins_detail)
             .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.store_open_coins) { _, _ ->
+                (requireActivity() as RootNavigator).navigate(
+                    PixelPalsDestination.STORE,
+                    StoreSection.COINS,
+                )
+            }
             .show()
     }
 

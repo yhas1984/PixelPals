@@ -43,17 +43,6 @@
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
-            <Button
-                android:id="@+id/btnAlbum"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/button_tall"
-                android:layout_marginTop="@dimen/space_s"
-                android:backgroundTint="@color/surface_tinted"
-                android:insetBottom="0dp"
-                android:text="@string/open_treasure_album"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textStyle="bold" />
             <TextView
                 style="@style/PixelPalsSectionTitle"
                 android:layout_width="wrap_content"
@@ -130,14 +119,6 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
-                <TextView
-                    android:id="@+id/txtLaunchReason"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:textColor="@color/status_info_fg"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cardOverlay"
@@ -349,20 +330,6 @@
                     android:textColor="@color/text_primary"
                     android:textStyle="bold" />
             </LinearLayout>
-            <Button
-                android:id="@+id/btnLaunch"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="12dp"
-                android:backgroundTint="@color/purple_soft"
-                android:enabled="false"
-                android:insetBottom="0dp"
-                android:insetTop="0dp"
-                android:text="@string/launch_pet"
-                android:textAllCaps="false"
-                android:textColor="@color/on_brand"
-                android:textSize="16sp"
-                android:textStyle="bold" />
             <Button
                 android:id="@+id/btnStopPet"
                 android:layout_width="match_parent"

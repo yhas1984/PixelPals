@@ -8,6 +8,7 @@ import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.PetCatalogItem
 import com.pixelpals.app.data.prefs.SelectedPetStore
+import com.pixelpals.app.data.repository.CoinSpendResult
 import com.pixelpals.app.status.PetStatusSnapshot
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,7 @@ class PetsViewModel(application: Application) : AndroidViewModel(application) {
     private val mutableUiState = MutableStateFlow(PetsUiState())
     val uiState: StateFlow<PetsUiState> = mutableUiState.asStateFlow()
     private var refreshJob: Job? = null
+    private var purchaseJob: Job? = null
     private var refreshGeneration: Long = 0
 
     fun refreshIfNeeded(isForced: Boolean = false) {
@@ -78,6 +80,20 @@ class PetsViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
             }
+        }
+    }
+
+    /** Unlocks a premium companion directly from Pals and refreshes the catalog when it succeeds. */
+    fun unlockPremiumPet(item: PetCatalogItem, onResult: (CoinSpendResult) -> Unit = {}) {
+        val petType: PetType = item.petType ?: return
+        if (purchaseJob?.isActive == true) return
+        purchaseJob = viewModelScope.launch {
+            val result: CoinSpendResult = runCatching { repository.purchasePetWithCoins(petType) }
+                .getOrElse { CoinSpendResult.Failure(it.message ?: "Purchase failed") }
+            if (result == CoinSpendResult.Purchased || result == CoinSpendResult.AlreadyOwned) {
+                refreshIfNeeded(isForced = true)
+            }
+            onResult(result)
         }
     }
 }

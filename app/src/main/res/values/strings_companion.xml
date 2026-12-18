@@ -60,6 +60,7 @@
     <string name="home_wallet">%1$d coins</string>
     <string name="home_buy">Get for %1$d coins</string>
     <string name="home_owned">In your collection</string>
+    <string name="home_owned_place_hint">In your collection. Place it from Home.</string>
     <string name="home_reward">Discover on an expedition</string>
     <string name="home_no_coins">You need more coins for this decoration.</string>
     <string name="home_preview">Preview</string>

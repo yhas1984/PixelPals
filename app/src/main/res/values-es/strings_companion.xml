@@ -60,6 +60,7 @@
     <string name="home_wallet">%1$d monedas</string>
     <string name="home_buy">Conseguir por %1$d monedas</string>
     <string name="home_owned">En tu colección</string>
+    <string name="home_owned_place_hint">Está en tu colección. Colócalo desde Inicio.</string>
     <string name="home_reward">Descubre en una expedición</string>
     <string name="home_no_coins">Necesitas más monedas para esta decoración.</string>
     <string name="home_preview">Vista previa</string>

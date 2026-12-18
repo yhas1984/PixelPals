@@ -6,8 +6,6 @@ import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.*
-import com.pixelpals.app.navigation.PixelPalsDestination
-import com.pixelpals.app.navigation.RootNavigator
 import com.pixelpals.app.R
 import com.pixelpals.app.data.repository.CoinSpendResult
 import kotlinx.coroutines.launch
@@ -41,7 +39,6 @@ class DecorationsTabFragment : Fragment() {
     }
     private fun updatePurchaseState(busy: Boolean): Unit {
         purchaseStatus?.visibility = if (busy) View.VISIBLE else View.GONE
-        previewDialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = !busy
     }
     private fun render(world: CompanionWorld): Unit {
         val column: LinearLayout = body ?: return
@@ -60,14 +57,6 @@ class DecorationsTabFragment : Fragment() {
         previewDialog?.dismiss()
         previewDialog = DecorationDialogs.showStore(
             context = requireContext(), item = item, owned = owned, pet = model.pet.value,
-            onPlace = {
-                val navigator: RootNavigator? = activity as? RootNavigator
-                if (navigator != null) {
-                    requireActivity().supportFragmentManager.setFragmentResult(LivingHomeFragment.PLACE_OBJECT_RESULT,
-                        Bundle().apply { putString("decoration", item.id); putString("pet", model.pet.value.name) })
-                    navigator.navigate(PixelPalsDestination.HOME)
-                }
-            },
             onBuy = {
                 val messageContext: android.content.Context = requireContext().applicationContext
                 model.perform {
