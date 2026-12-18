@@ -1,7 +1,6 @@
-PixelPals 2.6.5 brings accessibility and performance improvements:
-· Store and Companions stay readable at large text sizes.
-· Clearer, non-duplicated TalkBack descriptions.
-· Tela uses less battery on Home and in the desktop overlay.
-· Clear warning that progress copies are not encrypted.
-· Updated ads SDK and internal stability fixes.
+PixelPals 2.6.6 simplifies the app:
+· Home now brings together care, decorating and your companion's status.
+· Care reminders take you straight to the action in Home.
+· Fewer duplicate screens and clearer decorating.
+· Internal stability fixes.
 Thanks for caring for your companions.

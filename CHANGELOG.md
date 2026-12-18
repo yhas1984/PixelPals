@@ -2,6 +2,20 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.6.6] — 2026-12-18
+
+Limpieza de pantallas y navegación (PR #44).
+
+### Changed
+- Home pasa a ser el único hub de hogar, cuidados y decoración; se retira la pantalla de estado duplicada (`PetDashboardActivity`) y sus accesos desde Pals, Ajustes y notificaciones.
+- Las notificaciones de cuidado y la del servicio de escritorio abren Home; las de cuidado llevan la acción sugerida por deep link.
+- Eliminadas `PetSelectionActivity`, `StoreActivity`, `CareOverlayController` y el código/tests muertos asociados.
+- Decoración: un solo punto de entrada para añadir objetos y diálogo de preview compartido entre Home y la tienda.
+- Tests obsoletos retirados y el resto ajustado a la nueva navegación.
+
+### Verificación
+- `testDebugUnitTest`, `assembleDebug`, `assembleDebugAndroidTest` y `compileReleaseKotlin` en verde; CI (`build` e `instrumented-core`) en verde en la PR #44.
+
 ## [2.6.5] — 2026-12-16 (en preparación)
 
 Correcciones derivadas de las auditorías pre-producción de 2.6.4. Pendiente de build 2.6.5/30, verificación completa y subida a Play.
