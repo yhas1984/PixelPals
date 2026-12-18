@@ -24,6 +24,7 @@ class HomeSceneView(context: Context) : View(context) {
     private val dreamPainter: PetDreamPainter = PetDreamPainter()
     private val painter: HomeScenePainter = HomeScenePainter()
     private var art3d: Home3dArtwork? = null
+    private var loadingPet: Boolean = false
     private var bloopPreview: Bitmap? = null
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val bitmapPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -230,6 +231,12 @@ class HomeSceneView(context: Context) : View(context) {
     internal val renderedActorSize: Float get() = actor.width()
     internal val isPetLoaded: Boolean get() = locomotion != null
 
+    /** Hides stale vector/old art while a pet scene is loading. */
+    internal fun beginLoad(): Unit {
+        loadingPet = true
+        invalidate()
+    }
+
     internal val activity: CompanionActivity get() = motion.activity
 
     internal fun advanceScene(delta: Long): Unit {
@@ -319,6 +326,7 @@ class HomeSceneView(context: Context) : View(context) {
 
     suspend fun loadPet(type: PetType): Unit {
         val generation: Int = ++loadGeneration
+        loadingPet = true
         if (pet != type) {
             isEditing = false
             didMove = true // Ignore the release of a gesture begun with the previous pet.
@@ -359,6 +367,7 @@ class HomeSceneView(context: Context) : View(context) {
         locomotion = walk
         art3d = sceneArt
         bloopPreview = previewArt
+        loadingPet = false
         contentDescription = context.getString(R.string.home_scene_description, context.getString(type.displayNameResId))
         invalidate(); schedule()
     }
@@ -378,6 +387,7 @@ class HomeSceneView(context: Context) : View(context) {
             drawRestPreview(canvas)
             return
         }
+        if (loadingPet) return
         canvas.save(); canvas.scale(width / 1000f, height / 760f)
         canvas.clipRect(0f, 0f, 1000f, 760f)
         drawBackground(canvas)

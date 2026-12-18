@@ -147,6 +147,7 @@ open class LivingHomeFragment : Fragment() {
             view.background = HomeUi.surface(HomeUi.cream, HomeUi.dp(context, 24).toFloat())
             view.clipToOutline = true
             column.addView(view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = HomeUi.dp(context, 10) })
+            view.beginLoad()
             view.onPet = { openCare(CareSceneAction.PET) }
             view.onEditingChanged = { editing ->
                 if (editing) webFeeding?.cancel()
@@ -487,6 +488,7 @@ open class LivingHomeFragment : Fragment() {
 
     private fun loadScene(pet: PetType): Unit {
         loadJob?.cancel()
+        scene?.beginLoad()
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
             try { scene?.loadPet(pet)
             } catch (exception: CancellationException) { throw exception

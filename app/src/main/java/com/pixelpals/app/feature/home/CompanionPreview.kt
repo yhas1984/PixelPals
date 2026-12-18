@@ -13,6 +13,7 @@ object CompanionPreview {
         applyEffect(scene, effect)
         scene.isClickable = false
         scene.minimumHeight = HomeUi.dp(fragment.requireContext(), 180)
+        scene.beginLoad()
         fragment.viewLifecycleOwner.lifecycleScope.launch {
             try {
                 scene.loadPet(pet)
