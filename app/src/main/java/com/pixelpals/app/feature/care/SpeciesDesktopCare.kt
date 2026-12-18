@@ -79,8 +79,8 @@ class SpeciesDesktopCare(
                     return@launch
                 }
                 val loaded: CarePosePack = CarePoseLoader.load(context.assets, pet)
-                if (Bloop3dPreview.enabled(pet)) {
-                    renderer.bloop3d = Bloop3dPreview.load(context, pet)
+                if (PetCare3dPreview.enabled(pet)) {
+                    renderer.bloop3d = PetCare3dPreview.load(context, pet)
                 }
                 val decorationDao = AppServices.companions(context).dao
                 val placements = decorationDao.getPlacements(pet.name.lowercase())

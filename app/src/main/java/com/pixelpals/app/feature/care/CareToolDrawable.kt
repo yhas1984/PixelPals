@@ -41,9 +41,9 @@ class CareToolDrawable(
 
     /** Loads the DEBUG Bloop A icon; harmless for other pets or release. */
     fun loadPreviewIcon(context: Context): Unit {
-        if (!Bloop3dPreview.enabled(pet)) return
+        if (!PetCare3dPreview.enabled(pet)) return
         Thread {
-            val loaded: Bitmap? = runBlocking { Bloop3dPreview.loadIcon(context, pet, action) }
+            val loaded: Bitmap? = runBlocking { PetCare3dPreview.loadIcon(context, pet, action) }
             Handler(Looper.getMainLooper()).post { icon = loaded; invalidateSelf() }
         }.start()
     }
@@ -53,7 +53,7 @@ class CareToolDrawable(
         if (bitmap != null) {
             val box = RectF(bounds.exactCenterX() - size / 2f, bounds.exactCenterY() - size / 2f,
                 bounds.exactCenterX() + size / 2f, bounds.exactCenterY() + size / 2f)
-            Bloop3dPreview.drawFitted(canvas, bitmap, box, iconPaint)
+            PetCare3dPreview.drawFitted(canvas, bitmap, box, iconPaint)
             return
         }
         // Home props use a floor anchor and a larger source viewport than hand tools.

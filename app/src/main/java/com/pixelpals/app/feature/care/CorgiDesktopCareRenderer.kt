@@ -1,6 +1,7 @@
 package com.pixelpals.app.feature.care
 
 import android.graphics.ColorFilter
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
@@ -20,6 +21,8 @@ class CorgiDesktopCareRenderer {
     private val source: Rect = Rect()
     private val destination: RectF = RectF()
     private val props: CarePropPainter = CarePropPainter()
+    private val previewPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    internal var preview3d: PetCare3dPreview.Art? = null
     var bedDecorationId: String?
         get() = props.bedDecorationId
         set(value) { props.bedDecorationId = value }
@@ -69,14 +72,13 @@ class CorgiDesktopCareRenderer {
                 // The bowl stays on the ground while the head moves up to chew.
                 val bowlX: Float = cx + (pack.spec.anchors[0].mouth.x - .5f) * size
                 val bowlSize: Float = spriteSize * .31f
-                props.draw(canvas, action, bowlX, baseline - bowlSize * .32f,
-                    bowlSize, CorgiFeedingMotion.foodAt(elapsedMs))
+                drawPreviewOrProp(canvas, action, bowlX, baseline - bowlSize * .32f, bowlSize, CorgiFeedingMotion.foodAt(elapsedMs))
             }
             CareSceneAction.PLAY -> Unit // The rolling/held ball is a separate non-touchable prop window.
             CareSceneAction.PET -> {
                 val stroke: Float = if (reducedMotion) 0f else sin(progress * PI * 5).toFloat() * size * .055f
                 val head = pack.spec.anchors[frame].head
-                props.draw(canvas, action, destination.left + head.x * size + stroke,
+                drawPreviewOrProp(canvas, action, destination.left + head.x * size + stroke,
                     destination.top + head.y * size - size * .05f, size * .26f)
             }
             CareSceneAction.CLEAN -> {
@@ -112,8 +114,25 @@ class CorgiDesktopCareRenderer {
         if (pose.propAlpha <= 0f) return
         val layer: Int = canvas.saveLayerAlpha(x - size, y - size, x + size, y + size,
             (pose.propAlpha * 255).toInt().coerceIn(0, 255))
-        props.draw(canvas, action, x, y, size, pose.contentAmount)
+        val preview: PetCare3dPreview.Art? = preview3d
+        if (preview != null) {
+            val bitmap: Bitmap = preview.iconFor(action)
+            val box = RectF(x - size / 2f, y - size / 2f, x + size / 2f, y + size / 2f)
+            PetCare3dPreview.drawFitted(canvas, bitmap, box, previewPaint)
+        } else {
+            props.draw(canvas, action, x, y, size, pose.contentAmount)
+        }
         canvas.restoreToCount(layer)
+    }
+
+    private fun drawPreviewOrProp(canvas: Canvas, action: CareSceneAction, x: Float, y: Float, size: Float, amount: Float = 1f) {
+        val preview: PetCare3dPreview.Art? = preview3d
+        if (preview != null) {
+            val box = RectF(x - size / 2f, y - size / 2f, x + size / 2f, y + size / 2f)
+            PetCare3dPreview.drawFitted(canvas, preview.iconFor(action), box, previewPaint)
+        } else {
+            props.draw(canvas, action, x, y, size, amount)
+        }
     }
 
 }

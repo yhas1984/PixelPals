@@ -165,9 +165,9 @@ private class CloudActionView(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         background = RippleDrawable(ColorStateList.valueOf(ContextCompat.getColor(context, R.color.surface_tinted)),
             null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) })
-        if (Bloop3dPreview.enabled(pet)) {
+        if (PetCare3dPreview.enabled(pet)) {
             Thread {
-                val loaded: Bitmap? = runBlocking { Bloop3dPreview.loadIcon(context, pet, action) }
+                val loaded: Bitmap? = runBlocking { PetCare3dPreview.loadIcon(context, pet, action) }
                 post { icon = loaded; invalidate() }
             }.start()
         }
@@ -208,7 +208,7 @@ private class CloudActionView(
         }
         val bitmap: Bitmap? = icon
         if (bitmap != null) {
-            Bloop3dPreview.drawFitted(canvas, bitmap, RectF(x - size / 2f, y - size / 2f, x + size / 2f, y + size / 2f), iconPaint)
+            PetCare3dPreview.drawFitted(canvas, bitmap, RectF(x - size / 2f, y - size / 2f, x + size / 2f, y + size / 2f), iconPaint)
         } else {
             painter.draw(canvas, action, x, y, size, pet = pet)
         }

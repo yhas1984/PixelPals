@@ -9,31 +9,36 @@ import android.graphics.RectF
 import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.feature.home.DecorationCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.min
 
-/** DEBUG-ONLY Bloop A look preview shared by care, desktop and the care cloud. */
-internal object Bloop3dPreview {
+/** DEBUG-ONLY 3D care/home preview shared by every pet's care, desktop and cloud surfaces. */
+internal object PetCare3dPreview {
     private const val ROOT: String = "home3d"
-    private val REQUIRED_POSES: List<String> = listOf("idle", "happy", "shy", "sleep", "playful", "care")
+    private val POSE_LABELS: List<String> = listOf("idle", "happy", "shy", "sleep", "playful", "care")
 
     internal class Art(
-        val idle: Bitmap,
-        val happy: Bitmap,
-        val shy: Bitmap,
-        val sleep: Bitmap,
-        val playful: Bitmap,
-        val care: Bitmap,
+        val pet: PetType,
+        val backdrop: Bitmap?,
         val bed: Bitmap,
         val toy: Bitmap,
         val bowl: Bitmap,
         val hand: Bitmap,
         val sponge: Bitmap,
         val spoon: Bitmap,
-        val backdrop: Bitmap?,
+        val decor: Map<String, Bitmap>,
+        val idle: Bitmap?,
+        val happy: Bitmap?,
+        val shy: Bitmap?,
+        val sleep: Bitmap?,
+        val playful: Bitmap?,
+        val care: Bitmap?,
     ) {
-        fun poseFor(action: CareSceneAction): Bitmap = when (action) {
+        val hasPoses: Boolean get() = idle != null && happy != null && shy != null && sleep != null && playful != null && care != null
+
+        fun poseFor(action: CareSceneAction): Bitmap? = when (action) {
             CareSceneAction.FEED -> care
             CareSceneAction.PLAY -> playful
             CareSceneAction.PET -> happy
@@ -42,7 +47,7 @@ internal object Bloop3dPreview {
             CareSceneAction.MEDICINE -> care
         }
 
-        fun toolFor(action: CareSceneAction): Bitmap? = when (action) {
+        fun iconFor(action: CareSceneAction): Bitmap = when (action) {
             CareSceneAction.FEED -> bowl
             CareSceneAction.PLAY -> toy
             CareSceneAction.PET -> hand
@@ -50,41 +55,58 @@ internal object Bloop3dPreview {
             CareSceneAction.REST -> bed
             CareSceneAction.MEDICINE -> spoon
         }
+
+        fun bedFor(id: String?): Bitmap = if (id.isNullOrBlank() || id == "linen_bed") bed else decor[id] ?: bed
+        fun toyFor(id: String?): Bitmap = if (id.isNullOrBlank() || id == "ball") toy else decor[id] ?: toy
     }
 
-    fun enabled(pet: PetType): Boolean = BuildConfig.DEBUG && pet == PetType.BLOOP
+    fun enabled(pet: PetType): Boolean = BuildConfig.DEBUG
 
-    suspend fun load(context: Context, pet: PetType = PetType.BLOOP): Art? = withContext(Dispatchers.IO) {
+    suspend fun load(context: Context, pet: PetType): Art? = withContext(Dispatchers.IO) {
         if (!enabled(pet)) return@withContext null
         val assets = context.applicationContext.assets
         fun decode(path: String): Bitmap? = try {
             assets.open(path).use { stream -> BitmapFactory.decodeStream(stream) }
         } catch (_: Exception) { null }
-        val poses = REQUIRED_POSES.map { pose -> decode(ROOT + "/pets/bloop_a_" + pose + ".webp") }
-        val bed = decode(ROOT + "/starters/bloop_bed.webp")
-        val toy = decode(ROOT + "/starters/bloop_toy.webp")
-        val bowl = decode(ROOT + "/starters/bloop_bowl.webp")
+        val petId: String = pet.name.lowercase()
+        val bed = decode(ROOT + "/starters/" + petId + "_bed.webp")
+        val toy = decode(ROOT + "/starters/" + petId + "_toy.webp")
+        val bowl = decode(ROOT + "/starters/" + petId + "_bowl.webp")
         val hand = decode(ROOT + "/care/pet_hand.webp")
         val sponge = decode(ROOT + "/care/clean_sponge.webp")
         val spoon = decode(ROOT + "/care/medicine_spoon.webp")
-        if (poses.any { it == null } || bed == null || toy == null || bowl == null || hand == null || sponge == null || spoon == null) {
+        if (bed == null || toy == null || bowl == null || hand == null || sponge == null || spoon == null) {
             return@withContext null
         }
+        val decor: Map<String, Bitmap> = DecorationCatalog.all.mapNotNull { item ->
+            decode(ROOT + "/decor/" + item.id + ".webp")?.let { item.id to it }
+        }.toMap()
+        val poses: List<Bitmap?>? = if (pet == PetType.BLOOP) {
+            POSE_LABELS.map { pose -> decode(ROOT + "/pets/bloop_a_" + pose + ".webp") }
+        } else null
+        val hasAllPoses: Boolean = poses != null && poses.all { it != null }
         Art(
-            idle = poses[0]!!, happy = poses[1]!!, shy = poses[2]!!, sleep = poses[3]!!, playful = poses[4]!!, care = poses[5]!!,
-            bed = bed, toy = toy, bowl = bowl, hand = hand, sponge = sponge, spoon = spoon,
-            backdrop = decode(ROOT + "/backdrops/bloop_cozy.webp"),
+            pet = pet,
+            backdrop = decode(ROOT + "/backdrops/" + petId + "_cozy.webp"),
+            bed = bed, toy = toy, bowl = bowl, hand = hand, sponge = sponge, spoon = spoon, decor = decor,
+            idle = if (hasAllPoses) poses!![0] else null,
+            happy = if (hasAllPoses) poses!![1] else null,
+            shy = if (hasAllPoses) poses!![2] else null,
+            sleep = if (hasAllPoses) poses!![3] else null,
+            playful = if (hasAllPoses) poses!![4] else null,
+            care = if (hasAllPoses) poses!![5] else null,
         )
     }
 
     suspend fun loadIcon(context: Context, pet: PetType, action: CareSceneAction): Bitmap? = withContext(Dispatchers.IO) {
         if (!enabled(pet)) return@withContext null
+        val petId: String = pet.name.lowercase()
         val path = when (action) {
-            CareSceneAction.FEED -> "starters/bloop_bowl.webp"
-            CareSceneAction.PLAY -> "starters/bloop_toy.webp"
+            CareSceneAction.FEED -> "starters/" + petId + "_bowl.webp"
+            CareSceneAction.PLAY -> "starters/" + petId + "_toy.webp"
             CareSceneAction.PET -> "care/pet_hand.webp"
             CareSceneAction.CLEAN -> "care/clean_sponge.webp"
-            CareSceneAction.REST -> "starters/bloop_bed.webp"
+            CareSceneAction.REST -> "starters/" + petId + "_bed.webp"
             CareSceneAction.MEDICINE -> "care/medicine_spoon.webp"
         }
         try {

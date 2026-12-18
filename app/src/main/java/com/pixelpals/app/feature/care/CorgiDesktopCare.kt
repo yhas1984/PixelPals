@@ -67,6 +67,9 @@ class CorgiDesktopCare(
                     return@launch
                 }
                 val loaded: CarePosePack = CarePoseLoader.load(context.assets, PetType.CORGI)
+                if (PetCare3dPreview.enabled(PetType.CORGI)) {
+                    renderer.preview3d = PetCare3dPreview.load(context, PetType.CORGI)
+                }
                 val decorationDao = AppServices.companions(context).dao
                 val placements = decorationDao.getPlacements(PetType.CORGI.name.lowercase())
                 val favorite = decorationDao.getHome(PetType.CORGI.name.lowercase())?.favoriteObject
@@ -149,6 +152,7 @@ class CorgiDesktopCare(
         onFetchFrame(null)
         pack?.bitmap?.recycle()
         pack = null
+        renderer.preview3d = null
         requestId = null
         result = null
         elapsedRemainderMs = 0f

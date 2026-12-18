@@ -1,6 +1,7 @@
 package com.pixelpals.app.feature.care
 
 import android.graphics.Canvas
+import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
@@ -17,9 +18,10 @@ class CareSceneRenderer {
     private val actor: RectF = RectF()
     private val props: CarePropPainter = CarePropPainter()
     private val species: SpeciesCareRenderer = SpeciesCareRenderer()
-    internal var bloop3d: Bloop3dPreview.Art?
-        get() = species.bloop3d
-        set(value) { species.bloop3d = value }
+    private var preview3d: PetCare3dPreview.Art? = null
+    internal var bloop3d: PetCare3dPreview.Art?
+        get() = preview3d
+        set(value) { preview3d = value; species.bloop3d = value }
     var bedDecorationId: String?
         get() = props.bedDecorationId
         set(value) { props.bedDecorationId = value; species.bedDecorationId = value }
@@ -135,6 +137,17 @@ class CareSceneRenderer {
             CareSceneAction.MEDICINE -> (1f - progress).coerceIn(0f, 1f)
             else -> 1f
         }
-        props.draw(canvas, scene.action, origin.x, origin.y, size, amount)
+        val preview: PetCare3dPreview.Art? = preview3d
+        if (preview != null) {
+            val bitmap: Bitmap = when (scene.action) {
+                CareSceneAction.REST -> preview.bedFor(bedDecorationId)
+                CareSceneAction.PLAY -> preview.toyFor(toyDecorationId)
+                else -> preview.iconFor(scene.action)
+            }
+            val box = RectF(origin.x - size / 2f, origin.y - size / 2f, origin.x + size / 2f, origin.y + size / 2f)
+            PetCare3dPreview.drawFitted(canvas, bitmap, box, paint)
+        } else {
+            props.draw(canvas, scene.action, origin.x, origin.y, size, amount)
+        }
     }
 }

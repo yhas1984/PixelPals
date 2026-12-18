@@ -26,7 +26,7 @@ class CareStageView(context: Context) : View(context) {
     var onFinished: (() -> Unit)? = null
     var onTimeout: (() -> Unit)? = null
     private val renderer: CareSceneRenderer = CareSceneRenderer()
-    private var bloop3d: Bloop3dPreview.Art? = null
+    private var bloop3d: PetCare3dPreview.Art? = null
     private var artGeneration: Int = 0
     private val bitmapPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     var bedDecorationId: String?
@@ -73,9 +73,9 @@ class CareStageView(context: Context) : View(context) {
         val generation: Int = ++artGeneration
         bloop3d = null
         renderer.bloop3d = null
-        if (petType == null || !Bloop3dPreview.enabled(petType)) return
+        if (petType == null || !PetCare3dPreview.enabled(petType)) return
         Thread {
-            val loaded: Bloop3dPreview.Art? = runBlocking { Bloop3dPreview.load(context, petType) }
+            val loaded: PetCare3dPreview.Art? = runBlocking { PetCare3dPreview.load(context, petType) }
             post {
                 if (generation == artGeneration && pack === poses) {
                     bloop3d = loaded
@@ -124,7 +124,7 @@ class CareStageView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas): Unit {
         super.onDraw(canvas)
         val poses: CarePosePack = pack ?: return
-        val preview: Bloop3dPreview.Art? = bloop3d
+        val preview: PetCare3dPreview.Art? = bloop3d
         environment?.let {
             canvas.save()
             if (preview?.backdrop != null && it == com.pixelpals.app.feature.home.HomeEnvironment.COZY) {

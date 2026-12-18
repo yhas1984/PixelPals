@@ -7,6 +7,7 @@ import com.pixelpals.app.core.motion.JellyRestMotion
 import android.graphics.ColorFilter
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
@@ -51,7 +52,7 @@ class SpeciesCareRenderer {
     private var pose: SpeciesCarePose = SpeciesCarePose()
     private var pet: PetType = PetType.DIABLILLO
     private var profile: PetCareProfile = PetCareProfile.forPet(pet)
-    internal var bloop3d: Bloop3dPreview.Art? = null
+    internal var bloop3d: PetCare3dPreview.Art? = null
 
     private fun prepare(pack: CarePosePack, action: CareSceneAction, elapsed: Long, progress: Float,
                         width: Float, height: Float, reduced: Boolean, desktopSize: Int?,
@@ -158,10 +159,13 @@ class SpeciesCareRenderer {
         prepare(pack, action, elapsed, scene?.progress ?: 0f, canvas.width.toFloat(), canvas.height.toFloat(), reduced,
             desktopSize, scene?.playVariation ?: CarePlayVariation.DIRECT, desktopBaselineOffsetY)
         val anchors: CarePoseAnchors = pack.spec.anchors[frame]
-        val preview: Bloop3dPreview.Art? = bloop3d
-        if (pet == PetType.BLOOP && preview != null) {
-            drawBloop3dPreview(canvas, preview, scene, action, anchors, elapsed, reduced, desktopSize)
-            return
+        val preview: PetCare3dPreview.Art? = bloop3d
+        if (pet == PetType.BLOOP) {
+            val bloopPreview: PetCare3dPreview.Art? = preview?.takeIf { it.hasPoses }
+            if (bloopPreview != null) {
+                drawPetCare3dPreview(canvas, bloopPreview, scene, action, anchors, elapsed, reduced, desktopSize)
+                return
+            }
         }
         val ground: CarePoint = point(anchors.ground)
         if (action == CareSceneAction.REST && scene != null && profile.bed != CareBed.WING_WRAP) {
@@ -171,7 +175,13 @@ class SpeciesCareRenderer {
             val bedSize: Float = if (pet == PetType.GINGER) actor.width() *
                 com.pixelpals.app.core.motion.GingerArtworkScale.careRest(16) /
                 com.pixelpals.app.core.motion.GingerArtworkScale.careRest(frame) else actor.width()
-            props.draw(canvas, action, ground.x, ground.y, bedSize * 1.08f, pet = pet)
+            val previewBed: Bitmap? = preview?.bedFor(bedDecorationId)
+            if (previewBed != null) {
+                val bedBox = RectF(ground.x - bedSize * .54f, ground.y - bedSize * .58f, ground.x + bedSize * .54f, ground.y + bedSize * .42f)
+                PetCare3dPreview.drawFitted(canvas, previewBed, bedBox, previewPaint)
+            } else {
+                props.draw(canvas, action, ground.x, ground.y, bedSize * 1.08f, pet = pet)
+            }
             canvas.restore()
         }
         if (pet == PetType.NUBE_MICHI) cloud.draw(canvas, ground, actor.width(),
@@ -203,7 +213,13 @@ class SpeciesCareRenderer {
         if (scene?.hasContact == true && action == CareSceneAction.CLEAN && pet != PetType.YUKI) {
             foam.draw(canvas, contact(anchors, action), actor.width(), CareWashMotion.sample(scene.progress, reduced))
         }
-        if (scene != null && action != CareSceneAction.REST && !springPlay) drawTool(canvas, scene, anchors, reduced)
+        if (scene != null && action != CareSceneAction.REST && !springPlay) {
+            if (preview != null) {
+                drawPreviewTool(canvas, preview, scene, action, anchors, elapsed, reduced)
+            } else {
+                drawTool(canvas, scene, anchors, reduced)
+            }
+        }
         if (pet == PetType.DIABLILLO && action == CareSceneAction.FEED && scene?.hasContact == true && !scene.isCancelled) {
             impFire.draw(canvas, point(anchors.mouth), actor.width(), ImpCareMotion.sampleFire(scene.animationMs, reduced || gentle))
         }
@@ -235,9 +251,9 @@ class SpeciesCareRenderer {
     }
 
     /** DEBUG-ONLY Bloop A replacement for the 2D care/desktop-care drawing. */
-    private fun drawBloop3dPreview(
+    private fun drawPetCare3dPreview(
         canvas: Canvas,
-        art: Bloop3dPreview.Art,
+        art: PetCare3dPreview.Art,
         scene: CareSceneController?,
         action: CareSceneAction,
         anchors: CarePoseAnchors,
@@ -250,24 +266,14 @@ class SpeciesCareRenderer {
         if (action == CareSceneAction.REST && scene != null) {
             val bedSize: Float = subjectWidth * 1.08f
             val bedBox = RectF(ground.x - bedSize / 2f, ground.y - bedSize * .58f, ground.x + bedSize / 2f, ground.y + bedSize * .42f)
-            Bloop3dPreview.drawFitted(canvas, art.bed, bedBox, previewPaint)
+            PetCare3dPreview.drawFitted(canvas, art.bedFor(bedDecorationId), bedBox, previewPaint)
         }
         val bob: Float = if (reduced) 0f else sin(elapsed / 1000f * 2.2f) * subjectWidth * .012f
         val petBox = RectF(actor.left, actor.top + bob, actor.right, actor.bottom + bob)
-        Bloop3dPreview.drawFitted(canvas, art.poseFor(action), petBox, previewPaint)
+        val pose: Bitmap = art.poseFor(action) ?: art.idle ?: art.bed
+        PetCare3dPreview.drawFitted(canvas, pose, petBox, previewPaint)
         if (scene != null && action != CareSceneAction.REST) {
-            val tool = art.toolFor(action)
-            if (tool != null) {
-                val pos: CarePoint = bloopToolPosition(canvas, scene, action, anchors)
-                val toolWidth: Float = subjectWidth * when (action) {
-                    CareSceneAction.PLAY -> .34f
-                    CareSceneAction.FEED, CareSceneAction.MEDICINE -> .30f
-                    else -> .31f
-                }
-                val drift: Float = if (reduced) 0f else sin(elapsed / 1000f * 4.2f) * toolWidth * .04f
-                val box = RectF(pos.x - toolWidth / 2f + drift, pos.y - toolWidth / 2f, pos.x + toolWidth / 2f + drift, pos.y + toolWidth / 2f)
-                Bloop3dPreview.drawFitted(canvas, tool, box, previewPaint)
-            }
+            drawPreviewTool(canvas, art, scene, action, anchors, elapsed, reduced)
         }
         if (desktopSize != null && action == CareSceneAction.REST && scene?.hasContact == true && !scene.isCancelled) {
             val dreamAlpha: Float = SpeciesRestRecovery.getDreamAlpha(profile.bed, scene.progress)
@@ -277,7 +283,37 @@ class SpeciesCareRenderer {
         }
     }
 
-    private fun bloopToolPosition(
+    private fun previewToolBitmap(art: PetCare3dPreview.Art, action: CareSceneAction): Bitmap = when (action) {
+        CareSceneAction.FEED -> art.bowl
+        CareSceneAction.PLAY -> art.toyFor(toyDecorationId)
+        CareSceneAction.PET -> art.hand
+        CareSceneAction.CLEAN -> art.sponge
+        CareSceneAction.MEDICINE -> art.spoon
+        CareSceneAction.REST -> art.bedFor(bedDecorationId)
+    }
+
+    private fun drawPreviewTool(
+        canvas: Canvas,
+        art: PetCare3dPreview.Art,
+        scene: CareSceneController,
+        action: CareSceneAction,
+        anchors: CarePoseAnchors,
+        elapsed: Long,
+        reduced: Boolean,
+    ): Unit {
+        val subjectWidth: Float = actor.width()
+        val pos: CarePoint = previewToolPosition(canvas, scene, action, anchors)
+        val toolWidth: Float = subjectWidth * when (action) {
+            CareSceneAction.PLAY -> .34f
+            CareSceneAction.FEED, CareSceneAction.MEDICINE -> .30f
+            else -> .31f
+        }
+        val drift: Float = if (reduced) 0f else sin(elapsed / 1000f * 4.2f) * toolWidth * .04f
+        val box = RectF(pos.x - toolWidth / 2f + drift, pos.y - toolWidth / 2f, pos.x + toolWidth / 2f + drift, pos.y + toolWidth / 2f)
+        PetCare3dPreview.drawFitted(canvas, previewToolBitmap(art, action), box, previewPaint)
+    }
+
+    private fun previewToolPosition(
         canvas: Canvas,
         scene: CareSceneController,
         action: CareSceneAction,
