@@ -2,6 +2,18 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.6.8] — 2026-12-18
+
+Rediseño de Ginger bebé.
+
+### Changed
+- **Arte de Ginger:** nueva gatita naranja de ojos turquesa y marca de corazón en Home/escritorio, cuidados, retrato estático e icono; atlas y escala uniforme ajustados.
+- **Movimiento y cuidados:** orientación canónica de caminar para girar correctamente; salto/aterrizaje/arrastre en perfil izquierdo; anclajes de herramientas recalculados; mirada de Alimentar pulida.
+- **Copy:** «La Gatita del Corazón · Curiosa y cariñosa» / «The Heart-Kissed Kitten · Curious & affectionate», con Inicio y onboarding actualizados en ES/EN.
+
+### Verificación
+- Assets (245 frames), tests de cuidados, suite JVM y compilación de tests instrumentados en verde; revisión manual en Home, Pals y Alimentar.
+
 ## [2.6.7] — 2026-12-18
 
 Deduplicación de interacciones (opción A).
