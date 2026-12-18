@@ -11,6 +11,9 @@ import android.view.MotionEvent
 import android.view.View
 import com.pixelpals.app.core.care.scene.*
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.thermal.YukiThermalMemory
+import com.pixelpals.app.core.thermal.YukiThermalSignal
+import com.pixelpals.app.feature.home.YukiHomeHeat
 import com.pixelpals.app.feature.home.Other3dArtwork
 import kotlinx.coroutines.runBlocking
 
@@ -21,7 +24,12 @@ class CareStageView(context: Context) : View(context) {
     var pack: CarePosePack? = null
         set(value) {
             field = value
-            if (value != null) { scheduleFrame(); loadPreviewArt(value) }
+            yukiHeat = YukiHomeHeat()
+            nextYukiTemperatureRead = 0L
+            if (value != null) {
+                if (value.spec.atlas.petId.equals("yuki", ignoreCase = true)) loadYukiMelt(value)
+                scheduleFrame(); loadPreviewArt(value)
+            }
             else { artGeneration++; previewLoading = false; bloop3d = null; renderer.bloop3d = null }
             invalidate()
         }
@@ -48,6 +56,11 @@ class CareStageView(context: Context) : View(context) {
     private val preferences = com.pixelpals.app.feature.home.CompanionPreferences(context)
     var environment: com.pixelpals.app.feature.home.HomeEnvironment? = null
     private val backgroundPainter = com.pixelpals.app.feature.home.HomeScenePainter()
+    private var yukiMelt: YukiMeltArt? = null
+    private var yukiMeltLoading: Boolean = false
+    private var yukiHeat = YukiHomeHeat()
+    private val yukiThermalMemory = YukiThermalMemory(context)
+    private var nextYukiTemperatureRead: Long = 0L
     private fun isMotionEnabled(): Boolean = ValueAnimator.areAnimatorsEnabled() && !preferences.reducedMotion
     private val frame: Runnable = object : Runnable {
         override fun run(): Unit {
@@ -56,6 +69,15 @@ class CareStageView(context: Context) : View(context) {
             val delta: Long = if (lastFrame == 0L) 0L else (now - lastFrame).coerceAtMost(100L)
             lastFrame = now
             idleTimeMs += delta
+            if (pack?.spec?.atlas?.petId?.equals("yuki", ignoreCase = true) == true) {
+                if (now >= nextYukiTemperatureRead) {
+                    val temperature: Float? = YukiThermalSignal.readEffectiveCelsius(context)
+                    val latched: Boolean = yukiThermalMemory.update(temperature)
+                    yukiHeat.updateTemperature(temperature, latched)
+                    nextYukiTemperatureRead = now + 4_000L
+                }
+                yukiHeat.advance(delta / 1000f, !isMotionEnabled())
+            }
             val scene: CareSceneController? = controller
             if (scene?.advance(delta) == true) onCompletion?.invoke()
             if (scene?.isCancelled == true && !didFinish) { didFinish = true; onTimeout?.invoke() }
@@ -90,6 +112,19 @@ class CareStageView(context: Context) : View(context) {
                     renderer.bloop3d = loaded
                     invalidate()
                 }
+            }
+        }.start()
+    }
+
+    private fun loadYukiMelt(poses: CarePosePack): Unit {
+        if (yukiMelt != null || yukiMeltLoading) return
+        yukiMeltLoading = true
+        Thread {
+            val loaded: YukiMeltArt? = YukiMeltArtLoader.load(context.assets)
+            post {
+                if (loaded != null) yukiMelt = loaded
+                if (pack === poses) invalidate()
+                yukiMeltLoading = false
             }
         }.start()
     }
@@ -145,7 +180,10 @@ class CareStageView(context: Context) : View(context) {
             }
             canvas.restore()
         }
-        renderer.draw(canvas, poses, controller, !isMotionEnabled(), isGentle, idleTimeMs)
+        val isYuki: Boolean = poses.spec.atlas.petId.equals("yuki", ignoreCase = true)
+        renderer.draw(canvas, poses, controller, !isMotionEnabled(), isGentle, idleTimeMs,
+            yukiMelt = if (isYuki) yukiMelt else null,
+            yukiMeltSeconds = if (isYuki) yukiHeat.elapsedSeconds else 0f)
     }
 
     private fun scheduleFrame(): Unit {
@@ -156,6 +194,11 @@ class CareStageView(context: Context) : View(context) {
     }
 
     override fun onAttachedToWindow(): Unit { super.onAttachedToWindow(); scheduleFrame() }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        if (isVisible) scheduleFrame()
+    }
 
     override fun onWindowVisibilityChanged(visibility: Int): Unit {
         super.onWindowVisibilityChanged(visibility)

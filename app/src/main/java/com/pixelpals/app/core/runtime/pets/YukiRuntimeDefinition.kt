@@ -11,8 +11,9 @@ import com.pixelpals.app.core.runtime.PetTemperament
 
 object YukiRuntimeDefinition {
     const val WALK_SPEED_PIXELS_PER_SECOND: Float = 70f
-    const val MELT_ENTER_CELSIUS: Float = 40f
-    const val MELT_EXIT_CELSIUS: Float = 38f
+    /** Warm battery or a system thermal alert starts melting Yuki. */
+    const val MELT_ENTER_CELSIUS: Float = 37f
+    const val MELT_EXIT_CELSIUS: Float = 35f
     const val MELT_SECONDS: Float = .96f
     private const val WALK_CYCLE_SECONDS: Float = 2f * 0.22f
 

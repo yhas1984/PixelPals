@@ -61,7 +61,7 @@ class YukiDesktopHeatHandoffTest {
                     behavior.onDraw(canvas, 150f, 120f)
 
                     val otherInstance = YukiThermalMemory(context)
-                    assertFalse("Cooling did not clear shared memory", otherInstance.update(38f))
+                    assertFalse("Cooling did not clear shared memory", otherInstance.update(34f))
                     behavior.onKeyboardVisibilityChanged(false, 0)
                     repeat(80) { behavior.updateIdle(.016f) }
                     assertFalse("Stale hot sample re-latched Yuki", otherInstance.update(null))

@@ -23,7 +23,7 @@ class YukiRuntimeBrainTest {
         runtime.dispatch(PetEvent.Tick(.96f))
         for (cooling: Boolean in listOf(false, true)) {
             if (cooling) {
-                runtime.dispatch(PetEvent.EnvironmentChanged(environment(37f)))
+                runtime.dispatch(PetEvent.EnvironmentChanged(environment(34f)))
                 runtime.dispatch(PetEvent.Tick(.32f))
             }
             val before = runtime.dispatch(PetEvent.Tick(0f))
@@ -40,49 +40,49 @@ class YukiRuntimeBrainTest {
         assertEquals("happy", runtime.dispatch(PetEvent.Tap).clipId)
     }
     @Test fun restoredSharedHeatKeepsIntermediateTemperatureMelted(): Unit {
-        val runtime = runtime(YukiSequenceRandom(), temperatureCelsius = 39f)
+        val runtime = runtime(YukiSequenceRandom(), temperatureCelsius = 36f)
         assertEquals("melt", runtime.dispatch(PetEvent.EnvironmentChanged(
-            environment(39f).copy(yukiHeatLatched = true))).clipId)
+            environment(36f).copy(yukiHeatLatched = true))).clipId)
         runtime.dispatch(PetEvent.Tick(.96f))
-        runtime.dispatch(PetEvent.EnvironmentChanged(environment(38f).copy(yukiHeatLatched = false)))
+        runtime.dispatch(PetEvent.EnvironmentChanged(environment(34f).copy(yukiHeatLatched = false)))
         assertEquals("idle", runtime.dispatch(PetEvent.Tick(.96f)).clipId)
         assertEquals("idle", runtime.dispatch(PetEvent.EnvironmentChanged(
-            environment(39f).copy(yukiHeatLatched = false))).clipId)
+            environment(36f).copy(yukiHeatLatched = false))).clipId)
     }
 
     @Test
     fun temperatureUsesHysteresisBeforeLeavingMelt() {
         val runtime = runtime(YukiSequenceRandom(), temperatureCelsius = 24f)
 
-        assertEquals("melt", runtime.dispatch(PetEvent.EnvironmentChanged(environment(41f))).clipId)
-        assertEquals("melt", runtime.dispatch(PetEvent.EnvironmentChanged(environment(39f))).clipId)
-        assertEquals("idle", runtime.dispatch(PetEvent.EnvironmentChanged(environment(38f))).clipId)
+        assertEquals("melt", runtime.dispatch(PetEvent.EnvironmentChanged(environment(38f))).clipId)
+        assertEquals("melt", runtime.dispatch(PetEvent.EnvironmentChanged(environment(36f))).clipId)
+        assertEquals("idle", runtime.dispatch(PetEvent.EnvironmentChanged(environment(35f))).clipId)
     }
 
     @Test
     fun thermalUpdatesDoNotRestartMeltingOrFlashAnUnmeltedBody() {
         val runtime = runtime(YukiSequenceRandom(), temperatureCelsius = 24f)
-        val entry = runtime.dispatch(PetEvent.EnvironmentChanged(environment(41f)))
+        val entry = runtime.dispatch(PetEvent.EnvironmentChanged(environment(38f)))
         assertEquals(1f, entry.transform.scaleY, .001f)
         val halfway = runtime.dispatch(PetEvent.Tick(.48f))
         assertTrue(halfway.transform.scaleY in .84f.. .99f)
-        val refreshed = runtime.dispatch(PetEvent.EnvironmentChanged(environment(42f)))
+        val refreshed = runtime.dispatch(PetEvent.EnvironmentChanged(environment(39f)))
         assertEquals(halfway.transform.scaleY, refreshed.transform.scaleY, .001f)
         assertEquals(.48f, runtime.snapshot().brainState.elapsedSeconds, .001f)
         val melted = runtime.dispatch(PetEvent.Tick(.5f))
         assertEquals(.84f, melted.transform.scaleY, .001f)
         assertEquals(melted.transform.scaleY, runtime.dispatch(PetEvent.Paused).transform.scaleY, .001f)
         assertEquals(melted.transform.scaleY, runtime.dispatch(PetEvent.Resumed).transform.scaleY, .001f)
-        val cooling = runtime.dispatch(PetEvent.EnvironmentChanged(environment(38f)))
+        val cooling = runtime.dispatch(PetEvent.EnvironmentChanged(environment(34f)))
         assertEquals(melted.transform.scaleY, cooling.transform.scaleY, .001f)
         val reforming = runtime.dispatch(PetEvent.Tick(.48f))
         assertTrue(reforming.transform.scaleY > cooling.transform.scaleY)
         assertTrue(reforming.frame < cooling.frame)
         assertEquals(reforming.transform.scaleY, runtime.dispatch(PetEvent.Paused).transform.scaleY, .001f)
         assertEquals(reforming.transform.scaleY, runtime.dispatch(PetEvent.Resumed).transform.scaleY, .001f)
-        val reheated = runtime.dispatch(PetEvent.EnvironmentChanged(environment(41f)))
+        val reheated = runtime.dispatch(PetEvent.EnvironmentChanged(environment(38f)))
         assertEquals(reforming.transform.scaleY, reheated.transform.scaleY, .001f)
-        runtime.dispatch(PetEvent.EnvironmentChanged(environment(38f)))
+        runtime.dispatch(PetEvent.EnvironmentChanged(environment(34f)))
         assertEquals("idle", runtime.dispatch(PetEvent.Tick(.5f)).clipId)
     }
 

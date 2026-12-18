@@ -3,6 +3,8 @@ package com.pixelpals.app.feature.overlay.behavior
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.R
 import com.pixelpals.app.core.motion.PetRandom
+import com.pixelpals.app.core.runtime.pets.YukiRuntimeDefinition
+import com.pixelpals.app.core.thermal.YukiThermalSignal
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -52,10 +54,8 @@ class YukiBehavior(
 
     private fun readBatteryTempC(): Float {
         return try {
-            val intent = (bridge as android.view.View).context
-                .registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
-            val raw = intent?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
-            if (raw == Int.MIN_VALUE) -1f else raw / 10f
+            val context = (bridge as android.view.View).context
+            YukiThermalSignal.readEffectiveCelsius(context) ?: -1f
         } catch (_: Exception) {
             -1f
         }
@@ -313,7 +313,7 @@ class YukiBehavior(
     }
 
     private companion object {
-        /** A partir de 40 °C de batería el dispositivo está realmente caliente. */
-        const val MELT_TEMP_C = 40f
+        /** Entry threshold shared with Home and the runtime Yuki behavior. */
+        const val MELT_TEMP_C = YukiRuntimeDefinition.MELT_ENTER_CELSIUS
     }
 }

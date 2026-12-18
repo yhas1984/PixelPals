@@ -36,9 +36,9 @@ class YukiThermalMemoryTest {
 
         assertTrue(first.update(42f))
         assertTrue(second.update(39f))
-        assertFalse(second.update(38f))
-        assertFalse(first.update(39f))
-        assertTrue(first.update(40f))
+        assertFalse(second.update(35f))
+        assertFalse(first.update(36f))
+        assertTrue(first.update(37f))
 
         val restored = YukiThermalMemory(prefs)
         assertTrue(restored.update(null))

@@ -109,11 +109,7 @@ class HomeSceneView(context: Context) : View(context) {
         com.pixelpals.app.core.thermal.YukiThermalMemory(context)
     private var nextTemperatureRead: Long = 0L
     internal var temperatureReader: () -> Float? = {
-        try {
-            context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
-                ?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
-                ?.takeUnless { it == Int.MIN_VALUE }?.div(10f)
-        } catch (_: SecurityException) { null }
+        com.pixelpals.app.core.thermal.YukiThermalSignal.readEffectiveCelsius(context)
     }
     private var web: TelaHomeWeb = TelaHomeWeb()
     private var jellyHomeMotion: JellyHomeMotion = JellyHomeMotion()

@@ -71,9 +71,11 @@ class CareSceneRenderer {
         return CarePoint((rect.left + x * rect.width()) / width, (rect.top + point.y * rect.height()) / height)
     }
 
-    fun draw(canvas: Canvas, pack: CarePosePack, scene: CareSceneController?, reducedMotion: Boolean, gentle: Boolean, idleMs: Long = 0L): Unit {
+    fun draw(canvas: Canvas, pack: CarePosePack, scene: CareSceneController?, reducedMotion: Boolean, gentle: Boolean,
+             idleMs: Long = 0L, yukiMelt: YukiMeltArt? = null, yukiMeltSeconds: Float = 0f): Unit {
         if (pack.spec.atlas.petId != "corgi") {
-            species.draw(canvas, pack, scene, reducedMotion, gentle, idleMs)
+            species.draw(canvas, pack, scene, reducedMotion, gentle, idleMs,
+                yukiMelt = yukiMelt, yukiMeltSeconds = yukiMeltSeconds)
             return
         }
         val width: Float = canvas.width.toFloat()

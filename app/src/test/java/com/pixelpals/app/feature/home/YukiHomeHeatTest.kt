@@ -20,22 +20,22 @@ class YukiHomeHeatTest {
         heat.updateTemperature(Float.NaN)
         heat.updateTemperature(null)
         assertFalse(heat.active)
-        heat.updateTemperature(40f)
+        heat.updateTemperature(37f)
         assertTrue(heat.isMelted)
-        heat.updateTemperature(39f)
+        heat.updateTemperature(36f)
         assertTrue(heat.active)
-        heat.updateTemperature(38f)
+        heat.updateTemperature(35f)
         assertFalse(heat.isMelted)
     }
 
     @Test fun meltAndRecoveryAreGradualAndClamped() {
         val heat = YukiHomeHeat()
-        heat.updateTemperature(41f)
+        heat.updateTemperature(38f)
         repeat(4) { heat.advance(.1f) }
         assertEquals(.4f, heat.elapsedSeconds, .0001f)
         repeat(20) { heat.advance(.1f) }
         assertEquals(.96f, heat.elapsedSeconds, .0001f)
-        heat.updateTemperature(37f)
+        heat.updateTemperature(34f)
         repeat(2) { heat.advance(.1f) }
         assertEquals(.76f, heat.elapsedSeconds, .0001f)
         repeat(20) { heat.advance(.1f) }
@@ -45,10 +45,10 @@ class YukiHomeHeatTest {
 
     @Test fun reducedMotionFreezesMeltPoseWithoutAnimation() {
         val heat = YukiHomeHeat()
-        heat.updateTemperature(42f)
+        heat.updateTemperature(38f)
         heat.advance(.016f, reducedMotion = true)
         assertEquals(.96f, heat.elapsedSeconds, .0001f)
-        heat.updateTemperature(37f)
+        heat.updateTemperature(34f)
         heat.advance(.016f, reducedMotion = true)
         assertEquals(0f, heat.elapsedSeconds, .0001f)
     }

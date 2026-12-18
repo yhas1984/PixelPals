@@ -38,13 +38,13 @@ class YukiHomeHeatRenderingTest {
                 val x: Float = motion.x
                 val y: Float = motion.y
                 repeat(6) { frame ->
-                    if (frame == 3) { temperature = 37f; scene.pause(); scene.resume() }
+                    if (frame == 3) { temperature = 34f; scene.pause(); scene.resume() }
                     repeat(20) { scene.advanceScene(16) }
                     canvas.save()
                     canvas.translate(frame % 3 * 500f, frame / 3 * 400f)
                     canvas.scale(.5f, .5f)
                     scene.draw(canvas)
-                    canvas.drawText(if (frame < 3) "42 C" else "37 C", 20f, 755f, Paint().apply { textSize = 28f })
+                    canvas.drawText(if (frame < 3) "42 C" else "34 C", 20f, 755f, Paint().apply { textSize = 28f })
                     canvas.restore()
                     assertEquals(x, motion.x, .001f)
                     assertEquals(y, motion.y, .001f)

@@ -19,6 +19,8 @@ import android.os.IBinder
 import android.os.PowerManager
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.thermal.YukiHeatPolicy
+import com.pixelpals.app.core.thermal.YukiThermalSignal
 import android.os.Looper
 import android.os.Build
 import android.util.DisplayMetrics
@@ -56,6 +58,7 @@ class PetService : Service() {
 
     companion object {
         private const val TAG = "PetService"
+        private const val YUKI_THERMAL_POLL_MS = 4_000L
         @Volatile
         var isRunning: Boolean = false
 
@@ -271,6 +274,15 @@ class PetService : Service() {
     private lateinit var selectedPetStore: SelectedPetStore
 
     private val homeCheckHandler = Handler(Looper.getMainLooper())
+    private val yukiThermalRunnable = object : Runnable {
+        override fun run() {
+            if (!isRunning) return
+            petView?.onBatteryTemperatureChanged(
+                YukiThermalSignal.readEffectiveCelsius(this@PetService)
+            )
+            homeCheckHandler.postDelayed(this, YUKI_THERMAL_POLL_MS)
+        }
+    }
     private var userManuallyHidden = false
     private var lastAppliedPetVisible: Boolean? = null
 
@@ -925,7 +937,12 @@ class PetService : Service() {
                     .takeUnless { it == Int.MIN_VALUE }
                     ?.div(10f)
                 petView?.onBatteryChanged(percent, isCharging)
-                petView?.onBatteryTemperatureChanged(temperatureCelsius)
+                petView?.onBatteryTemperatureChanged(
+                    YukiHeatPolicy.effectiveTemperatureCelsius(
+                        temperatureCelsius,
+                        YukiThermalSignal.readThermalStatus(this@PetService),
+                    )
+                )
             }
         }
         try {
@@ -934,6 +951,11 @@ class PetService : Service() {
             Log.w(TAG, "Battery receiver registration failed")
             batteryReceiver = null
         }
+    }
+
+    private fun startYukiThermalPolling() {
+        homeCheckHandler.removeCallbacks(yukiThermalRunnable)
+        homeCheckHandler.post(yukiThermalRunnable)
     }
     
     private fun registerAirplaneReceiver() {
@@ -1025,6 +1047,7 @@ class PetService : Service() {
             if (!isViewAttached) return
             registerScreenReceiver()
             registerBatteryReceiver()
+            startYukiThermalPolling()
             registerAirplaneReceiver()
         } else {
             startHomeForegroundPolling()

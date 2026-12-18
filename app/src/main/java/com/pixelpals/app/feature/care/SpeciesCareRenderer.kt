@@ -148,7 +148,8 @@ class SpeciesCareRenderer {
 
     fun draw(canvas: Canvas, pack: CarePosePack, scene: CareSceneController?, reduced: Boolean,
              gentle: Boolean, idleMs: Long = 0L, desktopSize: Int? = null,
-             desktopBaselineOffsetY: Float? = null, colorFilter: ColorFilter? = null): Unit {
+             desktopBaselineOffsetY: Float? = null, colorFilter: ColorFilter? = null,
+             yukiMelt: YukiMeltArt? = null, yukiMeltSeconds: Float = 0f): Unit {
         val action: CareSceneAction = scene?.action ?: CareSceneAction.PET
         val elapsed: Long = when {
             reduced -> if (scene?.isComplete == true) scene.timing.durationMs else 0L
@@ -190,11 +191,20 @@ class SpeciesCareRenderer {
             yukiEffects.drawPuddle(canvas, ground, actor.width(), YukiCareMotion.meltAt(scene.progress))
         val springPlay: Boolean = action == CareSceneAction.PLAY && profile.play == CarePlayStyle.BOUNCE &&
             scene?.hasContact == true && !scene.isCancelled
+        val meltFrame: Int? = if (pet == PetType.YUKI && yukiMelt != null && yukiMeltSeconds > 0f) {
+            yukiMelt.frameAt(yukiMeltSeconds)
+        } else null
         val atlas: PetAtlasSpec = pack.spec.atlas
-        source.set(frame % atlas.columns * atlas.frameWidth, frame / atlas.columns * atlas.frameHeight,
-            (frame % atlas.columns + 1) * atlas.frameWidth, (frame / atlas.columns + 1) * atlas.frameHeight)
+        if (meltFrame != null) {
+            val melt: YukiMeltArt = yukiMelt!!
+            source.set(meltFrame % melt.columns * melt.frameWidth, meltFrame / melt.columns * melt.frameHeight,
+                (meltFrame % melt.columns + 1) * melt.frameWidth, (meltFrame / melt.columns + 1) * melt.frameHeight)
+        } else {
+            source.set(frame % atlas.columns * atlas.frameWidth, frame / atlas.columns * atlas.frameHeight,
+                (frame % atlas.columns + 1) * atlas.frameWidth, (frame / atlas.columns + 1) * atlas.frameHeight)
+        }
         paint.alpha = (255 * pose.alpha).toInt()
-        paint.isFilterBitmap = atlas.renderHints.filterBitmap
+        paint.isFilterBitmap = if (meltFrame != null) true else atlas.renderHints.filterBitmap
         canvas.save()
         canvas.concat(transform)
         val isWingRest: Boolean = profile.bed == CareBed.WING_WRAP && action == CareSceneAction.REST &&
@@ -204,7 +214,11 @@ class SpeciesCareRenderer {
         val wingRest: Float = ImpCareMotion.getWingRest(scene?.progress ?: 0f, reduced)
         if (isWingRest) impWings.draw(canvas, wingCenter, actor.width(), wingFold, false, wingRest)
         paint.colorFilter = colorFilter
-        canvas.drawBitmap(pack.bitmap, source, actor, paint)
+        if (meltFrame != null) {
+            canvas.drawBitmap(yukiMelt!!.bitmap, source, actor, paint)
+        } else {
+            canvas.drawBitmap(pack.bitmap, source, actor, paint)
+        }
         paint.colorFilter = null
         if (isWingRest) impWings.draw(canvas, wingCenter, actor.width(), wingFold, true, wingRest)
         canvas.restore()
