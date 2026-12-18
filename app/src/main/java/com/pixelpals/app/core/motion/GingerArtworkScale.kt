@@ -5,12 +5,16 @@ object GingerArtworkScale {
     const val GROUND: Float = 368f / 384f
     const val CELL: Float = .875f
     const val CARE_SEATED: Float = .65f
-    /** Care REST cells carry the same authored camera scale as native Ginger. */
-    fun careRest(frame: Int): Float = if (frame in 16..19) CELL / (15f / 16f) else CARE_SEATED
+    /**
+     * The new baby care artwork uses one consistent camera for every action,
+     * including rest; no per-frame scale-up is required.
+     */
+    fun careRest(frame: Int): Float = CARE_SEATED
 
-    fun frame(index: Int): Float = when (index) {
-        0, 1 -> .68f
-        2 -> .70f
-        else -> 1f
-    }
+    /**
+     * The new Ginger baby atlas was generated with one consistent camera for
+     * every pose. The uniform factor keeps her on-screen footprint close to
+     * the retired adult atlas while preserving the new relative pose sizes.
+     */
+    fun frame(index: Int): Float = .80f
 }

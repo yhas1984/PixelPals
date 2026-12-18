@@ -92,7 +92,7 @@ class GingerHomePostureRenderingTest {
         }
         private val frames = HomeSpriteFrames((0 until 22).map { index ->
             atlas to Rect(index % 4 * 192, index / 4 * 192, (index % 4 + 1) * 192, (index / 4 + 1) * 192)
-        }, PointF(96f, 184f), .875f, List(22) { if (it == 0 || it == 1) .68f else if (it == 2) .70f else 1f })
+        }, PointF(96f, 184f), .875f, List(22) { .80f })
         val actual = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
         private val expected = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
         private val target = RectF(0f, 0f, 160f, 160f)
