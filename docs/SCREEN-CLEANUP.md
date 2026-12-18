@@ -19,7 +19,9 @@ Rama: `release/cleanup-screens`, creada desde `main` (`56504a2`). Incluye solo l
 
 ## Verificación
 
-- `:app:compileDebugKotlin`, `:app:compileDebugAndroidTestKotlin`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest` y `:app:compileReleaseKotlin`: en verde.
+- `:app:compileDebugKotlin`, `:app:compileDebugAndroidTestKotlin`, `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, `:app:compileReleaseKotlin` y `:app:lintVitalRelease`/R8: en verde.
+- `:app:assembleRelease` solo falla en `packageRelease` porque en este entorno falta la keystore de release (`SigningConfig "release" is missing required property "storeFile"`); no es un fallo de código.
+- APK de revisión (debug, firmada con la keystore antigua; no instalada): `artifacts/release-cleanup/PixelPals-2.6.5-prod-cleanup-debug.apk`, SHA-256 `b1650ad75c17dde05114504757bc24b51f561cc889867e71d8ed45c1ab6be426`.
 - Pendiente antes de release: pruebas instrumentadas en emulador y comprobación manual del deep link de notificación con una mascota adoptada.
 - Pendiente de decisión: bump de `versionCode`/`versionName` y firma/release.
 
