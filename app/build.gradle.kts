@@ -33,8 +33,8 @@ android {
         applicationId = "com.pixelpals.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30
-        versionName = "2.6.5"
+        versionCode = 31
+        versionName = "2.6.6"
         // Care scenes are a shipped feature in every build variant: an
         // ordinary release must never silently lose the care animations
         // (regression in 2.6.0, built without the old candidate flag).

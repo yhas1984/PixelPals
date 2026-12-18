@@ -1,7 +1,6 @@
-PixelPals 2.6.5: mejoras de accesibilidad y rendimiento.
-· Tienda y Compañeros más legibles con texto grande.
-· TalkBack: descripciones más claras y sin duplicados.
-· Tela usa menos batería en Inicio y en el escritorio.
-· Aviso claro de que la copia de progreso no está cifrada.
-· SDK de anuncios actualizado y correcciones internas de estabilidad.
+PixelPals 2.6.6 simplifica la app:
+· Home reúne ahora los cuidados, la decoración y el estado de tu mascota.
+· Las notificaciones de cuidado te llevan directamente a la acción en Home.
+· Menos pantallas duplicadas y una decoración más clara.
+· Correcciones internas de estabilidad.
 Gracias por cuidar a tus compañeros.
