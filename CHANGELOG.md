@@ -2,6 +2,23 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.6.9] — 2026-12-18
+
+Hogar, objetos y aventuras en 3D, nuevo Bloop y mejoras de Yuki.
+
+### Added
+- **Hogar y decoración 3D:** fondos COZY por mascota, 24 decoraciones y sets personales de cama, juguete, cuenco e insignia, con fallback vectorial cuando falta arte.
+- **Aventuras 3D:** recuerdos de expedición (bosque, noche y Pradera de susurros), retratos de selección y nubes de sueño en 3D.
+- **Nuevo Bloop:** look 3D en Home, cuidados, escritorio y nube, con poses propias y preview estático en Home.
+- **Cuidados 3D:** fondos, herramientas y poses 3D para las mascotas con arte; se conserva el arte 2D como fallback.
+
+### Changed
+- **Yuki:** deshielo térmico más sensible en Home y cuidados.
+- **Arte:** limpieza de la sombra blanca de suelo en Patito y Taro.
+
+### Verificación
+- Assets (280 frames), tests de cuidados, suite JVM y compilación de tests instrumentados en verde.
+
 ## [2.6.8] — 2026-12-18
 
 Rediseño de Ginger bebé.
