@@ -3,20 +3,32 @@ package com.pixelpals.app.feature.care
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import com.pixelpals.app.core.care.scene.*
+import com.pixelpals.app.core.domain.PetType
+import kotlinx.coroutines.runBlocking
 
 class CareStageView(context: Context) : View(context) {
     var pack: CarePosePack? = null
-        set(value) { field = value; if (value != null) scheduleFrame(); invalidate() }
+        set(value) {
+            field = value
+            if (value != null) { scheduleFrame(); loadPreviewArt(value) }
+            else { artGeneration++; bloop3d = null; renderer.bloop3d = null }
+            invalidate()
+        }
     var isGentle: Boolean = false
     var onCompletion: (() -> Unit)? = null
     var onFinished: (() -> Unit)? = null
     var onTimeout: (() -> Unit)? = null
     private val renderer: CareSceneRenderer = CareSceneRenderer()
+    private var bloop3d: Bloop3dPreview.Art? = null
+    private var artGeneration: Int = 0
+    private val bitmapPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     var bedDecorationId: String?
         get() = renderer.bedDecorationId
         set(value) { renderer.bedDecorationId = value; invalidate() }
@@ -54,6 +66,24 @@ class CareStageView(context: Context) : View(context) {
         didFinish = false
         lastFrame = 0L
         scheduleFrame()
+    }
+
+    private fun loadPreviewArt(poses: CarePosePack): Unit {
+        val petType: PetType? = PetType.entries.firstOrNull { it.name.equals(poses.spec.atlas.petId, true) }
+        val generation: Int = ++artGeneration
+        bloop3d = null
+        renderer.bloop3d = null
+        if (petType == null || !Bloop3dPreview.enabled(petType)) return
+        Thread {
+            val loaded: Bloop3dPreview.Art? = runBlocking { Bloop3dPreview.load(context, petType) }
+            post {
+                if (generation == artGeneration && pack === poses) {
+                    bloop3d = loaded
+                    renderer.bloop3d = loaded
+                    invalidate()
+                }
+            }
+        }.start()
     }
 
     fun stop(): Unit {
@@ -94,10 +124,16 @@ class CareStageView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas): Unit {
         super.onDraw(canvas)
         val poses: CarePosePack = pack ?: return
+        val preview: Bloop3dPreview.Art? = bloop3d
         environment?.let {
-            canvas.save(); canvas.scale(width / 1000f, height / 760f)
-            backgroundPainter.drawBackground(canvas, it, java.time.LocalTime.now().hour,
-                pack?.spec?.atlas?.petId?.let { id -> com.pixelpals.app.core.domain.PetType.entries.firstOrNull { type -> type.name.equals(id, true) } })
+            canvas.save()
+            if (preview?.backdrop != null && it == com.pixelpals.app.feature.home.HomeEnvironment.COZY) {
+                canvas.drawBitmap(preview.backdrop, null, RectF(0f, 0f, width.toFloat(), height.toFloat()), bitmapPaint)
+            } else {
+                canvas.scale(width / 1000f, height / 760f)
+                backgroundPainter.drawBackground(canvas, it, java.time.LocalTime.now().hour,
+                    pack?.spec?.atlas?.petId?.let { id -> PetType.entries.firstOrNull { type -> type.name.equals(id, true) } })
+            }
             canvas.restore()
         }
         renderer.draw(canvas, poses, controller, !isMotionEnabled(), isGentle, idleTimeMs)
@@ -124,6 +160,9 @@ class CareStageView(context: Context) : View(context) {
 
     override fun onDetachedFromWindow(): Unit {
         pack = null
+        artGeneration++
+        bloop3d = null
+        renderer.bloop3d = null
         stop()
         // Drop references, not recycle(): a render thread may still be drawing the previous bitmap.
         pack = null

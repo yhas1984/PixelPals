@@ -125,7 +125,8 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
     private fun refreshToolIcons(pet: com.pixelpals.app.core.domain.PetType) {
         buttons.forEach { (action, button) ->
             button.setCompoundDrawables(null, CareToolDrawable(action, dp(22), pet,
-                bedDecorationId = stage.bedDecorationId, toyDecorationId = stage.toyDecorationId), null, null)
+                bedDecorationId = stage.bedDecorationId, toyDecorationId = stage.toyDecorationId)
+                .apply { loadPreviewIcon(context) }, null, null)
         }
     }
 

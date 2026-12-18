@@ -17,6 +17,9 @@ class CareSceneRenderer {
     private val actor: RectF = RectF()
     private val props: CarePropPainter = CarePropPainter()
     private val species: SpeciesCareRenderer = SpeciesCareRenderer()
+    internal var bloop3d: Bloop3dPreview.Art?
+        get() = species.bloop3d
+        set(value) { species.bloop3d = value }
     var bedDecorationId: String?
         get() = props.bedDecorationId
         set(value) { props.bedDecorationId = value; species.bedDecorationId = value }

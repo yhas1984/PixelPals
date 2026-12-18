@@ -22,6 +22,7 @@ import kotlin.math.sin
 /** Shared room/desktop choreography. Corgi retains its separately tuned fetch sequence. */
 class SpeciesCareRenderer {
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val previewPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val source: Rect = Rect()
     private val actor: RectF = RectF()
     private val transform: Matrix = Matrix()
@@ -50,6 +51,7 @@ class SpeciesCareRenderer {
     private var pose: SpeciesCarePose = SpeciesCarePose()
     private var pet: PetType = PetType.DIABLILLO
     private var profile: PetCareProfile = PetCareProfile.forPet(pet)
+    internal var bloop3d: Bloop3dPreview.Art? = null
 
     private fun prepare(pack: CarePosePack, action: CareSceneAction, elapsed: Long, progress: Float,
                         width: Float, height: Float, reduced: Boolean, desktopSize: Int?,
@@ -156,6 +158,11 @@ class SpeciesCareRenderer {
         prepare(pack, action, elapsed, scene?.progress ?: 0f, canvas.width.toFloat(), canvas.height.toFloat(), reduced,
             desktopSize, scene?.playVariation ?: CarePlayVariation.DIRECT, desktopBaselineOffsetY)
         val anchors: CarePoseAnchors = pack.spec.anchors[frame]
+        val preview: Bloop3dPreview.Art? = bloop3d
+        if (pet == PetType.BLOOP && preview != null) {
+            drawBloop3dPreview(canvas, preview, scene, action, anchors, elapsed, reduced, desktopSize)
+            return
+        }
         val ground: CarePoint = point(anchors.ground)
         if (action == CareSceneAction.REST && scene != null && profile.bed != CareBed.WING_WRAP) {
             val bedAlpha: Float = SpeciesRestRecovery.getBedAlpha(profile.bed, scene.progress, reduced)
@@ -225,6 +232,74 @@ class SpeciesCareRenderer {
         props.draw(canvas, CareSceneAction.PLAY, x,
             stageGround - toySize * JellySpringPlayMotion.SPRING_BOTTOM, toySize, pet = pet)
         canvas.restore()
+    }
+
+    /** DEBUG-ONLY Bloop A replacement for the 2D care/desktop-care drawing. */
+    private fun drawBloop3dPreview(
+        canvas: Canvas,
+        art: Bloop3dPreview.Art,
+        scene: CareSceneController?,
+        action: CareSceneAction,
+        anchors: CarePoseAnchors,
+        elapsed: Long,
+        reduced: Boolean,
+        desktopSize: Int?,
+    ): Unit {
+        val subjectWidth: Float = actor.width()
+        val ground: CarePoint = point(anchors.ground)
+        if (action == CareSceneAction.REST && scene != null) {
+            val bedSize: Float = subjectWidth * 1.08f
+            val bedBox = RectF(ground.x - bedSize / 2f, ground.y - bedSize * .58f, ground.x + bedSize / 2f, ground.y + bedSize * .42f)
+            Bloop3dPreview.drawFitted(canvas, art.bed, bedBox, previewPaint)
+        }
+        val bob: Float = if (reduced) 0f else sin(elapsed / 1000f * 2.2f) * subjectWidth * .012f
+        val petBox = RectF(actor.left, actor.top + bob, actor.right, actor.bottom + bob)
+        Bloop3dPreview.drawFitted(canvas, art.poseFor(action), petBox, previewPaint)
+        if (scene != null && action != CareSceneAction.REST) {
+            val tool = art.toolFor(action)
+            if (tool != null) {
+                val pos: CarePoint = bloopToolPosition(canvas, scene, action, anchors)
+                val toolWidth: Float = subjectWidth * when (action) {
+                    CareSceneAction.PLAY -> .34f
+                    CareSceneAction.FEED, CareSceneAction.MEDICINE -> .30f
+                    else -> .31f
+                }
+                val drift: Float = if (reduced) 0f else sin(elapsed / 1000f * 4.2f) * toolWidth * .04f
+                val box = RectF(pos.x - toolWidth / 2f + drift, pos.y - toolWidth / 2f, pos.x + toolWidth / 2f + drift, pos.y + toolWidth / 2f)
+                Bloop3dPreview.drawFitted(canvas, tool, box, previewPaint)
+            }
+        }
+        if (desktopSize != null && action == CareSceneAction.REST && scene?.hasContact == true && !scene.isCancelled) {
+            val dreamAlpha: Float = SpeciesRestRecovery.getDreamAlpha(profile.bed, scene.progress)
+            if (dreamAlpha < 1f) canvas.saveLayerAlpha(null, (255 * dreamAlpha).toInt()) else canvas.save()
+            dreams.drawDesktop(canvas, ground.x, ground.y, actor.width(), scene.animationMs / 1_000f, reduced)
+            canvas.restore()
+        }
+    }
+
+    private fun bloopToolPosition(
+        canvas: Canvas,
+        scene: CareSceneController,
+        action: CareSceneAction,
+        anchors: CarePoseAnchors,
+    ): CarePoint {
+        val size: Float = actor.width()
+        val manual: CarePoint? = scene.prop?.takeUnless { scene.hasContact }
+        if (manual != null) return CarePoint(manual.x * canvas.width, manual.y * canvas.height)
+        if (!scene.hasContact) {
+            return when (action) {
+                CareSceneAction.PLAY -> CarePoint(canvas.width * .78f, canvas.height * .64f)
+                else -> CarePoint(canvas.width * .83f, canvas.height * .70f)
+            }
+        }
+        return when (action) {
+            CareSceneAction.FEED -> point(anchors.mouth).let { CarePoint(it.x - interactionDirection * size * .16f, it.y + size * .02f) }
+            CareSceneAction.MEDICINE -> point(anchors.mouth).let { CarePoint(it.x + interactionDirection * size * .14f, it.y - size * .02f) }
+            CareSceneAction.PET -> point(anchors.head).let { CarePoint(it.x + interactionDirection * size * .05f, it.y - size * .13f) }
+            CareSceneAction.CLEAN -> point(anchors.body).let { CarePoint(it.x + interactionDirection * size * .12f, it.y - size * .02f) }
+            CareSceneAction.PLAY -> point(anchors.ground).let { CarePoint(it.x + interactionDirection * size * .42f, it.y - size * .16f) }
+            CareSceneAction.REST -> point(anchors.ground)
+        }
     }
 
     private fun drawTool(canvas: Canvas, scene: CareSceneController, anchors: CarePoseAnchors, reduced: Boolean): Unit {

@@ -3,10 +3,12 @@ package com.pixelpals.app.feature.care
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.SystemClock
@@ -17,6 +19,7 @@ import androidx.core.content.ContextCompat
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
+import kotlinx.coroutines.runBlocking
 import kotlin.math.sin
 
 /** All care controls exist in the view tree; unavailable ones are dimmed.
@@ -146,6 +149,8 @@ private class CloudActionView(
     private val pet: PetType,
 ) : View(context) {
     private val painter: CarePropPainter = CarePropPainter()
+    private val iconPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var icon: Bitmap? = null
     init {
         contentDescription = context.getString(when (action) {
             CareSceneAction.FEED -> R.string.action_feed
@@ -160,6 +165,12 @@ private class CloudActionView(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         background = RippleDrawable(ColorStateList.valueOf(ContextCompat.getColor(context, R.color.surface_tinted)),
             null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) })
+        if (Bloop3dPreview.enabled(pet)) {
+            Thread {
+                val loaded: Bitmap? = runBlocking { Bloop3dPreview.loadIcon(context, pet, action) }
+                post { icon = loaded; invalidate() }
+            }.start()
+        }
     }
 
     fun setUnavailable(unavailable: Boolean): Unit {
@@ -195,7 +206,12 @@ private class CloudActionView(
             CareSceneAction.REST -> canvas.scale(1f, 1f + phase * .06f, x, y)
             CareSceneAction.MEDICINE -> canvas.rotate(phase * 7f, x, y)
         }
-        painter.draw(canvas, action, x, y, size, pet = pet)
+        val bitmap: Bitmap? = icon
+        if (bitmap != null) {
+            Bloop3dPreview.drawFitted(canvas, bitmap, RectF(x - size / 2f, y - size / 2f, x + size / 2f, y + size / 2f), iconPaint)
+        } else {
+            painter.draw(canvas, action, x, y, size, pet = pet)
+        }
         canvas.restore()
     }
 }

@@ -79,6 +79,9 @@ class SpeciesDesktopCare(
                     return@launch
                 }
                 val loaded: CarePosePack = CarePoseLoader.load(context.assets, pet)
+                if (Bloop3dPreview.enabled(pet)) {
+                    renderer.bloop3d = Bloop3dPreview.load(context, pet)
+                }
                 val decorationDao = AppServices.companions(context).dao
                 val placements = decorationDao.getPlacements(pet.name.lowercase())
                 renderer.toyDecorationId = com.pixelpals.app.feature.home.CareDecorationSelection.careToy(
@@ -145,6 +148,7 @@ class SpeciesDesktopCare(
         scene = null
         pack?.bitmap?.recycle()
         pack = null
+        renderer.bloop3d = null
         requestId = null
         result = null
         elapsedRemainderMs = 0f

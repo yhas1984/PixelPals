@@ -1,13 +1,20 @@
 package com.pixelpals.app.feature.care
 
+import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
+import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.home.DecorationCatalog
 import com.pixelpals.app.feature.home.DecorationKind
+import kotlinx.coroutines.runBlocking
 
 /** Tools in the tray use exactly the same illustrations as the scene. */
 class CareToolDrawable(
@@ -17,6 +24,8 @@ class CareToolDrawable(
     bedDecorationId: String? = null,
     toyDecorationId: String? = null,
 ) : Drawable() {
+    private val iconPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var icon: Bitmap? = null
     private val homeToy = action == CareSceneAction.PLAY &&
         ((pet == PetType.TARO && (toyDecorationId == null || toyDecorationId == "ball")) ||
             (toyDecorationId != "ball" && DecorationCatalog.find(toyDecorationId ?: "")?.kind == DecorationKind.TOY))
@@ -26,9 +35,27 @@ class CareToolDrawable(
         this.bedDecorationId = bedDecorationId
         this.toyDecorationId = toyDecorationId
     }
-    init { setBounds(0, 0, size, size) }
+    init {
+        setBounds(0, 0, size, size)
+    }
+
+    /** Loads the DEBUG Bloop A icon; harmless for other pets or release. */
+    fun loadPreviewIcon(context: Context): Unit {
+        if (!Bloop3dPreview.enabled(pet)) return
+        Thread {
+            val loaded: Bitmap? = runBlocking { Bloop3dPreview.loadIcon(context, pet, action) }
+            Handler(Looper.getMainLooper()).post { icon = loaded; invalidateSelf() }
+        }.start()
+    }
     override fun draw(canvas: Canvas): Unit {
         val size = minOf(bounds.width(), bounds.height()).toFloat()
+        val bitmap: Bitmap? = icon
+        if (bitmap != null) {
+            val box = RectF(bounds.exactCenterX() - size / 2f, bounds.exactCenterY() - size / 2f,
+                bounds.exactCenterX() + size / 2f, bounds.exactCenterY() + size / 2f)
+            Bloop3dPreview.drawFitted(canvas, bitmap, box, iconPaint)
+            return
+        }
         // Home props use a floor anchor and a larger source viewport than hand tools.
         val scale = if (homeToy) .58f else if (homeBed) .80f else .86f
         val offset = if (homeToy) .08f else if (homeBed) .23f else 0f
