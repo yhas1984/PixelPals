@@ -11,9 +11,13 @@ import android.view.MotionEvent
 import android.view.View
 import com.pixelpals.app.core.care.scene.*
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.feature.home.Other3dArtwork
 import kotlinx.coroutines.runBlocking
 
 class CareStageView(context: Context) : View(context) {
+    init {
+        Other3dArtwork.preloadDreams(context)
+    }
     var pack: CarePosePack? = null
         set(value) {
             field = value

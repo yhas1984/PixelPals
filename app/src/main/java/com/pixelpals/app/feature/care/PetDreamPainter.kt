@@ -3,13 +3,17 @@ package com.pixelpals.app.feature.care
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
+import com.pixelpals.app.feature.home.Other3dArtwork
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /** A small thought cloud. All movement stops with the user's reduced-motion setting. */
-internal class PetDreamPainter {
+internal class PetDreamPainter(private val use3d: Boolean = false) {
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val bitmapPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val cloudBounds: RectF = RectF(-72f, -92f, 72f, 52f)
     private val path: Path = Path()
     fun draw(canvas: Canvas, x: Float, floor: Float, size: Float, seconds: Float, reduced: Boolean): Unit {
         val center: Float = (x + size * .26f).coerceIn(100f, 900f)
@@ -28,9 +32,18 @@ internal class PetDreamPainter {
     private fun drawCloud(canvas: Canvas, center: Float, top: Float, scale: Float, seconds: Float, reduced: Boolean): Unit {
         val drift: Float = if (reduced) 0f else sin(seconds * .9f) * 3f
         val opacity: Int = if (reduced) 255 else ((seconds - 1.4f) / .6f * 255).toInt().coerceIn(0, 255)
+        val mode: Int = if (reduced) 0 else (seconds / 8f).toInt() % 3
         canvas.save()
         canvas.translate(center, top + drift * scale)
         canvas.scale(scale, scale)
+        if (use3d) {
+            Other3dArtwork.dreamCloud(mode)?.let { bitmap ->
+                bitmapPaint.alpha = opacity
+                canvas.drawBitmap(bitmap, null, cloudBounds, bitmapPaint)
+                canvas.restore()
+                return
+            }
+        }
         paint.style = Paint.Style.FILL
         paint.color = 0xfff8f2ff.toInt()
         paint.alpha = opacity
@@ -41,7 +54,7 @@ internal class PetDreamPainter {
         canvas.drawCircle(18f, -52f, 26f, paint)
         paint.color = 0xff87698f.toInt()
         paint.alpha = opacity
-        when (if (reduced) 0 else (seconds / 8f).toInt() % 3) {
+        when (mode) {
             1 -> drawHeart(canvas)
             2 -> drawBall(canvas)
             else -> drawMoon(canvas)

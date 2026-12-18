@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.PetCatalogItem
+import com.pixelpals.app.feature.home.Other3dArtwork
 
 enum class PetCatalogMode {
     SELECTION,
@@ -70,7 +71,8 @@ class PetCatalogAdapter(
             val item: PetCatalogItem = row.item
             val displayName: String = item.petType?.let { context.getString(it.displayNameResId) } ?: item.displayName
             val descriptionText: String = item.petType?.let { context.getString(it.descriptionResId) } ?: item.description
-            image.setImageResource(item.previewResId)
+            val portrait: android.graphics.Bitmap? = Other3dArtwork.portrait(context, item.petType)
+            if (portrait != null) image.setImageBitmap(portrait) else image.setImageResource(item.previewResId)
             name.text = displayName
             description.text = descriptionText.replace("\n", " · ")
             badge.text = context.getString(

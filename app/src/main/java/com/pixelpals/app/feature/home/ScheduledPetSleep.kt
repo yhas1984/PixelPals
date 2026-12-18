@@ -23,11 +23,12 @@ class ScheduledPetSleep(private val context: Context, private val pet: PetType, 
     private val motion = CompanionMotion()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val target = RectF()
-    private val dreams = PetDreamPainter()
+    private val dreams = PetDreamPainter(use3d = true)
     private val bedPainter = com.pixelpals.app.feature.care.CarePropPainter()
     private var placedBed: String? = null
     private var bedLoaded: Boolean = false
     init {
+        Other3dArtwork.preloadDreams(context)
         scope.launch {
             com.pixelpals.app.core.services.AppServices.companions(context).dao
                 .observePlacements(pet.name.lowercase())

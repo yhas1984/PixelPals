@@ -26,6 +26,7 @@ import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy
 import com.pixelpals.app.feature.home.CompanionPreferences
+import com.pixelpals.app.feature.home.Other3dArtwork
 
 /**
  * Full-screen first-run companion carousel. One pet per page, playing that
@@ -379,7 +380,8 @@ class CompanionCarouselDialogFragment : DialogFragment() {
 
             private fun showFallbackArtwork(pet: PetType) {
                 try {
-                    artwork.setImageResource(pet.spriteResId)
+                    val portrait: android.graphics.Bitmap? = Other3dArtwork.portrait(itemView.context, pet)
+                    if (portrait != null) artwork.setImageBitmap(portrait) else artwork.setImageResource(pet.spriteResId)
                 } catch (_: Exception) {
                     artwork.setImageDrawable(null)
                 }

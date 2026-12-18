@@ -93,7 +93,7 @@ class PetView(
         companionTraits = com.pixelpals.app.feature.home.CompanionTraits.derive(petType, home, petStatus.bond)
     }
     private val companionPreferences = com.pixelpals.app.feature.home.CompanionPreferences(context)
-    private val dreamPainter = com.pixelpals.app.feature.care.PetDreamPainter()
+    private val dreamPainter = com.pixelpals.app.feature.care.PetDreamPainter(use3d = true)
     private var bloop3d: com.pixelpals.app.feature.care.PetCare3dPreview.Art? = null
     private val bloop3dPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private var dreamSeconds: Float = 0f
@@ -302,6 +302,7 @@ class PetView(
         }
 
     init {
+        com.pixelpals.app.feature.home.Other3dArtwork.preloadDreams(context)
         // The care cloud exists in every build; only its presentation
         // (animated scene vs functional fallback) depends on care assets.
         contentDescription = context.getString(R.string.desktop_pet_actions, context.getString(petType.displayNameResId))

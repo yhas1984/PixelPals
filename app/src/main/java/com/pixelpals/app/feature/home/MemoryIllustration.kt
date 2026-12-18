@@ -9,23 +9,37 @@ class MemoryIllustration(context: Context, private val kind: String, private val
     private val pet: com.pixelpals.app.core.domain.PetType = com.pixelpals.app.core.domain.PetType.CORGI) : View(context) {
     private val painter = HomeScenePainter()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val scenePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var scene: Bitmap? = null
     private val heart = Path()
     private val careTool = if (kind == "care") com.pixelpals.app.core.care.scene.CareSceneAction.entries
         .firstOrNull { it.name == detail }?.let { com.pixelpals.app.feature.care.CareToolDrawable(it, 1, pet) }
         else null
-    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
+    init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        Other3dArtwork.memoryPath(kind, detail)?.let { path ->
+            Other3dArtwork.load(context, path) { bitmap ->
+                if (bitmap != null) post {
+                    scene = bitmap
+                    invalidate()
+                }
+            }
+        }
+    }
     override fun onDraw(canvas: Canvas) {
+        val sceneBitmap: Bitmap? = scene
+        if (sceneBitmap != null) {
+            drawScene(canvas, sceneBitmap)
+            drawCareTool(canvas)
+            return
+        }
         canvas.save()
         canvas.scale(width / 1000f, height / 760f)
         painter.drawBackground(canvas, if (kind == "expedition" && detail == "forest") HomeEnvironment.GARDEN else ExpeditionDestination.find(detail)?.environment ?: HomeEnvironment.COZY, 14)
-        careTool?.let { tool ->
+        careTool?.let {
             canvas.restore()
             // The card is wide: draw tools in screen space to keep balls, food and beds proportional.
-            val size: Int = (minOf(width, height) * .90f).toInt()
-            val left: Int = (width - size) / 2
-            val top: Int = (height - size) / 2
-            tool.setBounds(left, top, left + size, top + size)
-            tool.draw(canvas)
+            drawCareTool(canvas)
             return
         }
         val decoration: Decoration? = if (kind == "object") DecorationCatalog.find(detail) else null
@@ -82,6 +96,22 @@ class MemoryIllustration(context: Context, private val kind: String, private val
             canvas.drawPath(heart, paint)
         }
         canvas.restore()
+    }
+    private fun drawScene(canvas: Canvas, bitmap: Bitmap): Unit {
+        val scale: Float = maxOf(width / bitmap.width.toFloat(), height / bitmap.height.toFloat())
+        val drawnWidth: Float = bitmap.width * scale
+        val drawnHeight: Float = bitmap.height * scale
+        val left: Float = (width - drawnWidth) / 2f
+        val top: Float = (height - drawnHeight) / 2f
+        canvas.drawBitmap(bitmap, null, RectF(left, top, left + drawnWidth, top + drawnHeight), scenePaint)
+    }
+    private fun drawCareTool(canvas: Canvas): Unit {
+        val tool = careTool ?: return
+        val size: Int = (minOf(width, height) * .90f).toInt()
+        val left: Int = (width - size) / 2
+        val top: Int = (height - size) / 2
+        tool.setBounds(left, top, left + size, top + size)
+        tool.draw(canvas)
     }
     private fun star(canvas: Canvas, x: Float, y: Float, radius: Float): Unit {
         heart.reset()

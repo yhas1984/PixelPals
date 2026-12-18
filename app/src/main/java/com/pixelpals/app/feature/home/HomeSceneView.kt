@@ -21,7 +21,7 @@ import kotlin.math.*
 private const val TELA_HOME_FRAME_DELAY_MS: Long = 33L
 
 class HomeSceneView(context: Context) : View(context) {
-    private val dreamPainter: PetDreamPainter = PetDreamPainter()
+    private val dreamPainter: PetDreamPainter = PetDreamPainter(use3d = true)
     private val painter: HomeScenePainter = HomeScenePainter()
     private var art3d: Home3dArtwork? = null
     private var loadingPet: Boolean = false
@@ -176,6 +176,7 @@ class HomeSceneView(context: Context) : View(context) {
         isClickable = true
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         contentDescription = context.getString(R.string.home_scene_description, context.getString(pet.displayNameResId))
+        Other3dArtwork.preloadDreams(context)
     }
 
     /** Advances only visible scene time; also used by deterministic Android render reviews. */

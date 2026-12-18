@@ -37,7 +37,7 @@ class SpeciesCareRenderer {
         set(value) { props.toyDecorationId = value }
 
     private val yukiEffects: YukiCarePainter = YukiCarePainter()
-    private val dreams: PetDreamPainter = PetDreamPainter()
+    private val dreams: PetDreamPainter = PetDreamPainter(use3d = true)
     private val foam: CareFoamPainter = CareFoamPainter()
     private val cloud: CloudCarePainter = CloudCarePainter()
     private val impWings: ImpWingPainter = ImpWingPainter()

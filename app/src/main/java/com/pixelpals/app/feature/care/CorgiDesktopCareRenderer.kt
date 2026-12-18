@@ -27,7 +27,7 @@ class CorgiDesktopCareRenderer {
         get() = props.bedDecorationId
         set(value) { props.bedDecorationId = value }
 
-    private val dreams: PetDreamPainter = PetDreamPainter()
+    private val dreams: PetDreamPainter = PetDreamPainter(use3d = true)
     private val foam: CareFoamPainter = CareFoamPainter()
 
     fun draw(canvas: Canvas, pack: CarePosePack, spriteSize: Int, elapsedMs: Long,
