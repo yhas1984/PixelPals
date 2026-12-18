@@ -30,10 +30,7 @@ class DecorationPreview(context: Context, private val item: Decoration, private 
 object DecorationDialogs {
     fun show(context: Context, item: Decoration, world: CompanionWorld, pet: PetType, model: CompanionViewModel,
              onUse: ((CareSceneAction) -> Unit)? = null, onPlaceByTouch: (() -> Unit)? = null): Unit {
-        val column = HomeUi.column(context)
-        column.addView(DecorationPreview(context, item, pet), android.widget.LinearLayout.LayoutParams(-1, HomeUi.dp(context, 150)))
-        val dialog: AlertDialog = AlertDialog.Builder(context).setTitle(DecorationPresentation.title(context, item, pet)).setView(column)
-            .setNegativeButton(R.string.home_done, null).create()
+        val (dialog, column) = buildDialog(context, item, pet)
         column.addView(HomeUi.button(context, context.getString(R.string.home_place), true) {
             dialog.dismiss(); if (onPlaceByTouch != null) onPlaceByTouch() else choosePosition(context, item, world, pet, model)
         })
@@ -50,6 +47,42 @@ object DecorationDialogs {
 
         }
         dialog.show()
+    }
+
+    /** Shared preview dialog used by the decoration shop. */
+    fun showStore(
+        context: Context,
+        item: Decoration,
+        owned: Boolean,
+        pet: PetType,
+        onPlace: () -> Unit,
+        onBuy: () -> Unit,
+    ): AlertDialog {
+        val (dialog, column) = buildDialog(context, item, pet)
+        if (owned) {
+            column.addView(HomeUi.button(context, context.getString(R.string.home_place), true) {
+                dialog.dismiss(); onPlace()
+            })
+        } else if (item.expedition != null) {
+            column.addView(HomeUi.text(context, context.getString(R.string.home_reward), 14f))
+        } else {
+            column.addView(HomeUi.button(context, context.getString(R.string.home_buy, item.price), true) {
+                dialog.dismiss(); onBuy()
+            })
+        }
+        dialog.show()
+        return dialog
+    }
+
+    private fun buildDialog(context: Context, item: Decoration, pet: PetType): Pair<AlertDialog, android.widget.LinearLayout> {
+        val column: android.widget.LinearLayout = HomeUi.column(context)
+        column.addView(DecorationPreview(context, item, pet), android.widget.LinearLayout.LayoutParams(-1, HomeUi.dp(context, 150)))
+        val dialog: AlertDialog = AlertDialog.Builder(context)
+            .setTitle(DecorationPresentation.title(context, item, pet))
+            .setView(column)
+            .setNegativeButton(R.string.home_done, null)
+            .create()
+        return dialog to column
     }
 
     private fun choosePosition(context: Context, item: Decoration, world: CompanionWorld, pet: PetType, model: CompanionViewModel): Unit {

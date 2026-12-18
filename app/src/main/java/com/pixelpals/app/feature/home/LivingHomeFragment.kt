@@ -24,6 +24,7 @@ import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.data.repository.PetProgress
 import com.pixelpals.app.feature.care.*
 import com.pixelpals.app.navigation.*
+import com.pixelpals.app.status.CareAction
 import kotlinx.coroutines.*
 
 open class LivingHomeFragment : Fragment() {
@@ -52,6 +53,9 @@ open class LivingHomeFragment : Fragment() {
     private var errorText: Button? = null
     private var currentPet: PetType? = null
     private var loadJob: Job? = null
+    private var deepLinkJob: Job? = null
+    private var pendingDeepLinkPetId: String? = null
+    private var pendingDeepLinkAction: String? = null
     private var petSceneReleased: Boolean = false
     private var treasureJob: Job? = null
     private var postcardJob: Job? = null
@@ -173,7 +177,6 @@ open class LivingHomeFragment : Fragment() {
             }
         }
         decorationControls = HomeUi.row(context,
-            HomeUi.button(context, getString(R.string.home_add_object)) { showDecorations() },
             HomeUi.button(context, getString(R.string.home_done), true) { scene?.isEditing = false }
         ).also { it.visibility = View.GONE; column.addView(it) }
         firstHomeGuide = FirstHomeGuideView(context, { openCare(CareSceneAction.PET) }, ::requestDesktop)
@@ -341,6 +344,48 @@ open class LivingHomeFragment : Fragment() {
                 launch { model.error.collect { errorText?.visibility = if (it) View.VISIBLE else View.GONE } }
                 launch { while (isActive) { model.refresh(); delay(30_000) } }
             }
+        }
+        maybeOpenDeepLinkCare()
+    }
+
+    /** Entry point used by care reminders routed to Home. */
+    fun openCareFromDeepLink(petId: String?, actionName: String) {
+        pendingDeepLinkPetId = petId
+        pendingDeepLinkAction = actionName
+        maybeOpenDeepLinkCare()
+    }
+
+    private fun maybeOpenDeepLinkCare() {
+        val actionName: String = pendingDeepLinkAction ?: return
+        if (view == null) return
+        deepLinkJob?.cancel()
+        deepLinkJob = viewLifecycleOwner.lifecycleScope.launch {
+            val requested: PetType? = pendingDeepLinkPetId?.let { id ->
+                PetType.entries.firstOrNull { it.name.lowercase() == id }
+            }
+            if (requested != null && requested != model.pet.value) {
+                val unlocked: Boolean = runCatching {
+                    AppServices.repository(requireContext()).isPetUnlocked(requested)
+                }.getOrDefault(false)
+                if (unlocked) {
+                    SelectedPetStore(requireContext()).save(requested)
+                    model.refresh()
+                }
+            }
+            repeat(100) {
+                if (!isAdded) return@launch
+                val target: PetType = requested?.takeIf { it == model.pet.value } ?: model.pet.value
+                if (model.pet.value == target && currentPet == target && panel != null && careModel != null) {
+                    pendingDeepLinkPetId = null
+                    pendingDeepLinkAction = null
+                    val careAction: CareAction? = CareAction.entries.firstOrNull { it.name == actionName }
+                    openCare(CareSceneAction.entries.firstOrNull { it.careAction == careAction })
+                    return@launch
+                }
+                delay(100L)
+            }
+            pendingDeepLinkPetId = null
+            pendingDeepLinkAction = null
         }
     }
 

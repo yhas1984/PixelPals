@@ -121,26 +121,6 @@ class SpeciesCareRenderingTest {
         } finally { bitmap.recycle() }
     }
 
-    @Test fun statsNameIsLocalizedAndDoesNotClipAtLargeFontSizes(): Unit {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            for (language: String in listOf("es", "en")) for (scale: Float in listOf(1f, 1.6f)) {
-                val configuration: Configuration = Configuration(context.resources.configuration).apply {
-                    setLocale(Locale.forLanguageTag(language)); fontScale = scale
-                }
-                val localized = ContextThemeWrapper(context.createConfigurationContext(configuration), R.style.Theme_PixelPals)
-                val root: View = LayoutInflater.from(localized).inflate(R.layout.activity_pet_selection, null)
-                val button: Button = root.findViewById(R.id.btnOpenDashboard)
-                assertEquals(if (language == "es") "Estadísticas de tu mascota" else "Pet Stats", button.text.toString())
-                val width: Int = (280 * localized.resources.displayMetrics.density).toInt()
-                button.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-                button.layout(0, 0, width, button.measuredHeight)
-                assertTrue(button.layout.height <= button.height - button.compoundPaddingTop - button.compoundPaddingBottom)
-                repeat(button.lineCount) { assertEquals(0, button.layout.getEllipsisCount(it)) }
-            }
-        }
-    }
-
     @Test fun impNeverPlaysTheMalformedFaceOrQuadrupedApproach(): Unit = runBlocking {
         val pack: CarePosePack = CarePoseLoader.load(context.assets, PetType.DIABLILLO)
         assertEquals(3, pack.spec.getFrame(CareSceneAction.PET, 0))

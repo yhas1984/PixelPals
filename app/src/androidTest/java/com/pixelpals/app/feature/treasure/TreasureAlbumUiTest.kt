@@ -23,7 +23,6 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.database.TreasureItem
-import com.pixelpals.app.status.PetDashboardActivity
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.Matchers.containsString
 import org.junit.After
@@ -38,7 +37,6 @@ class TreasureAlbumUiTest {
     private val context: Context = instrumentation.targetContext
     private val database: AppDatabase = AppDatabase.getDatabase(context)
     private var albumScenario: ActivityScenario<TreasureAlbumActivity>? = null
-    private var dashboardScenario: ActivityScenario<PetDashboardActivity>? = null
 
     @Before
     fun setUp(): Unit = runBlocking {
@@ -52,7 +50,6 @@ class TreasureAlbumUiTest {
     @After
     fun tearDown(): Unit {
         albumScenario?.close()
-        dashboardScenario?.close()
     }
 
     @Test
@@ -95,26 +92,6 @@ class TreasureAlbumUiTest {
     }
 
     @Test
-    fun dashboardExposesCollectionCardAndAlbumAction(): Unit = runBlocking {
-        database.treasureDao().insertTreasure(TreasureItem("🦴", 1, 100L, 100L, 1))
-        database.treasureDao().insertTreasure(TreasureItem("🍀", 1, 100L, 100L, 1))
-        dashboardScenario = ActivityScenario.launch(PetDashboardActivity::class.java)
-        var albumOpened = false
-        try {
-            awaitDashboardCollectionReady(context.getString(R.string.treasure_collection_progress, 2, 19))
-            scrollToDashboardCollectionWithGestures()
-            onView(withId(R.id.btnDashboardCollection)).check(matches(isDisplayingAtLeast(90))).perform(click())
-            albumOpened = true
-            awaitOpenedAlbumReady(context.getString(R.string.treasure_collection_progress, 2, 19))
-            onView(withText(context.getString(R.string.treasure_collection_progress, 2, 19)))
-                .check(matches(isDisplayed()))
-            onView(withId(R.id.recyclerViewTreasures)).check(matches(isDisplayed()))
-        } finally {
-            if (albumOpened) runCatching { pressBack() }
-        }
-    }
-
-    @Test
     fun giftRefreshFailureKeepsCollectionVisibleAndOffersRetry(): Unit {
         albumScenario = ActivityScenario.launch(TreasureAlbumActivity::class.java)
         awaitRecyclerItemCount(19)
@@ -153,38 +130,6 @@ class TreasureAlbumUiTest {
         }
     }
 
-    private fun scrollToDashboardCollectionWithGestures(): Unit {
-        // Exercise the user's scroll path. Espresso scrollTo aligns an off-screen
-        // descendant once; asynchronous dashboard reflow can invalidate that position.
-        for (attempt in 0 until 12) {
-            if (awaitDashboardCollectionSettled()) return
-            onView(withId(R.id.dashboardScroll)).perform(swipeUp())
-        }
-        throw AssertionError("Dashboard collection button was not reachable by scrolling")
-    }
-
-    /**
-     * Tras un swipe el ScrollView puede seguir inercialmente en movimiento; un tap
-     * durante ese fling se consume al detener el scroll en lugar de pulsar el botón.
-     * Se espera a que el botón esté visible y su rectángulo estable antes de pulsarlo.
-     */
-    private fun awaitDashboardCollectionSettled(): Boolean {
-        var previousRect: android.graphics.Rect? = null
-        repeat(16) {
-            Thread.sleep(120)
-            var visible: Boolean = false
-            var rect: android.graphics.Rect? = null
-            dashboardScenario!!.onActivity { activity ->
-                val button = activity.findViewById<android.widget.Button>(R.id.btnDashboardCollection)
-                visible = isDisplayingAtLeast(90).matches(button)
-                rect = android.graphics.Rect().also(button::getGlobalVisibleRect)
-            }
-            if (visible && rect == previousRect) return true
-            previousRect = rect
-        }
-        return false
-    }
-
     private fun awaitRecyclerItemCount(expected: Int): Unit {
         val deadline: Long = System.currentTimeMillis() + UI_TIMEOUT_MILLIS
         while (System.currentTimeMillis() < deadline) {
@@ -206,25 +151,6 @@ class TreasureAlbumUiTest {
             Thread.sleep(POLL_INTERVAL_MILLIS)
         }
         throw AssertionError("Treasure $emoji did not reach count $expected")
-    }
-
-    private fun awaitDashboardCollectionReady(expectedText: String): Unit {
-        val deadline: Long = System.currentTimeMillis() + UI_TIMEOUT_MILLIS
-        while (System.currentTimeMillis() < deadline) {
-            var ready: Boolean = false
-            dashboardScenario!!.onActivity { activity ->
-                val scroll = activity.findViewById<android.widget.ScrollView>(R.id.dashboardScroll)
-                val progress = activity.findViewById<android.widget.TextView>(R.id.txtCollectionProgress)
-                val button = activity.findViewById<android.widget.Button>(R.id.btnDashboardCollection)
-                ready = progress.text.toString() == expectedText &&
-                    !activity.window.decorView.isLayoutRequested &&
-                    scroll.isLaidOut && !scroll.isLayoutRequested &&
-                    button.isShown && button.isLaidOut && button.height > 0
-            }
-            if (ready) return
-            Thread.sleep(POLL_INTERVAL_MILLIS)
-        }
-        throw AssertionError("Dashboard collection card did not load")
     }
 
     private fun awaitOpenedAlbumReady(expectedText: String): Unit {

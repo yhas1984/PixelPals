@@ -78,27 +78,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Pet Selection Screen -->
-        <activity
-            android:name=".PetSelectionActivity"
-            android:exported="false"
-            android:label="@string/choose_your_pet"
-            android:noHistory="true"
-            android:theme="@style/Theme.PixelPals" />
-
-        <activity
-            android:name=".status.PetDashboardActivity"
-            android:exported="false"
-            android:theme="@style/Theme.PixelPals"
-            android:label="@string/dashboard_title" />
-
-        <activity
-            android:name=".feature.store.StoreActivity"
-            android:exported="false"
-            android:theme="@style/Theme.PixelPals"
-            android:noHistory="true"
-            android:label="@string/store_title" />
-
         <!-- Pet Foreground Service -->
         <service
             android:name=".PetService"

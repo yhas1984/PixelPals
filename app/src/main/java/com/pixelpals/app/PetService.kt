@@ -29,7 +29,7 @@ import android.view.WindowManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import com.pixelpals.app.status.PetDashboardActivity
+import com.pixelpals.app.navigation.PixelPalsDestination
 import com.pixelpals.app.feature.overlay.behavior.OverlayPollPolicy
 import com.pixelpals.app.feature.overlay.behavior.OverlayVisibilityPolicy
 import com.pixelpals.app.feature.overlay.behavior.OverlayVisibilityState
@@ -875,7 +875,7 @@ class PetService : Service() {
         val contentIntent = PendingIntent.getActivity(
             this,
             100,
-            Intent(this, PetDashboardActivity::class.java),
+            MainActivity.createIntent(this, PixelPalsDestination.HOME),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val stopIntent = PendingIntent.getService(

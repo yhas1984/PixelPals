@@ -44,18 +44,6 @@
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
             <Button
-                android:id="@+id/btnDashboard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/button_tall"
-                android:layout_marginTop="@dimen/space_s"
-                android:backgroundTint="@color/surface_subtle"
-                android:insetBottom="0dp"
-                android:text="@string/open_dashboard"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textStyle="bold" />
-            <Button
                 android:id="@+id/btnAlbum"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/button_tall"

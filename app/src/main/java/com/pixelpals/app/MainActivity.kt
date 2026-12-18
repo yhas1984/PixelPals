@@ -34,12 +34,15 @@ import com.pixelpals.app.navigation.RootDestinationReducer
 import com.pixelpals.app.navigation.RootNavigationController
 import com.pixelpals.app.navigation.RootNavigator
 import com.pixelpals.app.navigation.StoreSection
+import com.pixelpals.app.status.CareAction
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity(), RootNavigator {
     companion object {
         private const val EXTRA_DESTINATION: String = "root_destination"
         private const val EXTRA_STORE_SECTION: String = "root_store_section"
+        private const val EXTRA_CARE_ACTION: String = "suggested_care_action"
+        private const val EXTRA_CARE_PET_ID: String = "pet_care_pet_id"
         private const val STATE_DESTINATION: String = "state_root_destination"
         private const val STATE_STORE_SECTION: String = "state_store_section"
 
@@ -52,6 +55,13 @@ class MainActivity : AppCompatActivity(), RootNavigator {
             storeSection?.let { putExtra(EXTRA_STORE_SECTION, it.name) }
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
+
+        /** Deep link used by care reminders: Home opens the requested care action. */
+        fun createCareIntent(context: Context, petType: PetType, action: CareAction): Intent =
+            createIntent(context, PixelPalsDestination.HOME).apply {
+                putExtra(EXTRA_CARE_ACTION, action.name)
+                putExtra(EXTRA_CARE_PET_ID, petType.name.lowercase())
+            }
     }
 
     private lateinit var binding: ActivityRootBinding
@@ -90,6 +100,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
             ?.let(::parseStoreSection)
             ?: parseStoreSection(intent)
         showDestination(requestedDestination, requestedSection, false)
+        handleCareDeepLink(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -99,6 +110,18 @@ class MainActivity : AppCompatActivity(), RootNavigator {
             intent.getStringExtra(EXTRA_DESTINATION),
         ) ?: PixelPalsDestination.HOME
         showDestination(destination, parseStoreSection(intent), currentDestination != destination)
+        handleCareDeepLink(intent)
+    }
+
+    private fun handleCareDeepLink(source: Intent) {
+        val action: String = source.getStringExtra(EXTRA_CARE_ACTION) ?: return
+        val petId: String? = source.getStringExtra(EXTRA_CARE_PET_ID)
+        source.removeExtra(EXTRA_CARE_ACTION)
+        source.removeExtra(EXTRA_CARE_PET_ID)
+        if (currentDestination != PixelPalsDestination.HOME) navigate(PixelPalsDestination.HOME)
+        val home: HomeFragment? = supportFragmentManager
+            .findFragmentByTag(PixelPalsDestination.HOME.fragmentTag) as? HomeFragment
+        home?.openCareFromDeepLink(petId, action)
     }
 
     override fun onResume() {

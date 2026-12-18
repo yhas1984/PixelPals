@@ -58,30 +58,27 @@ class DecorationsTabFragment : Fragment() {
     }
     private fun preview(item: Decoration, owned: Boolean): Unit {
         previewDialog?.dismiss()
-        val messageContext: android.content.Context = requireContext().applicationContext
-        val builder: AlertDialog.Builder = AlertDialog.Builder(requireContext()).setTitle(DecorationPresentation.title(requireContext(), item, model.pet.value))
-            .setView(DecorationPreview(requireContext(), item, model.pet.value))
-            .setNegativeButton(android.R.string.cancel, null)
-        if (owned) builder.setPositiveButton(R.string.home_place) { _, _ ->
-            val navigator: RootNavigator = activity as? RootNavigator ?: return@setPositiveButton
-            requireActivity().supportFragmentManager.setFragmentResult(LivingHomeFragment.PLACE_OBJECT_RESULT,
-                Bundle().apply {
-                    putString("decoration", item.id)
-                    putString("pet", model.pet.value.name)
-                })
-            navigator.navigate(PixelPalsDestination.HOME)
-        } else if (item.expedition != null) builder.setMessage(R.string.home_reward)
-        else builder.setPositiveButton(getString(R.string.home_buy, item.price)) { _, _ ->
-            model.perform {
-                val result: CoinSpendResult = model.repository.purchase(item.id)
-                if (result == CoinSpendResult.InsufficientFunds) Toast.makeText(messageContext, R.string.home_no_coins, Toast.LENGTH_LONG).show()
-                if (result is CoinSpendResult.Failure) error(result.reason)
-                (parentFragment as? com.pixelpals.app.feature.store.StoreFragment)?.getStoreViewModel()?.refresh()
-            }
-        }
-        previewDialog = builder.create().also { dialog ->
+        previewDialog = DecorationDialogs.showStore(
+            context = requireContext(), item = item, owned = owned, pet = model.pet.value,
+            onPlace = {
+                val navigator: RootNavigator? = activity as? RootNavigator
+                if (navigator != null) {
+                    requireActivity().supportFragmentManager.setFragmentResult(LivingHomeFragment.PLACE_OBJECT_RESULT,
+                        Bundle().apply { putString("decoration", item.id); putString("pet", model.pet.value.name) })
+                    navigator.navigate(PixelPalsDestination.HOME)
+                }
+            },
+            onBuy = {
+                val messageContext: android.content.Context = requireContext().applicationContext
+                model.perform {
+                    val result: CoinSpendResult = model.repository.purchase(item.id)
+                    if (result == CoinSpendResult.InsufficientFunds) Toast.makeText(messageContext, R.string.home_no_coins, Toast.LENGTH_LONG).show()
+                    if (result is CoinSpendResult.Failure) error(result.reason)
+                    (parentFragment as? com.pixelpals.app.feature.store.StoreFragment)?.getStoreViewModel()?.refresh()
+                }
+            },
+        ).also { dialog ->
             dialog.setOnDismissListener { if (previewDialog === dialog) previewDialog = null }
-            dialog.show()
             updatePurchaseState(model.busy.value)
         }
     }
