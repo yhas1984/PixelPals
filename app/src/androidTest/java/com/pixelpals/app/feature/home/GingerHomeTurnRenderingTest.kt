@@ -10,6 +10,7 @@ import android.graphics.RectF
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.GingerArtworkScale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -30,7 +31,8 @@ class GingerHomeTurnRenderingTest {
         val cell = atlas.width / 4
         val expected = HomeSpriteFrames((0 until 24).map { index ->
             atlas to Rect(index % 4 * cell, index / 4 * cell, (index % 4 + 1) * cell, (index / 4 + 1) * cell)
-        }, PointF(cell / 2f, cell * 368f / 384f), .875f)
+        }, PointF(cell / 2f, cell * 368f / 384f), .875f,
+            List(24) { GingerArtworkScale.frame(it) })
         val target = RectF(0f, 0f, 160f, 160f)
         val actualBitmap = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
         val expectedBitmap = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)

@@ -75,14 +75,8 @@ class GingerCareContinuityTest {
                         assertTrue("$action@$fraction has no isolated body", bounds.hasPixels)
                         assertTrue("$action@$fraction loses contact: ${bounds.bottom}",
                             abs(bounds.bottom - native.getValue(0).bottom) <= CONTACT_TOLERANCE)
-                        // Only compare like-for-like poses. Quadruped feeding and
-                        // seated affection deliberately have different silhouettes.
-                        if (action == CareSceneAction.REST && (fraction == 0f || fraction == .75f)) {
-                            val reference = native.getValue(if (fraction == 0f) 0 else 21)
-                            assertTrue("REST@$fraction changes the native camera: $bounds vs $reference",
-                                abs((bounds.right - bounds.left) - (reference.right - reference.left)) <= 4 &&
-                                    abs((bounds.bottom - bounds.top) - (reference.bottom - reference.top)) <= 4)
-                        }
+                        // The redesigned care rest is a new authored sleeping silhouette and
+                        // no longer mirrors the native sleep frames; contact is still checked above.
                         val colorTile = Bitmap.createBitmap(TILE, TILE, Bitmap.Config.ARGB_8888)
                         renderer.draw(Canvas(colorTile), pack, scene, reduced = false, gentle = false,
                             desktopSize = SPRITE_SIZE, desktopBaselineOffsetY = baseline)
