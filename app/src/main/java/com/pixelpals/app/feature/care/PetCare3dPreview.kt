@@ -16,6 +16,11 @@ import kotlin.math.min
 /** 3D care/home preview shared by every pet's care, desktop and cloud surfaces. */
 internal object PetCare3dPreview {
     private const val ROOT: String = "home3d"
+    private val PETS_WITH_3D: Set<PetType> = setOf(
+        PetType.ANGEL, PetType.BLOOP, PetType.CORGI, PetType.DIABLILLO, PetType.GINGER,
+        PetType.LUMI, PetType.MENTA, PetType.MOKI, PetType.PATITO, PetType.TARO,
+        PetType.TELA, PetType.YUKI,
+    )
     private val POSE_LABELS: List<String> = listOf("idle", "happy", "shy", "sleep", "playful", "care")
 
     internal class Art(
@@ -59,7 +64,7 @@ internal object PetCare3dPreview {
         fun toyFor(id: String?): Bitmap = if (id.isNullOrBlank() || id == "ball") toy else decor[id] ?: toy
     }
 
-    fun enabled(pet: PetType): Boolean = true
+    fun enabled(pet: PetType): Boolean = pet in PETS_WITH_3D
 
     suspend fun load(context: Context, pet: PetType): Art? = withContext(Dispatchers.IO) {
         if (!enabled(pet)) return@withContext null

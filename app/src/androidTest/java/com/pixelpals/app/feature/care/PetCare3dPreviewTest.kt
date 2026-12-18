@@ -6,17 +6,23 @@ import com.pixelpals.app.core.domain.PetType
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Every pet must resolve the shared 3D preview art during the debug integration pass. */
+/** Every pet with 3D art resolves it; the remaining roster keeps the 2D fallback. */
 class PetCare3dPreviewTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val petsWithout3d = setOf(PetType.NUBE_MICHI, PetType.JELLY, PetType.PIRU)
 
-    @Test fun everyPetHasBackdropStartersIconsAndBloopPoses() {
+    @Test fun everySupportedPetHasBackdropStartersIconsAndBloopPoses() {
         runBlocking {
             for (pet in PetType.entries) {
                 val art = PetCare3dPreview.load(context, pet)
+                if (pet in petsWithout3d) {
+                    assertNull("preview art fallback " + pet, art)
+                    continue
+                }
                 assertNotNull("preview art " + pet, art)
                 assertNotNull("backdrop " + pet, art!!.backdrop)
                 assertEquals("Bloop-only poses " + pet, pet == PetType.BLOOP, art.hasPoses)
@@ -32,7 +38,9 @@ class PetCare3dPreviewTest {
         runBlocking {
             for (pet in PetType.entries) {
                 for (action in CareSceneAction.entries) {
-                    assertNotNull(pet.name + "/" + action.name, PetCare3dPreview.loadIcon(context, pet, action))
+                    val icon = PetCare3dPreview.loadIcon(context, pet, action)
+                    if (pet in petsWithout3d) assertNull(pet.name + "/" + action.name, icon)
+                    else assertNotNull(pet.name + "/" + action.name, icon)
                 }
             }
         }

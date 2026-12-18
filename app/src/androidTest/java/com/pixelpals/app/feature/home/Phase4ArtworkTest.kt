@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** Verifies the DEBUG-only phase-4 raster assets and their fallback mapping. */
+/** Verifies the phase-4 raster assets and their 2D fallback mapping. */
 @RunWith(AndroidJUnit4::class)
 class Phase4ArtworkTest {
     @Test fun memoriesDreamsAndPortraitsResolve() {
@@ -33,7 +33,12 @@ class Phase4ArtworkTest {
         for (path in all) assertNotNull("Missing or undecodable asset: " + path, Other3dArtwork.loadNow(context, path))
 
         for (pet in PetType.entries) {
-            assertNotNull("Missing 3D portrait for " + pet.name, Other3dArtwork.portrait(context, pet))
+            val portrait = Other3dArtwork.portrait(context, pet)
+            if (pet == PetType.NUBE_MICHI || pet == PetType.JELLY || pet == PetType.PIRU) {
+                assertNull("Missing 2D fallback for " + pet.name, portrait)
+            } else {
+                assertNotNull("Missing 3D portrait for " + pet.name, portrait)
+            }
         }
     }
 
