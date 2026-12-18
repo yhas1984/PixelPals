@@ -33,12 +33,7 @@ class Phase4ArtworkTest {
         for (path in all) assertNotNull("Missing or undecodable asset: " + path, Other3dArtwork.loadNow(context, path))
 
         for (pet in PetType.entries) {
-            val portrait = Other3dArtwork.portrait(context, pet)
-            if (pet == PetType.NUBE_MICHI || pet == PetType.JELLY || pet == PetType.PIRU) {
-                assertNull("Missing 2D fallback for " + pet.name, portrait)
-            } else {
-                assertNotNull("Missing 3D portrait for " + pet.name, portrait)
-            }
+            assertNotNull("Missing 3D portrait for " + pet.name, Other3dArtwork.portrait(context, pet))
         }
     }
 

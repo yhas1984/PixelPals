@@ -16,6 +16,9 @@ Hogar, objetos y aventuras en 3D, nuevo Bloop y mejoras de Yuki.
 - **Yuki:** deshielo térmico más sensible en Home y cuidados.
 - **Arte:** limpieza de la sombra blanca de suelo en Patito y Taro.
 
+### Removed
+- **Roster:** se retiran Nube-Michi, Jelly y Piru; el roster queda en 12 mascotas. Los backups antiguos filtran sus filas y una selección guardada de una de ellas cae a Corgi. La compra premium de Piru deja de ofrecerse.
+
 ### Verificación
 - Assets (280 frames), tests de cuidados, suite JVM y compilación de tests instrumentados en verde.
 

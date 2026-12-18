@@ -10,14 +10,12 @@ import com.pixelpals.app.database.HomeDecorationEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.File
 
-/** Guards the raster home/object pass: assets resolve for the 12 supported pets and the rest fall back. */
+/** Guards the raster home/object pass: assets must resolve and render for every pet. */
 class Home3dArtworkTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val petsWithout3d = setOf(PetType.NUBE_MICHI, PetType.JELLY, PetType.PIRU)
 
     @Test fun everyPetResolvesAll3dAssets() {
         runBlocking {
@@ -25,12 +23,6 @@ class Home3dArtworkTest {
             for (pet in PetType.entries) {
                 val art = Home3dArtwork.load(context, pet)
                 assertEquals("decor " + pet, 24, art.decorSpriteCount)
-                if (pet in petsWithout3d) {
-                    assertNull("backdrop fallback " + pet, art.backdrop)
-                    assertNull("signature fallback " + pet, art.signature)
-                    assertEquals("starters fallback " + pet, 0, art.starterSpriteCount)
-                    continue
-                }
                 assertNotNull("backdrop " + pet, art.backdrop)
                 assertNotNull("signature " + pet, art.signature)
                 assertEquals("starters " + pet, 3, art.starterSpriteCount)
