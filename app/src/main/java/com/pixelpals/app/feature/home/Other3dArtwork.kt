@@ -3,16 +3,14 @@ package com.pixelpals.app.feature.home
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.core.domain.PetType
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
 /**
- * DEBUG-ONLY raster art for phase 4: journal memories, dream clouds and selection portraits.
- * Every surface keeps its existing vector/2D painter as fallback when the debug flag is off
- * or when an asset is missing.
+ * Raster art for phase 4: journal memories, dream clouds and selection portraits.
+ * Every surface keeps its existing vector/2D painter as fallback when an asset is missing.
  */
 internal object Other3dArtwork {
     private const val ROOT: String = "home3d"
@@ -26,7 +24,7 @@ internal object Other3dArtwork {
     private val waiters = ConcurrentHashMap<String, CopyOnWriteArrayList<(Bitmap?) -> Unit>>()
     private val queued = ConcurrentHashMap.newKeySet<String>()
 
-    fun enabled(): Boolean = BuildConfig.DEBUG
+    fun enabled(): Boolean = true
 
     /** Forest/night/meadow expedition memories, care and bond; object keeps the vector illustration. */
     fun memoryPath(kind: String, detail: String): String? = when {

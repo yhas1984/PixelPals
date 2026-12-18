@@ -10,7 +10,6 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import com.pixelpals.app.R
-import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.HomeDecorationEntity
@@ -343,7 +342,7 @@ class HomeSceneView(context: Context) : View(context) {
         bloopPreview = null
         val walk: HomeLocomotion = HomeLocomotion.load(context, type)
         val sceneArt: Home3dArtwork? = if (restPreview) null else Home3dArtwork.load(context, type)
-        val previewArt: Bitmap? = if (BuildConfig.DEBUG && type == PetType.BLOOP) {
+        val previewArt: Bitmap? = if (type == PetType.BLOOP) {
             Home3dArtwork.loadBloopPreview(context)
         } else {
             null
@@ -546,7 +545,7 @@ class HomeSceneView(context: Context) : View(context) {
         val melting: Boolean = pet == PetType.YUKI && yukiHeat.active
         val preview: Bitmap? = bloopPreview
         if (pet == PetType.BLOOP && preview != null) {
-            // DEBUG-ONLY static Bloop A look preview; replace with Bloop A animation frames.
+            // Static Bloop A look for Home; its care/desktop 3D uses PetCare3dPreview poses.
             canvas.drawBitmap(preview, null, fittedRect(preview, actor), bitmapPaint)
         } else {
             sprites.draw(canvas, paint, actor, motion, reduced, if (melting) "melt" else webClip ?: visit?.clip,

@@ -72,7 +72,7 @@ internal class Home3dArtwork(
             decode(context.applicationContext.assets, path)
         }
 
-        /** DEBUG-ONLY Bloop A static preview; release builds never call this. */
+        /** Bloop A static Home look used by release and debug builds. */
         suspend fun loadBloopPreview(context: Context): Bitmap? = withContext(Dispatchers.IO) {
             decode(context.applicationContext.assets, ROOT + "/pets/bloop_a.webp")
         }

@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.home.DecorationCatalog
@@ -14,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.min
 
-/** DEBUG-ONLY 3D care/home preview shared by every pet's care, desktop and cloud surfaces. */
+/** 3D care/home preview shared by every pet's care, desktop and cloud surfaces. */
 internal object PetCare3dPreview {
     private const val ROOT: String = "home3d"
     private val POSE_LABELS: List<String> = listOf("idle", "happy", "shy", "sleep", "playful", "care")
@@ -60,7 +59,7 @@ internal object PetCare3dPreview {
         fun toyFor(id: String?): Bitmap = if (id.isNullOrBlank() || id == "ball") toy else decor[id] ?: toy
     }
 
-    fun enabled(pet: PetType): Boolean = BuildConfig.DEBUG
+    fun enabled(pet: PetType): Boolean = true
 
     suspend fun load(context: Context, pet: PetType): Art? = withContext(Dispatchers.IO) {
         if (!enabled(pet)) return@withContext null
