@@ -544,6 +544,6 @@
     <string name="store_pet_preview_description">Preview of %1$s</string>
     <string name="rate_pixelpals">Rate PixelPals</string>
     <string name="selection_locked_missing_format">%1$s costs %2$d coins. You have %3$d, so you need %4$d more. Earn coins by caring, daily tasks and expeditions, or get them in the store.</string>
-    <string name="selection_locked_ready_format">%1$s costs %2$d coins and you have %3$d. You can unlock them in the store.</string>
+    <string name="selection_locked_ready_format">%1$s costs %2$d coins and you have %3$d. You can unlock it right here.</string>
     <string name="selection_locked_go_store">Go to store</string>
 </resources>

@@ -1,6 +1,5 @@
-PixelPals 2.6.6 simplifies the app:
-· Home now brings together care, decorating and your companion's status.
-· Care reminders take you straight to the action in Home.
-· Fewer duplicate screens and clearer decorating.
-· Internal stability fixes.
+PixelPals 2.6.7: fewer repeated steps.
+· Unlock premium pets directly in Pals.
+· Home is now the only place to place decorations; the store is for buying.
+· Clearer access to Pals and the treasure album.
 Thanks for caring for your companions.

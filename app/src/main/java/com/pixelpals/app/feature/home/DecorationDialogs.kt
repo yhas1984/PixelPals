@@ -55,14 +55,11 @@ object DecorationDialogs {
         item: Decoration,
         owned: Boolean,
         pet: PetType,
-        onPlace: () -> Unit,
         onBuy: () -> Unit,
     ): AlertDialog {
         val (dialog, column) = buildDialog(context, item, pet)
         if (owned) {
-            column.addView(HomeUi.button(context, context.getString(R.string.home_place), true) {
-                dialog.dismiss(); onPlace()
-            })
+            column.addView(HomeUi.text(context, context.getString(R.string.home_owned_place_hint), 14f))
         } else if (item.expedition != null) {
             column.addView(HomeUi.text(context, context.getString(R.string.home_reward), 14f))
         } else {

@@ -29,10 +29,7 @@ import kotlinx.coroutines.*
 
 open class LivingHomeFragment : Fragment() {
     companion object {
-        const val PLACE_OBJECT_RESULT: String = "home_place_store_object"
     }
-    private var requestedPlacement: String? = null
-    private var requestedPlacementPet: String? = null
     private lateinit var model: CompanionViewModel
     private var scene: HomeSceneView? = null
     private var panel: CareScenePanel? = null
@@ -99,14 +96,6 @@ open class LivingHomeFragment : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?): Unit {
         super.onCreate(savedInstanceState)
         model = ViewModelProvider(this)[CompanionViewModel::class.java]
-        requestedPlacement = savedInstanceState?.getString("store_placement")
-        requestedPlacementPet = savedInstanceState?.getString("store_placement_pet")
-        parentFragmentManager.setFragmentResultListener(PLACE_OBJECT_RESULT, this) { _, result ->
-            requestedPlacement = result.getString("decoration")
-            requestedPlacementPet = result.getString("pet")
-            model.refresh()
-            beginRequestedPlacement()
-        }
         childFragmentManager.setFragmentResultListener(PetNameDialogFragment.RESULT, this) { _, _ -> model.refresh() }
         childFragmentManager.setFragmentResultListener(
             com.pixelpals.app.feature.onboarding.CompanionCarouselDialogFragment.RESULT_KEY, this,
@@ -204,7 +193,6 @@ open class LivingHomeFragment : Fragment() {
             HomeUi.button(context, getString(R.string.home_decorate)) { showDecorations() },
             HomeUi.button(context, getString(R.string.home_share)) { sharePostcard() }.also { postcardButton = it }))
         travel = HomeUi.button(context, getString(R.string.home_desktop)) { requestDesktop() }.also(column::addView)
-        column.addView(HomeUi.button(context, getString(R.string.home_choose_pet)) { (activity as? RootNavigator)?.navigate(PixelPalsDestination.PETS) })
         column.addView(HomeUi.button(context, getString(R.string.home_rename)) { showAdoption() })
         panel = CareScenePanel(context).also {
             it.visibility = View.GONE
@@ -504,7 +492,6 @@ open class LivingHomeFragment : Fragment() {
             } catch (exception: CancellationException) { throw exception
             } catch (_: Exception) { model.error.value = true }
         }
-        loadJob?.invokeOnCompletion { scene?.post { if (isAdded) beginRequestedPlacement() } }
     }
 
     private fun render(world: CompanionWorld): Unit {
@@ -522,7 +509,6 @@ open class LivingHomeFragment : Fragment() {
             isTravelling = world.expedition?.petId == home.petId
             invalidate()
         }
-        beginRequestedPlacement()
         scene?.environment?.let { panel?.setHomeEnvironment(it) }
         DecorationCatalog.find(home.favoriteObject)?.let {
             val title = DecorationPresentation.title(requireContext(), it, model.pet.value)
@@ -677,24 +663,6 @@ open class LivingHomeFragment : Fragment() {
             }.show()
     }
 
-    private fun beginRequestedPlacement(): Unit {
-        val id: String = requestedPlacement ?: return
-        val view: HomeSceneView = scene ?: return
-        val pet: PetType = model.pet.value
-        if (lastWorld.home?.petId != pet.name.lowercase() || view.pet != pet || loadJob?.isActive == true) return
-        if (requestedPlacementPet != pet.name || DecorationCatalog.find(id) == null) {
-            requestedPlacement = null
-            requestedPlacementPet = null
-            return
-        }
-        if (lastWorld.inventory.none { it.decorationId == id }) return
-        requestedPlacement = null
-        requestedPlacementPet = null
-        view.beginPlacement(id)
-        revealContent(view)
-        notifyUser(R.string.home_touch_place_hint)
-    }
-
     private fun showDecoration(item: Decoration): Unit {
         val pet: PetType = model.pet.value
         DecorationDialogs.show(requireContext(), item, lastWorld, pet, model,
@@ -791,7 +759,6 @@ open class LivingHomeFragment : Fragment() {
         super.onStop()
     }
     override fun onPause(): Unit { desktopPermissionJob?.cancel(); postcardJob?.cancel(); webFeeding?.cancel(); closeCare(); scene?.pause(); careModel?.setRoomVisible(false); super.onPause() }
-    override fun onSaveInstanceState(outState: Bundle): Unit { outState.putString("store_placement", requestedPlacement); outState.putString("store_placement_pet", requestedPlacementPet); super.onSaveInstanceState(outState) }
     override fun onDestroyView(): Unit {
         introductionDialog?.dismiss()
         introductionDialog = null

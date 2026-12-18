@@ -163,7 +163,7 @@ class AppJourneyRenderingReviewTest {
                     capture(scenario, File(output, "home-$suffix.png"))
                 }
                 ActivityScenario.launch<MainActivity>(
-                    MainActivity.createIntent(context, PixelPalsDestination.STORE, StoreSection.PREMIUM),
+                    MainActivity.createIntent(context, PixelPalsDestination.STORE, StoreSection.COSMETICS),
                 ).use { scenario ->
                     waitForLoaded(scenario, PixelPalsDestination.STORE, "es")
                     capture(scenario, File(output, "store-$suffix.png"))

@@ -162,7 +162,7 @@ class StoreFragment : Fragment() {
 
     fun getCurrentSection(): StoreSection = StoreSection.entries.firstOrNull { section ->
         section.pageIndex == binding.storePager.currentItem
-    } ?: StoreSection.PREMIUM
+    } ?: StoreSection.COSMETICS
 
     fun openCoinsTab() {
         selectSection(StoreSection.COINS)
@@ -206,8 +206,8 @@ class StoreFragment : Fragment() {
         tabMediator = TabLayoutMediator(binding.storeTabs, binding.storePager) { tab, position ->
             tab.text = getString(
                 when (position) {
-                    StoreSection.PREMIUM.pageIndex -> R.string.store_tab_pets
                     StoreSection.COSMETICS.pageIndex -> R.string.store_tab_extras
+                    StoreSection.COINS.pageIndex -> R.string.store_tab_coins
                     StoreSection.DECORATIONS.pageIndex -> R.string.store_tab_home
                     else -> R.string.store_tab_coins
                 },
@@ -466,7 +466,6 @@ class StoreFragment : Fragment() {
         override fun getItemCount(): Int = StoreSection.entries.size
 
         override fun createFragment(position: Int): Fragment = when (position) {
-            StoreSection.PREMIUM.pageIndex -> PetsTabFragment()
             StoreSection.COSMETICS.pageIndex -> CosmeticsTabFragment()
             StoreSection.DECORATIONS.pageIndex -> com.pixelpals.app.feature.home.DecorationsTabFragment()
             else -> CoinsTabFragment()

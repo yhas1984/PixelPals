@@ -17,10 +17,9 @@ enum class PixelPalsDestination(@param:IdRes val menuId: Int, val fragmentTag: S
 }
 
 enum class StoreSection(val pageIndex: Int) {
-    PREMIUM(0),
-    COSMETICS(1),
-    COINS(2),
-    DECORATIONS(3),
+    COSMETICS(0),
+    COINS(1),
+    DECORATIONS(2),
 }
 
 interface RootNavigator {
