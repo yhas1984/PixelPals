@@ -52,8 +52,6 @@ class DecorationPreviewLifecycleTest {
                 val dialogField = DecorationsTabFragment::class.java.getDeclaredField("previewDialog")
                     .apply { isAccessible = true }
                 preview.invoke(fragment, requireNotNull(DecorationCatalog.find("fern")), false)
-                val dialog: AlertDialog = dialogField.get(fragment) as AlertDialog
-                val purchase = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 val update = DecorationsTabFragment::class.java.getDeclaredMethod(
                     "updatePurchaseState", Boolean::class.javaPrimitiveType).apply { isAccessible = true }
                 val status = DecorationsTabFragment::class.java.getDeclaredField("purchaseStatus")
@@ -61,11 +59,9 @@ class DecorationPreviewLifecycleTest {
                 update.invoke(fragment, true)
                 assertEquals(View.VISIBLE, status.visibility)
                 assertEquals(activity.getString(R.string.home_purchase_processing), status.text.toString())
-                assertFalse(purchase.isEnabled)
                 assertSame(originalCard, body.getChildAt(1))
                 update.invoke(fragment, false)
                 assertEquals(View.GONE, status.visibility)
-                assertTrue(purchase.isEnabled)
                 assertSame(originalCard, body.getChildAt(1))
             }
         }

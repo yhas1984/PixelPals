@@ -43,7 +43,6 @@ import com.pixelpals.app.databinding.ActivityMainBinding
 import com.pixelpals.app.feature.treasure.TreasureAlbumActivity
 import com.pixelpals.app.navigation.PixelPalsDestination
 import com.pixelpals.app.navigation.RootNavigator
-import com.pixelpals.app.status.PetDashboardActivity
 import com.pixelpals.app.notifications.PetCareNotificationManager
 import com.pixelpals.app.notifications.PetCareNotificationScheduler
 import com.pixelpals.app.notifications.PetCareReminderPreferences
@@ -299,10 +298,6 @@ class SettingsFragment : Fragment() {
         binding.btnAlbum.setOnClickListener {
             analytics.track("album_opened")
             startActivity(Intent(requireContext(), TreasureAlbumActivity::class.java))
-        }
-        binding.btnDashboard.setOnClickListener {
-            analytics.track("dashboard_opened_from_main")
-            startActivity(Intent(requireContext(), PetDashboardActivity::class.java))
         }
         binding.btnExportProgress.setOnClickListener {
             exportProgressLauncher.launch("pixelpals-progress.json")
@@ -615,7 +610,6 @@ class SettingsFragment : Fragment() {
     private fun animateEntrance() {
         val views: List<View> = listOf(
             binding.btnUserName,
-            binding.btnDashboard,
             binding.btnAlbum,
             binding.switchSound,
             binding.switchHaptics,

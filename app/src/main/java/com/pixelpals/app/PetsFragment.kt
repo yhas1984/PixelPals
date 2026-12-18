@@ -26,7 +26,6 @@ import com.pixelpals.app.navigation.PixelPalsDestination
 import com.pixelpals.app.navigation.RootNavigator
 import com.pixelpals.app.navigation.StoreSection
 import com.pixelpals.app.status.CareAction
-import com.pixelpals.app.status.PetDashboardActivity
 import com.pixelpals.app.status.PetMood
 import kotlinx.coroutines.launch
 
@@ -61,9 +60,6 @@ class PetsFragment : Fragment() {
         adapter = PetCatalogAdapter(PetCatalogMode.SELECTION, ::handlePetAction)
         binding.catalogList.layoutManager = LinearLayoutManager(requireContext())
         binding.catalogList.adapter = adapter
-        binding.btnOpenDashboard.setOnClickListener {
-            startActivity(Intent(requireContext(), PetDashboardActivity::class.java))
-        }
         collectUiState()
     }
 

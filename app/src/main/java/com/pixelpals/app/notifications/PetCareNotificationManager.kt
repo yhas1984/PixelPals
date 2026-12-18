@@ -16,7 +16,7 @@ import com.pixelpals.app.R
 import com.pixelpals.app.core.care.CareReminderDecision
 import com.pixelpals.app.core.care.CareReminderType
 import com.pixelpals.app.core.domain.PetType
-import com.pixelpals.app.status.PetDashboardActivity
+import com.pixelpals.app.MainActivity
 
 object PetCareNotificationManager {
     const val CHANNEL_ID: String = "pixelpals_pet_care"
@@ -59,11 +59,7 @@ object PetCareNotificationManager {
         val contentIntent = PendingIntent.getActivity(
             context,
             2_200 + decision.type.ordinal,
-            PetDashboardActivity.createIntent(context, decision.action, "care_notification").apply {
-                // El Dashboard debe abrir/registrar la mascota de la notificación,
-                // no la que esté seleccionada si el usuario cambió de compañero.
-                putExtra(EXTRA_PET_ID, petType.name.lowercase())
-            },
+            MainActivity.createCareIntent(context, petType, decision.action),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val snoozeIntent = PendingIntent.getBroadcast(
