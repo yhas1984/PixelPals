@@ -22,13 +22,13 @@ class Phase4ArtworkTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("memories/forest.webp", Other3dArtwork.memoryPath("expedition", "forest"))
         assertEquals("memories/night.webp", Other3dArtwork.memoryPath("expedition", "night"))
+        assertEquals("memories/meadow.webp", Other3dArtwork.memoryPath("expedition", "meadow"))
         assertEquals("memories/care.webp", Other3dArtwork.memoryPath("care", "FEED"))
         assertEquals("memories/bond.webp", Other3dArtwork.memoryPath("bond", ""))
         assertEquals("memories/bond.webp", Other3dArtwork.memoryPath("adopt", ""))
         assertNull("Object memories keep the vector object illustration", Other3dArtwork.memoryPath("object", "ball"))
-        assertNull("Meadow keeps its vector clearing until it has its own scene", Other3dArtwork.memoryPath("expedition", "meadow"))
 
-        val files = listOf("forest", "night", "care", "bond").map { "memories/" + it + ".webp" }
+        val files = listOf("forest", "night", "meadow", "care", "bond").map { "memories/" + it + ".webp" }
         val all = files + (0..2).map { Other3dArtwork.dreamPath(it) }
         for (path in all) assertNotNull("Missing or undecodable asset: " + path, Other3dArtwork.loadNow(context, path))
 

@@ -28,10 +28,11 @@ internal object Other3dArtwork {
 
     fun enabled(): Boolean = BuildConfig.DEBUG
 
-    /** Forest/night expedition memories, care and bond; object/meadow keep the vector illustration. */
+    /** Forest/night/meadow expedition memories, care and bond; object keeps the vector illustration. */
     fun memoryPath(kind: String, detail: String): String? = when {
         kind == "expedition" && detail == "forest" -> "memories/forest.webp"
         kind == "expedition" && detail == "night" -> "memories/night.webp"
+        kind == "expedition" && detail == "meadow" -> "memories/meadow.webp"
         kind == "care" -> "memories/care.webp"
         kind == "bond" || kind == "adopt" -> "memories/bond.webp"
         else -> null
