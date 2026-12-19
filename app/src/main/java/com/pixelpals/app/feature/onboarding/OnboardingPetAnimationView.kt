@@ -7,6 +7,7 @@ import android.widget.FrameLayout
 import androidx.core.view.isVisible
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.home.HomeSceneView
+import com.pixelpals.app.core.stage.PetStage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -100,7 +101,9 @@ class OnboardingPetAnimationView @JvmOverloads constructor(
         val jobScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = jobScope
         loadJob = jobScope.launch {
-            val result = runCatching { scene.loadPet(current) }
+            // The first-run carousel always introduces the fresh BABY stage,
+            // even though no growth record exists yet for these pages.
+            val result = runCatching { scene.loadPet(current, PetStage.BABY) }
             if (pet != current) return@launch
             if (result.isFailure) {
                 loaded = false

@@ -3,9 +3,11 @@
 Fecha: 2026-12-19. Rama: `feat/bebes-evolucion`.
 
 **Estado:** los 12 packs bebé 2D están completos e integrados. El flujo de crecimiento está activado
-por defecto en debug y release. QA: 28 tests instrumentados en teléfono, unit tests de growth y
-`compileReleaseKotlin` en verde; QA manual del flujo completo con Corgi y Bloop y del arranque bebé
-de Moki. No se ha publicado en Play.
+por defecto en debug y release. El carrusel de primera elección y las tarjetas de Compañeros usan arte
+bebé para mascotas nuevas; el retrato adulto aparece solo cuando la mascota ya es Adulta. QA: 28 tests
+instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde;
+QA manual del flujo completo con Corgi y Bloop, arranque bebé de Moki y carrusel real Corgi/Bloop bebé.
+No se ha publicado en Play.
 
 ## Regla de producto
 
@@ -34,7 +36,11 @@ de Moki. No se ha publicado en Play.
   - Hogar: `HomeLocomotion`, `HomeRestArtwork`, `HomeSceneView`, `HomeLegacyClips`.
   - Overlay: `PetViewBridge.petType/petStage`, `BaseBehavior`, `CorgiBehavior`, `GingerBehavior`,
     `TelaBehavior`, `ImpBehavior`, `PetView` y recreación del overlay en `PetService`.
-  - Pals: el catálogo usa el icono de la etapa y el retrato adulto solo en Adulto.
+  - Pals: icono bebé para mascotas nuevas/bloqueadas sin registro y para etapa Bebé; retrato adulto
+    solo cuando la mascota ya es Adulta (o es un adulto legado adoptado sin registro). El retrato
+    cambia al evolucionar. La regla vive en `PetCatalogPreviewPolicy`.
+  - Carrusel de primera elección (`CompanionCarouselDialogFragment`): reproduce la animación de
+    reposo Bebé de las 5 mascotas base y usa su icono bebé como fallback.
   - `EvolutionSpritesLoader` carga el arte por mascota, sin Corgi hardcodeado.
 - **Auto-adopción** de mascotas base desde Pals y corrección del `firstSeenAt` transitorio.
 - **Guards** de las 12 mascotas en `BabyPackGuard.requiredAssets`; todos completos.
@@ -53,6 +59,11 @@ de Moki. No se ha publicado en Play.
 
 - `EvolutionPacksTest`: los 12 guards completos, icono bebé distinto del adulto, cuidados de 24 frames
   con alfa y `HomeLocomotion` bebé cargable para todas.
+- `OnboardingRestPreviewTest` (2): render de la animación de reposo Bebé de las 5 mascotas base, con
+  movimiento normal y reducido.
+- `PetCatalogPreviewPolicyTest` (4) + tests de catálogo/Pals en teléfono:
+  `PetCatalogAccessibilityTest`, `SelectedPetStateTest`, `PalsPremiumUnlockTest`,
+  `SelectionLargeTextLayoutTest`, `PetCatalogLocalePresentationTest`.
 - `CorgiGrowthTest` (11), `GrowthCardViewTest` (3), `CorgiBabyPackTest` (3), tests de Bloop (6),
   `PetCare3dPreviewTest` (2), `Home3dArtworkTest` (2): **28/28 en el teléfono dd68c88b**.
 - QA manual en teléfono:
@@ -60,6 +71,10 @@ de Moki. No se ha publicado en Play.
   - Bloop nuevo desde Pals → auto-adopción + Bebé; cuidados bebé; tarjeta lista 7/7, 35/35, 5/5 →
     confirmación → cutscene "¡Bloop ha crecido!" → Adulto persistido y Home recargado.
   - Moki nuevo desde Pals → auto-adopción + Bebé con su arte y cuidados nuevos.
+- QA manual de carrusel: con datos debug reiniciados, la pantalla real de primera elección mostró
+  **Corgi bebé** y **Bloop bebé** con su animación de descanso y burbuja de sueño. En Compañeros,
+  las Premium bloqueadas (Querubín, Tela, Yuki) muestran ya su icono bebé y un Bloop adulto mantiene
+  el retrato adulto.
 - `:app:compileReleaseKotlin` en verde; el flag de release queda activado por defecto.
 - Emuladores cerrados; solo teléfono físico conectado. La app de producción no se ha tocado.
 

@@ -12,7 +12,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.PetCatalogItem
 import com.pixelpals.app.core.stage.PetStage
-import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.home.Other3dArtwork
 
@@ -74,7 +73,7 @@ class PetCatalogAdapter(
             val item: PetCatalogItem = row.item
             val displayName: String = item.petType?.let { context.getString(it.displayNameResId) } ?: item.displayName
             val descriptionText: String = item.petType?.let { context.getString(it.descriptionResId) } ?: item.description
-            val stage: PetStage = item.petType?.let { PetStageRegistry.stageOf(it) } ?: PetStage.ADULT
+            val stage: PetStage = item.petType?.let { item.previewStage } ?: PetStage.ADULT
             val portrait: android.graphics.Bitmap? =
                 if (stage == PetStage.ADULT) Other3dArtwork.portrait(context, item.petType) else null
             if (portrait != null) {

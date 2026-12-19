@@ -16,6 +16,7 @@ import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneResult
 import com.pixelpals.app.core.care.scene.isMedicineAvailable
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.BabyPackGuard
 import com.pixelpals.app.core.stage.EvolutionResult
 import com.pixelpals.app.core.stage.GrowthFeature
 import com.pixelpals.app.core.stage.GrowthProgress
@@ -25,6 +26,7 @@ import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.PetCatalogItem
+import com.pixelpals.app.data.catalog.PetCatalogPreviewPolicy
 import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.database.DailyTaskStateEntity
 import com.pixelpals.app.database.OwnedProductEntity
@@ -502,6 +504,10 @@ class PixelPalsRepository(
         val ownedProducts = db.ownedProductDao().getAll()
             .filter(::isEligibleEntitlement)
             .associateBy { it.productId }
+        val adoptedPets: Set<String> = db.companionDao().getAllHomes()
+            .filter { it.adoptedAt > 0L }
+            .map { it.petId }
+            .toSet()
         return PetType.entries.map { petType ->
             val productId = premiumPetProductIds[petType]
             val owned = productId == null || ownedProducts.containsKey(productId)
@@ -513,16 +519,24 @@ class PixelPalsRepository(
                 owned -> CatalogItemState.OWNED
                 else -> CatalogItemState.LOCKED
             }
+            val previewStage: PetStage = PetCatalogPreviewPolicy.stageFor(
+                currentStage = PetStageRegistry.stageOf(petType),
+                hasRecord = growthStore.hasRecord(petType),
+                isAdopted = petIdOf(petType) in adoptedPets,
+                growthEnabled = GrowthFeature.enabled,
+                packComplete = BabyPackGuard.isComplete(appContext.assets, petType),
+            )
             PetCatalogItem(
                 id = petIdOf(petType),
                 displayName = presentationContext.getString(petType.displayNameResId),
                 description = presentationContext.getString(petType.descriptionResId),
-                previewResId = PetStageVisuals.iconRes(petType, PetStageRegistry.stageOf(petType)),
+                previewResId = PetStageVisuals.iconRes(petType, previewStage),
                 petType = petType,
                 productId = productId,
                 isPremium = productId != null,
                 state = state,
                 coinPrice = premiumPetCoinPrices[petType],
+                previewStage = previewStage,
                 badge = when {
                     productId != null -> presentationContext.getString(R.string.selection_premium_badge)
                     petType == selectedType -> presentationContext.getString(R.string.store_badge_current)

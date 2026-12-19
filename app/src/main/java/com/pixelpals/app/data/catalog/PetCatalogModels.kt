@@ -2,6 +2,7 @@ package com.pixelpals.app.data.catalog
 
 import androidx.annotation.DrawableRes
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 
 enum class CatalogItemState {
     LOCKED,
@@ -19,5 +20,6 @@ data class PetCatalogItem(
     val isPremium: Boolean,
     val state: CatalogItemState,
     val badge: String? = null,
-    val coinPrice: Int? = null
+    val coinPrice: Int? = null,
+    val previewStage: PetStage = PetStage.ADULT
 )
