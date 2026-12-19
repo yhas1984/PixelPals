@@ -6,16 +6,21 @@ import com.pixelpals.app.core.visuals.PetStageVisuals
 
 /** Complete-pack guard: never start or show a baby stage without every required asset. */
 object BabyPackGuard {
+    private fun assetPack(pet: PetType, motionFile: String): List<String> {
+        val folder: String = PetStageVisuals.assetFolder(pet, PetStage.BABY)
+        val id: String = pet.name.lowercase()
+        return listOf(
+            "$folder/care_v1.json",
+            "$folder/care_v1.png",
+            "$folder/$motionFile.json",
+            "$folder/$motionFile.png",
+            "evolution/${id}_baby.png",
+            "evolution/${id}_adult.png",
+        )
+    }
+
     fun requiredAssets(pet: PetType): List<String>? = when (pet) {
-        PetType.CORGI -> {
-            val folder: String = PetStageVisuals.assetFolder(pet, PetStage.BABY)
-            listOf(
-                "$folder/care_v1.json",
-                "$folder/care_v1.png",
-                "$folder/corgi_motion_v2.json",
-                "$folder/corgi_motion_v2.png",
-            )
-        }
+        PetType.CORGI -> assetPack(pet, "corgi_motion_v2")
         PetType.BLOOP -> {
             val folder: String = PetStageVisuals.assetFolder(pet, PetStage.BABY)
             listOf(
@@ -25,6 +30,15 @@ object BabyPackGuard {
                 "evolution/bloop_adult.png",
             )
         }
+        PetType.ANGEL -> assetPack(pet, "angel_sheet_v4")
+        PetType.PATITO -> assetPack(pet, "patito_motion_v2")
+        PetType.GINGER -> assetPack(pet, "ginger_motion_v2")
+        PetType.LUMI -> assetPack(pet, "lumi_motion_v2")
+        PetType.MENTA -> assetPack(pet, "menta_sheet_v1")
+        PetType.MOKI -> assetPack(pet, "moki_sheet_v1")
+        PetType.TARO -> assetPack(pet, "taro_motion_v2")
+        PetType.TELA -> assetPack(pet, "tela_motion_v2")
+        PetType.YUKI -> assetPack(pet, "yuki_sheet_v1")
         else -> null
     }
 
