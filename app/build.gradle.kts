@@ -125,8 +125,15 @@ android {
         }
     }
 
+    // Growth/evolution is a preview novelty until every pet has a complete
+    // baby pack. Debug previews it; release keeps it off unless explicitly
+    // enabled with -Ppixelpals.growth=true.
+    val growthFeatureRequested: Boolean? = (project.findProperty("pixelpals.growth") as String?)
+        ?.toBooleanStrictOrNull()
+
     buildTypes {
         debug {
+            buildConfigField("boolean", "GROWTH_EVOLUTION_ENABLED", (growthFeatureRequested ?: true).toString())
             buildConfigField("boolean", "CARE_SCENES_ENABLED", "true")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
@@ -171,6 +178,7 @@ android {
             )
         }
         release {
+            buildConfigField("boolean", "GROWTH_EVOLUTION_ENABLED", (growthFeatureRequested ?: false).toString())
             // Same as debug: animated care scenes ship in production.
             buildConfigField("boolean", "CARE_SCENES_ENABLED", "true")
             buildConfigField("boolean", "UMP_FLOW_ENABLED", "true")
