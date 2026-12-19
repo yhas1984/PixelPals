@@ -71,12 +71,11 @@ class CorgiGrowthTest {
         preferenceNames.forEach { target.deleteSharedPreferences(it) }
     }
 
-    @Test fun completePackGuardAcceptsCorgiAndBloopAndRejectsOtherPets() {
-        assertTrue(BabyPackGuard.isComplete(target.assets, PetType.CORGI))
-        assertTrue(BabyPackGuard.isComplete(target.assets, PetType.BLOOP))
-        assertFalse(BabyPackGuard.isComplete(target.assets, PetType.PATITO))
-        assertNotNull(BabyPackGuard.requiredAssets(PetType.CORGI))
-        assertNotNull(BabyPackGuard.requiredAssets(PetType.DIABLILLO))
+    @Test fun completePackGuardAcceptsAllTwelvePets() {
+        for (pet in PetType.entries) {
+            assertTrue("complete pack " + pet, BabyPackGuard.isComplete(target.assets, pet))
+            assertNotNull("required assets " + pet, BabyPackGuard.requiredAssets(pet))
+        }
     }
 
     @Test fun brandNewCorgiHomeStartsAsBabyAndRenameKeepsProgress(): Unit = runBlocking {

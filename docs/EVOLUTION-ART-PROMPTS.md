@@ -1,4 +1,6 @@
-# Prompts de arte pendiente — evolución PixelPals
+# Prompts de arte de evolución — PixelPals
+
+> **Nota posterior:** todos los prompts de este documento se generaron e integraron el 2026-12-19; se conserva como referencia histórica del pipeline.
 
 Fecha: 2026-12-19. Rama: feat/bebes-evolucion.
 

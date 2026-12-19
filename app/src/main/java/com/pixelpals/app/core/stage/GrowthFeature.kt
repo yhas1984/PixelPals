@@ -3,14 +3,11 @@ package com.pixelpals.app.core.stage
 import com.pixelpals.app.BuildConfig
 
 /**
- * Runtime separation between shipped fixes and the Corgi growth/evolution novelty.
+ * Runtime kill-switch for the growth/evolution feature.
  *
- * The novelty (baby pack, growth card, seven-day goal and evolution cutscene) is kept
- * in preview builds while fixes ship normally:
- * - debug builds default to [enabled] = true so the feature can keep being validated;
- * - release builds default to false, so release ships fixes only until every pet has a
- *   baby pack and growth rules. Flip the Gradle default or pass -Ppixelpals.growth=true
- *   when all pets are ready.
+ * All 12 pets now have complete baby packs and the flow ships enabled by default in
+ * debug and release. Pass -Ppixelpals.growth=false to build the disabled mode for
+ * regression checks.
  *
  * The value is read dynamically so instrumentation tests can verify the disabled mode;
  * tests must restore it to [BuildConfig.GROWTH_EVOLUTION_ENABLED] afterwards.
