@@ -40,7 +40,7 @@ class BloopDesktopRenderingTest {
             for (attempt in 0 until 80) {
                 instrumentation.runOnMainSync {
                     val values = frames.get(behavior) as List<*>
-                    loaded = values.size == 7 && values.all { it != null }
+                    loaded = values.size == 8 && values.all { it != null }
                 }
                 if (loaded) break
                 Thread.sleep(50)
