@@ -1,0 +1,96 @@
+# Evolución de mascotas — estado y contrato de packs
+
+Fecha: 2026-12-19. Rama: `feat/bebes-evolucion`. Último commit de esta fase: `32b1a88`.
+
+## Regla de producto
+
+- La etapa (`BABY` / `ADULT`) es solo apariencia y progreso; nunca bloquea actividades.
+- Un pet nuevo/fresco empieza en **Bebé** solo si su pack está completo, el flag está activo y no tiene
+  progreso previo real. Un adulto existente nunca se convierte en bebé.
+- Se considera progreso real: vínculo > 0, racha > 0, minutos activos, recuerdos, diario o tareas diarias
+  del pet. Un `firstSeenAt` creado por la vista previa del onboarding/Inicio **no** cuenta (se corrigió
+  porque bloqueaba el arranque bebé desde la UI).
+- La auto-adopción de una mascota base seleccionada desde Pals ocurre al entrar en su Inicio, solo si
+  su pack está completo. Así una mascota nueva seleccionada fuera del onboarding arranca en Bebé.
+- La evolución la decide el usuario: semana juntos (7 días completos), vínculo `35` y los 5 cuidados
+  básicos (feed, play, pet, clean, rest). Medicina no se exige.
+- Todo el flujo de crecimiento/evolución está detrás de `GROWTH_EVOLUTION_ENABLED`: debug = true,
+  release = false. No activar release hasta tener los 12 packs y QA.
+
+## Implementado y verificado
+
+- **UI de crecimiento**: `GrowthCardView`, `GrowthDialogs`, `EvolutionActivity`,
+  `EvolutionCutsceneView`, `EvolutionSprites`, `EvolutionViewModel` y recursos ES/EN.
+  - Tarjeta en Inicio: días, vínculo, checklist de 5 cuidados, CTA Evolucionar / Seguir en Bebé y
+    estado adulto compacto.
+  - Confirmación, cutscene con `evolution/<pet>_baby.png` y `evolution/<pet>_adult.png`, resultado
+    persistido, recarga de Home y `PetService.requestOverlayReload`.
+- **Carga por etapa**:
+  - Cuidados: `CarePoseLoader` con sobrecarga de etapa y carga automática por `PetStageRegistry`.
+  - Hogar: `HomeLocomotion`, `HomeRestArtwork`, `HomeSceneView`, `HomeLegacyClips` (Bloop).
+  - Overlay: `PetViewBridge.petType/petStage`, `BaseBehavior`, `CorgiBehavior`, `GingerBehavior`;
+    `PetView` expone la etapa y `PetService` recrea el overlay.
+  - Pals: el catálogo usa el icono de la etapa (bebé) en vez del retrato adulto.
+  - `EvolutionSpritesLoader` es genérico por mascota.
+- **Packs activos**:
+  - **Corgi**: cuidados 24 + `corgi_motion_v2` bebé, icono, imágenes de cutscene; guard y reglas.
+  - **Bloop**: identidad/8 poses/cuidados bebé, frames de hogar y overlay, icono, imágenes de cutscene;
+    guard (cuidados + evolución), auto-adopción y flujo completo.
+- **QA en teléfono físico `dd68c88b`**:
+  - Corgi nuevo arranca Bebé y muestra "Crecimiento de Corgi"; Bloop nuevo arranca Bebé desde Pals
+    con auto-adopción; cuidados bebé de Bloop cargan; tarjeta lista (7/7 días, 35/35 vínculo, 5/5
+    cuidados) → confirmación → cutscene "¡Bloop ha crecido!" → Adulto persistido y Home recargado.
+  - 17 tests de crecimiento/Corgi (CorgiGrowthTest 11, GrowthCardViewTest 3, CorgiBabyPackTest 3) y
+    10 tests previos de Bloop/arte en verde. Emuladores cerrados; solo teléfono.
+
+## Estado de arte por mascota
+
+Identidad = imagen 2D bebé; cuidado = atlas 24 poses (4x6); movimiento = atlas/hoja que usa la mascota
+en hogar/overlay; icono = `pet_<pet>_baby.png`; cutscene = `evolution/<pet>_baby.png` y
+`<pet>_adult.png`; guard/activación = `BabyPackGuard` + `PetStageVisuals`.
+
+| Mascota | Identidad | Cuidado | Movimiento/overlay | Icono | Cutscene | Guard/activa |
+| --- | --- | --- | --- | --- | --- | --- |
+| Corgi | sí | sí | sí (`corgi_motion_v2`) | sí | sí | sí |
+| Bloop | sí | sí | sí (frames propios) | sí | sí | sí |
+| Patito | sí | sí | pendiente | sí | sí | no |
+| Angel | sí | sí | pendiente (`angel_sheet_v4`) | sí | sí | no |
+| Diablillo | sí | pendiente | pendiente (frames legacy) | sí | sí | no |
+| Ginger | sí | pendiente | pendiente (`ginger_motion_v2`) | sí | sí | no |
+| Lumi | sí | pendiente | pendiente (`lumi_motion_v2`) | sí | sí | no |
+| Menta | sí | pendiente | pendiente (`menta_sheet_v1`) | sí | sí | no |
+| Moki | sí | pendiente | pendiente (`moki_sheet_v1`) | sí | sí | no |
+| Taro | sí | pendiente | pendiente (`taro_motion_v2`) | sí | sí | no |
+| Tela | pendiente | — | — | — | — | no |
+| Yuki | sí | pendiente | pendiente (`yuki_sheet_v1`) | sí | sí | no |
+
+Fuentes en `tools/<pet>_baby/raw/identity-<pet>-baby.png`, `care-sheet.png`, `care_v1.png`.
+Los iconos bebé de 9 mascotas más Corgi/Bloop están registrados en `PetStageVisuals.babyIconRes`.
+Tela quedó pendiente porque el backend Codex entró en límite (`category: limit`) al generar su
+identidad y varias hojas de cuidados; las fuentes adultas y la carpeta `tools/tela_baby/raw` están listas.
+
+## Cómo completar un pack
+
+1. Generar identidad bebé (1024², fondo transparente/blanco, referencia adulta y estilo de
+   `tools/corgi_baby/raw/identity-corgi-baby.png`).
+2. Generar hoja de cuidados 4x6 (24 poses, mismas filas/orden que el atlas adulto), quitar fondo con
+   `tools/bloop_2d/remove_white_background.py`, guardar `care_v1.png` y copiar el JSON adulto a
+   `assets/pets/<pet>/baby/care_v1.json` cambiando `atlasPath` a la ruta bebé.
+3. Generar el atlas/hoja de movimiento que usa la mascota (mismos nombres de JSON/clip que adulto):
+   - Angora... usar `angel_sheet_v4`, `ginger_motion_v2`, `lumi_motion_v2`, `menta_sheet_v1`,
+     `moki_sheet_v1`, `taro_motion_v2`, `yuki_sheet_v1`, `patito_motion_v2`.
+   - Diablillo y Patito usan frames legacy en overlay: crear drawables bebé y hacer
+     `DuckBehavior`/`ImpBehavior` sensibles a etapa (o migrarlos a atlas).
+4. Crear icono 512² y registrar `PetStageVisuals.babyIconRes`.
+5. Crear `assets/evolution/<pet>_baby.png` y `<pet>_adult.png` 1024².
+6. Añadir `PetStageGuard.requiredAssets(pet)` y ejecutar los tests; activarás el arranque bebé al
+   completar el guard.
+7. Cuando los 12 estén completos: poner el flag de release a true, QA con el teléfono y preparar release.
+
+## Notas de arte/limitación actual
+
+- Codex alcanzó su límite durante la sesión; se completaron 9 identidades nuevas y 2 hojas de
+  cuidados (Angel, Patito) antes del límite. Reintentar cuando el límite se libere, empezando por
+  Tela y las hojas de cuidados pendientes.
+- Los atlas de cuidados usan los anchors del JSON adulto como primera aproximación; los del Bloop
+  adulto/bebé se validaron visualmente y son correctos. Recalibrar anchors por pet si hace falta.
