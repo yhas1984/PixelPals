@@ -1,9 +1,12 @@
 package com.pixelpals.app.feature.overlay.behavior
 
 import com.pixelpals.app.R
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.motion.SubpixelTravel
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.PetStageRegistry
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -25,16 +28,30 @@ import kotlin.math.sin
  */
 class BloopBehavior(bridge: PetViewBridge, override val random: PetRandom) : BaseBehavior(bridge, random) {
 
-    override val resourceIds: List<Int> = listOf(
-        R.drawable.bloop_2d_float,
-        R.drawable.bloop_2d_peek,
-        R.drawable.bloop_2d_boo,
-        R.drawable.bloop_2d_giggle,
-        R.drawable.bloop_2d_shy,
-        R.drawable.bloop_2d_tender,
-        R.drawable.bloop_2d_poof,
-        R.drawable.bloop_2d_sleep,
-    )
+    override val resourceIds: List<Int> =
+        if (PetStageRegistry.stageOf(PetType.BLOOP) == PetStage.BABY) {
+            listOf(
+                R.drawable.bloop_baby_2d_float,
+                R.drawable.bloop_baby_2d_peek,
+                R.drawable.bloop_baby_2d_boo,
+                R.drawable.bloop_baby_2d_giggle,
+                R.drawable.bloop_baby_2d_shy,
+                R.drawable.bloop_baby_2d_tender,
+                R.drawable.bloop_baby_2d_poof,
+                R.drawable.bloop_baby_2d_sleep,
+            )
+        } else {
+            listOf(
+                R.drawable.bloop_adult_2d_float,
+                R.drawable.bloop_adult_2d_peek,
+                R.drawable.bloop_adult_2d_boo,
+                R.drawable.bloop_adult_2d_giggle,
+                R.drawable.bloop_adult_2d_shy,
+                R.drawable.bloop_adult_2d_tender,
+                R.drawable.bloop_adult_2d_poof,
+                R.drawable.bloop_adult_2d_sleep,
+            )
+        }
 
     init {
         loadFramesAsync()

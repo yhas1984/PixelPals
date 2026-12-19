@@ -1,8 +1,9 @@
-# Bloop 2D — etapa BEBÉ
+# Bloop 2D — etapa BEBÉ (blanco oficial)
 
-La identidad (raw/identity-bloop.png), la hoja de 8 poses (raw/behavior-sheet.png) y los frames
-exportados a app/src/main/res/drawable-nodpi/bloop_2d_*.png corresponden a la etapa **bebé** de Bloop.
-El Bloop adulto 2D vive en tools/bloop_adult_2d/ y todavía no tiene hoja de poses.
-
-El comportamiento de fantasma (BloopBehavior) es independiente de la etapa; cuando exista la hoja
-adulta, los frames deberán seleccionarse según la etapa de la mascota.
+- Identidad oficial: raw/identity-bloop.png (blanca, aprobada el 2026-12-19).
+- Hoja de 8 poses oficial: raw/behavior-sheet.png (RGBA, fondo transparente). La fuente generada con
+  fondo blanco se conserva en raw/behavior-sheet-white.png.
+- Frames del overlay: app/src/main/res/drawable-nodpi/bloop_baby_2d_*.png, generados con build_frames.py.
+- El Bloop ADULTO vive en tools/bloop_adult_2d/.
+- El comportamiento de fantasma (BloopBehavior) es común a ambas etapas; el overlay ya elige los
+  frames de bebé o adulto según PetStageRegistry.

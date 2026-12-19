@@ -49,7 +49,7 @@ def main() -> None:
         resized = crop.resize((output_width, output_height), Image.LANCZOS)
         canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
         canvas.alpha_composite(resized, ((CANVAS - output_width) // 2, (CANVAS - output_height) // 2))
-        target = OUT_DIR / f"bloop_2d_{name}.png"
+        target = OUT_DIR / f"bloop_baby_2d_{name}.png"
         canvas.save(target)
         print(target.relative_to(ROOT), canvas.size)
 
