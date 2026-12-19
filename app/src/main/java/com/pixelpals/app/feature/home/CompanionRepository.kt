@@ -5,6 +5,10 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.room.withTransaction
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.BabyPackGuard
+import com.pixelpals.app.core.stage.GrowthFeature
+import com.pixelpals.app.core.stage.GrowthRules
+import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.repository.CoinSpendResult
 import com.pixelpals.app.data.repository.PixelPalsRepository
 import com.pixelpals.app.database.*
@@ -30,6 +34,8 @@ class CompanionRepository(
 ) {
     val dao: CompanionDao = db.companionDao()
     private val selection = com.pixelpals.app.data.prefs.SelectedPetStore(context)
+    private val appContext: Context = context.applicationContext
+    private val growthStore: PetGrowthStore = PetGrowthStore(appContext)
 
     suspend fun ensureHome(pet: PetType): CompanionHomeEntity = db.withTransaction {
         val id: String = pet.name.lowercase()
@@ -41,6 +47,23 @@ class CompanionRepository(
             dao.place(HomeDecorationEntity(id, item.id, index, if (item.kind == DecorationKind.DISPLAY) 0 else 2))
         }
         home
+    }
+
+    /**
+     * A first adoption starts a pet as BABY only when its full pack exists, the
+     * growth feature is enabled, and the pet has no prior progress of any kind.
+     * Renames and already-adopted homes never pass the first-adoption guard, so
+     * updates keep existing pets ADULT. Absent growth record = ADULT.
+     */
+    private suspend fun startFreshGrowthIfEligible(pet: PetType, petId: String): Boolean {
+        if (!GrowthFeature.enabled || !GrowthRules.supports(pet) || growthStore.hasRecord(pet)) return false
+        if (!BabyPackGuard.isComplete(appContext.assets, pet)) return false
+        val bond: PetBondEntity? = db.petBondDao().getByPetId(petId)
+        if (bond != null && (bond.bondPoints > 0 || bond.careStreakDays > 0 || bond.activeMinutes > 0 ||
+                bond.memoriesUnlocked > 0 || bond.firstSeenAt > 0L)) return false
+        if (dao.getAllJournal().any { it.petId == petId }) return false
+        if (db.dailyTaskStateDao().getAll().any { it.petId == petId }) return false
+        return growthStore.beginBaby(pet, wallTime())
     }
 
     /**
@@ -63,7 +86,9 @@ class CompanionRepository(
         val nickname: String = name.trim().take(24)
         require(nickname.isNotEmpty())
         val now: Long = wallTime()
+        val firstAdoption: Boolean = home.adoptedAt <= 0L
         dao.saveHome(home.copy(nickname = nickname, adoptedAt = home.adoptedAt.takeIf { it > 0 } ?: now))
+        if (firstAdoption) startFreshGrowthIfEligible(pet, home.petId)
         dao.remember(CompanionJournalEntity("adopt:${home.petId}", home.petId, "adopt", "", now))
     }
 

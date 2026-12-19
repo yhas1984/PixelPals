@@ -16,8 +16,8 @@ import com.pixelpals.app.core.stage.PetStageSource
  * PetStageRegistry can resolve synchronously on cold start without a DB cache
  * race; it is included in the progress backup (ProgressBackup.growth).
  *
- * Absent record means ADULT: existing Corgi homes are never rewritten by an
- * update. A brand-new Corgi home is marked BABY by CompanionRepository.
+ * Absent record means ADULT: existing homes are never rewritten by an update.
+ * A brand-new home is marked BABY by CompanionRepository once its pack is complete.
  */
 class PetGrowthStore(context: Context) : PetStageSource {
     private val prefs: SharedPreferences =
@@ -50,7 +50,7 @@ class PetGrowthStore(context: Context) : PetStageSource {
 
     fun hasRecord(pet: PetType): Boolean = prefs.contains(stageKey(pet))
 
-    /** Starts a fresh Corgi as BABY; only called under the complete-pack/fresh-home guard. */
+    /** Starts a fresh pet as BABY; only called under the complete-pack/fresh-home guard. */
     fun beginBaby(pet: PetType, now: Long = System.currentTimeMillis()): Boolean {
         if (!GrowthFeature.enabled || !GrowthRules.supports(pet)) return false
         prefs.edit()

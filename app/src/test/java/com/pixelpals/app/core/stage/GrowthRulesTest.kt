@@ -4,14 +4,14 @@ import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GrowthRulesTest {
     private val allBasic: Int = GrowthRules.requiredMask(PetType.CORGI)
     private val start: Long = 1_700_000_000_000L
-    private val week: Long = start + GrowthRules.CORGI_REQUIRED_AGE_MS
+    private val week: Long = start + GrowthRules.REQUIRED_AGE_MS
 
     private fun corgi(
         bond: Int,
@@ -22,7 +22,7 @@ class GrowthRulesTest {
     ): GrowthProgress = GrowthRules.progress(PetType.CORGI, stage, bond, careMask, startedAt, now)
 
     @Test fun corgiNeedsInseparableBondAndAllFiveBasicCareTypes() {
-        assertEquals(35, GrowthRules.CORGI_REQUIRED_BOND)
+        assertEquals(35, GrowthRules.REQUIRED_BOND)
         assertEquals(31, allBasic)
         assertEquals(listOf(
             CareSceneAction.FEED,
@@ -59,8 +59,8 @@ class GrowthRulesTest {
     }
 
     @Test fun corgiNeedsAWeekTogetherBeforeGrowing() {
-        assertEquals(7, GrowthRules.CORGI_REQUIRED_AGE_DAYS)
-        assertEquals(7 * GrowthRules.MILLIS_PER_DAY, GrowthRules.CORGI_REQUIRED_AGE_MS)
+        assertEquals(7, GrowthRules.REQUIRED_AGE_DAYS)
+        assertEquals(7 * GrowthRules.MILLIS_PER_DAY, GrowthRules.REQUIRED_AGE_MS)
 
         val dayZero = corgi(35, startedAt = start, now = start)
         assertFalse(dayZero.timeReached)
@@ -138,19 +138,21 @@ class GrowthRulesTest {
         assertEquals(0, adult.daysRemaining)
     }
 
-    @Test fun otherPetsHaveNoGrowthRuleYet() {
-        assertNull(GrowthRules.ruleFor(PetType.BLOOP))
-        assertFalse(GrowthRules.supports(PetType.BLOOP))
-        assertEquals(0, GrowthRules.requiredMask(PetType.BLOOP))
-        val unsupported = GrowthRules.progress(PetType.BLOOP, PetStage.BABY, 100, allBasic, start, week)
-        assertFalse(unsupported.supported)
-        assertFalse(unsupported.ready)
-        assertFalse(unsupported.canEvolve)
-        assertFalse(unsupported.isAdult)
-        assertEquals(0, unsupported.requiredCare.size)
-        assertEquals(0, unsupported.requiredDays)
-        assertEquals(0, unsupported.daysTogether)
-        assertFalse(unsupported.timeReached)
+    @Test fun allRosterPetsShareTheGrowthRuleUntilPerPetOverridesExist() {
+        for (pet in PetType.entries) {
+            assertNotNull(GrowthRules.ruleFor(pet))
+            assertTrue(GrowthRules.supports(pet))
+            assertEquals(31, GrowthRules.requiredMask(pet))
+            val ready = GrowthRules.progress(pet, PetStage.BABY, 100, allBasic, start, week)
+            assertTrue(ready.supported)
+            assertTrue(ready.ready)
+            assertTrue(ready.canEvolve)
+            assertFalse(ready.isAdult)
+            assertEquals(5, ready.requiredCare.size)
+            assertEquals(7, ready.requiredDays)
+            assertEquals(7, ready.daysTogether)
+            assertTrue(ready.timeReached)
+        }
     }
 
     @Test fun disabledGrowthProgressIsUnsupportedAndAdult() {

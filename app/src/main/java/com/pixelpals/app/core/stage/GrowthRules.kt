@@ -48,7 +48,7 @@ sealed interface EvolutionResult {
 }
 
 /**
- * Corgi pilot growth rule: Corgi is ready when it has been together with the user
+ * Shared growth rule for the roster: a pet is ready when it has been together with the user
  * for at least a week (7 complete 24 h days since adoption), has reached Inseparable
  * bond (35) and has experienced the five always-available care actions at least once.
  * MEDICINE is deliberately excluded because it is only offered while sick;
@@ -56,10 +56,10 @@ sealed interface EvolutionResult {
  * never automatic: the user still confirms and can keep the baby stage indefinitely.
  */
 object GrowthRules {
-    const val CORGI_REQUIRED_BOND: Int = 35
-    const val CORGI_REQUIRED_AGE_DAYS: Int = 7
+    const val REQUIRED_BOND: Int = 35
+    const val REQUIRED_AGE_DAYS: Int = 7
     const val MILLIS_PER_DAY: Long = 24L * 60L * 60L * 1000L
-    const val CORGI_REQUIRED_AGE_MS: Long = CORGI_REQUIRED_AGE_DAYS * MILLIS_PER_DAY
+    const val REQUIRED_AGE_MS: Long = REQUIRED_AGE_DAYS * MILLIS_PER_DAY
     const val MAX_CARE_MASK: Int = 31
 
     val BASIC_CARE: List<CareSceneAction> = listOf(
@@ -70,16 +70,13 @@ object GrowthRules {
         CareSceneAction.REST,
     )
 
-    private val CORGI_RULE: GrowthRule = GrowthRule(
-        requiredBond = CORGI_REQUIRED_BOND,
+    private val DEFAULT_RULE: GrowthRule = GrowthRule(
+        requiredBond = REQUIRED_BOND,
         requiredCare = BASIC_CARE,
-        requiredAgeDays = CORGI_REQUIRED_AGE_DAYS,
+        requiredAgeDays = REQUIRED_AGE_DAYS,
     )
 
-    fun ruleFor(pet: PetType): GrowthRule? = when (pet) {
-        PetType.CORGI -> CORGI_RULE
-        else -> null
-    }
+    fun ruleFor(pet: PetType): GrowthRule = DEFAULT_RULE
 
     fun supports(pet: PetType): Boolean = ruleFor(pet) != null
 

@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.pixelpals.app.PetService
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.catalog.CosmeticCatalog
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.data.repository.PetProgress
@@ -79,6 +80,7 @@ class ProgressBackupManager(
             ),
             userName = CompanionPreferences(appContext).userName,
             equippedCosmetics = equippedCosmeticsSnapshot(),
+            growth = PetGrowthStore(appContext).snapshot(),
         )
     }
 
@@ -143,6 +145,7 @@ class ProgressBackupManager(
         }
 
         if (appliedSelectedPet != null) SelectedPetStore(appContext).save(appliedSelectedPet)
+        PetGrowthStore(appContext).restore(backup.growth)
         // Keep any running overlay on the restored selection; clear orphan "enabled" flags.
         PetService.syncAfterRestore(appContext, SelectedPetStore(appContext).load())
 

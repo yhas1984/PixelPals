@@ -2,6 +2,9 @@ package com.pixelpals.app.data.backup
 
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.GrowthRules
+import com.pixelpals.app.core.stage.PetGrowthState
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.database.DailyTaskStateEntity
@@ -102,6 +105,7 @@ data class ProgressBackup(
     val petProgress: PetProgressBackup? = null,
     val userName: String? = null,
     val equippedCosmetics: List<EquippedCosmeticBackup>? = null,
+    val growth: List<PetGrowthState>? = null,
 ) {
     val adoptedPets: Int get() = homes.count { it.adoptedAt > 0 }
 
@@ -112,7 +116,7 @@ data class ProgressBackup(
 
 object ProgressBackupCodec {
     const val FORMAT: String = "pixelpals-progress"
-    const val VERSION: Int = 2
+    const val VERSION: Int = 3
     private const val LEGACY_VERSION: Int = 1
 
     fun encode(backup: ProgressBackup): String {
@@ -133,6 +137,7 @@ object ProgressBackupCodec {
             .put("petProgress", (backup.petProgress ?: PetProgressBackup(0, 0, 0, 0)).toJson())
             .put("userName", backup.userName.orEmpty())
             .put("equippedCosmetics", JSONArray(backup.equippedCosmetics.orEmpty().map { it.toJson() }))
+            .put("growth", JSONArray(backup.growth.orEmpty().map { it.toJson() }))
         val body = payload.toString()
         return JSONObject().put("checksum", sha256(body)).put("payload", payload).toString()
     }
@@ -144,7 +149,7 @@ object ProgressBackupCodec {
         require(root.getString("checksum") == sha256(payload.toString())) { "checksum" }
         require(payload.getString("format") == FORMAT) { "format" }
         val version: Long = payload.getLong("version")
-        require(version == LEGACY_VERSION.toLong() || version == VERSION.toLong()) { "version" }
+        require(version in LEGACY_VERSION.toLong()..VERSION.toLong()) { "version" }
         val legacy = version == LEGACY_VERSION.toLong()
         val rawSelectedPet = payload.getString("selectedPet")
         require(PetType.entries.any { it.name == rawSelectedPet } || isRetiredPetId(rawSelectedPet)) { "selectedPet" }
@@ -185,6 +190,13 @@ object ProgressBackupCodec {
                 .requireUnique("equippedCosmetics") { it.petId }
                 .filter { !isRetiredPetId(it.petId) }
         }
+        val growth = if (version >= 3L) {
+            payload.rows("growth") { growthFrom(it) }
+                .requireUnique("growth") { it.petId }
+                .filter { !isRetiredPetId(it.petId) }
+        } else {
+            null
+        }
         val treasureCollection = if (legacy) {
             TreasureCollectionStateEntity()
         } else {
@@ -212,6 +224,7 @@ object ProgressBackupCodec {
                 payload.text("userName").truncateToCodePoints(ProgressBackupLimits.MAX_NICKNAME)
             },
             equippedCosmetics = equippedCosmetics,
+            growth = growth,
         )
     }.getOrNull()
 
@@ -475,5 +488,25 @@ object ProgressBackupCodec {
         val cosmeticId = o.text("cosmeticId")
         require(cosmeticId.isNotBlank()) { "cosmeticId" }
         return EquippedCosmeticBackup(petId = o.petId(), cosmeticId = cosmeticId)
+    }
+
+    private fun PetGrowthState.toJson() = JSONObject()
+        .put("petId", petId)
+        .put("stage", stage.id)
+        .put("careMask", careMask)
+        .put("startedAt", startedAt)
+        .put("evolvedAt", evolvedAt)
+
+    private fun growthFrom(o: JSONObject): PetGrowthState {
+        val stageId: String = o.text("stage")
+        require(PetStage.entries.any { it.id == stageId }) { "stage" }
+        val mask: Int = o.intIn("careMask", 0..GrowthRules.MAX_CARE_MASK)
+        return PetGrowthState(
+            petId = o.petId(),
+            stage = PetStage.fromId(stageId),
+            careMask = mask,
+            startedAt = o.timestamp("startedAt"),
+            evolvedAt = o.timestamp("evolvedAt"),
+        )
     }
 }

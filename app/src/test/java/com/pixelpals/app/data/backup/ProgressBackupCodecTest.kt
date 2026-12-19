@@ -1,5 +1,7 @@
 package com.pixelpals.app.data.backup
 
+import com.pixelpals.app.core.stage.PetGrowthState
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.database.DailyTaskStateEntity
@@ -41,6 +43,10 @@ class ProgressBackupCodecTest {
         petProgress = PetProgressBackup(120, 30, 7, 1),
         userName = "Youssef",
         equippedCosmetics = listOf(EquippedCosmeticBackup("moki", "aura_stars")),
+        growth = listOf(
+            PetGrowthState("corgi", PetStage.BABY, careMask = 7, startedAt = 100, evolvedAt = 0),
+            PetGrowthState("moki", PetStage.ADULT, careMask = 31, startedAt = 50, evolvedAt = 200),
+        ),
     )
 
     private fun payloadOf(encoded: String): JSONObject = JSONObject(encoded).getJSONObject("payload")
@@ -69,6 +75,7 @@ class ProgressBackupCodecTest {
         assertEquals(sample().petProgress, decoded.petProgress)
         assertEquals("Youssef", decoded.userName)
         assertEquals(sample().equippedCosmetics, decoded.equippedCosmetics)
+        assertEquals(sample().growth, decoded.growth)
 
         // Currency and the wallet row never travel.
         assertTrue(decoded.bonds.none { it.petId == ProgressBackup.WALLET_ID })
@@ -118,6 +125,17 @@ class ProgressBackupCodecTest {
         assertNull(decoded.petProgress)
         assertNull(decoded.userName)
         assertNull(decoded.equippedCosmetics)
+        assertNull(decoded.growth)
+    }
+
+    @Test
+    fun `legacy v2 files do not invent a growth stage`() {
+        val payload = payloadOf(ProgressBackupCodec.encode(sample()))
+        payload.put("version", 2)
+        payload.remove("growth")
+        val decoded = requireNotNull(ProgressBackupCodec.decode(rewrap(payload)))
+        assertNull(decoded.growth)
+        assertEquals(sample().equippedCosmetics, decoded.equippedCosmetics)
     }
 
     @Test
@@ -157,7 +175,7 @@ class ProgressBackupCodecTest {
             bonds.put(JSONObject(bonds.getJSONObject(0).toString()).put("petId", "wallet"))
         }
         rejects { payload -> payload.getJSONArray("treasures").getJSONObject(0).put("count", -1) }
-        rejects { payload -> payload.put("version", 3) }
+        rejects { payload -> payload.put("version", 4) }
         rejects { payload -> payload.remove("treasureCollection") }
     }
 
