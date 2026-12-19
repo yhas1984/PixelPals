@@ -48,7 +48,7 @@
     <!-- Selección de Mascota -->
     <string name="choose_your_pet">Elige a tu compañero</string>
     <string name="choose_subtitle">¿Quién te acompañará hoy? ✨</string>
-    <string name="bloop_desc">El Fantasmita Tímido\nFlota y se desvanece</string>
+    <string name="bloop_desc">El Fantasmita Travieso\nFlota, se esconde y hace ¡Bu!</string>
     <string name="corgi_desc">El Perrito Explorador\nEnérgico y leal</string>
     <string name="ginger_desc">La Gatita del Corazón\nCuriosa y cariñosa</string>
     <string name="angel_desc">El Querubin\nLuminoso y sereno</string>
