@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="evolution_activity_label">Crecimiento</string>
+    <string name="evolution_loading">Preparando la escena…</string>
+    <string name="evolution_saving">Guardando…</string>
+    <string name="evolution_stage_pill_format">%1$s · %2$s</string>
+    <string name="evolution_stage_baby">Bebé</string>
+    <string name="evolution_stage_adult">Adulto</string>
+    <string name="evolution_grown_title">¡%1$s ha crecido!</string>
+    <string name="evolution_grown_subtitle">Bebé → Adulto</string>
+    <string name="evolution_grown_content_description">¡%1$s ha crecido! De bebé a adulto.</string>
+    <string name="evolution_unlocked_badge">Nueva etapa desbloqueada</string>
+    <string name="evolution_content_description">%1$s está creciendo</string>
+    <string name="evolution_skip">Saltar</string>
+    <string name="evolution_skip_content_description">Saltar la animación</string>
+    <string name="evolution_continue">Continuar</string>
+    <string name="evolution_retry">Reintentar</string>
+    <string name="evolution_close">Cerrar</string>
+    <string name="evolution_error_save">No se pudo guardar el cambio. Inténtalo de nuevo.</string>
+    <string name="evolution_error_not_ready">Aún no se cumplen los requisitos para crecer.</string>
+    <string name="evolution_error_unsupported">Esta mascota aún no puede crecer.</string>
+    <string name="evolution_error_load">No se pudo preparar la escena. Inténtalo de nuevo.</string>
+</resources>

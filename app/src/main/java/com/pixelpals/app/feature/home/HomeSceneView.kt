@@ -11,6 +11,8 @@ import android.view.MotionEvent
 import android.view.View
 import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.HomeDecorationEntity
 import com.pixelpals.app.feature.treasure.TreasureSymbol
@@ -43,6 +45,7 @@ class HomeSceneView(context: Context) : View(context) {
     private var loadGeneration: Int = 0
     var pet: PetType = PetType.CORGI
         private set
+    private var currentStage: PetStage = PetStage.ADULT
     private var traits = CompanionTraits.derive(PetType.CORGI, null, 0)
     var home: CompanionHomeEntity? = null
         set(value) { field = value; traits = CompanionTraits.derive(pet, value, bond) }
@@ -310,15 +313,16 @@ class HomeSceneView(context: Context) : View(context) {
             toy?.let { objectBounds(it).bottom - 30f } ?: 650f, bed?.let { objectBounds(it).bottom - 30f } ?: 650f, toy?.let { toyCenter < toyStand })
     }
 
-    suspend fun loadPet(type: PetType): Unit {
+    suspend fun loadPet(type: PetType, stage: PetStage = PetStageRegistry.stageOf(type)): Unit {
         val generation: Int = ++loadGeneration
         loadingPet = true
-        if (pet != type) {
+        if (pet != type || currentStage != stage) {
             isEditing = false
             didMove = true // Ignore the release of a gesture begun with the previous pet.
             parent?.requestDisallowInterceptTouchEvent(false)
         }
         pet = type
+        currentStage = stage
         treeVisit = null
         yukiHeat = YukiHomeHeat()
         nextTemperatureRead = 0L
@@ -328,7 +332,7 @@ class HomeSceneView(context: Context) : View(context) {
         traits = CompanionTraits.derive(type, home, bond)
         locomotion = null
         art3d = null
-        val walk: HomeLocomotion = HomeLocomotion.load(context, type)
+        val walk: HomeLocomotion = HomeLocomotion.load(context, type, stage)
         val sceneArt: Home3dArtwork? = if (restPreview) null else Home3dArtwork.load(context, type)
         // A release or a newer load while the atlas was decoding owns the scene now.
         if (pet != type || generation != loadGeneration) return

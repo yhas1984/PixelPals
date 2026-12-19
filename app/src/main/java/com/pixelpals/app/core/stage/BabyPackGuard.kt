@@ -16,6 +16,15 @@ object BabyPackGuard {
                 "$folder/corgi_motion_v2.png",
             )
         }
+        PetType.BLOOP -> {
+            val folder: String = PetStageVisuals.assetFolder(pet, PetStage.BABY)
+            listOf(
+                "$folder/care_v1.json",
+                "$folder/care_v1.png",
+                "evolution/bloop_baby.png",
+                "evolution/bloop_adult.png",
+            )
+        }
         else -> null
     }
 

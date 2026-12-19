@@ -13,9 +13,12 @@ import android.util.LruCache
 import android.view.View
 import androidx.annotation.StringRes
 import com.pixelpals.app.core.domain.PetState
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.motion.PetBounds
 import com.pixelpals.app.core.motion.PetRandom
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.status.PetMood
 import com.pixelpals.app.status.PetStatusSnapshot
 import org.json.JSONObject
@@ -196,26 +199,30 @@ abstract class BaseBehavior(
         specAssetPath: String,
         onLoaded: ((PetAtlasSpec) -> Unit)? = null
     ) {
+        val petType: PetType? = bridge.petType
+        val stage: PetStage = bridge.petStage
+        val resolvedSpecPath: String = if (petType == null) specAssetPath else PetStageVisuals.stageAssetPath(petType, stage, specAssetPath)
         val startedAt = System.currentTimeMillis()
         isLoading = true
         scope.launch {
             val context = (bridge as View).context
             val result = withContext(Dispatchers.IO) {
                 try {
-                    val specJson = context.assets.open(specAssetPath).bufferedReader().use { it.readText() }
+                    val specJson = context.assets.open(resolvedSpecPath).bufferedReader().use { it.readText() }
                     val spec = PetAtlasSpec.fromJson(JSONObject(specJson))
+                    val resolvedAtlasPath: String = if (petType == null) spec.atlasPath else PetStageVisuals.stageAssetPath(petType, stage, spec.atlasPath)
                     // Cache de atlas por ruta: cambiar de pet no re-decodifica el PNG grande.
-                    var atlasBitmap = ATLAS_CACHE.get(spec.atlasPath)
+                    var atlasBitmap = ATLAS_CACHE.get(resolvedAtlasPath)
                     if (atlasBitmap == null) {
-                        atlasBitmap = context.assets.open(spec.atlasPath).use { input ->
+                        atlasBitmap = context.assets.open(resolvedAtlasPath).use { input ->
                             BitmapFactory.decodeStream(input)
                         }
-                        if (atlasBitmap != null) ATLAS_CACHE.put(spec.atlasPath, atlasBitmap)
+                        if (atlasBitmap != null) ATLAS_CACHE.put(resolvedAtlasPath, atlasBitmap)
                     }
-                    var hitMask = HIT_MASK_CACHE.get(spec.atlasPath)
+                    var hitMask = HIT_MASK_CACHE.get(resolvedAtlasPath)
                     if (hitMask == null && atlasBitmap != null) {
                         hitMask = PetAlphaHitMask.fromBitmap(atlasBitmap, spec)
-                        HIT_MASK_CACHE.put(spec.atlasPath, hitMask)
+                        HIT_MASK_CACHE.put(resolvedAtlasPath, hitMask)
                     }
                     AtlasLoadResult(spec, atlasBitmap, hitMask, null)
                 } catch (e: Exception) {

@@ -8,6 +8,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 import com.pixelpals.app.core.motion.CorgiPostureMotion
 import com.pixelpals.app.core.motion.CorgiTurnMotion
+import com.pixelpals.app.core.visuals.PetStageVisuals
 
 /** Grounded dog behavior: walking, sniffing, digging, play bows and zoomies. */
 class CorgiBehavior(
@@ -360,10 +361,15 @@ class CorgiBehavior(
     private fun hasOptionalPostureArtwork(): Boolean {
         val context = (bridge as? android.view.View)?.context ?: return false
         return try {
-            context.assets.open(POSTURE_ATLAS_PATH).use { true }
+            context.assets.open(postureAtlasPath()).use { true }
         } catch (_: Exception) {
             false
         }
+    }
+
+    private fun postureAtlasPath(): String {
+        val petType = bridge.petType ?: return POSTURE_ATLAS_PATH
+        return PetStageVisuals.stageAssetPath(petType, bridge.petStage, POSTURE_ATLAS_PATH)
     }
 
     private fun startWalk() {

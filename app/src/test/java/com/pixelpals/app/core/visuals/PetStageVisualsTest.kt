@@ -38,6 +38,7 @@ class PetStageVisualsTest {
         assertEquals(R.drawable.pet_corgi_baby, PetStageVisuals.iconRes(PetType.CORGI, PetStage.BABY))
         assertEquals(R.drawable.pet_bloop_baby, PetStageVisuals.iconRes(PetType.BLOOP, PetStage.BABY))
         assertEquals(PetType.BLOOP.spriteResId, PetStageVisuals.iconRes(PetType.BLOOP, PetStage.ADULT))
-        assertEquals(PetType.PATITO.spriteResId, PetStageVisuals.iconRes(PetType.PATITO, PetStage.BABY))
+        assertEquals(R.drawable.pet_patito_baby, PetStageVisuals.iconRes(PetType.PATITO, PetStage.BABY))
+        assertEquals(PetType.PATITO.spriteResId, PetStageVisuals.iconRes(PetType.PATITO, PetStage.ADULT))
     }
 }

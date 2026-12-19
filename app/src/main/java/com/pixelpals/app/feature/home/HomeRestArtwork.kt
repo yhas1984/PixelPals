@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.home
 import android.content.Context
 import android.graphics.*
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
@@ -28,20 +29,21 @@ internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private va
         wings.draw(canvas, center, body.height(), fold, true)
     }
     companion object {
-        fun load(context: Context, pet: PetType): HomeRestArtwork? {
+        fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet)): HomeRestArtwork? {
             val sequence: List<Int> = when (pet) {
                 PetType.CORGI -> listOf(16, 17, 18, 19)
                 PetType.PATITO, PetType.BLOOP, PetType.MOKI, PetType.MENTA -> listOf(16, 17, 18)
                 PetType.DIABLILLO -> listOf(3, 17, 9)
                 else -> return null
             }
-            val folder: String = PetStageVisuals.assetFolder(pet, PetStageRegistry.stageOf(pet))
+            val folder: String = PetStageVisuals.assetFolder(pet, stage)
             if ("care_v1.json" !in context.assets.list(folder).orEmpty()) return null
-            val metadata: JSONObject = context.assets.open("$folder/care_v1.json").bufferedReader().use {
+            val metadata: JSONObject = context.assets.open(PetStageVisuals.careSpecPath(pet, stage)).bufferedReader().use {
                 JSONObject(it.readText())
             }
             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(metadata)
-            val bitmap: Bitmap = context.assets.open(spec.atlasPath).use {
+            val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
+            val bitmap: Bitmap = context.assets.open(atlasPath).use {
                 requireNotNull(BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 1 }))
             }
             val width: Int = bitmap.width / spec.columns

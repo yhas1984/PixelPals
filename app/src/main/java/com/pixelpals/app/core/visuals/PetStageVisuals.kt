@@ -39,5 +39,14 @@ object PetStageVisuals {
     private val babyIconRes: Map<PetType, Int> = mapOf(
         PetType.CORGI to R.drawable.pet_corgi_baby,
         PetType.BLOOP to R.drawable.pet_bloop_baby,
+        PetType.ANGEL to R.drawable.pet_angel_baby,
+        PetType.DIABLILLO to R.drawable.pet_diablillo_baby,
+        PetType.GINGER to R.drawable.pet_ginger_baby,
+        PetType.LUMI to R.drawable.pet_lumi_baby,
+        PetType.MENTA to R.drawable.pet_menta_baby,
+        PetType.MOKI to R.drawable.pet_moki_baby,
+        PetType.PATITO to R.drawable.pet_patito_baby,
+        PetType.TARO to R.drawable.pet_taro_baby,
+        PetType.YUKI to R.drawable.pet_yuki_baby,
     )
 }

@@ -32,6 +32,8 @@ import com.pixelpals.app.core.care.scene.CorgiFetchMotion
 import com.pixelpals.app.core.care.scene.CorgiFetchPlan
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.motion.MotionEngine
 import com.pixelpals.app.core.motion.PetBounds
 import com.pixelpals.app.core.motion.PetGestureConfig
@@ -74,13 +76,14 @@ class PetView(
     override var screenWidth: Int,
     override var screenHeight: Int,
     override val petSpriteSize: Int,
-    private val petType: PetType,
+    override val petType: PetType,
     private val onTelaSilkChanged: (com.pixelpals.app.feature.overlay.behavior.TelaSilkState?) -> Unit = {},
     private val onTelaCornerWebChanged: (com.pixelpals.app.feature.overlay.behavior.TelaCornerWebState?) -> Unit = {},
 ) : View(context), PetViewBridge {
     private val progress = PetProgress(context)
     private val repository: PixelPalsRepository = AppServices.repository(context)
     private val analytics: AnalyticsTracker = AppServices.analytics(context)
+    override val petStage: PetStage = PetStageRegistry.stageOf(petType)
     private val uiScope = CoroutineScope(Dispatchers.Main + Job())
     private val scheduledSleepDelegate: Lazy<com.pixelpals.app.feature.home.ScheduledPetSleep> = lazy {
         com.pixelpals.app.feature.home.ScheduledPetSleep(context, petType, uiScope)

@@ -1,6 +1,7 @@
 package com.pixelpals.app.feature.home
 
 import android.content.Intent
+import android.app.Activity
 import android.os.Bundle
 import android.provider.Settings
 import android.net.Uri
@@ -16,6 +17,9 @@ import com.pixelpals.app.*
 import com.pixelpals.app.core.care.scene.*
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.core.stage.BabyPackGuard
 import com.pixelpals.app.core.review.PlayReviewLauncher
 import com.pixelpals.app.core.review.ReviewMoment
 import com.pixelpals.app.core.review.BondMilestones
@@ -23,6 +27,9 @@ import com.pixelpals.app.core.review.ReviewPromptInput
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.data.repository.PetProgress
 import com.pixelpals.app.feature.care.*
+import com.pixelpals.app.feature.evolution.EvolutionActivity
+import com.pixelpals.app.feature.growth.GrowthCardView
+import com.pixelpals.app.feature.growth.GrowthDialogs
 import com.pixelpals.app.navigation.*
 import com.pixelpals.app.status.CareAction
 import kotlinx.coroutines.*
@@ -40,6 +47,7 @@ open class LivingHomeFragment : Fragment() {
     private var needs: TextView? = null
     private var economyText: TextView? = null
     private var greeting: TextView? = null
+    private var growthCard: GrowthCardView? = null
     private var favorite: TextView? = null
     private var travel: Button? = null
     private var treeButton: View? = null
@@ -49,6 +57,8 @@ open class LivingHomeFragment : Fragment() {
     private var decorationControls: View? = null
     private var errorText: Button? = null
     private var currentPet: PetType? = null
+    private var loadedStage: PetStage? = null
+    private var autoAdoptPet: PetType? = null
     private var loadJob: Job? = null
     private var deepLinkJob: Job? = null
     private var pendingDeepLinkPetId: String? = null
@@ -88,6 +98,20 @@ open class LivingHomeFragment : Fragment() {
             com.pixelpals.app.notifications.PetCareNotificationScheduler.cancel(requireContext())
         }
     }
+    private val evolutionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (isAdded && view != null) {
+            if (result.resultCode == Activity.RESULT_OK) {
+                // The cutscene already persisted ADULT; resync the room/care art for the new stage.
+                syncStageIfNeeded()
+            }
+            // Postponed or cancelled keeps BABY. Either way refresh the card and bring the CTA back.
+            growthCard?.resetCtaDismissal()
+            model.refresh()
+            renderGreeting()
+            syncStageIfNeeded()
+            renderGrowth()
+        }
+    }
     private var lastWorld: CompanionWorld = CompanionWorld()
     private var introductionDialog: AlertDialog? = null
     private var offeredIntroduction: Boolean = false
@@ -96,7 +120,9 @@ open class LivingHomeFragment : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?): Unit {
         super.onCreate(savedInstanceState)
         model = ViewModelProvider(this)[CompanionViewModel::class.java]
-        childFragmentManager.setFragmentResultListener(PetNameDialogFragment.RESULT, this) { _, _ -> model.refresh() }
+        childFragmentManager.setFragmentResultListener(PetNameDialogFragment.RESULT, this) { _, _ ->
+            model.refresh(); syncStageIfNeeded(); renderGrowth()
+        }
         childFragmentManager.setFragmentResultListener(
             com.pixelpals.app.feature.onboarding.CompanionCarouselDialogFragment.RESULT_KEY, this,
         ) { _, result ->
@@ -171,6 +197,14 @@ open class LivingHomeFragment : Fragment() {
         ).also { it.visibility = View.GONE; column.addView(it) }
         firstHomeGuide = FirstHomeGuideView(context, { openCare(CareSceneAction.PET) }, ::requestDesktop)
             .also(column::addView)
+        // The guide's skip button clears firstHomePet and hides the guide inside
+        // FirstHomeGuideView; mirror that here so the growth card can appear immediately
+        // instead of waiting for the next refresh. Behaviour is otherwise identical.
+        firstHomeGuide?.findViewById<View>(R.id.firstHomeSkip)?.setOnClickListener {
+            CompanionPreferences(requireContext()).finishFirstHome()
+            firstHomeGuide?.visibility = View.GONE
+            renderGrowth()
+        }
         // Primary care CTA right after the scene/guide, before status and secondary actions.
         careButton = HomeUi.button(context, getString(R.string.home_care), true) { openCare() }.also {
             it.id = R.id.companionCare
@@ -185,6 +219,14 @@ open class LivingHomeFragment : Fragment() {
             column.addView(it)
         }
         greeting = HomeUi.text(context, "", 15f).also(column::addView)
+        growthCard = GrowthCardView(context).also { card ->
+            card.visibility = View.GONE
+            card.onEvolve = { confirmEvolution() }
+            column.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = HomeUi.dp(context, 6)
+                bottomMargin = HomeUi.dp(context, 4)
+            })
+        }
         favorite = HomeUi.text(context, "", 13f).also(column::addView)
         needs = HomeUi.text(context, "", 14f).also(column::addView)
         economyText = HomeUi.text(context, "", 13f).also(column::addView)
@@ -227,6 +269,8 @@ open class LivingHomeFragment : Fragment() {
                     val caredPet = careModel?.pet ?: model.pet.value
                     model.perform { model.repository.recordObjectUse(caredPet, objectId) }
                 } else model.refresh()
+                // Care masks can change without a new snapshot (PET during bond cooldown).
+                renderGrowth()
             }
             it.onClose = { closeCare(); scene?.let(::revealContent) }
             column.addView(it, 5)
@@ -328,10 +372,11 @@ open class LivingHomeFragment : Fragment() {
                         scene?.isUnwell = snapshot.condition == com.pixelpals.app.core.care.PetCondition.SICK ||
                             snapshot.condition == com.pixelpals.app.core.care.PetCondition.RECOVERING
                         renderGreeting()
+                        renderGrowth()
                     }
                 } }
-                launch { model.error.collect { errorText?.visibility = if (it) View.VISIBLE else View.GONE } }
-                launch { while (isActive) { model.refresh(); delay(30_000) } }
+                launch { model.error.collect { errorText?.visibility = if (it) View.VISIBLE else View.GONE; if (it) autoAdoptPet = null } }
+                launch { while (isActive) { model.refresh(); syncStageIfNeeded(); renderGrowth(); delay(30_000) } }
             }
         }
         maybeOpenDeepLinkCare()
@@ -472,25 +517,36 @@ open class LivingHomeFragment : Fragment() {
     }
 
     private fun bindPet(pet: PetType): Unit {
-        if (currentPet == pet) return
-        webFeeding?.cancel()
-        closeCare()
-        careModel?.setRoomVisible(false)
-        currentPet = pet
-        careModel = ViewModelProvider(this, CareSceneViewModel.Factory(requireActivity().application, pet, CareSceneOrigin.ROOM))
-            .get("home_care_${pet.name}", CareSceneViewModel::class.java)
-        careModel?.let { panel?.bind(it); it.setRoomVisible(true) }
+        val stage: PetStage = PetStageRegistry.stageOf(pet)
+        val petChanged: Boolean = currentPet != pet
+        if (!petChanged && loadedStage == stage) return
+        if (petChanged) {
+            webFeeding?.cancel()
+            closeCare()
+            careModel?.setRoomVisible(false)
+            currentPet = pet
+            careModel = ViewModelProvider(this, CareSceneViewModel.Factory(requireActivity().application, pet, CareSceneOrigin.ROOM))
+                .get("home_care_${pet.name}", CareSceneViewModel::class.java)
+            careModel?.let { panel?.bind(it); it.setRoomVisible(true) }
+            treeButton?.visibility = if (pet == PetType.GINGER && !CompanionPreferences(requireContext()).reducedMotion) View.VISIBLE else View.GONE
+            webButton?.visibility = if (pet == PetType.TELA) View.VISIBLE else View.GONE
+            description?.text = getString(CompanionProfiles.forPet(pet).description)
+        } else if (isCareOpen) {
+            // Same pet with a new stage while the care panel is open: reload its stage pack.
+            panel?.pausePresentation()
+            panel?.resumePresentation()
+        }
+        // Same pet + new stage (first adoption or evolution cutscene): reload the room art.
+        loadedStage = stage
         loadScene(pet)
-        treeButton?.visibility = if (pet == PetType.GINGER && !CompanionPreferences(requireContext()).reducedMotion) View.VISIBLE else View.GONE
-        webButton?.visibility = if (pet == PetType.TELA) View.VISIBLE else View.GONE
-        description?.text = getString(CompanionProfiles.forPet(pet).description)
+        renderGrowth()
     }
 
     private fun loadScene(pet: PetType): Unit {
         loadJob?.cancel()
         scene?.beginLoad()
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
-            try { scene?.loadPet(pet)
+            try { scene?.loadPet(pet, PetStageRegistry.stageOf(pet))
             } catch (exception: CancellationException) { throw exception
             } catch (_: Exception) { model.error.value = true }
         }
@@ -498,9 +554,12 @@ open class LivingHomeFragment : Fragment() {
 
     private fun render(world: CompanionWorld): Unit {
         lastWorld = world
+        syncStageIfNeeded()
+        renderGrowth()
         val home = world.home ?: return
         if (home.petId != model.pet.value.name.lowercase()) return
         offerIntroduction(home)
+        ensureHomeAdopted(model.pet.value, home)
         val name: String = home.nickname.ifBlank { getString(model.pet.value.displayNameResId) }
         heading?.text = name
         firstHomeGuide?.render(home, world.expedition?.petId == home.petId)
@@ -579,6 +638,70 @@ open class LivingHomeFragment : Fragment() {
         greeting?.text = if (scene?.isTravelling == true) getString(R.string.adventure_travel, name,
             getString(ExpeditionDestination.find(lastWorld.expedition?.destination.orEmpty())?.title ?: R.string.adventures_title))
         else CompanionGreetings.home(requireContext(), name, CompanionPreferences(requireContext()).userName, bond)
+    }
+
+    private fun growthPetName(pet: PetType): String {
+        val home = lastWorld.home?.takeIf { it.petId == pet.name.lowercase() }
+        return home?.nickname?.takeIf { it.isNotBlank() } ?: getString(pet.displayNameResId)
+    }
+
+    /**
+     * Home shows the growth card only after the household has been adopted and never during
+     * the first-run introduction or first-home guide. Unadopted homes (adoptedAt == 0) stay
+     * hidden; the stage itself comes from PetStageRegistry via getGrowthProgress.
+     */
+    private fun shouldOfferGrowthCard(pet: PetType): Boolean {
+        if (!isAdded) return false
+        val home = lastWorld.home?.takeIf { it.petId == pet.name.lowercase() } ?: return false
+        if (home.adoptedAt <= 0L) return false
+        val preferences = CompanionPreferences(requireContext())
+        return preferences.hasSeenIntroduction && preferences.firstHomePet == null
+    }
+
+    private fun renderGrowth(): Unit {
+        val card: GrowthCardView = growthCard ?: return
+        if (!isAdded) return
+        val pet: PetType = model.pet.value
+        if (!shouldOfferGrowthCard(pet)) {
+            card.visibility = View.GONE
+            return
+        }
+        val bond: Int = model.status.value?.bond ?: 0
+        val progress = AppServices.repository(requireContext()).getGrowthProgress(pet, bond)
+        // Home is the only Home/profile screen on this branch, so it also shows the adult state.
+        card.render(progress, growthPetName(pet), showAdult = true)
+    }
+
+    /**
+     * Base companions selected from Pals are not passed through the first-run chooser.
+     * Mark the first visit to an unadopted home as its adoption so a fresh pet with a
+     * complete pack can start as BABY. Only pets whose pack is complete are handled here
+     * for now; existing homes (adoptedAt > 0) never reach this branch.
+     */
+    private fun ensureHomeAdopted(pet: PetType, home: com.pixelpals.app.database.CompanionHomeEntity): Unit {
+        if (home.adoptedAt > 0L) return
+        val preferences = CompanionPreferences(requireContext())
+        if (!preferences.hasSeenIntroduction) return
+        if (!BabyPackGuard.isComplete(requireContext().assets, pet)) return
+        if (model.busy.value || autoAdoptPet == pet) return
+        autoAdoptPet = pet
+        val fallbackName = getString(pet.displayNameResId)
+        model.perform { model.repository.adopt(pet, home.nickname.ifBlank { fallbackName }) }
+    }
+
+    /** Re-binds the room only when the pet or its visible stage actually changed. */
+    private fun syncStageIfNeeded(): Unit {
+        if (scene == null || !isAdded) return
+        val pet: PetType = model.pet.value
+        if (currentPet != pet || loadedStage != PetStageRegistry.stageOf(pet)) bindPet(pet)
+    }
+
+    private fun confirmEvolution(): Unit {
+        if (!isAdded) return
+        val pet: PetType = model.pet.value
+        GrowthDialogs.showConfirmEvolution(requireContext(), growthPetName(pet)) {
+            evolutionLauncher.launch(EvolutionActivity.createIntent(requireContext(), pet))
+        }
     }
 
     private fun openCare(action: CareSceneAction? = null, objectId: String? = null): Unit {
@@ -738,12 +861,16 @@ open class LivingHomeFragment : Fragment() {
         val progress: PetProgress = PetProgress(requireContext())
         progress.trackInteraction()
         progress.flush()
+        renderGrowth()
     }
 
     override fun onResume(): Unit {
         super.onResume()
+        growthCard?.resetCtaDismissal()
         model.refresh()
+        syncStageIfNeeded()
         renderGreeting()
+        renderGrowth()
         careModel?.setRoomVisible(true)
         val restoreScene: Boolean = petSceneReleased
         petSceneReleased = false
@@ -772,6 +899,7 @@ open class LivingHomeFragment : Fragment() {
         scene = null; panel = null; content = null; heading = null; description = null; needs = null
         postcardJob?.cancel(); postcardJob = null; postcardButton = null
         decorationControls = null; greeting = null; favorite = null; travel = null; careButton = null; errorText = null; currentPet = null
+        growthCard = null; loadedStage = null
         petSceneReleased = false
         super.onDestroyView()
     }

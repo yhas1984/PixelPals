@@ -3,6 +3,9 @@ package com.pixelpals.app.feature.home
 import android.content.Context
 import android.graphics.*
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import com.pixelpals.app.feature.overlay.behavior.PetClipSpec
 import kotlinx.coroutines.Dispatchers
@@ -223,11 +226,11 @@ class HomeLocomotion private constructor(
         return kotlin.math.sin(response * Math.PI.toFloat()).coerceAtLeast(0f)
     }
     companion object {
-        suspend fun load(context: Context, pet: PetType): HomeLocomotion = withContext(Dispatchers.IO) {
-            val folder: String = "pets/${pet.name.lowercase()}"
+        suspend fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
+            val folder: String = PetStageVisuals.assetFolder(pet, stage)
             // Only the reviewed supplemental pack may extend Corgi's original bank.
             if (pet == PetType.CORGI && "corgi_motion_v2.json" !in context.assets.list(folder).orEmpty())
-                return@withContext loadLegacy(context, pet)
+                return@withContext loadLegacy(context, pet, stage)
             val available = context.assets.list(folder).orEmpty()
             val filename: String? = if (pet == PetType.GINGER && "ginger_turn_v2.json" in available) {
                 "ginger_turn_v2.json"
@@ -241,11 +244,12 @@ class HomeLocomotion private constructor(
                 .sortedWith(compareByDescending<String> { it.contains("motion_v2") }.thenByDescending { it }).firstOrNull()
             // A debug build must not silently replace a pet's identity when entering its home.
             // Candidate artwork remains in the laboratory until its transitions are reviewed.
-            if (filename == null) return@withContext loadLegacy(context, pet)
+            if (filename == null) return@withContext loadLegacy(context, pet, stage)
             val path: String = "$folder/$filename"
             val json: JSONObject = context.assets.open(path).bufferedReader().use { JSONObject(it.readText()) }
             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(json)
-            val bitmap: Bitmap = context.assets.open(spec.atlasPath).use { requireNotNull(BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = if (pet == PetType.CORGI) 1 else 2 })) }
+            val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
+            val bitmap: Bitmap = context.assets.open(atlasPath).use { requireNotNull(BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = if (pet == PetType.CORGI) 1 else 2 })) }
             val width: Int = bitmap.width / spec.columns
             val height: Int = bitmap.height / spec.rows
             fun choose(vararg ids: String): PetClipSpec = ids.firstNotNullOfOrNull { spec.clip(it) } ?: spec.clips.first()
@@ -273,7 +277,7 @@ class HomeLocomotion private constructor(
                 return@withContext HomeLocomotion((0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                     (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, false,
                     anchor = PointF(width / 2f, height * com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_GROUND),
-                    restArtwork = HomeRestArtwork.load(context, pet),
+                    restArtwork = HomeRestArtwork.load(context, pet, stage),
                     cellScale = com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_CELL,
                     frameScales = List(spec.frameCount) { com.pixelpals.app.core.motion.CorgiArtworkScale.originalFrame(it) },
                     usesCorgiGait = true, usesCorgiPostures = true, usesCorgiTurns = spec.frameCount == 23)
@@ -292,10 +296,10 @@ class HomeLocomotion private constructor(
                 return@withContext HomeLocomotion((0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                     (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) },
                     withWake, false, anchor = PointF(width / 2f, height * .92f),
-                    restArtwork = HomeRestArtwork.load(context, pet), cellScale = .94f, usesDuckGait = true)
+                    restArtwork = HomeRestArtwork.load(context, pet, stage), cellScale = .94f, usesDuckGait = true)
             }
             HomeLocomotion((0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
-                (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, pet == PetType.GINGER, anchor = anchor, restArtwork = HomeRestArtwork.load(context, pet),
+                (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, pet == PetType.GINGER, anchor = anchor, restArtwork = HomeRestArtwork.load(context, pet, stage),
                 frameScales = if (pet == PetType.TELA && spec.frameCount in setOf(40, 43))
                     List(spec.frameCount) { com.pixelpals.app.core.motion.TelaArtworkScale.frame(it) } else null,
                 usesTelaGait = pet == PetType.TELA,
@@ -305,8 +309,8 @@ class HomeLocomotion private constructor(
                     com.pixelpals.app.core.motion.PetArtworkScale.forPet(pet) /
                         com.pixelpals.app.core.motion.PetArtworkScale.speciesSize(pet) * spec.renderHints.drawScale else null)
         }
-        private fun loadLegacy(context: Context, pet: PetType): HomeLocomotion {
-            val bank: HomeLegacyClips = HomeLegacyClips.forPet(pet)
+        private fun loadLegacy(context: Context, pet: PetType, stage: PetStage): HomeLocomotion {
+            val bank: HomeLegacyClips = HomeLegacyClips.forPet(pet, stage)
             val frames: List<Pair<Bitmap, Rect>> = bank.resources.map { resource ->
                 val bitmap: Bitmap = requireNotNull(BitmapFactory.decodeResource(context.resources, resource, BitmapFactory.Options().apply { inScaled = false; inSampleSize = 2 }))
                 bitmap to Rect(0, 0, bitmap.width, bitmap.height)
@@ -315,12 +319,12 @@ class HomeLocomotion private constructor(
                 val size: Float = frames.first().second.width().toFloat()
                 return HomeLocomotion(frames, bank.clips, false,
                     anchor = PointF(size / 2f, size * com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_GROUND),
-                    restArtwork = HomeRestArtwork.load(context, pet),
+                    restArtwork = HomeRestArtwork.load(context, pet, stage),
                     cellScale = com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_CELL,
                     frameScales = listOf(0, 2, 6, 7, 10, 11, 12, 13).map { com.pixelpals.app.core.motion.CorgiArtworkScale.originalFrame(it) },
                     usesCorgiGait = true)
             }
-            return HomeLocomotion(frames, bank.clips, false, restArtwork = HomeRestArtwork.load(context, pet))
+            return HomeLocomotion(frames, bank.clips, false, restArtwork = HomeRestArtwork.load(context, pet, stage))
         }
     }
 }

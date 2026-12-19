@@ -105,6 +105,7 @@ class PetService : Service() {
         const val ACTION_STOP = "com.pixelpals.app.ACTION_STOP"
         const val ACTION_CONSUME_TREASURE = "com.pixelpals.app.ACTION_CONSUME_TREASURE"
         const val ACTION_REFRESH_PET = "com.pixelpals.app.ACTION_REFRESH_PET"
+        const val ACTION_RELOAD_PET = "com.pixelpals.app.ACTION_RELOAD_PET"
         const val ACTION_DEBUG_TELA_WEB = "com.pixelpals.app.ACTION_DEBUG_TELA_WEB"
         const val ACTION_DEBUG_TELA_CORNER_WEB = "com.pixelpals.app.ACTION_DEBUG_TELA_CORNER_WEB"
         const val EXTRA_PET_TYPE = "pet_type"
@@ -124,6 +125,18 @@ class PetService : Service() {
                 putExtra(EXTRA_REFRESH_CELEBRATE, celebrate)
             }
             context.startService(intent)
+        }
+
+        /**
+         * Recreates the running overlay with the current stage artwork (after evolution or
+         * backup restore). Preserves manual-hide and enabled state; no-op if not running.
+         * Call while PixelPals is foreground: the overlay is already hidden and will be
+         * recreated with the new stage before the app goes to background.
+         */
+        fun requestOverlayReload(context: Context) {
+            if (!isRunning) return
+            val intent = Intent(context, PetService::class.java).apply { action = ACTION_RELOAD_PET }
+            runCatching { context.startService(intent) }.onFailure { Log.w(TAG, "Overlay reload failed", it) }
         }
 
         fun requestPetChange(context: Context, petType: PetType) {
@@ -246,6 +259,7 @@ class PetService : Service() {
     @Volatile
     private var windowManager: WindowManager? = null
     private var petView: PetView? = null
+    private var pendingOverlayPosition: Pair<Int, Int>? = null
     private var careOverlay: CorgiCareCloud? = null
     private var fetchBall: CorgiFetchBallOverlay? = null
     private val careScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -546,7 +560,8 @@ class PetService : Service() {
             ACTION_SHOW -> true
             ACTION_HIDE,
             ACTION_CONSUME_TREASURE,
-            ACTION_REFRESH_PET -> selectedPetStore.isPetEnabled()
+            ACTION_REFRESH_PET,
+            ACTION_RELOAD_PET -> selectedPetStore.isPetEnabled()
             else -> selectedPetStore.isPetEnabled()
         }
         if (shouldStartForeground) {
@@ -601,6 +616,15 @@ class PetService : Service() {
                     message = intent.getStringExtra(EXTRA_REFRESH_MESSAGE),
                     celebrate = intent.getBooleanExtra(EXTRA_REFRESH_CELEBRATE, false),
                 )
+                return START_NOT_STICKY
+            }
+            ACTION_RELOAD_PET -> {
+                if (!selectedPetStore.isPetEnabled()) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                reloadPetOverlay()
                 return START_NOT_STICKY
             }
         }
@@ -733,7 +757,9 @@ class PetService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-            x = metrics.widthPixels / 2 - safeViewSize / 2
+            val previous: Pair<Int, Int>? = pendingOverlayPosition
+            pendingOverlayPosition = null
+            x = previous?.first ?: (metrics.widthPixels / 2 - safeViewSize / 2)
             y = metrics.heightPixels / 3
         }
         try {
@@ -782,6 +808,14 @@ class PetService : Service() {
         }
         telaWebOverlay = null
         lastAppliedPetVisible = null
+    }
+
+    /** Detach and rebuild the overlay so PetView/PetBehavior pick up the new stage art. */
+    private fun reloadPetOverlay() {
+        if (!isRunning) return
+        pendingOverlayPosition = petView?.getWindowParams()?.let { params -> params.x to params.y }
+        if (isViewAttached) removePetOverlay()
+        ensureOverlayReady()
     }
 
     private fun onTelaSilkChanged(state: TelaSilkState?) {

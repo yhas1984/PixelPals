@@ -3,7 +3,9 @@ package com.pixelpals.app.feature.overlay.behavior
 import android.graphics.ColorFilter
 import android.view.WindowManager
 import com.pixelpals.app.core.domain.PetState
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetBounds
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.status.CareAction
 import com.pixelpals.app.status.PetPersonality
 import com.pixelpals.app.status.PetStatusSnapshot
@@ -13,6 +15,12 @@ import com.pixelpals.app.status.PetStatusSnapshot
  * Decouples the specific pet logic from the main rendering View.
  */
 interface PetViewBridge {
+    /** Pet rendered by this bridge; null only in lightweight test fakes. */
+    val petType: PetType? get() = null
+
+    /** Current visible stage. Only visual loaders should read it; gameplay never gates on it. */
+    val petStage: PetStage get() = PetStage.ADULT
+
     // --- Animation State ---
     var currentFrame: Int
     var animScaleX: Float

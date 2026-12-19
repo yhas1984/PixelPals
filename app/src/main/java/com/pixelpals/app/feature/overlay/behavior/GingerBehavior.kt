@@ -1,6 +1,7 @@
 package com.pixelpals.app.feature.overlay.behavior
 
 import com.pixelpals.app.core.domain.PetState
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.R
 import com.pixelpals.app.core.motion.PetRandom
 import kotlin.math.PI
@@ -72,17 +73,22 @@ class GingerBehavior(
     init {
         val context = (bridge as? android.view.View)?.context
         val restAtlasAvailable: Boolean = try {
-            context?.assets?.open(REST_ATLAS_SPEC_PATH)?.use { true } ?: false
+            context?.assets?.open(stagePath(REST_ATLAS_SPEC_PATH))?.use { true } ?: false
         } catch (_: Exception) {
             false
         }
         val turnAtlasAvailable: Boolean = try {
-            context?.assets?.open(TURN_ATLAS_SPEC_PATH)?.use { true } ?: false
+            context?.assets?.open(stagePath(TURN_ATLAS_SPEC_PATH))?.use { true } ?: false
         } catch (_: Exception) { false }
         val motionAtlasAvailable: Boolean = try {
-            context?.assets?.open(MOTION_ATLAS_SPEC_PATH)?.use { true } ?: false
+            context?.assets?.open(stagePath(MOTION_ATLAS_SPEC_PATH))?.use { true } ?: false
         } catch (_: Exception) { false }
         loadSpriteSheetAssetAsync(when { turnAtlasAvailable -> TURN_ATLAS_SPEC_PATH; restAtlasAvailable -> REST_ATLAS_SPEC_PATH; motionAtlasAvailable -> MOTION_ATLAS_SPEC_PATH; else -> ATLAS_SPEC_PATH })
+    }
+
+    private fun stagePath(path: String): String {
+        val petType = bridge.petType ?: return path
+        return PetStageVisuals.stageAssetPath(petType, bridge.petStage, path)
     }
 
     override val isSeatedForScheduledRest: Boolean get() = hasPostureArtwork &&

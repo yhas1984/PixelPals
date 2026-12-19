@@ -59,8 +59,10 @@ class CompanionRepository(
         if (!GrowthFeature.enabled || !GrowthRules.supports(pet) || growthStore.hasRecord(pet)) return false
         if (!BabyPackGuard.isComplete(appContext.assets, pet)) return false
         val bond: PetBondEntity? = db.petBondDao().getByPetId(petId)
+        // firstSeenAt may be stamped merely by rendering the onboarding/Home preview
+        // before the first adoption. Only real bond/care progress proves an older pet.
         if (bond != null && (bond.bondPoints > 0 || bond.careStreakDays > 0 || bond.activeMinutes > 0 ||
-                bond.memoriesUnlocked > 0 || bond.firstSeenAt > 0L)) return false
+                bond.memoriesUnlocked > 0)) return false
         if (dao.getAllJournal().any { it.petId == petId }) return false
         if (db.dailyTaskStateDao().getAll().any { it.petId == petId }) return false
         return growthStore.beginBaby(pet, wallTime())
