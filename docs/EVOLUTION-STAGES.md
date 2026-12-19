@@ -32,6 +32,10 @@ Fecha: 2026-12-19. Rama: `feat/bebes-evolucion`. Último commit de esta fase: `3
     `PetView` expone la etapa y `PetService` recrea el overlay.
   - Pals: el catálogo usa el icono de la etapa (bebé) en vez del retrato adulto.
   - `EvolutionSpritesLoader` es genérico por mascota.
+  - Guards registrados para Angel, Patito, Ginger, Lumi, Menta, Moki, Taro, Tela y Yuki:
+    se activarán solos cuando existan sus cuidados, su atlas de movimiento y sus imágenes de
+    cutscene. `TelaBehavior` ya elige rest/motion por etapa.
+  - Pendiente de diseño: Diablillo (overlay con frames legacy) y stages legacy de Patito.
 - **Packs activos**:
   - **Corgi**: cuidados 24 + `corgi_motion_v2` bebé, icono, imágenes de cutscene; guard y reglas.
   - **Bloop**: identidad/8 poses/cuidados bebé, frames de hogar y overlay, icono, imágenes de cutscene;
