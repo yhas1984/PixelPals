@@ -98,8 +98,16 @@ y los atlas de movimiento/overlay de 10 mascotas.
 
 ## Notas de arte/limitación actual
 
-- Codex alcanzó su límite durante la sesión; se completaron 9 identidades nuevas y 2 hojas de
-  cuidados (Angel, Patito) antes del límite. Reintentar cuando el límite se libere, empezando por
-  Tela y las hojas de cuidados pendientes.
+- Codex mantiene el límite `category: limit` en las rondas 1, 2 y 3 (varios reintentos por ronda).
+  Antes del corte se generaron 8 identidades (Angel, Diablillo, Ginger, Lumi, Menta, Moki, Taro,
+  Yuki) y 2 hojas de cuidados (Angel, Patito); de imágenes huérfanas se recuperaron la identidad de
+  Tela y las hojas de Ginger, Menta y Taro. **Las 12 identidades, iconos y assets de cutscene están
+  completos; cuidados 7/12; movimiento 2/12.**
+- Faltan hojas de cuidados de Diablillo, Lumi, Moki, Yuki y Tela, y los atlas de movimiento de
+  Patito, Angel, Diablillo, Ginger, Lumi, Menta, Moki, Taro, Tela y Yuki. Reanudar en cuanto el
+  límite de generación se libere.
+- Código listo y verificado: guards registrados para las 12, auto-adopción, cutscene por mascota,
+  Tela/Diablillo por etapa, 27 tests instrumentados en teléfono, unit tests de growth y
+  `:app:compileReleaseKotlin` en verde. El flag de release sigue desactivado.
 - Los atlas de cuidados usan los anchors del JSON adulto como primera aproximación; los del Bloop
   adulto/bebé se validaron visualmente y son correctos. Recalibrar anchors por pet si hace falta.
