@@ -76,6 +76,7 @@ class CorgiGrowthTest {
         assertTrue(BabyPackGuard.isComplete(target.assets, PetType.BLOOP))
         assertFalse(BabyPackGuard.isComplete(target.assets, PetType.PATITO))
         assertNotNull(BabyPackGuard.requiredAssets(PetType.CORGI))
+        assertNotNull(BabyPackGuard.requiredAssets(PetType.DIABLILLO))
     }
 
     @Test fun brandNewCorgiHomeStartsAsBabyAndRenameKeepsProgress(): Unit = runBlocking {

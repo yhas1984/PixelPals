@@ -35,7 +35,8 @@ Fecha: 2026-12-19. Rama: `feat/bebes-evolucion`. Último commit de esta fase: `3
   - Guards registrados para Angel, Patito, Ginger, Lumi, Menta, Moki, Taro, Tela y Yuki:
     se activarán solos cuando existan sus cuidados, su atlas de movimiento y sus imágenes de
     cutscene. `TelaBehavior` ya elige rest/motion por etapa.
-  - Pendiente de diseño: Diablillo (overlay con frames legacy) y stages legacy de Patito.
+  - Diablillo usa un atlas bebé de 10 frames (`diablillo_frames.json/png`) compatible con sus
+    índices legacy; `ImpBehavior` lo carga automáticamente en etapa bebé en cuanto exista.
 - **Packs activos**:
   - **Corgi**: cuidados 24 + `corgi_motion_v2` bebé, icono, imágenes de cutscene; guard y reglas.
   - **Bloop**: identidad/8 poses/cuidados bebé, frames de hogar y overlay, icono, imágenes de cutscene;
@@ -57,21 +58,23 @@ en hogar/overlay; icono = `pet_<pet>_baby.png`; cutscene = `evolution/<pet>_baby
 | --- | --- | --- | --- | --- | --- | --- |
 | Corgi | sí | sí | sí (`corgi_motion_v2`) | sí | sí | sí |
 | Bloop | sí | sí | sí (frames propios) | sí | sí | sí |
-| Patito | sí | sí | pendiente | sí | sí | no |
-| Angel | sí | sí | pendiente (`angel_sheet_v4`) | sí | sí | no |
-| Diablillo | sí | pendiente | pendiente (frames legacy) | sí | sí | no |
-| Ginger | sí | pendiente | pendiente (`ginger_motion_v2`) | sí | sí | no |
-| Lumi | sí | pendiente | pendiente (`lumi_motion_v2`) | sí | sí | no |
-| Menta | sí | pendiente | pendiente (`menta_sheet_v1`) | sí | sí | no |
-| Moki | sí | pendiente | pendiente (`moki_sheet_v1`) | sí | sí | no |
-| Taro | sí | pendiente | pendiente (`taro_motion_v2`) | sí | sí | no |
-| Tela | pendiente | — | — | — | — | no |
-| Yuki | sí | pendiente | pendiente (`yuki_sheet_v1`) | sí | sí | no |
+| Patito | sí | sí | pendiente (`patito_motion_v2`) | sí | sí | registrado |
+| Angel | sí | sí | pendiente (`angel_sheet_v4`) | sí | sí | registrado |
+| Diablillo | sí | pendiente | pendiente (`diablillo_frames`) | sí | sí | registrado |
+| Ginger | sí | sí | pendiente (`ginger_motion_v2`) | sí | sí | registrado |
+| Lumi | sí | pendiente | pendiente (`lumi_motion_v2`) | sí | sí | registrado |
+| Menta | sí | sí | pendiente (`menta_sheet_v1`) | sí | sí | registrado |
+| Moki | sí | pendiente | pendiente (`moki_sheet_v1`) | sí | sí | registrado |
+| Taro | sí | sí | pendiente (`taro_motion_v2`) | sí | sí | registrado |
+| Tela | sí | pendiente | pendiente (`tela_motion_v2`) | sí | sí | registrado |
+| Yuki | sí | pendiente | pendiente (`yuki_sheet_v1`) | sí | sí | registrado |
 
 Fuentes en `tools/<pet>_baby/raw/identity-<pet>-baby.png`, `care-sheet.png`, `care_v1.png`.
-Los iconos bebé de 9 mascotas más Corgi/Bloop están registrados en `PetStageVisuals.babyIconRes`.
-Tela quedó pendiente porque el backend Codex entró en límite (`category: limit`) al generar su
-identidad y varias hojas de cuidados; las fuentes adultas y la carpeta `tools/tela_baby/raw` están listas.
+Las **12 identidades bebé** y los 12 iconos están ya registrados en `PetStageVisuals.babyIconRes`.
+La identidad de Tela y las hojas de cuidados de Ginger, Menta y Taro se recuperaron de imágenes
+huérfanas generadas por los agentes antes de que el backend Codex cortara por límite
+(`category: limit`). Quedan pendientes las hojas de cuidados de Diablillo, Lumi, Moki, Yuki y Tela,
+y los atlas de movimiento/overlay de 10 mascotas.
 
 ## Cómo completar un pack
 
@@ -83,8 +86,10 @@ identidad y varias hojas de cuidados; las fuentes adultas y la carpeta `tools/te
 3. Generar el atlas/hoja de movimiento que usa la mascota (mismos nombres de JSON/clip que adulto):
    - Angel: usar `angel_sheet_v4`; el resto: `ginger_motion_v2`, `lumi_motion_v2`, `menta_sheet_v1`,
      `moki_sheet_v1`, `taro_motion_v2`, `yuki_sheet_v1`, `patito_motion_v2`.
-   - Diablillo y Patito usan frames legacy en overlay: crear drawables bebé y hacer
-     `DuckBehavior`/`ImpBehavior` sensibles a etapa (o migrarlos a atlas).
+   - Diablillo: crear `diablillo_frames.json/png` con 10 frames en el mismo orden que
+     `diablillo_0..9` (y clips de hogar idle/walk/play/sleep); `ImpBehavior`/Home ya lo detectan.
+   - Patito: crear `patito_motion_v2.json/png` bebé; `DuckBehavior` ya usa el atlas adulto y
+     `BaseBehavior` lo resuelve por etapa.
 4. Crear icono 512² y registrar `PetStageVisuals.babyIconRes`.
 5. Crear `assets/evolution/<pet>_baby.png` y `<pet>_adult.png` 1024².
 6. Añadir `BabyPackGuard.requiredAssets(pet)` y ejecutar los tests; activarás el arranque bebé al

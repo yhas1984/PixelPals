@@ -32,6 +32,17 @@ object BabyPackGuard {
         }
         PetType.ANGEL -> assetPack(pet, "angel_sheet_v4")
         PetType.PATITO -> assetPack(pet, "patito_motion_v2")
+        PetType.DIABLILLO -> {
+            val folder: String = PetStageVisuals.assetFolder(pet, PetStage.BABY)
+            listOf(
+                "$folder/care_v1.json",
+                "$folder/care_v1.png",
+                "$folder/diablillo_frames.json",
+                "$folder/diablillo_frames.png",
+                "evolution/diablillo_baby.png",
+                "evolution/diablillo_adult.png",
+            )
+        }
         PetType.GINGER -> assetPack(pet, "ginger_motion_v2")
         PetType.LUMI -> assetPack(pet, "lumi_motion_v2")
         PetType.MENTA -> assetPack(pet, "menta_sheet_v1")

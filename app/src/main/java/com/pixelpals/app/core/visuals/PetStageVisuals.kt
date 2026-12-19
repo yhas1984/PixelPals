@@ -47,6 +47,7 @@ object PetStageVisuals {
         PetType.MOKI to R.drawable.pet_moki_baby,
         PetType.PATITO to R.drawable.pet_patito_baby,
         PetType.TARO to R.drawable.pet_taro_baby,
+        PetType.TELA to R.drawable.pet_tela_baby,
         PetType.YUKI to R.drawable.pet_yuki_baby,
     )
 }
