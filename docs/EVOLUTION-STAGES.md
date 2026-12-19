@@ -77,13 +77,13 @@ identidad y varias hojas de cuidados; las fuentes adultas y la carpeta `tools/te
    `tools/bloop_2d/remove_white_background.py`, guardar `care_v1.png` y copiar el JSON adulto a
    `assets/pets/<pet>/baby/care_v1.json` cambiando `atlasPath` a la ruta bebé.
 3. Generar el atlas/hoja de movimiento que usa la mascota (mismos nombres de JSON/clip que adulto):
-   - Angora... usar `angel_sheet_v4`, `ginger_motion_v2`, `lumi_motion_v2`, `menta_sheet_v1`,
+   - Angel: usar `angel_sheet_v4`; el resto: `ginger_motion_v2`, `lumi_motion_v2`, `menta_sheet_v1`,
      `moki_sheet_v1`, `taro_motion_v2`, `yuki_sheet_v1`, `patito_motion_v2`.
    - Diablillo y Patito usan frames legacy en overlay: crear drawables bebé y hacer
      `DuckBehavior`/`ImpBehavior` sensibles a etapa (o migrarlos a atlas).
 4. Crear icono 512² y registrar `PetStageVisuals.babyIconRes`.
 5. Crear `assets/evolution/<pet>_baby.png` y `<pet>_adult.png` 1024².
-6. Añadir `PetStageGuard.requiredAssets(pet)` y ejecutar los tests; activarás el arranque bebé al
+6. Añadir `BabyPackGuard.requiredAssets(pet)` y ejecutar los tests; activarás el arranque bebé al
    completar el guard.
 7. Cuando los 12 estén completos: poner el flag de release a true, QA con el teléfono y preparar release.
 
