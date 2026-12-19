@@ -24,7 +24,6 @@ class HomeSceneView(context: Context) : View(context) {
     private val painter: HomeScenePainter = HomeScenePainter()
     private var art3d: Home3dArtwork? = null
     private var loadingPet: Boolean = false
-    private var bloopPreview: Bitmap? = null
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val bitmapPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val nightPaint: Paint = Paint().apply { color = 0x5523304D }
@@ -214,7 +213,6 @@ class HomeSceneView(context: Context) : View(context) {
         loadGeneration++
         locomotion = null
         art3d = null
-        bloopPreview = null
         treeVisit = null
         web = TelaHomeWeb()
         yukiHeat = YukiHomeHeat()
@@ -330,14 +328,8 @@ class HomeSceneView(context: Context) : View(context) {
         traits = CompanionTraits.derive(type, home, bond)
         locomotion = null
         art3d = null
-        bloopPreview = null
         val walk: HomeLocomotion = HomeLocomotion.load(context, type)
         val sceneArt: Home3dArtwork? = if (restPreview) null else Home3dArtwork.load(context, type)
-        val previewArt: Bitmap? = if (type == PetType.BLOOP) {
-            Home3dArtwork.loadBloopPreview(context)
-        } else {
-            null
-        }
         // A release or a newer load while the atlas was decoding owns the scene now.
         if (pet != type || generation != loadGeneration) return
         motion = CompanionMotion(
@@ -353,7 +345,6 @@ class HomeSceneView(context: Context) : View(context) {
         }
         locomotion = walk
         art3d = sceneArt
-        bloopPreview = previewArt
         loadingPet = false
         contentDescription = context.getString(R.string.home_scene_description, context.getString(type.displayNameResId))
         invalidate(); schedule()
@@ -524,14 +515,8 @@ class HomeSceneView(context: Context) : View(context) {
         if (onWeb) canvas.rotate(web.angleDegrees, x, actorY - size * .4f)
         val webClip: String? = if (onWeb && motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE) "walk" else null
         val melting: Boolean = pet == PetType.YUKI && yukiHeat.active
-        val preview: Bitmap? = bloopPreview
-        if (pet == PetType.BLOOP && preview != null) {
-            // Static Bloop A look for Home; its care/desktop 3D uses PetCare3dPreview poses.
-            canvas.drawBitmap(preview, null, fittedRect(preview, actor), bitmapPaint)
-        } else {
-            sprites.draw(canvas, paint, actor, motion, reduced, if (melting) "melt" else webClip ?: visit?.clip,
-                if (melting) yukiHeat.elapsedSeconds else if (onWeb) web.distanceTravelled / 105f * 1.44f else visit?.clipSeconds ?: 0f)
-        }
+        sprites.draw(canvas, paint, actor, motion, reduced, if (melting) "melt" else webClip ?: visit?.clip,
+            if (melting) yukiHeat.elapsedSeconds else if (onWeb) web.distanceTravelled / 105f * 1.44f else visit?.clipSeconds ?: 0f)
         canvas.restore()
         paint.colorFilter = null
         canvas.save()

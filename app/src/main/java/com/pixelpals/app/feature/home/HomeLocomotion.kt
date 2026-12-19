@@ -320,8 +320,7 @@ class HomeLocomotion private constructor(
                     frameScales = listOf(0, 2, 6, 7, 10, 11, 12, 13).map { com.pixelpals.app.core.motion.CorgiArtworkScale.originalFrame(it) },
                     usesCorgiGait = true)
             }
-            return HomeLocomotion(frames, bank.clips, false, restArtwork = HomeRestArtwork.load(context, pet),
-                referenceBounds = if (pet == PetType.BLOOP) BloopArtworkBounds.legacy(frames.first().second.width()) else null)
+            return HomeLocomotion(frames, bank.clips, false, restArtwork = HomeRestArtwork.load(context, pet))
         }
     }
 }

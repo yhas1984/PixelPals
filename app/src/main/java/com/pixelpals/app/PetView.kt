@@ -94,8 +94,6 @@ class PetView(
     }
     private val companionPreferences = com.pixelpals.app.feature.home.CompanionPreferences(context)
     private val dreamPainter = com.pixelpals.app.feature.care.PetDreamPainter(use3d = true)
-    private var bloop3d: com.pixelpals.app.feature.care.PetCare3dPreview.Art? = null
-    private val bloop3dPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private var dreamSeconds: Float = 0f
     private var desktopCare: DesktopCarePlayback? = null
     private var careBaselineOffsetY: Float = petSpriteSize * .46f
@@ -306,10 +304,6 @@ class PetView(
             updatePetStatus(repository.getStatusSnapshot(petType))
             reloadCosmetic()
             showBubble(welcomeBubble())
-            if (petType == PetType.BLOOP && PetCare3dPreview.enabled(petType)) {
-                bloop3d = PetCare3dPreview.load(context, petType)
-                invalidate()
-            }
             invalidate()
         }
     }
@@ -922,28 +916,13 @@ class PetView(
             return
         }
         if (scheduledSleep.active) {
-            val preview = bloop3d
-            val sleepPose = preview?.sleep
-            if (sleepPose != null && PetCare3dPreview.enabled(petType)) {
-                PetCare3dPreview.drawFitted(canvas, sleepPose, RectF(0f, 0f, width.toFloat(), height.toFloat()), bloop3dPaint)
-            } else {
-                scheduledSleep.draw(canvas, petSpriteSize.toFloat(),
-                    behavior?.careBaselineOffsetY ?: petSpriteSize * .46f, animScaleX < 0f, cosmeticColorFilter)
-            }
+            scheduledSleep.draw(canvas, petSpriteSize.toFloat(),
+                behavior?.careBaselineOffsetY ?: petSpriteSize * .46f, animScaleX < 0f, cosmeticColorFilter)
             drawCosmetic(canvas)
             return
         }
         // Sprite base del pet.
-        val preview = bloop3d
-        val pose = if (behavior?.isSleeping == true) preview?.sleep else preview?.idle
-        if (pose != null && petType == PetType.BLOOP && PetCare3dPreview.enabled(petType)) {
-            canvas.save()
-            if (animScaleX < 0f) canvas.scale(-1f, 1f, width / 2f, height / 2f)
-            PetCare3dPreview.drawFitted(canvas, pose, RectF(0f, 0f, width.toFloat(), height.toFloat()), bloop3dPaint)
-            canvas.restore()
-        } else {
-            behavior?.onDraw(canvas, (width / 2).toFloat(), (height / 2).toFloat())
-        }
+        behavior?.onDraw(canvas, (width / 2).toFloat(), (height / 2).toFloat())
 
         drawCosmetic(canvas)
         if (state == PetState.IDLE && behavior?.isSleeping == true) {

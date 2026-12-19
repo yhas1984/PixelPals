@@ -146,13 +146,6 @@ class SpeciesCareRenderer {
             desktopSize, scene?.playVariation ?: CarePlayVariation.DIRECT, desktopBaselineOffsetY)
         val anchors: CarePoseAnchors = pack.spec.anchors[frame]
         val preview: PetCare3dPreview.Art? = bloop3d
-        if (pet == PetType.BLOOP) {
-            val bloopPreview: PetCare3dPreview.Art? = preview?.takeIf { it.hasPoses }
-            if (bloopPreview != null) {
-                drawPetCare3dPreview(canvas, bloopPreview, scene, action, anchors, elapsed, reduced, desktopSize)
-                return
-            }
-        }
         val ground: CarePoint = point(anchors.ground)
         if (action == CareSceneAction.REST && scene != null && profile.bed != CareBed.WING_WRAP) {
             val bedAlpha: Float = SpeciesRestRecovery.getBedAlpha(profile.bed, scene.progress, reduced)
@@ -220,39 +213,6 @@ class SpeciesCareRenderer {
         if (scene?.hasContact == true && !reduced && !gentle) drawReaction(canvas, scene, anchors)
         if (desktopSize != null &&
             action == CareSceneAction.REST && scene?.hasContact == true && !scene.isCancelled) {
-            val dreamAlpha: Float = SpeciesRestRecovery.getDreamAlpha(profile.bed, scene.progress)
-            if (dreamAlpha < 1f) canvas.saveLayerAlpha(null, (255 * dreamAlpha).toInt()) else canvas.save()
-            dreams.drawDesktop(canvas, ground.x, ground.y, actor.width(), scene.animationMs / 1_000f, reduced)
-            canvas.restore()
-        }
-    }
-
-    /** DEBUG-ONLY Bloop A replacement for the 2D care/desktop-care drawing. */
-    private fun drawPetCare3dPreview(
-        canvas: Canvas,
-        art: PetCare3dPreview.Art,
-        scene: CareSceneController?,
-        action: CareSceneAction,
-        anchors: CarePoseAnchors,
-        elapsed: Long,
-        reduced: Boolean,
-        desktopSize: Int?,
-    ): Unit {
-        val subjectWidth: Float = actor.width()
-        val ground: CarePoint = point(anchors.ground)
-        if (action == CareSceneAction.REST && scene != null) {
-            val bedSize: Float = subjectWidth * 1.08f
-            val bedBox = RectF(ground.x - bedSize / 2f, ground.y - bedSize * .58f, ground.x + bedSize / 2f, ground.y + bedSize * .42f)
-            PetCare3dPreview.drawFitted(canvas, art.bedFor(bedDecorationId), bedBox, previewPaint)
-        }
-        val bob: Float = if (reduced) 0f else sin(elapsed / 1000f * 2.2f) * subjectWidth * .012f
-        val petBox = RectF(actor.left, actor.top + bob, actor.right, actor.bottom + bob)
-        val pose: Bitmap = art.poseFor(action) ?: art.idle ?: art.bed
-        PetCare3dPreview.drawFitted(canvas, pose, petBox, previewPaint)
-        if (scene != null && action != CareSceneAction.REST) {
-            drawPreviewTool(canvas, art, scene, action, anchors, elapsed, reduced)
-        }
-        if (desktopSize != null && action == CareSceneAction.REST && scene?.hasContact == true && !scene.isCancelled) {
             val dreamAlpha: Float = SpeciesRestRecovery.getDreamAlpha(profile.bed, scene.progress)
             if (dreamAlpha < 1f) canvas.saveLayerAlpha(null, (255 * dreamAlpha).toInt()) else canvas.save()
             dreams.drawDesktop(canvas, ground.x, ground.y, actor.width(), scene.animationMs / 1_000f, reduced)

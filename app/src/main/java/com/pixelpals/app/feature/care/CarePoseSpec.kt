@@ -7,6 +7,8 @@ import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneTiming
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import com.pixelpals.app.feature.overlay.behavior.PetClipSpec
 import kotlinx.coroutines.Dispatchers
@@ -57,12 +59,14 @@ data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap)
 
 object CarePoseLoader {
     fun isAvailable(assets: AssetManager, pet: PetType): Boolean {
-        val files: List<String> = assets.list("pets/${pet.name.lowercase()}")?.toList().orEmpty()
+        val folder: String = PetStageVisuals.assetFolder(pet, PetStageRegistry.stageOf(pet))
+        val files: List<String> = assets.list(folder)?.toList().orEmpty()
         return "care_v1.json" in files && "care_v1.png" in files
     }
 
     suspend fun load(assets: AssetManager, pet: PetType): CarePosePack = withContext(Dispatchers.IO) {
-        val spec: CarePoseSpec = assets.open("pets/${pet.name.lowercase()}/care_v1.json")
+        val specPath: String = PetStageVisuals.careSpecPath(pet, PetStageRegistry.stageOf(pet))
+        val spec: CarePoseSpec = assets.open(specPath)
             .bufferedReader().use { CarePoseSpec.parse(JSONObject(it.readText())) }
         require(spec.atlas.petId == pet.name.lowercase())
         val options: BitmapFactory.Options = BitmapFactory.Options().apply { inJustDecodeBounds = true }

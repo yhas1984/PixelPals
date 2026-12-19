@@ -38,5 +38,6 @@ object PetStageVisuals {
     /** Baby icons are registered here when their stage pack is produced (part 2 onwards). */
     private val babyIconRes: Map<PetType, Int> = mapOf(
         PetType.CORGI to R.drawable.pet_corgi_baby,
+        PetType.BLOOP to R.drawable.pet_bloop_baby,
     )
 }

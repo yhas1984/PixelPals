@@ -3,6 +3,8 @@ package com.pixelpals.app.feature.home
 import android.content.Context
 import android.graphics.*
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import org.json.JSONObject
 
@@ -33,7 +35,7 @@ internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private va
                 PetType.DIABLILLO -> listOf(3, 17, 9)
                 else -> return null
             }
-            val folder: String = "pets/${pet.name.lowercase()}"
+            val folder: String = PetStageVisuals.assetFolder(pet, PetStageRegistry.stageOf(pet))
             if ("care_v1.json" !in context.assets.list(folder).orEmpty()) return null
             val metadata: JSONObject = context.assets.open("$folder/care_v1.json").bufferedReader().use {
                 JSONObject(it.readText())
@@ -54,10 +56,7 @@ internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private va
                     pet == PetType.CORGI -> com.pixelpals.app.core.motion.CorgiArtworkScale.SEATED_CARE_CELL
                     else -> null
                 },
-                referenceBounds = when (pet) {
-                    PetType.BLOOP -> BloopArtworkBounds.care(width)
-                    else -> null
-                }, frameGroundY = null),
+                referenceBounds = null, frameGroundY = null),
                 sequence, pet == PetType.DIABLILLO)
         }
     }
