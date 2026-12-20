@@ -1,5 +1,6 @@
-PixelPals 2.7.5: persecución más realista en el juego de la bola de hilo de Ginger.
-· La bola sale despedida con el golpe y sigue rodando mientras Ginger la persigue.
-· Después brinca a un sitio aleatorio y repite 2 o 3 veces con saltos distintos.
-· Funciona en Ginger Bebé y Adulta.
+PixelPals 2.7.6: el juego del ovillo de Ginger ya se ve en Inicio, Cuidados y el escritorio.
+· Toca la bola de hilo en Inicio y Ginger irá a jugar al salón.
+· La misma rutina reactiva aparece al pulsar Jugar en Cuidados y en la nube del escritorio.
+· La bola queda más cerca de Ginger al golpear, rodar y brincar.
+· Todos los botones de Inicio están juntos y la información queda debajo.
 Gracias por cuidar de tus compañeros.

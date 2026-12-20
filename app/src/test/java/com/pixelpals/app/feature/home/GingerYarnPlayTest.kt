@@ -12,6 +12,9 @@ class GingerYarnPlayTest {
         val hitCount: Int,
         val hopLandings: List<Float>,
         val landDeltas: List<Float>,
+        val landMoves: List<Float>,
+        val landStarts: List<Float>,
+        val landTargets: List<Float>,
         val maxAir: Float,
         val maxBallLift: Float,
         val finalX: Float,
@@ -30,6 +33,9 @@ class GingerYarnPlayTest {
         val occurrences = mutableMapOf<GingerYarnPlay.Phase, Int>()
         val hopLandings = mutableListOf<Float>()
         val landDeltas = mutableListOf<Float>()
+        val landMoves = mutableListOf<Float>()
+        val landStarts = mutableListOf<Float>()
+        val landTargets = mutableListOf<Float>()
         var maxAir = 0f
         var maxBallLift = 0f
         var landStartBall = 0f
@@ -39,7 +45,10 @@ class GingerYarnPlayTest {
             val phase = play.phase
             if (phase != lastPhase) {
                 occurrences[phase] = (occurrences[phase] ?: 0) + 1
-                if (phase == GingerYarnPlay.Phase.LAND_HIT) landStartBall = play.ballX
+                if (phase == GingerYarnPlay.Phase.LAND_HIT) {
+                    landStartBall = play.ballX
+                    landStarts += play.ballX
+                }
                 lastPhase = phase
             }
             assertTrue("pet x out of bounds (seed $seed): ${play.x}", play.x in 140f..860f)
@@ -54,7 +63,11 @@ class GingerYarnPlayTest {
             val before = play.phase
             play.advance(1f / 60f)
             if (before == GingerYarnPlay.Phase.LAND_HIT && play.phase != GingerYarnPlay.Phase.LAND_HIT) {
+                landMoves += abs(play.ballX - landStartBall)
+            }
+            if (before == GingerYarnPlay.Phase.CHASE && play.phase != GingerYarnPlay.Phase.CHASE) {
                 landDeltas += abs(play.ballX - landStartBall)
+                landTargets += play.ballX
             }
             if (before == GingerYarnPlay.Phase.HOP_LAND && play.phase != GingerYarnPlay.Phase.HOP_LAND) {
                 hopLandings += play.x
@@ -64,7 +77,7 @@ class GingerYarnPlayTest {
         occurrences[play.phase] = (occurrences[play.phase] ?: 0) + 1
         assertEquals("all hits completed (seed $seed)", play.hitCount, play.hitsDone)
         return Trace(
-            play.hitCount, hopLandings, landDeltas, maxAir, maxBallLift,
+            play.hitCount, hopLandings, landDeltas, landMoves, landStarts, landTargets, maxAir, maxBallLift,
             play.x, play.y, play.ballX, occurrences,
         )
     }
@@ -75,9 +88,18 @@ class GingerYarnPlayTest {
             assertTrue("2 or 3 hits (seed $seed): ${trace.hitCount}", trace.hitCount in 2..3)
             assertEquals("one random hop per hit (seed $seed)", trace.hitCount, trace.hopLandings.size)
             assertEquals("one ball reaction per hit (seed $seed)", trace.hitCount, trace.landDeltas.size)
+            assertEquals("one immediate ball move per hit (seed $seed)", trace.hitCount, trace.landMoves.size)
             assertTrue(
-                "the ball must be knocked away at every hit (seed $seed): ${trace.landDeltas}",
-                trace.landDeltas.all { it >= 60f },
+                "the ball must move immediately at every hit (seed $seed): ${trace.landMoves}",
+                trace.landMoves.all { it > 0f },
+            )
+            assertTrue(
+                "intermediate knocks must be short and chaseable (seed $seed): starts=${trace.landStarts} targets=${trace.landTargets} deltas=${trace.landDeltas}",
+                trace.landDeltas.dropLast(1).all { it in 60f..190f },
+            )
+            assertTrue(
+                "the final return must stay inside that short range (seed $seed): ${trace.landDeltas}",
+                trace.landDeltas.all { it > 0f && it <= 190f },
             )
             assertTrue("the rolling ball should bounce a little (seed $seed)", trace.maxBallLift > 0f)
             assertTrue("jumps must get real air (seed $seed): ${trace.maxAir}", trace.maxAir > 70f)
@@ -124,10 +146,10 @@ class GingerYarnPlayTest {
         for (seed in 1..6) {
             val left = run(seed, ballStartX = 137.5f, startX = 237.5f)
             assertEquals("left slot (seed $seed)", 137.5f, left.finalBallX, .01f)
-            assertTrue("left hits move the ball (seed $seed): ${left.landDeltas}", left.landDeltas.all { it >= 60f })
+            assertTrue("left intermediate hits move the ball (seed $seed): ${left.landDeltas} starts=${left.landStarts} targets=${left.landTargets}", left.landDeltas.dropLast(1).all { it >= 60f } && left.landDeltas.last() > 0f)
             val right = run(seed, ballStartX = 837.5f, startX = 737.5f)
             assertEquals("right slot (seed $seed)", 837.5f, right.finalBallX, .01f)
-            assertTrue("right hits move the ball (seed $seed): ${right.landDeltas}", right.landDeltas.all { it >= 60f })
+            assertTrue("right intermediate hits move the ball (seed $seed): ${right.landDeltas} starts=${right.landStarts} targets=${right.landTargets}", right.landDeltas.dropLast(1).all { it >= 60f } && right.landDeltas.last() > 0f)
         }
     }
 }

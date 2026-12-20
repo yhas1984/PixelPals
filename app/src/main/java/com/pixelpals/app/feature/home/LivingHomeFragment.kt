@@ -203,8 +203,15 @@ open class LivingHomeFragment : Fragment() {
             }
             view.onObject = { item ->
                 if (!view.isEditing) {
-                    if (item.kind == DecorationKind.DISPLAY) showTreasures()
-                    else item.action?.let { openCare(it, item.id) }
+                    val yarnBall: Boolean = model.pet.value == PetType.GINGER && item.kind == DecorationKind.TOY &&
+                        (item.id == "ball" || item.id == "yarn")
+                    if (item.kind == DecorationKind.DISPLAY) {
+                        showTreasures()
+                    } else if (!(yarnBall && view.playWithYarn())) {
+                        // Other objects keep their care action; Ginger's yarn ball
+                        // plays directly in the room so the chase is easy to see.
+                        item.action?.let { openCare(it, item.id) }
+                    }
                 }
             }
             view.onPlace = { id, x, y ->
@@ -271,6 +278,42 @@ open class LivingHomeFragment : Fragment() {
         ))
         decorationControls = editPanel
         column.addView(editPanel)
+        // Home actions stay together in one panel; status, growth and other
+        // information follow below the buttons.
+        val actionsPanel: LinearLayout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = HomeUi.surface(
+                ContextCompat.getColor(context, R.color.surface_elevated),
+                HomeUi.dp(context, 24).toFloat(),
+            )
+            setPadding(HomeUi.dp(context, 12), HomeUi.dp(context, 8), HomeUi.dp(context, 12), HomeUi.dp(context, 8))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                topMargin = HomeUi.dp(context, 8)
+                bottomMargin = HomeUi.dp(context, 4)
+            }
+        }
+        column.addView(actionsPanel)
+        careButton = HomeUi.button(context, getString(R.string.home_care), true) { openCare() }.also {
+            it.id = R.id.companionCare
+            actionsPanel.addView(it)
+        }
+        treeButton = HomeUi.button(context, getString(R.string.home_explore_tree)) { scene?.exploreTree() }.also {
+            it.visibility = View.GONE
+            actionsPanel.addView(it)
+        }
+        webButton = HomeUi.button(context, getString(R.string.home_tela_feed)) { webFeeding?.request(-1) }.also {
+            it.visibility = View.GONE
+            actionsPanel.addView(it)
+        }
+        decorateRow = HomeUi.row(context,
+            HomeUi.button(context, getString(R.string.home_decorate)) { showDecorations() },
+            HomeUi.button(context, getString(R.string.home_share)) { sharePostcard() }.also { postcardButton = it },
+        ).also { actionsPanel.addView(it) }
+        travel = HomeUi.button(context, getString(R.string.home_desktop)) { requestDesktop() }.also(actionsPanel::addView)
+        actionsPanel.addView(HomeUi.button(context, getString(R.string.home_rename)) { showAdoption() })
         firstHomeGuide = FirstHomeGuideView(context, { openCare(CareSceneAction.PET) }, ::requestDesktop)
             .also(column::addView)
         // The guide's skip button clears firstHomePet and hides the guide inside
@@ -281,19 +324,6 @@ open class LivingHomeFragment : Fragment() {
             firstHomeGuide?.visibility = View.GONE
             syncTravelVisibility()
             renderGrowth()
-        }
-        // Primary care CTA right after the scene/guide, before status and secondary actions.
-        careButton = HomeUi.button(context, getString(R.string.home_care), true) { openCare() }.also {
-            it.id = R.id.companionCare
-            column.addView(it)
-        }
-        treeButton = HomeUi.button(context, getString(R.string.home_explore_tree)) { scene?.exploreTree() }.also {
-            it.visibility = View.GONE
-            column.addView(it)
-        }
-        webButton = HomeUi.button(context, getString(R.string.home_tela_feed)) { webFeeding?.request(-1) }.also {
-            it.visibility = View.GONE
-            column.addView(it)
         }
         greeting = HomeUi.text(context, "", 15f).also(column::addView)
         growthCard = GrowthCardView(context).also { card ->
@@ -309,12 +339,6 @@ open class LivingHomeFragment : Fragment() {
         economyText = HomeUi.text(context, "", 13f).also(column::addView)
         errorText = HomeUi.button(context, getString(R.string.home_error)) { model.error.value = false; model.refresh(); currentPet = null; bindPet(model.pet.value) }
             .also { it.visibility = View.GONE; column.addView(it) }
-        decorateRow = HomeUi.row(context,
-            HomeUi.button(context, getString(R.string.home_decorate)) { showDecorations() },
-            HomeUi.button(context, getString(R.string.home_share)) { sharePostcard() }.also { postcardButton = it },
-        ).also { column.addView(it) }
-        travel = HomeUi.button(context, getString(R.string.home_desktop)) { requestDesktop() }.also(column::addView)
-        column.addView(HomeUi.button(context, getString(R.string.home_rename)) { showAdoption() })
         panel = CareScenePanel(context).also {
             it.visibility = View.GONE
             it.onResult = { result ->
@@ -351,7 +375,7 @@ open class LivingHomeFragment : Fragment() {
                 renderGrowth()
             }
             it.onClose = { closeCare(); scene?.let(::revealContent) }
-            column.addView(it, 5)
+            column.addView(it, column.indexOfChild(actionsPanel))
         }
         return ScrollView(context).apply { isFillViewport = true; addView(column) }
     }

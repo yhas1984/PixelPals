@@ -200,28 +200,35 @@ internal class GingerYarnPlay(
         val candidates: MutableList<Float> = mutableListOf()
         var candidate: Float = ballMinX
         while (candidate <= ballMaxX) {
-            if (abs(candidate - ballFromX) >= 120f && abs(candidate - ballStartX) >= 140f) candidates += candidate
-            candidate += 20f
+            // Short, readable knocks: the ball stays close enough to chase.
+            if (abs(candidate - ballFromX) in 70f..170f) candidates += candidate
+            candidate += 10f
         }
-        if (candidates.isEmpty()) {
-            val extremes = listOf(ballMinX, ballMaxX)
-            return extremes.maxByOrNull { abs(it - ballStartX) }!!
+        fun pool(minFromSlot: Float, maxFromSlot: Float): List<Float> {
+            val inRange = candidates.filter { abs(it - ballStartX) in minFromSlot..maxFromSlot }
+            val directional = inRange.filter { (it - ballFromX) * away > 0f }
+            return if (directional.isNotEmpty()) directional else inRange
         }
-        val directional = candidates.filter { (it - ballFromX) * away > 0f }
-        val preferred = if (directional.isNotEmpty()) directional else candidates
-        val near = preferred.filter { abs(it - ballFromX) <= 320f }
-        val pool = if (near.isNotEmpty()) near else preferred
-        return pool[random.nextInt(pool.size)]
+        val preferred = pool(100f, 180f).ifEmpty { pool(60f, 190f) }.ifEmpty { pool(0f, 190f) }
+        if (preferred.isNotEmpty()) return preferred[random.nextInt(preferred.size)]
+        val fallback = listOf(
+            (ballFromX + 110f).coerceIn(ballMinX, ballMaxX),
+            (ballFromX - 110f).coerceIn(ballMinX, ballMaxX),
+            ballMinX + 20f,
+            ballMaxX - 20f,
+        ).filter { abs(it - ballFromX) >= 50f }
+        return (fallback.maxByOrNull { abs(it - ballStartX) } ?: ballFromX).coerceIn(ballMinX, ballMaxX)
     }
 
     private fun randomHop(fromX: Float): Float {
         repeat(10) {
             val dir: Float = if (random.nextBoolean()) 1f else -1f
-            val distance: Float = 150f + random.nextFloat() * 170f
+            // A random hop, but close enough to keep chasing the same toy.
+            val distance: Float = 90f + random.nextFloat() * 80f
             val candidate: Float = (fromX + dir * distance).coerceIn(petMinX, petMaxX)
-            if (abs(candidate - fromX) >= 110f) return candidate
+            if (abs(candidate - fromX) >= 70f) return candidate
         }
-        val fallback: Float = if (fromX < (petMinX + petMaxX) / 2f) fromX + 180f else fromX - 180f
+        val fallback: Float = if (fromX < (petMinX + petMaxX) / 2f) fromX + 110f else fromX - 110f
         return fallback.coerceIn(petMinX, petMaxX)
     }
 
@@ -238,8 +245,11 @@ internal class GingerYarnPlay(
     private fun lerp(from: Float, to: Float, t: Float): Float = from + (to - from) * t
 
     companion object {
-        private const val HIT_GAP = 45f
-        private const val CHASE_GAP = 80f
+        const val WORLD_MIN_X = 100f
+        const val WORLD_MAX_X = 900f
+        const val FLOOR_Y = 548f
+        private const val HIT_GAP = 36f
+        private const val CHASE_GAP = 65f
         private const val BALL_BOUNCE = 16f
     }
 }

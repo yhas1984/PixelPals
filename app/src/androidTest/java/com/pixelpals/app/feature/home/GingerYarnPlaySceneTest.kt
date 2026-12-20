@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -30,6 +31,31 @@ class GingerYarnPlaySceneTest {
 
     @After fun restoreMotion(): Unit {
         CompanionPreferences(InstrumentationRegistry.getInstrumentation().targetContext).reducedMotion = originalReducedMotion
+    }
+
+    @Test fun tappingTheYarnBallBringsGingerToPlayInTheRoom() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context: Context = ApplicationProvider.getApplicationContext()
+        for (stage in listOf(PetStage.BABY, PetStage.ADULT)) {
+            instrumentation.runOnMainSync {
+                val scene = HomeSceneView(context)
+                scene.placements = listOf(HomeDecorationEntity("ginger", "ball", 1, 2))
+                runBlocking { scene.loadPet(PetType.GINGER, stage) }
+                scene.measure(
+                    View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(304, View.MeasureSpec.EXACTLY),
+                )
+                scene.layout(0, 0, 400, 304)
+                assertTrue("$stage: tapping the yarn must be accepted", scene.playWithYarn())
+                var guard = 0
+                while (scene.yarnPlayPhase == null && guard++ < 800) scene.advanceScene(50)
+                assertNotNull("$stage: tapping the yarn must reach yarn play", scene.yarnPlayPhase)
+                var end = 0
+                while (end++ < 1200 && scene.yarnPlayPhase != null) scene.advanceScene(50)
+                assertNull("$stage: the yarn routine must finish", scene.yarnPlayPhase)
+                scene.releasePet()
+            }
+        }
     }
 
     @Test fun playIntentWithYarnBallRunsTheFelineRoutineForBabyAndAdult() {

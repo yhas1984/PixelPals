@@ -2,6 +2,21 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.6] — 2026-12-20
+
+El juego de la bola de hilo de Ginger se ve en Inicio, Cuidados y el escritorio; Inicio agrupa sus botones.
+
+### Changed
+- **Inicio · tocar la bola ya juega:** tocar la bola de hilo en el salón inicia la aproximación y la rutina reactiva en la habitación, sin abrir el panel de cuidados; el panel sigue disponible desde «Pasar tiempo juntos».
+- **Cuidados · Jugar con la rutina reactiva:** la escena de Jugar usa el ovillo y la misma rutina de acecho, salto, persecución y brincos; al terminar completa el cuidado y muestra el resultado.
+- **Escritorio · misma rutina desde la nube:** al pulsar el icono de Jugar en la nube de cuidados, la ventana de Ginger se mueve y una ventana overlay dibuja el ovillo con la misma rutina. Con animaciones desactivadas o movimiento reducido se mantiene el cuidado normal.
+- **Bola más cerca:** los golpes y brincos tienen trayectorias más cortas para que el ovillo permanezca cerca de Ginger en los tres sitios.
+- **Inicio · botones agrupados:** todas las acciones están juntas en un panel y la información de crecimiento, estado, favorito y economía queda debajo.
+- **Versión interna:** sustituye a la 2.7.5 (40) en internal testing.
+
+### Verificación
+- Tests unitarios del plan del escritorio y de la rutina con trayectorias cortas; suite JVM completa (491 tests) en verde. Tests nuevos de toque de la bola, render, plan y panel agrupado en verde; QA manual en el teléfono dd68c88b de Inicio, Cuidados y escritorio. Release 2.7.6/41 verificada.
+
 ## [2.7.5] — 2026-12-20
 
 La bola sigue rodando durante la persecución de Ginger.

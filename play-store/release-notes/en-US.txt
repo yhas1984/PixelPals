@@ -1,5 +1,6 @@
-PixelPals 2.7.5: a more realistic chase in Ginger's yarn-ball game.
-· The ball shoots away on impact and keeps rolling while Ginger chases it.
-· Then she hops to a random spot and repeats 2-3 times with different jumps.
-· Works for both Baby and Adult Ginger.
+PixelPals 2.7.6: Ginger's yarn game now shows on Home, Care and the desktop.
+· Tap the yarn ball on Home and Ginger will go play in the room.
+· The same reactive routine plays from Jugar in Care and from the desktop cloud.
+· The ball stays closer to Ginger as it is knocked, rolls and hops.
+· All Home buttons now sit together with the information below.
 Thanks for caring for your companions.

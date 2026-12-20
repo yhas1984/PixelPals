@@ -42,6 +42,7 @@ import com.pixelpals.app.notifications.PetCareNotificationScheduler
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.feature.care.CorgiCareCloud
 import com.pixelpals.app.feature.care.CorgiFetchBallOverlay
+import com.pixelpals.app.feature.care.GingerYarnBallOverlay
 import com.pixelpals.app.feature.care.CarePoseLoader
 import com.pixelpals.app.feature.care.DesktopCarePlayback
 import com.pixelpals.app.core.care.scene.CarePresentation
@@ -262,6 +263,7 @@ class PetService : Service() {
     private var pendingOverlayPosition: Pair<Int, Int>? = null
     private var careOverlay: CorgiCareCloud? = null
     private var fetchBall: CorgiFetchBallOverlay? = null
+    private var yarnBall: GingerYarnBallOverlay? = null
     private val careScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var isCareRoomVisible: Boolean = false
     private var isScreenOn: Boolean = true
@@ -721,10 +723,21 @@ class PetService : Service() {
                 currentPetType in DesktopCarePlayback.SUPPORTED_PETS,
             assetsAvailable = CarePoseLoader.isAvailable(assets, currentPetType),
         )
-        if (carePresentation == CarePresentation.SCENE && currentPetType == PetType.CORGI) {
-            fetchBall = CorgiFetchBallOverlay(this, windowManager!!, petSize)
-            petView?.onFetchBallChanged = { frame ->
-                if (fetchBall?.render(frame) == false) petView?.cancelDesktopCare()
+        if (carePresentation == CarePresentation.SCENE) {
+            when (currentPetType) {
+                PetType.CORGI -> {
+                    fetchBall = CorgiFetchBallOverlay(this, windowManager!!, petSize)
+                    petView?.onFetchBallChanged = { frame ->
+                        if (fetchBall?.render(frame) == false) petView?.cancelDesktopCare()
+                    }
+                }
+                PetType.GINGER -> {
+                    yarnBall = GingerYarnBallOverlay(this, windowManager!!, petSize)
+                    petView?.onYarnBallChanged = { frame ->
+                        if (yarnBall?.render(frame) == false) petView?.cancelDesktopCare()
+                    }
+                }
+                else -> Unit
             }
         }
         careOverlay = CorgiCareCloud(this, windowManager!!, petSize, currentPetType,
@@ -803,6 +816,10 @@ class PetService : Service() {
             Log.w(TAG, "Fetch overlay detach failed", exception)
         }
         fetchBall = null
+        try { yarnBall?.close() } catch (exception: Exception) {
+            Log.w(TAG, "Yarn overlay detach failed", exception)
+        }
+        yarnBall = null
         try { telaWebOverlay?.destroy() } catch (exception: Exception) {
             Log.w(TAG, "Tela overlay cleanup failed", exception)
         }

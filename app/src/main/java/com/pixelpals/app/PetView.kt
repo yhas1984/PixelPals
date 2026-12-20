@@ -53,6 +53,9 @@ import com.pixelpals.app.feature.care.CorgiDesktopCare
 import com.pixelpals.app.feature.care.PetCare3dPreview
 import com.pixelpals.app.feature.care.CorgiFetchFrame
 import com.pixelpals.app.feature.care.DesktopCarePlayback
+import com.pixelpals.app.feature.care.GingerDesktopCare
+import com.pixelpals.app.feature.care.GingerYarnDesktopFrame
+import com.pixelpals.app.feature.care.GingerYarnDesktopPlan
 import com.pixelpals.app.feature.care.SpeciesDesktopCare
 import com.pixelpals.app.status.CareAction
 import com.pixelpals.app.status.PetMood
@@ -580,6 +583,14 @@ class PetView(
                 reducedMotion = !android.animation.ValueAnimator.areAnimatorsEnabled() || companionPreferences.reducedMotion,
             )
         } else null
+        val yarnPlan: GingerYarnDesktopPlan? = if (petType == PetType.GINGER && action == CareSceneAction.PLAY &&
+            android.animation.ValueAnimator.areAnimatorsEnabled() && !companionPreferences.reducedMotion) {
+            val position: WindowManager.LayoutParams = getWindowParams() ?: return
+            GingerYarnDesktopPlan.create(
+                com.pixelpals.app.core.care.scene.CarePoint(position.x.toFloat(), position.y.toFloat()),
+                bounds, petSpriteSize, facingLeft,
+            )
+        } else null
         physicsBody = null
         isTouchPending = false
         frameHandler.removeCallbacks(holdRunnable)
@@ -592,6 +603,10 @@ class PetView(
                     context, uiScope, ::applyFetchFrame,
                     onFinished = ::finishDesktopCare,
                 )
+                PetType.GINGER -> GingerDesktopCare(
+                    context, uiScope, petStage, ::applyYarnFrame,
+                    onFinished = ::finishDesktopCare,
+                )
                 else -> SpeciesDesktopCare(
                     context, uiScope, petType,
                     onFinished = ::finishDesktopCare,
@@ -600,7 +615,12 @@ class PetView(
         }
         // Keep the current pose and position until care assets are ready. Resetting
         // here can teleport a ground pet and flash an unrelated drag frame.
-        desktopCare?.start(action, facingLeft, fetch)
+        val active: DesktopCarePlayback? = desktopCare
+        if (active is GingerDesktopCare) {
+            active.startGinger(action, facingLeft, yarnPlan)
+        } else {
+            active?.start(action, facingLeft, fetch)
+        }
         invalidate()
     }
 
@@ -721,6 +741,26 @@ class PetView(
             updateWindowLayout(params)
         }
         onFetchBallChanged?.invoke(frame)
+    }
+
+    private fun applyYarnFrame(frame: GingerYarnDesktopFrame?): Unit {
+        if (frame != null) {
+            val params: WindowManager.LayoutParams = getWindowParams() ?: return
+            params.x = frame.petX.roundToInt()
+            params.y = frame.petY.roundToInt()
+            animScaleX = if (frame.facingLeft) -1f else 1f
+            animScaleY = 1f
+            animOffsetX = 0f
+            animOffsetY = 0f
+            animRotation = 0f
+            treasureEffectScaleX = 1f
+            treasureEffectScaleY = 1f
+            treasureEffectOffsetX = 0f
+            treasureEffectOffsetY = 0f
+            treasureEffectRotation = 0f
+            updateWindowLayout(params)
+        }
+        onYarnBallChanged?.invoke(frame)
     }
 
     private fun reloadCosmetic() {
@@ -1177,6 +1217,7 @@ class PetView(
     var onCareDismiss: (() -> Unit)? = null
     var onDesktopPositionChanged: ((Int, Int) -> Unit)? = null
     var onFetchBallChanged: ((CorgiFetchFrame?) -> Unit)? = null
+    var onYarnBallChanged: ((GingerYarnDesktopFrame?) -> Unit)? = null
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN)

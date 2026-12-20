@@ -11,10 +11,13 @@ import android.view.MotionEvent
 import android.view.View
 import com.pixelpals.app.core.care.scene.*
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.thermal.YukiThermalMemory
 import com.pixelpals.app.core.thermal.YukiThermalSignal
 import com.pixelpals.app.feature.home.YukiHomeHeat
 import com.pixelpals.app.feature.home.Other3dArtwork
+import com.pixelpals.app.feature.home.CompanionMotion
+import com.pixelpals.app.feature.home.GingerYarnPlay
 import kotlinx.coroutines.runBlocking
 
 class CareStageView(context: Context) : View(context) {
@@ -24,6 +27,12 @@ class CareStageView(context: Context) : View(context) {
     var pack: CarePosePack? = null
         set(value) {
             field = value
+            yarnGeneration++
+            yarnActive = false
+            yarnLoading = false
+            yarnCompleted = false
+            yarnPlay = null
+            yarnArt = null
             yukiHeat = YukiHomeHeat()
             nextYukiTemperatureRead = 0L
             if (value != null) {
@@ -61,6 +70,14 @@ class CareStageView(context: Context) : View(context) {
     private var yukiHeat = YukiHomeHeat()
     private val yukiThermalMemory = YukiThermalMemory(context)
     private var nextYukiTemperatureRead: Long = 0L
+    private val yarnPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val yarnMotion: CompanionMotion = CompanionMotion()
+    private var yarnActive: Boolean = false
+    private var yarnLoading: Boolean = false
+    private var yarnCompleted: Boolean = false
+    private var yarnGeneration: Int = 0
+    private var yarnArt: GingerYarnArt? = null
+    private var yarnPlay: GingerYarnPlay? = null
     private fun isMotionEnabled(): Boolean = ValueAnimator.areAnimatorsEnabled() && !preferences.reducedMotion
     private val frame: Runnable = object : Runnable {
         override fun run(): Unit {
@@ -69,6 +86,22 @@ class CareStageView(context: Context) : View(context) {
             val delta: Long = if (lastFrame == 0L) 0L else (now - lastFrame).coerceAtMost(100L)
             lastFrame = now
             idleTimeMs += delta
+            if (yarnActive) {
+                val routine: GingerYarnPlay? = yarnPlay
+                if (routine != null) {
+                    routine.advance(delta / 1000f)
+                    if (routine.phase == GingerYarnPlay.Phase.DONE && !yarnCompleted) {
+                        yarnCompleted = true
+                        didFinish = true
+                        onCompletion?.invoke()
+                        onFinished?.invoke()
+                    }
+                }
+                invalidate()
+                isStarted = false
+                if (!yarnCompleted) scheduleFrame()
+                return
+            }
             if (pack?.spec?.atlas?.petId?.equals("yuki", ignoreCase = true) == true) {
                 if (now >= nextYukiTemperatureRead) {
                     val temperature: Float? = YukiThermalSignal.readEffectiveCelsius(context)
@@ -92,7 +125,43 @@ class CareStageView(context: Context) : View(context) {
         controller = scene
         didFinish = false
         lastFrame = 0L
+        yarnGeneration++
+        yarnCompleted = false
+        yarnPlay = null
+        yarnLoading = false
+        yarnActive = scene.action == CareSceneAction.PLAY &&
+            pack?.spec?.atlas?.petId?.equals("ginger", ignoreCase = true) == true &&
+            isMotionEnabled()
+        if (yarnActive) {
+            if (yarnArt != null) yarnPlay = newYarnPlay() else beginYarnLoad()
+        }
         scheduleFrame()
+    }
+
+    private fun newYarnPlay(): GingerYarnPlay =
+        GingerYarnPlay(startX = YARN_PET_START_X, startY = YARN_FLOOR_Y, ballStartX = YARN_BALL_START_X)
+
+    private fun beginYarnLoad(): Unit {
+        if (yarnLoading) return
+        yarnLoading = true
+        val generation: Int = ++yarnGeneration
+        Thread {
+            val loaded: GingerYarnArt? = runBlocking {
+                runCatching { GingerYarnArt.load(context, PetStageRegistry.stageOf(PetType.GINGER)) }.getOrNull()
+            }
+            post {
+                if (generation != yarnGeneration || controller == null || !yarnActive) return@post
+                yarnLoading = false
+                if (loaded == null) {
+                    yarnActive = false
+                    invalidate()
+                    return@post
+                }
+                yarnArt = loaded
+                yarnPlay = newYarnPlay()
+                invalidate()
+            }
+        }.start()
     }
 
     private fun loadPreviewArt(poses: CarePosePack): Unit {
@@ -133,6 +202,11 @@ class CareStageView(context: Context) : View(context) {
         removeCallbacks(frame)
         controller?.cancel()
         controller = null
+        yarnGeneration++
+        yarnActive = false
+        yarnLoading = false
+        yarnPlay = null
+        yarnCompleted = false
         isStarted = false
         lastFrame = 0L
         if (isAttachedToWindow && pack != null) scheduleFrame()
@@ -180,10 +254,35 @@ class CareStageView(context: Context) : View(context) {
             }
             canvas.restore()
         }
+        if (yarnActive) {
+            val art: GingerYarnArt = yarnArt ?: return
+            val play: GingerYarnPlay = yarnPlay ?: return
+            drawYarnStage(canvas, art, play)
+            return
+        }
         val isYuki: Boolean = poses.spec.atlas.petId.equals("yuki", ignoreCase = true)
         renderer.draw(canvas, poses, controller, !isMotionEnabled(), isGentle, idleTimeMs,
             yukiMelt = if (isYuki) yukiMelt else null,
             yukiMeltSeconds = if (isYuki) yukiHeat.elapsedSeconds else 0f)
+    }
+
+    private fun drawYarnStage(canvas: Canvas, art: GingerYarnArt, play: GingerYarnPlay): Unit {
+        val margin: Float = width * .10f
+        val scale: Float = (width - margin * 2f) / (GingerYarnPlay.WORLD_MAX_X - GingerYarnPlay.WORLD_MIN_X)
+        val groundY: Float = height * .88f
+        val petHeight: Float = 290f * scale
+        val petCenterX: Float = margin + (play.x - GingerYarnPlay.WORLD_MIN_X) * scale
+        val petBottomY: Float = groundY - (YARN_FLOOR_Y - play.y) * scale
+        val ballCenterX: Float = margin + (play.ballX - GingerYarnPlay.WORLD_MIN_X) * scale
+        val ballSize: Float = 145f * scale
+        val ballBottomY: Float = groundY + 30f * scale - play.ballLift * scale
+        if (!play.isAirborne) {
+            yarnPaint.color = 0x25736954
+            canvas.drawOval(petCenterX - petHeight * .21f, groundY - 21f * scale,
+                petCenterX + petHeight * .21f, groundY - 7f * scale, yarnPaint)
+        }
+        art.drawBall(canvas, ballCenterX, ballBottomY, ballSize, play.ballRotation, yarnPaint)
+        art.drawPet(canvas, yarnMotion, petCenterX, petBottomY, petHeight, play, yarnPaint)
     }
 
     private fun scheduleFrame(): Unit {
@@ -208,6 +307,12 @@ class CareStageView(context: Context) : View(context) {
     fun celebrate(): Unit {
         if (preferences.haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
         if (preferences.sound) playSoundEffect(android.view.SoundEffectConstants.CLICK)
+    }
+
+    companion object {
+        private const val YARN_PET_START_X = 500f
+        private const val YARN_FLOOR_Y = 548f
+        private const val YARN_BALL_START_X = 400f
     }
 
     override fun onDetachedFromWindow(): Unit {

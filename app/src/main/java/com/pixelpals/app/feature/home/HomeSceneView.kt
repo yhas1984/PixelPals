@@ -148,6 +148,33 @@ class HomeSceneView(context: Context) : View(context) {
     fun cancelWebHunt(): Unit { web.cancelHunt(); invalidate() }
     fun finishWebMeal(success: Boolean): Unit { web.finishMeal(success); invalidate() }
 
+    /**
+     * Tapping Ginger's yarn ball brings her to play in the room. If she is
+     * already in PLAY the reactive routine starts at once; otherwise the
+     * normal approach-to-toy walk brings her over and the PLAY trigger runs.
+     */
+    fun playWithYarn(): Boolean {
+        if (pet != PetType.GINGER || isEditing || isTravelling || !showPet || isMotionReduced) return false
+        if (yarnPlay != null) return true
+        if (treeVisit != null) return false
+        val toy: HomeDecorationEntity = activeYarnToy() ?: return false
+        if (motion.activity == CompanionActivity.PLAY) {
+            yarnPlayToy = toy
+            yarnPlay = GingerYarnPlay(motion.x, motion.y, objectBounds(toy).centerX())
+        } else {
+            motion.beginIntent(CompanionIntent.PLAY)
+        }
+        invalidate(); schedule()
+        return true
+    }
+
+    private fun activeYarnToy(): HomeDecorationEntity? {
+        val toy: HomeDecorationEntity = placements.firstOrNull {
+            it.decorationId == home?.favoriteObject && DecorationCatalog.find(it.decorationId)?.kind == DecorationKind.TOY
+        } ?: placements.firstOrNull { DecorationCatalog.find(it.decorationId)?.kind == DecorationKind.TOY } ?: return null
+        return toy.takeIf { it.decorationId == "ball" || it.decorationId == "yarn" }
+    }
+
     fun exploreTree(): Unit {
         if (pet != PetType.GINGER || isEditing || isTravelling || !showPet || isMotionReduced || treeVisit != null || yarnPlay != null) return
         treeVisit = GingerTreeVisit(motion.x, motion.y)

@@ -13,6 +13,8 @@ import androidx.lifecycle.ViewModelProvider
 import com.pixelpals.app.CompanionSettingsActivity
 import com.pixelpals.app.R
 import com.pixelpals.app.feature.care.CareScenePanel
+import com.pixelpals.app.feature.growth.GrowthCardView
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,6 +37,29 @@ class HomeContentVisibilityTest {
         scrollToBottom(scenario, fragment)
         scenario.onActivity { fragment.requireView().findViewById<Button>(R.id.companionCare).performClick() }
         assertRevealed(scenario, fragment) { root -> descendants(root).filterIsInstance<CareScenePanel>().single() }
+    }
+
+    @Test fun homeActionsShareOnePanelAboveInformation(): Unit = withHome { scenario, fragment ->
+        scenario.onActivity {
+            val root = fragment.requireView()
+            val actions = root.findViewById<Button>(R.id.companionCare).parent as ViewGroup
+            val buttons = descendants(root).filterIsInstance<Button>().toList()
+            for (label in listOf(
+                R.string.home_care, R.string.home_explore_tree, R.string.home_decorate,
+                R.string.home_share, R.string.home_desktop, R.string.home_rename,
+            )) {
+                val button = buttons.single { it.text == root.context.getString(label) }
+                var ancestor = button.parent
+                while (ancestor is ViewGroup && ancestor !== actions) ancestor = ancestor.parent
+                assertEquals("${root.context.getString(label)} belongs to the actions panel", actions, ancestor)
+            }
+            val column = actions.parent as ViewGroup
+            val growth = descendants(root).filterIsInstance<GrowthCardView>().single()
+            assertTrue(
+                "all actions sit above the growth information",
+                column.indexOfChild(actions) in 0 until column.indexOfChild(growth),
+            )
+        }
     }
 
     private fun withHome(block: (ActivityScenario<CompanionSettingsActivity>, LivingHomeFragment) -> Unit): Unit {
