@@ -1,1 +1,1 @@
-Asset audit: rebuilt baby care atlases without clipped frames or residue, cleaned Tela and Yuki baby homes, and removed halos and fragments from several adult homes and care scenes while preserving eyes, highlights and pale details. Internal testing only; not promoted to production.
+Lumi now renders complete: the adult motion atlas was rebuilt without cuts in the tail orb or cream fur, and home and desktop overlay frames were regenerated. Internal testing only; not promoted to production.

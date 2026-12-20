@@ -13,7 +13,7 @@ Alcance: todos los assets raster de la app (main + carePreview + res), assets de
 - Los 12 packs bebé están completos (`BabyPackGuard`): hogar, cuidados, evolución y retrato.
 - 12 retratos de hogar 3D, 12 fondos, 48 objetos iniciales (4 por mascota), 24 objetos de decoración, 12 retratos de app, 24 retratos de evolución y 3 herramientas de cuidado están presentes y revisados.
 - Los 12 cuidados adultos y los 12 hogares adultos tienen assets; no falta ningún archivo obligatorio.
-- El estado publicado sigue siendo **internal 2.7.10 (45)**; producción y alpha permanecen en 34 (2.6.9).
+- El estado publicado sigue siendo **internal 2.7.11 (46)**; producción y alpha permanecen en 34 (2.6.9).
 
 ## Hallazgos corregidos en 2.7.10 (45)
 
@@ -37,12 +37,21 @@ En 8 packs el PNG publicado era la hoja cruda de la IA copiada directamente: el 
 - Aplicado a: hogares bebé Ginger, Moki, Taro, Patito y Yuki; hogares adultos Tela y Taro; cuidados adultos Corgi, Patito, Taro, Moki y Tela.
 - Se descartó la limpieza agresiva que borraba todos los blancos conectados al fondo: en Moki y Tela adultos recortaba brillos legítimos de cabeza/patas. La regla final de componentes finos conserva esos brillos.
 
+### 4. Lumi adulto: cortes en el orbe y el pelaje (corregido en 2.7.11 (46))
+
+El atlas adulto de Lumi (`pets/lumi/lumi_motion_v2.png`, usado en el hogar adulto y por el overlay de escritorio) tenía muescas transparentes dentro del orbe de la cola y del pelaje crema en varios frames de walk/turn: frames 5 y 10 con huecos de 2 666 y 2 357 px y frame 15 con 450 px.
+
+- Causa: `tools/lumi/pipeline/build_atlas_v2.py` eliminaba el fondo con un umbral de distancia 72, que se comía zonas crema y el orbe; el arte crudo estaba completo.
+- Corrección: umbral reducido a 28, atlas de 40 frames reconstruido desde los 10 tableros crudos y regenerados frames, preview, `main` y copia debug. Los huecos residuales máximos son 63 px y corresponden a fondo real entre patas (validado en la política estricta solo quedan los huecos documentados de frames 15/36; `validate_atlas_v2.py` en verde).
+- Lumi bebé y cuidados bebé/adulto se compararon contra sus hojas crudas: no falta contenido; los huecos pequeños restantes son píxeles de fondo blancos en la fuente (entre patas/cola).
+
 ## Evidencia de verificación
 
 - 492 tests JVM en verde.
 - 24 tests instrumentados de packs, cuidados y arte en verde (`EvolutionPacksTest`, `CorgiGrowthTest`, `SpeciesCareRenderingTest`, `CorgiBabyPackTest`, `Home3dArtworkTest`).
 - Prueba ampliada de continuidad/render: 43 tests ejecutados, 37 en verde. Los 6 fallos restantes son expectativas desactualizadas de Ginger/Tela ajenas a estos assets (ver Pendientes).
 - QA manual en `dd68c88b`: Inicio de Diablillo bebé limpio y acción Alimentar con atlas reconstruido.
+- Lumi 2.7.11: `validate_atlas_v2.py` y 7 tests instrumentados de Lumi/cuidados en verde; atlas reconstruido revisado en claro/oscuro y QA en `dd68c88b` con Lumi en Inicio.
 
 ## Pendientes prioritarios
 

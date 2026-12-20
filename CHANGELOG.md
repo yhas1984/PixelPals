@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.11] — 2026-12-20
+
+Lumi ya no tiene cortes en el orbe de la cola ni en el pelaje.
+
+### Fixed
+- **Atlas adulto de Lumi:** el umbral de fondo del pipeline (72) se comía zonas crema y parte del orbe de la cola en varios frames de walk/turn (huecos de hasta 2 666 px). Reconstruido con umbral 28: orbes y pelaje completos, sin cortes; los huecos residuales (≤63 px) son fondo real entre patas.
+- **Pipeline:** `tools/lumi/pipeline/build_atlas_v2.py` actualizado y regenerados frames, preview, atlas de `main` y copia debug.
+- **Bebé y cuidados:** comprobados contra sus hojas crudas; sus huecos residuales también son fondo real entre patas/cola, no contenido perdido.
+- **Versión interna:** sustituye a la 2.7.10 (45) en internal testing.
+
+### Verificación
+- `validate_atlas_v2.py` en verde; 492 tests JVM y tests instrumentados de Lumi/cuidados en verde; atlas revisado en claro/oscuro y QA en `dd68c88b` con Lumi en Inicio. Release 2.7.11/46 verificada.
+
 ## [2.7.10] — 2026-12-20
 
 Auditoría de assets: cuidados bebé reconstruidos y hogares limpios de restos.
