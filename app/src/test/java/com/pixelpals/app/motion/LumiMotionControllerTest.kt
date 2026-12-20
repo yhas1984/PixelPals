@@ -15,6 +15,16 @@ class LumiMotionControllerTest {
     }
 
     @Test
+    fun magicFlourishRunsOnceFromIdleAndReturnsToIdle() {
+        val controller = controller()
+        assertTrue(controller.startMagicFlourish())
+        assertEquals(LumiMode.MAGIC, controller.mode)
+        assertTrue("No debe encadenar otra magia mientras se está ejecutando", !controller.startMagicFlourish())
+        advance(controller, .5f, 60)
+        assertEquals(LumiMode.IDLE, controller.mode)
+    }
+
+    @Test
     fun autonomousMovementStaysInsideViewport() {
         val controller = controller()
         controller.setPosition(120f, 700f)

@@ -340,7 +340,7 @@
     <string name="taro_desc">La Tortuguita de Jardín\nTranquila y paciente</string>
     <string name="menta_desc">La Serpientita de Menta\nSe desliza con gracia</string>
     <string name="tela_desc">La Arañita Tejedora\nTrepa y se balancea</string>
-    <string name="lumi_desc">El Espíritu Luminoso\nBrilla y juega</string>
+    <string name="lumi_desc">El Zorro Mágico\nCurioso por todo lo que brilla</string>
 
     <string name="daily_task_check_in_title">Saludar</string>
     <string name="daily_task_check_in_description">Pásate a verlo y hazle sentir acompañado.</string>
@@ -372,7 +372,7 @@
     <string name="selection_spotlight_format">%1$s está %2$s. Su mejor siguiente paso es %3$s.</string>
     <string name="premium_pet_perk_angel">Incluye aura serena, maniobras suaves y detalles celestiales.</string>
     <string name="premium_pet_perk_diablillo">Incluye reacciones traviesas, energía alta y efectos más caóticos.</string>
-    <string name="premium_pet_perk_lumi">Incluye magia luminosa, saludos juguetones y un set de movimiento premium.</string>
+    <string name="premium_pet_perk_lumi">Incluye magia luminosa, un orbe que reacciona, saludos juguetones y un set de movimiento premium.</string>
     <string name="premium_pet_perk_default">Incluye personalidad, presencia y estilo únicos.</string>
     <string name="store_tab_premium">Premium</string>
     <string name="store_all_premium_owned">Ya tienes todas las mascotas premium.</string>

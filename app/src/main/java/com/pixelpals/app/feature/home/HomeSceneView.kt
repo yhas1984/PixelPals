@@ -13,6 +13,7 @@ import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.core.visuals.LumiMagicPainter
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.HomeDecorationEntity
 import com.pixelpals.app.feature.treasure.TreasureSymbol
@@ -20,6 +21,8 @@ import java.time.LocalTime
 import kotlin.math.*
 
 private const val TELA_HOME_FRAME_DELAY_MS: Long = 33L
+private const val LUMI_MAGIC_FIRST_DELAY_SECONDS: Float = 4.5f
+private const val LUMI_MAGIC_COOLDOWN_SECONDS: Float = 10f
 
 class HomeSceneView(context: Context) : View(context) {
     private val dreamPainter: PetDreamPainter = PetDreamPainter(use3d = true)
@@ -136,6 +139,8 @@ class HomeSceneView(context: Context) : View(context) {
     }
     private var web: TelaHomeWeb = TelaHomeWeb()
     private val webPainter: TelaHomeWebPainter = TelaHomeWebPainter()
+    private var lumiMagicRemaining: Float = 0f
+    private var lumiMagicCooldown: Float = LUMI_MAGIC_FIRST_DELAY_SECONDS
     var onWebHuntRequested: ((Int) -> Unit)? = null
     var onWebMealReady: (() -> Unit)? = null
     fun huntFly(index: Int = -1): Boolean {
@@ -271,6 +276,8 @@ class HomeSceneView(context: Context) : View(context) {
         web = TelaHomeWeb()
         yukiHeat = YukiHomeHeat()
         nextTemperatureRead = 0L
+        lumiMagicRemaining = 0f
+        lumiMagicCooldown = LUMI_MAGIC_FIRST_DELAY_SECONDS
         cancelTick()
         invalidate()
     }
@@ -362,8 +369,26 @@ class HomeSceneView(context: Context) : View(context) {
             return
         }
         if (isMotionReduced) {
+            if (pet == PetType.LUMI) lumiMagicRemaining = 0f
             motion.settleWithoutMovement(energy <= 25 || isUnwell, reduced = true)
             return
+        }
+        if (pet == PetType.LUMI) {
+            val magicSeconds: Float = locomotion?.magicClipDurationSeconds ?: 0f
+            if (magicSeconds <= 0f || motion.activity == CompanionActivity.REST || motion.activity == CompanionActivity.WAKE) {
+                lumiMagicRemaining = 0f
+            } else if (lumiMagicRemaining > 0f) {
+                lumiMagicRemaining = (lumiMagicRemaining - delta / 1000f).coerceAtLeast(0f)
+                return
+            } else {
+                lumiMagicCooldown -= delta / 1000f
+                if (lumiMagicCooldown <= 0f && motion.speed < 10f && !motion.isTurning &&
+                    (motion.activity == CompanionActivity.GREET || motion.activity == CompanionActivity.OBSERVE || motion.activity == CompanionActivity.EXPLORE)) {
+                    lumiMagicRemaining = magicSeconds
+                    lumiMagicCooldown = LUMI_MAGIC_COOLDOWN_SECONDS
+                    return
+                }
+            }
         }
         val toyCenter: Float = toy?.let { objectBounds(it).centerX() } ?: 500f
         val toyStand: Float = if (toy == null) 500f else toyCenter + if (toyCenter < 500f) 100f else -100f
@@ -396,6 +421,8 @@ class HomeSceneView(context: Context) : View(context) {
         nextTemperatureRead = 0L
         web = TelaHomeWeb()
         describedDream = null
+        lumiMagicRemaining = 0f
+        lumiMagicCooldown = LUMI_MAGIC_FIRST_DELAY_SECONDS
         profile = CompanionProfiles.forPet(type)
         traits = CompanionTraits.derive(type, home, bond)
         locomotion = null
@@ -642,8 +669,26 @@ class HomeSceneView(context: Context) : View(context) {
         if (onWeb) canvas.rotate(web.angleDegrees, x, actorY - size * .4f)
         val webClip: String? = if (onWeb && motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE) "walk" else null
         val melting: Boolean = pet == PetType.YUKI && yukiHeat.active
-        sprites.draw(canvas, paint, actor, motion, reduced, if (melting) "melt" else webClip ?: visit?.clip ?: yarn?.clip,
-            if (melting) yukiHeat.elapsedSeconds else if (onWeb) web.distanceTravelled / 105f * 1.44f else visit?.clipSeconds ?: yarn?.clipSeconds ?: 0f)
+        val lumiCasting: Boolean = pet == PetType.LUMI && lumiMagicRemaining > 0f && !reduced
+        val lumiEffects: Boolean = pet == PetType.LUMI && !isEditing
+        val lumiOrbX: Float = if (motion.speed > 10f || motion.activity == CompanionActivity.EXPLORE) .38f else .63f
+        val lumiIntensity: Float = when {
+            !lumiEffects -> 0f
+            lumiCasting || motion.activity == CompanionActivity.PLAY -> 1f
+            motion.activity == CompanionActivity.REST || motion.activity == CompanionActivity.WAKE -> .25f
+            else -> .65f
+        }
+        if (lumiEffects) LumiMagicPainter.drawAura(
+            canvas, x, actorY - size * .5f, size, activeTime / 1000f, lumiIntensity, reduced, lumiOrbX,
+        )
+        val baseClip: String? = if (melting) "melt" else webClip ?: visit?.clip ?: yarn?.clip
+        val baseSeconds: Float = if (melting) yukiHeat.elapsedSeconds else if (onWeb) web.distanceTravelled / 105f * 1.44f else visit?.clipSeconds ?: yarn?.clipSeconds ?: 0f
+        val drawClip: String? = if (lumiCasting) "magic" else baseClip
+        val drawSeconds: Float = if (lumiCasting) (sprites.magicClipDurationSeconds - lumiMagicRemaining).coerceAtLeast(0f) else baseSeconds
+        sprites.draw(canvas, paint, actor, motion, reduced, drawClip, drawSeconds)
+        if (lumiEffects) LumiMagicPainter.drawMotes(
+            canvas, x, actorY - size * .5f, size, activeTime / 1000f, lumiIntensity, reduced, lumiOrbX,
+        )
         canvas.restore()
         paint.colorFilter = null
         canvas.save()

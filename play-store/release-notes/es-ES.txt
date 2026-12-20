@@ -1,1 +1,1 @@
-El escritorio ya no corta la parte superior de la cabeza de Lumi ni de otras mascotas con atlas: el overlay ajusta el encuadre dentro de su ventana sin agrandar la zona táctil. Solo prueba interna; no se ha promocionado a producción.
+Lumi ya se siente un zorro mágico: aura y chispas alrededor, magia propia en Inicio y en el escritorio, y textos renovados. Solo prueba interna; no se ha promocionado a producción.

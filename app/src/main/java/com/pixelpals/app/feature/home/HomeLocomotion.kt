@@ -35,6 +35,7 @@ class HomeLocomotion private constructor(
 ) {
     private val sprites: HomeSpriteFrames = HomeSpriteFrames(frames, anchor, cellScale, frameScales, frameMirrors, referenceBounds)
     internal val desktopSizeAdjustment: Float get() = desktopCellScale?.let(sprites::targetSizeAdjustment) ?: 1f
+    internal val magicClipDurationSeconds: Float get() = clips["magic"]?.let { it.frames.size * it.frameDurationMs / 1000f } ?: 0f
     internal val turnDurationSeconds: Float get() = when {
         usesCorgiTurns -> com.pixelpals.app.core.motion.CorgiTurnMotion.DURATION_SECONDS
         usesGingerTurnPack -> com.pixelpals.app.core.motion.GingerTurnMotion.DURATION_SECONDS
@@ -254,7 +255,8 @@ class HomeLocomotion private constructor(
             val height: Int = bitmap.height / spec.rows
             fun choose(vararg ids: String): PetClipSpec = ids.firstNotNullOfOrNull { spec.clip(it) } ?: spec.clips.first()
             val idle: PetClipSpec = choose("idle", "sit", "perch_loop", "hover")
-            val selected: Map<String, PetClipSpec> = mapOf(
+            val lumiMagic: PetClipSpec? = if (pet == PetType.LUMI) spec.clip("magic") else null
+            val selectedBase: Map<String, PetClipSpec> = mapOf(
                 "idle" to idle,
                 "stalk" to choose("stalk", "idle"),
                 "pounce" to choose("pounce", "idle"),
@@ -262,9 +264,11 @@ class HomeLocomotion private constructor(
                 "melt" to choose("melt", "idle").copy(loop = false),
                 "walk" to choose("walk", "crawl_loop", "right", "glide", "hover"),
                 "turn" to (spec.clip("turn")?.copy(loop = false) ?: idle),
-                "play" to choose("play", "playful_delight", "happy", "front_social", "groom", "grace", "tongue_strike", "idle"),
+                "play" to (lumiMagic?.copy(loop = true)
+                    ?: choose("play", "playful_delight", "happy", "front_social", "groom", "grace", "tongue_strike", "idle")),
                 "sleep" to (if (pet == PetType.ANGEL) choose("prayer").let { it.copy(frames = it.frames.take(2)) } else if (pet == PetType.MENTA) choose("blink", "idle") else choose("sleep", "prayer", "perch_loop", "idle")).copy(loop = false),
             )
+            val selected: Map<String, PetClipSpec> = if (lumiMagic != null) selectedBase + ("magic" to lumiMagic) else selectedBase
             val sleep: PetClipSpec = requireNotNull(selected["sleep"]).let {
                 if (pet == PetType.TELA && spec.frameCount == 40)
                     it.copy(frames = com.pixelpals.app.core.motion.TelaRestPose.frames) else it

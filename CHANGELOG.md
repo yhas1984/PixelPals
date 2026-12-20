@@ -2,6 +2,18 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.13] — 2026-12-21
+
+Lumi ya se comporta como un zorro mágico: su magia se ve y ocurre también en Inicio.
+
+### Added
+- **Aura y chispas mágicas:** Lumi lleva un halo suave, chispas doradas/cian orbitando y un resplandor del orbe que se intensifica al lanzar magia, tanto en Inicio como en el overlay de escritorio. Respeta el movimiento reducido (brillo estático, sin órbitas).
+- **Magia autónoma:** de vez en cuando Lumi se detiene, lanza el clip `magic` y vuelve a su rutina, en Inicio y en el escritorio. En Inicio su clip de juego también es `magic` (en bucle).
+- **Identidad:** textos ES/EN actualizados a «El Zorro Mágico / Curioso por todo lo que brilla», tarjeta de Compañero y ventaja premium con orbe reactivo.
+
+### Verificación
+- 493 tests JVM en verde (incluido el nuevo test de magia autónoma del controlador); 9 tests instrumentados de Lumi/copy en verde. `feature.overlay.behavior` 59 (1 fallo preexistente de Ginger) y `feature.home` 118 (9 fallos preexistentes de Corgi/Ginger/Tela), sin fallos nuevos. QA visual en `dd68c88b`: Inicio con aura, chispas y lanzamiento autónomo; overlay con cabeza completa y chispas. Release 2.7.13/48 verificada.
+
 ## [2.7.12] — 2026-12-20
 
 El overlay de escritorio ya no recorta la cabeza de las mascotas con atlas y pivote inferior.

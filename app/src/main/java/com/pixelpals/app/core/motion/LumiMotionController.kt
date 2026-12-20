@@ -141,6 +141,13 @@ internal class LumiMotionController(
         return clipId
     }
 
+    /** Pequeña demostración de magia mientras está en reposo; no altera la alternancia de toques. */
+    fun startMagicFlourish(): Boolean {
+        if (mode != LumiMode.IDLE || spec.clip("magic") == null) return false
+        beginClip("magic", LumiMode.MAGIC)
+        return true
+    }
+
     fun reset() {
         mode = LumiMode.IDLE
         activeClipId = "idle"

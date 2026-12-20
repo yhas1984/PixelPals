@@ -7,10 +7,10 @@ por defecto en debug y release. El carrusel de primera elección y las tarjetas 
 bebé para mascotas nuevas; el retrato adulto aparece solo cuando la mascota ya es Adulta. QA: 28 tests
 instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde;
 QA manual del flujo completo con Corgi y Bloop, arranque bebé de Moki y carrusel real Corgi/Bloop bebé.
-La release **2.7.12 (47)**, con la auditoría de assets, Lumi reconstruida sin cortes y el overlay de
-escritorio encuadrado sin recortar cabezas, está subida a prueba interna de Play (2026-12-20); no se ha
-promocionado a producción. La auditoría deja pendientes de Play Store (contador 15→12, capturas
-antiguas), video/icono y recortes menores en algunos hogares: ver `docs/ASSET-AUDIT.md`.
+La release **2.7.13 (48)**, con la primera pasada de Lumi como zorro mágico (aura, chispas, magia
+autónoma en Inicio y escritorio y textos renovados), está subida a prueba interna de Play (2026-12-21);
+no se ha promocionado a producción. La auditoría deja pendientes de Play Store (contador 15→12,
+capturas antiguas), video/icono y recortes menores en algunos hogares: ver `docs/ASSET-AUDIT.md`.
 
 ## Regla de producto
 
@@ -82,6 +82,13 @@ antiguas), video/icono y recortes menores en algunos hogares: ver `docs/ASSET-AU
 - **QA 2.7.3 (debug, 2026-12-20):** tests instrumentados nuevos del hueco transparente del trepador y de la acción de escritorio de la guía en verde. En el teléfono se comprobó el hueco sin parche blanco y que, con la guía activa, "Llevar al escritorio" aparece una sola vez; al pulsar "Seguir sin guía" vuelve el botón normal una sola vez. Preferencias debug restauradas tras la prueba.
 - **QA 2.7.4 (2026-12-20):** tests unitarios de 16 semillas (golpe inmediato, límites del salón, persecución, brincos aleatorios y retorno de la bola), render del juego en Bebé y Adulta y test de escena del disparo en verde. La tira de render muestra el golpe con la bola saliendo despedida, la persecución y el brinco a un lugar aleatorio.
 - **QA 2.7.5 (2026-12-20):** test unitario adicional de que la bola sigue rodando durante la persecución; 487 tests JVM y render Bebé/Adulta revisados en la tira final. La 2.7.4 (39) queda sustituida en internal por la 2.7.5 (40).
+- **QA 2.7.13 (debug, 2026-12-21):** Primera pasada de Lumi como zorro mágico: aura y chispas en
+  Inicio y overlay, resplandor del orbe, clip `magic` en juego/ocio de Inicio y magia autónoma en ambas
+  superficies, respetando movimiento reducido; textos ES/EN de zorro mágico. 493 tests JVM en verde
+  (incluye `startMagicFlourish`); 9 tests instrumentados de Lumi/copy en verde; `feature.overlay.behavior`
+  59 (1 fallo preexistente de Ginger) y `feature.home` 118 (9 preexistentes de Corgi/Ginger/Tela), sin
+  fallos nuevos. QA visual en `dd68c88b`: chispas y lanzamiento autónomo en Inicio; overlay con cabeza
+  completa y chispas. La 2.7.12 (47) queda sustituida en internal por la 2.7.13 (48).
 - **QA 2.7.12 (debug, 2026-12-20):** Overlay de escritorio: `BaseBehavior` ajusta verticalmente los
   frames con pivote (Lumi, Ginger, Moki, Taro bebé) dentro de la ventana táctil de 1,25× para que no se
   corte la cabeza; hit-test y base de cuidados siguen el mismo desplazamiento. 492 tests JVM en verde;
@@ -119,6 +126,12 @@ antiguas), video/icono y recortes menores en algunos hogares: ver `docs/ASSET-AU
     cutscene "¡Taro ha crecido!" → Adulto persistido; Inicio muestra "Taro ya es Adulto" y Compañeros
     pasa al retrato adulto. Assets de cutscene bebé/adulto de las 7 Premium revisados.
   - Overlay de las 7 Premium no se probó individualmente en dispositivo (sí la carga de atlas por tests).
+- **2.7.13 (48)** firmada con la upload key y subida a **internal testing** el 2026-12-21. Añade la
+  primera pasada de Lumi como zorro mágico (aura y chispas, resplandor del orbe, magia autónoma en Inicio y
+  escritorio, clip `magic` en su juego y textos ES/EN). AAB/APK en `artifacts/release-2.7.13/`;
+  `verify_release.py` superado; AAB SHA-256
+  `d1c3b56f6993391d0752575b2fe9b16349296f4dbdecfc4b501bdd1859b0d69a`. Producción y alpha siguen en
+  **34 (2.6.9)**.
 - **2.7.12 (47)** firmada con la upload key y subida a **internal testing** el 2026-12-20. Corrige el
   recorte superior del overlay de escritorio para Lumi y el resto de atlas con pivote inferior, sin
   agrandar la ventana táctil; incluye el atlas adulto de Lumi reconstruido de la 2.7.11. AAB/APK en

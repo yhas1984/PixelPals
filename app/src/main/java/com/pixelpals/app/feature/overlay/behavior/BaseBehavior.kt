@@ -111,6 +111,12 @@ abstract class BaseBehavior(
     protected open val frameGround: Float = .5f
     protected open val preloadAllFrames: Boolean = false
 
+    /** Efectos propios de la mascota bajo el sprite (coordenadas centradas en el frame). */
+    protected open fun drawAtlasUnderlay(canvas: Canvas, halfSize: Float, frameIndex: Int) {}
+
+    /** Efectos propios de la mascota sobre el sprite (coordenadas centradas en el frame). */
+    protected open fun drawAtlasOverlay(canvas: Canvas, halfSize: Float, frameIndex: Int) {}
+
     /**
      * La ventana táctil del overlay mide 1,25× el sprite y el pivote del atlas
      * (p. ej. y=368/384) se ancla al centro de la vista. Sin este ajuste la parte
@@ -610,6 +616,7 @@ abstract class BaseBehavior(
                 ground + (-halfSize - ground) * cameraScale,
                 halfSize * cameraScale, ground + (halfSize - ground) * cameraScale)
         }
+        drawAtlasUnderlay(canvas, halfSize, drawnFrame)
         when {
             bitmap != null -> canvas.drawBitmap(bitmap, null, spriteDestinationRect, paint)
             spriteSheet != null && srcRect != null -> {
@@ -631,6 +638,7 @@ abstract class BaseBehavior(
                 }
             }
         }
+        drawAtlasOverlay(canvas, halfSize, drawnFrame)
         canvas.restore()
     }
 

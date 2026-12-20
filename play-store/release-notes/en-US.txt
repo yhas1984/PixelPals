@@ -1,1 +1,1 @@
-The desktop overlay no longer clips the top of Lumi’s (or other atlas pets’) head: the sprite is fitted vertically inside its touch window without enlarging it. Internal testing only; not promoted to production.
+Lumi now feels like a magic fox: aura and sparkles around her, her own magic in Home and on the desktop, and refreshed copy. Internal testing only; not promoted to production.
