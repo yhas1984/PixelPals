@@ -14,6 +14,7 @@ object DecorationPresentation {
             "moon_bowl" -> R.string.decor_species_food_moon
             else -> R.string.decor_species_food
         }, context.getString(pet.displayNameResId))
+        pet == PetType.GINGER && item.id == "ball" -> context.getString(R.string.decor_ginger_yarn)
         item.id == "ball" -> context.getString(R.string.decor_species_toy, context.getString(pet.displayNameResId))
         item.id == "linen_bed" -> context.getString(R.string.decor_species_rest, context.getString(pet.displayNameResId))
         else -> context.getString(item.title)

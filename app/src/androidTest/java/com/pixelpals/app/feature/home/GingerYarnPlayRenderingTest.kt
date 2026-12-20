@@ -1,0 +1,105 @@
+package com.pixelpals.app.feature.home
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import androidx.test.platform.app.InstrumentationRegistry
+import com.pixelpals.app.core.domain.PetType
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+import java.io.File
+
+/** Contact sheet of Ginger's yarn-ball play: both pounces, landings and chases. */
+class GingerYarnPlayRenderingTest {
+    private data class Snapshot(
+        val phase: GingerYarnPlay.Phase,
+        val x: Float,
+        val y: Float,
+        val ballX: Float,
+        val rotation: Float,
+        val facingLeft: Boolean,
+        val clip: String,
+        val clipSeconds: Float,
+        val airborne: Boolean,
+    )
+
+    private fun snap(play: GingerYarnPlay) = Snapshot(
+        play.phase, play.x, play.y, play.ballX, play.ballRotation,
+        play.facingLeft, play.clip, play.clipSeconds, play.isAirborne,
+    )
+
+    @Test fun renderYarnPlayPhasesOnTheCozyRoom() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val art = HomeLocomotion.load(context, PetType.GINGER)
+        val sceneArt = Home3dArtwork.load(context, PetType.GINGER)
+        assertNotNull("Ginger COZY backdrop", sceneArt.backdrop)
+        val yarn = sceneArt.decorationBitmap("ball")
+        assertNotNull("Ginger starter yarn ball", yarn)
+        val ballBounds = RectF(415f, 433f, 560f, 578f)
+        val play = GingerYarnPlay(startX = 587.5f, startY = 548f, ballStartX = ballBounds.centerX())
+        val motion = CompanionMotion()
+        val snapshots = mutableListOf<Snapshot>()
+        val seen = mutableSetOf<GingerYarnPlay.Phase>()
+        var guard = 0
+        while (play.phase != GingerYarnPlay.Phase.DONE && guard++ < 4000) {
+            val phase = play.phase
+            if (seen.add(phase)) {
+                // Step into the middle of the pose (all phases last over .28 s).
+                repeat(12) { play.advance(1f / 60f) }
+                assertEquals("still inside $phase", phase, play.phase)
+                snapshots += snap(play)
+            } else {
+                play.advance(1f / 60f)
+            }
+        }
+        assertEquals(GingerYarnPlay.Phase.DONE, play.phase)
+        if (seen.add(play.phase)) snapshots += snap(play)
+        assertEquals(9, snapshots.size)
+        assertEquals(GingerYarnPlay.Phase.entries.toSet(), seen)
+
+        val sheet = Bitmap.createBitmap(1600, 1336, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(sheet)
+        canvas.drawColor(Color.rgb(250, 247, 239))
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 18f; color = Color.rgb(51, 60, 53) }
+        val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+        snapshots.forEachIndexed { index, shot ->
+            canvas.save()
+            canvas.translate(index % 4 * 400f, index / 4 * 334f)
+            canvas.save(); canvas.clipRect(0f, 0f, 400f, 304f); canvas.scale(.4f, .4f)
+            canvas.drawBitmap(sceneArt.backdrop!!, null, RectF(0f, 0f, 1000f, 760f), bitmapPaint)
+            val dest = RectF(ballBounds)
+            dest.offset(shot.ballX - ballBounds.centerX(), 0f)
+            canvas.save(); canvas.rotate(shot.rotation, dest.centerX(), dest.centerY())
+            canvas.drawBitmap(yarn!!, null, fitted(yarn, dest), bitmapPaint)
+            canvas.restore()
+            if (!shot.airborne) {
+                paint.color = 0x25736954
+                canvas.drawOval(shot.x - 60f, shot.y - 21f, shot.x + 60f, shot.y - 7f, paint)
+                paint.color = Color.WHITE
+            }
+            val target = RectF(shot.x - 145f, shot.y - 290f, shot.x + 145f, shot.y)
+            canvas.save()
+            if (shot.facingLeft) canvas.scale(-1f, 1f, shot.x, shot.y)
+            art.draw(canvas, paint, target, motion, false, shot.clip, shot.clipSeconds)
+            canvas.restore(); canvas.restore()
+            paint.color = Color.rgb(51, 60, 53)
+            canvas.drawText(shot.phase.name + if (shot.airborne) "  (aire)" else "", 12f, 326f, paint)
+            canvas.restore()
+        }
+        File(context.getExternalFilesDir(null), "ginger-yarn-play.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        sheet.recycle()
+    }
+
+    private fun fitted(bitmap: Bitmap, bounds: RectF): RectF {
+        val scale: Float = minOf(bounds.width() / bitmap.width, bounds.height() / bitmap.height)
+        val width: Float = bitmap.width * scale
+        val height: Float = bitmap.height * scale
+        val left: Float = bounds.centerX() - width / 2f
+        val top: Float = bounds.bottom - height
+        return RectF(left, top, left + width, top + height)
+    }
+}

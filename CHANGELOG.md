@@ -2,6 +2,22 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.2] — 2026-12-20
+
+Decorar más simple en el hogar y nueva bola de hilo para Ginger.
+
+### Added
+- **Modo Decorar directo:** al pulsar "Decorar" se entra en edición sin menú de objetos. Una bandeja muestra los objetos guardados para colocarlos; los objetos de la casa se seleccionan con un toque y se mueven tocando un hueco libre. "Quitar" guarda el objeto seleccionado y "Listo" cierra la edición.
+- **Acciones del hogar:** Ambiente, Tesoro y Tienda siguen disponibles desde el panel de edición.
+- **Juguete de Ginger:** su juguete pasa a ser una bola de hilo 3D ("Bola de hilo"/"Yarn ball"). Cuando juega con ella hace movimientos felinos: acecha agachada, da dos saltos, aterriza, golpea el ovillo y lo persigue de ida y vuelta.
+
+### Changed
+- **Selección y movimiento:** el contorno verde marca el objeto seleccionado y las indicaciones cambian según se vaya a colocar o mover.
+- **Nombre del juguete:** "Bola de hilo" sustituye a "Juguete de Ginger" en el hogar y favoritos.
+
+### Verificación
+- Suite JVM completa en verde; 6 tests instrumentados nuevos (4 de edición táctil, 1 de render de fases del juego y 1 de disparo de la rutina) y QA manual en teléfono del modo edición, Quitar, bandeja y Listo. Release 2.7.2/37 verificada.
+
 ## [2.7.1] — 2026-12-20
 
 Trepador 3D para Ginger.

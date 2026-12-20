@@ -53,6 +53,15 @@
     <string name="home_stored">Guardar</string>
     <string name="home_empty_slot">Posición %1$d, %2$d</string>
     <string name="home_grid_hint">Arrastra un objeto a un espacio libre o selecciónalo para colocarlo con botones.</string>
+    <string name="home_decorate_hint">Toca un objeto del hogar para moverlo o elige uno de abajo para colocarlo.</string>
+    <string name="home_decorate_move_hint">Toca una zona libre para mover «%1$s» o pulsa Quitar.</string>
+    <string name="home_decorate_place_hint">Toca una zona libre para colocar «%1$s».</string>
+    <string name="home_decorate_tray_empty">No tienes objetos guardados. Pulsa Quitar en un objeto del hogar para guardarlo aquí.</string>
+    <string name="home_decorate_remove">Quitar</string>
+    <string name="home_decorate_environment">Ambiente</string>
+    <string name="home_decorate_treasure">Tesoro</string>
+    <string name="home_decorate_shop">Tienda</string>
+    <string name="home_decorate_selected_announcement">Seleccionado. Toca una zona libre para moverlo o pulsa Quitar.</string>
     <string name="home_occupied">Ese espacio está ocupado. Elige uno libre.</string>
     <string name="home_object">%1$s. Toca para interactuar; arrastra en modo decoración.</string>
     <string name="home_desktop_object">Usar en el escritorio</string>
@@ -106,6 +115,7 @@
     <string name="decor_moon_bed">Cama lunar</string>
     <string name="decor_ball">Pelota de miel</string>
     <string name="decor_yarn">Ovillo rosa</string>
+    <string name="decor_ginger_yarn">Bola de hilo</string>
     <string name="decor_pinwheel">Molinillo de brisa</string>
     <string name="decor_star_toy">Estrella de bolsillo</string>
     <string name="decor_ceramic_bowl">Cuenco de cerámica</string>

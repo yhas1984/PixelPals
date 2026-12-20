@@ -53,6 +53,15 @@
     <string name="home_stored">Put away</string>
     <string name="home_empty_slot">Position %1$d, %2$d</string>
     <string name="home_grid_hint">Drag an object to a free spot, or select it to place with buttons.</string>
+    <string name="home_decorate_hint">Tap an object in the room to move it, or pick one below to place it.</string>
+    <string name="home_decorate_move_hint">Tap a free spot to move “%1$s” or tap Remove.</string>
+    <string name="home_decorate_place_hint">Tap a free spot to place “%1$s”.</string>
+    <string name="home_decorate_tray_empty">You have no stored objects. Tap Remove on an object in the room to store it here.</string>
+    <string name="home_decorate_remove">Remove</string>
+    <string name="home_decorate_environment">Room</string>
+    <string name="home_decorate_treasure">Treasure</string>
+    <string name="home_decorate_shop">Shop</string>
+    <string name="home_decorate_selected_announcement">Selected. Tap a free spot to move it or tap Remove.</string>
     <string name="home_occupied">That spot is occupied. Choose a free one.</string>
     <string name="home_object">%1$s. Tap to interact; drag in decorating mode.</string>
     <string name="home_desktop_object">Use on desktop</string>
@@ -106,6 +115,7 @@
     <string name="decor_moon_bed">Moon bed</string>
     <string name="decor_ball">Honey ball</string>
     <string name="decor_yarn">Rose yarn</string>
+    <string name="decor_ginger_yarn">Yarn ball</string>
     <string name="decor_pinwheel">Breeze pinwheel</string>
     <string name="decor_star_toy">Pocket star</string>
     <string name="decor_ceramic_bowl">Ceramic bowl</string>

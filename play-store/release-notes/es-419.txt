@@ -1,5 +1,5 @@
-PixelPals 2.7.1: trepador 3D para Ginger.
-· Nuevo trepador para gatos 3D en la casa de Ginger, con tres plataformas.
-· Pulsa «Trepar» para que suba, salte entre plataformas y se quede en lo alto.
-· Mejoras en copias de seguridad y en el arte de su salón.
+PixelPals 2.7.2: decorar más fácil y bola de hilo para Ginger.
+· Nuevo modo Decorar: toca un objeto para moverlo, toca un hueco para colocarlo y pulsa Quitar o Listo.
+· Bandeja de objetos guardados para volver a colocarlos sin menús.
+· Ginger ahora juega con una bola de hilo 3D: acecha, salta, la golpea y la persigue.
 Gracias por cuidar de tus compañeros.

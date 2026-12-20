@@ -55,6 +55,14 @@ open class LivingHomeFragment : Fragment() {
     private var webFeeding: TelaWebFeeding? = null
     private var careButton: Button? = null
     private var decorationControls: View? = null
+    private var decorateRow: View? = null
+    private var decorationHint: TextView? = null
+    private var decorationTray: LinearLayout? = null
+    private var decorationTrayScroll: HorizontalScrollView? = null
+    private var decorationTrayEmpty: TextView? = null
+    private var decorationRemove: Button? = null
+    private var editingDecorationId: String? = null
+    private var decorationTrayKey: String? = null
     private var errorText: Button? = null
     private var currentPet: PetType? = null
     private var loadedStage: PetStage? = null
@@ -179,22 +187,90 @@ open class LivingHomeFragment : Fragment() {
                 if (editing) webFeeding?.cancel()
                 webButton?.isEnabled = !editing && !view.isTravelling && webFeeding?.isBusy != true
                 decorationControls?.visibility = if (editing) View.VISIBLE else View.GONE
+                decorateRow?.visibility = if (editing) View.GONE else View.VISIBLE
+                if (editing) {
+                    refreshDecorationTray()
+                    updateDecorationHint(editingDecorationId)
+                } else {
+                    editingDecorationId = null
+                    decorationTrayKey = null
+                    updateDecorationHint(null)
+                }
             }
-            view.onObject = { item -> if (view.isEditing) showDecoration(item) else if (item.kind == DecorationKind.DISPLAY) showTreasures() else item.action?.let { openCare(it, item.id) } }
+            view.onEditSelectionChanged = { id ->
+                editingDecorationId = id
+                updateDecorationHint(id)
+            }
+            view.onObject = { item ->
+                if (!view.isEditing) {
+                    if (item.kind == DecorationKind.DISPLAY) showTreasures()
+                    else item.action?.let { openCare(it, item.id) }
+                }
+            }
             view.onPlace = { id, x, y ->
                 val pet: PetType = view.pet
                 if (pet == model.pet.value) model.perform {
                     if (model.repository.place(pet, id, x, y)) {
                         offerReviewAfterDecorating()
+                        refreshDecorationTray()
+                        updateDecorationHint(null)
                     } else {
                         notifyUser(R.string.home_occupied)
                     }
                 }
             }
         }
-        decorationControls = HomeUi.row(context,
-            HomeUi.button(context, getString(R.string.home_done), true) { scene?.isEditing = false }
-        ).also { it.visibility = View.GONE; column.addView(it) }
+        val editPanel: LinearLayout = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(HomeUi.dp(context, 4), HomeUi.dp(context, 4), HomeUi.dp(context, 4), HomeUi.dp(context, 4))
+        }
+        decorationHint = HomeUi.text(context, getString(R.string.home_decorate_hint), 13f).also {
+            it.setPadding(0, 0, 0, HomeUi.dp(context, 2))
+            editPanel.addView(it)
+        }
+        val tray: LinearLayout = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        decorationTray = tray
+        val trayEmpty: TextView = HomeUi.text(context, getString(R.string.home_decorate_tray_empty), 13f).apply {
+            visibility = View.GONE
+        }
+        decorationTrayEmpty = trayEmpty
+        editPanel.addView(trayEmpty, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        val trayScroll: HorizontalScrollView = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            visibility = View.GONE
+            addView(tray, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        decorationTrayScroll = trayScroll
+        editPanel.addView(trayScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        val secondaryRow: LinearLayout = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(
+            HomeUi.button(context, getString(R.string.home_decorate_environment)) { showEnvironments() },
+            HomeUi.button(context, getString(R.string.home_decorate_treasure)) { showTreasures() },
+            HomeUi.button(context, getString(R.string.home_decorate_shop)) {
+                (activity as? RootNavigator)?.navigate(PixelPalsDestination.STORE, StoreSection.DECORATIONS)
+            },
+        ).forEach { button ->
+            button.textSize = 13f
+            secondaryRow.addView(button, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                val margin = HomeUi.dp(context, 3)
+                setMargins(margin, margin, margin, margin)
+            })
+        }
+        editPanel.addView(secondaryRow)
+        val removeButton: Button = HomeUi.button(context, getString(R.string.home_decorate_remove)) {
+            removeSelectedDecoration()
+        }.apply {
+            isEnabled = false
+            alpha = .45f
+        }
+        decorationRemove = removeButton
+        editPanel.addView(HomeUi.row(context,
+            removeButton,
+            HomeUi.button(context, getString(R.string.home_done), true) { scene?.isEditing = false },
+        ))
+        decorationControls = editPanel
+        column.addView(editPanel)
         firstHomeGuide = FirstHomeGuideView(context, { openCare(CareSceneAction.PET) }, ::requestDesktop)
             .also(column::addView)
         // The guide's skip button clears firstHomePet and hides the guide inside
@@ -232,9 +308,10 @@ open class LivingHomeFragment : Fragment() {
         economyText = HomeUi.text(context, "", 13f).also(column::addView)
         errorText = HomeUi.button(context, getString(R.string.home_error)) { model.error.value = false; model.refresh(); currentPet = null; bindPet(model.pet.value) }
             .also { it.visibility = View.GONE; column.addView(it) }
-        column.addView(HomeUi.row(context,
+        decorateRow = HomeUi.row(context,
             HomeUi.button(context, getString(R.string.home_decorate)) { showDecorations() },
-            HomeUi.button(context, getString(R.string.home_share)) { sharePostcard() }.also { postcardButton = it }))
+            HomeUi.button(context, getString(R.string.home_share)) { sharePostcard() }.also { postcardButton = it },
+        ).also { column.addView(it) }
         travel = HomeUi.button(context, getString(R.string.home_desktop)) { requestDesktop() }.also(column::addView)
         column.addView(HomeUi.button(context, getString(R.string.home_rename)) { showAdoption() })
         panel = CareScenePanel(context).also {
@@ -570,6 +647,10 @@ open class LivingHomeFragment : Fragment() {
             isTravelling = world.expedition?.petId == home.petId
             invalidate()
         }
+        if (scene?.isEditing == true) {
+            refreshDecorationTray()
+            updateDecorationHint(editingDecorationId)
+        }
         scene?.environment?.let { panel?.setHomeEnvironment(it) }
         DecorationCatalog.find(home.favoriteObject)?.let {
             val title = DecorationPresentation.title(requireContext(), it, model.pet.value)
@@ -733,23 +814,101 @@ open class LivingHomeFragment : Fragment() {
     }
 
     private fun showDecorations(): Unit {
-        scene?.isEditing = true; scene?.invalidate()
-        scene?.let(::revealContent)
+        val view: HomeSceneView = scene ?: return
+        if (view.isEditing) return
+        view.isEditing = true
+        revealContent(view)
+    }
+
+    /**
+     * Tray of owned decorations that are not currently in the room. Placed
+     * objects are selected directly in the scene, so the tray stays short.
+     */
+    private fun refreshDecorationTray(): Unit {
+        val tray: LinearLayout = decorationTray ?: return
+        if (!isAdded) return
+        val context = requireContext()
         val pet: PetType = model.pet.value
-        val items: List<Decoration> = lastWorld.inventory.mapNotNull { DecorationCatalog.find(it.decorationId) }
-        val titles: Array<String> = arrayOf(getString(R.string.home_environment), getString(R.string.home_exhibit_treasure)) +
-            items.map { DecorationPresentation.title(requireContext(), it, pet) }.toTypedArray()
-        AlertDialog.Builder(requireContext()).setTitle(R.string.home_decorate).setItems(titles) { _, index ->
-            if (model.pet.value == pet) {
-                when (index) {
-                    0 -> showEnvironments()
-                    1 -> showTreasures()
-                    else -> items.getOrNull(index - 2)?.let(::showDecoration)
+        val placedIds: Set<String> = lastWorld.placements.map { it.decorationId }.toSet()
+        val available: List<Decoration> = lastWorld.inventory
+            .mapNotNull { DecorationCatalog.find(it.decorationId) }
+            .filter { it.id !in placedIds }
+        val key: String = available.joinToString(",") { it.id }
+        if (key == decorationTrayKey) return
+        decorationTrayKey = key
+        tray.removeAllViews()
+        if (available.isEmpty()) {
+            decorationTrayScroll?.visibility = View.GONE
+            decorationTrayEmpty?.visibility = View.VISIBLE
+            return
+        }
+        decorationTrayScroll?.visibility = View.VISIBLE
+        decorationTrayEmpty?.visibility = View.GONE
+        available.forEach { item ->
+            val title: String = DecorationPresentation.title(context, item, pet)
+            val chip: Button = Button(context).apply {
+                text = title
+                isAllCaps = false
+                textSize = 13f
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                minHeight = context.resources.getDimensionPixelSize(R.dimen.touch_min)
+                setPadding(HomeUi.dp(context, 12), HomeUi.dp(context, 6), HomeUi.dp(context, 12), HomeUi.dp(context, 6))
+                background = HomeUi.surface(
+                    ContextCompat.getColor(context, R.color.surface_elevated),
+                    HomeUi.dp(context, 16).toFloat(),
+                ).apply {
+                    setStroke(HomeUi.dp(context, 1), ContextCompat.getColor(context, R.color.surface_subtle))
+                }
+                setOnClickListener {
+                    val view: HomeSceneView = scene ?: return@setOnClickListener
+                    if (view.pet == model.pet.value) {
+                        view.beginPlacement(item.id)
+                        revealContent(view)
+                    }
                 }
             }
-        }.setNeutralButton(R.string.home_decoration_shop) { _, _ -> (activity as? RootNavigator)?.navigate(PixelPalsDestination.STORE, StoreSection.DECORATIONS) }
-            .setNegativeButton(R.string.home_done) { _, _ -> scene?.isEditing = false; scene?.invalidate() }.show()
-        notifyUser(R.string.home_grid_hint)
+            tray.addView(chip, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                marginEnd = HomeUi.dp(context, 6)
+                topMargin = HomeUi.dp(context, 2)
+                bottomMargin = HomeUi.dp(context, 2)
+            })
+        }
+    }
+
+    private fun updateDecorationHint(id: String?): Unit {
+        if (!isAdded) return
+        val item: Decoration? = id?.let(DecorationCatalog::find)
+        val placed: Boolean = id != null && lastWorld.placements.any { it.decorationId == id }
+        val hint: String = when {
+            item == null -> getString(R.string.home_decorate_hint)
+            placed -> getString(
+                R.string.home_decorate_move_hint,
+                DecorationPresentation.title(requireContext(), item, model.pet.value),
+            )
+            else -> getString(
+                R.string.home_decorate_place_hint,
+                DecorationPresentation.title(requireContext(), item, model.pet.value),
+            )
+        }
+        decorationHint?.text = hint
+        decorationRemove?.apply {
+            isEnabled = placed
+            alpha = if (placed) 1f else .45f
+        }
+    }
+
+    private fun removeSelectedDecoration(): Unit {
+        val id: String = editingDecorationId ?: return
+        if (!isAdded) return
+        if (lastWorld.placements.none { it.decorationId == id }) return
+        val pet: PetType = model.pet.value
+        scene?.clearEditSelection()
+        editingDecorationId = null
+        updateDecorationHint(null)
+        model.perform { model.repository.store(pet, id) }
     }
 
     private fun showTreasures() {
@@ -786,16 +945,6 @@ open class LivingHomeFragment : Fragment() {
             .setItems(HomeEnvironment.entries.map { getString(it.title) }.toTypedArray()) { _, index ->
                 model.perform { model.repository.setEnvironment(pet, HomeEnvironment.entries[index]) }
             }.show()
-    }
-
-    private fun showDecoration(item: Decoration): Unit {
-        val pet: PetType = model.pet.value
-        DecorationDialogs.show(requireContext(), item, lastWorld, pet, model,
-            onUse = { action -> if (model.pet.value == pet) openCare(action, item.id) },
-            onPlaceByTouch = { if (model.pet.value == pet && scene?.pet == pet) {
-                scene?.let { it.beginPlacement(item.id); revealContent(it) }
-                notifyUser(R.string.home_touch_place_hint)
-            } })
     }
 
     /** Actions below the room must bring their destination into view, including at large text sizes. */
@@ -899,6 +1048,9 @@ open class LivingHomeFragment : Fragment() {
         scene = null; panel = null; content = null; heading = null; description = null; needs = null
         postcardJob?.cancel(); postcardJob = null; postcardButton = null
         decorationControls = null; greeting = null; favorite = null; travel = null; careButton = null; errorText = null; currentPet = null
+        decorateRow = null; decorationHint = null; decorationTray = null; decorationRemove = null
+        decorationTrayScroll = null; decorationTrayEmpty = null
+        editingDecorationId = null; decorationTrayKey = null
         growthCard = null; loadedStage = null
         petSceneReleased = false
         super.onDestroyView()

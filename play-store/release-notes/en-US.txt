@@ -1,5 +1,5 @@
-PixelPals 2.7.1: 3D cat tree for Ginger.
-· Ginger's home now has a 3D cat tree with three platforms.
-· Tap "Climb" to watch her climb, jump between platforms and rest at the top.
-· Backup and room-art improvements.
+PixelPals 2.7.2: easier decorating and a yarn ball for Ginger.
+· New Decorate mode: tap an object to move it, tap a free spot to place it, then Remove or Done.
+· A stored-objects tray lets you place saved items again without menus.
+· Ginger now plays with a 3D yarn ball: she stalks, pounces, bats it and chases it.
 Thanks for caring for your companions.

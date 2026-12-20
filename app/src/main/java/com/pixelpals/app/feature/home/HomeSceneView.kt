@@ -58,7 +58,16 @@ class HomeSceneView(context: Context) : View(context) {
         set(value) {
             val changed: Boolean = field != value
             field = value
-            if (!value) { pendingPlacement = null; dragged = null }
+            if (value) {
+                yarnPlay = null
+                yarnPlayToy = null
+            }
+            if (!value) {
+                pendingPlacement = null
+                selectedPlacement = null
+                dragged = null
+                onEditSelectionChanged?.invoke(null)
+            }
             onEditingChanged?.invoke(value)
             if (changed) { cancelTick(); schedule() }
             invalidate()
@@ -88,11 +97,22 @@ class HomeSceneView(context: Context) : View(context) {
     var onPet: (() -> Unit)? = null
     var onPlace: ((String, Int, Int) -> Unit)? = null
     private var pendingPlacement: String? = null
+    private var selectedPlacement: HomeDecorationEntity? = null
+    var onEditSelectionChanged: ((String?) -> Unit)? = null
     fun beginPlacement(id: String): Unit {
+        selectedPlacement = null
         isEditing = true
         pendingPlacement = id
         dragged = HomeDecorationEntity(pet.name.lowercase(), id, 2, 1)
         dragX = 500f; dragY = 500f
+        onEditSelectionChanged?.invoke(id)
+        invalidate()
+    }
+    fun clearEditSelection(): Unit {
+        pendingPlacement = null
+        selectedPlacement = null
+        dragged = null
+        onEditSelectionChanged?.invoke(null)
         invalidate()
     }
     private var dragged: HomeDecorationEntity? = null
@@ -105,6 +125,8 @@ class HomeSceneView(context: Context) : View(context) {
     private val toyAngles: MutableMap<String, Float> = mutableMapOf()
     private val deviceRest = com.pixelpals.app.core.rest.DeviceRestState(context)
     private var treeVisit: GingerTreeVisit? = null
+    private var yarnPlay: GingerYarnPlay? = null
+    private var yarnPlayToy: HomeDecorationEntity? = null
     private var yukiHeat: YukiHomeHeat = YukiHomeHeat()
     private val thermalMemory: com.pixelpals.app.core.thermal.YukiThermalMemory =
         com.pixelpals.app.core.thermal.YukiThermalMemory(context)
@@ -127,7 +149,7 @@ class HomeSceneView(context: Context) : View(context) {
     fun finishWebMeal(success: Boolean): Unit { web.finishMeal(success); invalidate() }
 
     fun exploreTree(): Unit {
-        if (pet != PetType.GINGER || isEditing || isTravelling || !showPet || isMotionReduced || treeVisit != null) return
+        if (pet != PetType.GINGER || isEditing || isTravelling || !showPet || isMotionReduced || treeVisit != null || yarnPlay != null) return
         treeVisit = GingerTreeVisit(motion.x, motion.y)
         invalidate(); schedule()
     }
@@ -217,6 +239,8 @@ class HomeSceneView(context: Context) : View(context) {
         locomotion = null
         art3d = null
         treeVisit = null
+        yarnPlay = null
+        yarnPlayToy = null
         web = TelaHomeWeb()
         yukiHeat = YukiHomeHeat()
         nextTemperatureRead = 0L
@@ -234,6 +258,7 @@ class HomeSceneView(context: Context) : View(context) {
     }
 
     internal val activity: CompanionActivity get() = motion.activity
+    internal val yarnPlayPhase: GingerYarnPlay.Phase? get() = yarnPlay?.phase
 
     internal fun advanceScene(delta: Long): Unit {
         val step: Long = if (restPreview) CompanionRestPreview.previewDeltaMs(delta) else delta
@@ -285,6 +310,15 @@ class HomeSceneView(context: Context) : View(context) {
             }
             return
         }
+        yarnPlay?.let { play ->
+            play.advance(delta / 1000f)
+            if (play.phase == GingerYarnPlay.Phase.DONE) {
+                motion.finishExcursion(play.facingLeft)
+                yarnPlay = null
+                yarnPlayToy = null
+            }
+            return
+        }
         val toy = placements.firstOrNull { it.decorationId == home?.favoriteObject && DecorationCatalog.find(it.decorationId)?.kind == DecorationKind.TOY }
             ?: placements.firstOrNull { DecorationCatalog.find(it.decorationId)?.kind == DecorationKind.TOY }
         val bed = placements.firstOrNull { it.decorationId == CareDecorationSelection.bed(placements) }
@@ -311,6 +345,11 @@ class HomeSceneView(context: Context) : View(context) {
         motion.advance(delta / 1000f, toyStand,
             bed?.let { objectBounds(it).centerX() } ?: 500f, profile.tempo * traits.tempo * traits.initiative, bond,
             toy?.let { objectBounds(it).bottom - 30f } ?: 650f, bed?.let { objectBounds(it).bottom - 30f } ?: 650f, toy?.let { toyCenter < toyStand })
+        if (pet == PetType.GINGER && yarnPlay == null && reviewSeed == null && !isMotionReduced && !isEditing &&
+            motion.activity == CompanionActivity.PLAY && toy != null && (toy.decorationId == "ball" || toy.decorationId == "yarn")) {
+            yarnPlayToy = toy
+            yarnPlay = GingerYarnPlay(motion.x, motion.y, objectBounds(toy).centerX())
+        }
     }
 
     suspend fun loadPet(type: PetType, stage: PetStage = PetStageRegistry.stageOf(type)): Unit {
@@ -324,6 +363,8 @@ class HomeSceneView(context: Context) : View(context) {
         pet = type
         currentStage = stage
         treeVisit = null
+        yarnPlay = null
+        yarnPlayToy = null
         yukiHeat = YukiHomeHeat()
         nextTemperatureRead = 0L
         web = TelaHomeWeb()
@@ -378,9 +419,19 @@ class HomeSceneView(context: Context) : View(context) {
         val actorVisible = showPet && !isTravelling
         drawDecorations(canvas) { pet == PetType.TELA || !actorVisible || HomeDepth.isBehindPet(objectBounds(it).bottom - 30f, motion.y) }
         if (pet == PetType.TELA) webPainter.draw(canvas, web, activeTime / 1000f, isMotionReduced)
+        drawYarnPlayBall(canvas)
         if (actorVisible) drawCompanion(canvas)
         if (pet == PetType.TELA && web.isEating) webPainter.drawFlies(canvas, web, activeTime / 1000f, isMotionReduced)
         if (actorVisible && pet != PetType.TELA) drawDecorations(canvas) { !HomeDepth.isBehindPet(objectBounds(it).bottom - 30f, motion.y) }
+        if (isEditing && !isDrawingPostcard) {
+            selectedPlacement?.let { item ->
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 5f
+                paint.color = 0xff426b56.toInt()
+                canvas.drawRoundRect(objectBounds(item), 18f, 18f, paint)
+                paint.style = Paint.Style.FILL
+            }
+        }
         if (!isDrawingPostcard) dragged?.let { item -> DecorationCatalog.find(item.decorationId)?.let {
             val slot: Pair<Int, Int> = placementSlot(dragX, dragY)
             draggedBounds.set(gridBounds[slot.second * HomeGrid.COLUMNS + slot.first])
@@ -405,10 +456,24 @@ class HomeSceneView(context: Context) : View(context) {
 
     private inline fun drawDecorations(canvas: Canvas, include: (HomeDecorationEntity) -> Boolean): Unit {
         placements.forEach { position ->
-            if (include(position) && (isDrawingPostcard || position.decorationId != dragged?.decorationId)) {
+            if (include(position) && position != yarnPlayToy && (isDrawingPostcard || position.decorationId != dragged?.decorationId)) {
                 DecorationCatalog.find(position.decorationId)?.let { drawDecoration(canvas, it, position) }
             }
         }
+    }
+
+    /** While Ginger bats the yarn ball, the fixed decoration is replaced by this moving copy. */
+    private fun drawYarnPlayBall(canvas: Canvas): Unit {
+        val play: GingerYarnPlay = yarnPlay ?: return
+        val toy: HomeDecorationEntity = yarnPlayToy ?: return
+        val bitmap: Bitmap = art3d?.decorationBitmap(toy.decorationId) ?: return
+        val original: RectF = objectBounds(toy)
+        val dx: Float = play.ballX - original.centerX()
+        val dest: RectF = RectF(original.left + dx, original.top, original.right + dx, original.bottom)
+        canvas.save()
+        canvas.rotate(play.ballRotation, dest.centerX(), dest.centerY())
+        canvas.drawBitmap(bitmap, null, fittedRect(bitmap, dest), bitmapPaint)
+        canvas.restore()
     }
 
     private fun drawDecoration(canvas: Canvas, item: Decoration, position: HomeDecorationEntity): Unit {
@@ -507,15 +572,16 @@ class HomeSceneView(context: Context) : View(context) {
         // Editing pauses scene time; keep the exact pose instead of switching to an idle frame.
         val reduced: Boolean = isMotionReduced
         val visit = treeVisit
+        val yarn = yarnPlay
         val size: Float = 290f * com.pixelpals.app.core.motion.PetArtworkScale.speciesSize(pet)
         val onWeb: Boolean = pet == PetType.TELA
         val webRadians: Float = web.angleDegrees * PI.toFloat() / 180f
-        val x: Float = if (onWeb) web.x - cos(webRadians) * size * .24f else visit?.x ?: motion.x
-        val actorY: Float = if (onWeb) web.y - sin(webRadians) * size * .24f + size * .4f else visit?.y ?: motion.y
+        val x: Float = if (onWeb) web.x - cos(webRadians) * size * .24f else visit?.x ?: yarn?.x ?: motion.x
+        val actorY: Float = if (onWeb) web.y - sin(webRadians) * size * .24f + size * .4f else visit?.y ?: yarn?.y ?: motion.y
         val gait: HomeGait = HomeGait.forPet(pet)
         val phase: Float = (if (pet == PetType.CORGI) com.pixelpals.app.core.motion.CorgiGait.phaseAt(motion.distanceTravelled, size)
             else motion.distanceTravelled / 105f) * (2f * PI.toFloat())
-        val amount: Float = if (visit != null || reduced) 0f else (motion.speed / 75f).coerceIn(0f, 1f)
+        val amount: Float = if (visit != null || yarn != null || reduced) 0f else (motion.speed / 75f).coerceIn(0f, 1f)
         val lift: Float = if (reduced) 0f else if (gait.isFloating && motion.activity != CompanionActivity.REST)
             7f + sin(activeTime / 1000f * 2f) * 3f else abs(sin(phase)) * gait.bounce * amount
         val preparation: Float = if (visit == null && !reduced && motion.isPreparing) sin(motion.elapsed / CompanionMotion.ANTICIPATION_SECONDS * PI.toFloat()) else 0f
@@ -523,7 +589,7 @@ class HomeSceneView(context: Context) : View(context) {
         actor.set(x - size / 2, actorY - size, x + size / 2, actorY)
         paint.color = 0x25736954
         val shadowWidth: Float = size * .21f * (1f - lift / 100f)
-        if (!restPreview && !onWeb && pet != PetType.BLOOP && (visit == null || visit.onFloor))
+        if (!restPreview && !onWeb && pet != PetType.BLOOP && (visit == null || visit.onFloor) && yarn?.isAirborne != true)
             canvas.drawOval(x - shadowWidth, actorY - 21f, x + shadowWidth, actorY - 7f, paint)
         paint.color = Color.WHITE
         paint.colorFilter = cosmeticFilter
@@ -534,12 +600,12 @@ class HomeSceneView(context: Context) : View(context) {
         // amorphous companion uses whole-body deformation; other pets use their poses.
         if (pet == PetType.BLOOP)
             canvas.scale(1f + preparation * .035f, 1f - preparation * .035f + breath / size, x, actorY)
-        if (!onWeb && (visit?.facingLeft ?: if (motion.isTurning) motion.turnFromFacingLeft else motion.isFacingLeft)) canvas.scale(-1f, 1f, x, actorY)
+        if (!onWeb && (visit?.facingLeft ?: yarn?.facingLeft ?: if (motion.isTurning) motion.turnFromFacingLeft else motion.isFacingLeft)) canvas.scale(-1f, 1f, x, actorY)
         if (onWeb) canvas.rotate(web.angleDegrees, x, actorY - size * .4f)
         val webClip: String? = if (onWeb && motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE) "walk" else null
         val melting: Boolean = pet == PetType.YUKI && yukiHeat.active
-        sprites.draw(canvas, paint, actor, motion, reduced, if (melting) "melt" else webClip ?: visit?.clip,
-            if (melting) yukiHeat.elapsedSeconds else if (onWeb) web.distanceTravelled / 105f * 1.44f else visit?.clipSeconds ?: 0f)
+        sprites.draw(canvas, paint, actor, motion, reduced, if (melting) "melt" else webClip ?: visit?.clip ?: yarn?.clip,
+            if (melting) yukiHeat.elapsedSeconds else if (onWeb) web.distanceTravelled / 105f * 1.44f else visit?.clipSeconds ?: yarn?.clipSeconds ?: 0f)
         canvas.restore()
         paint.colorFilter = null
         canvas.save()
@@ -598,22 +664,46 @@ class HomeSceneView(context: Context) : View(context) {
                     val slot: Pair<Int, Int> = placementSlot(x, y)
                     if (canPlace(item.decorationId, slot)) {
                         pendingPlacement = null
+                        selectedPlacement = null
+                        onEditSelectionChanged?.invoke(null)
                         onPlace?.invoke(item.decorationId, slot.first, slot.second)
                     } else {
                         android.widget.Toast.makeText(context, R.string.home_occupied, android.widget.Toast.LENGTH_SHORT).show()
                         announceForAccessibility(context.getString(R.string.home_occupied))
                     }
+                } else if (item != null && isEditing) {
+                    // A tap on a placed object selects it; the next tap on a free
+                    // spot moves it there without opening a modal dialog.
+                    pendingPlacement = null
+                    selectedPlacement = item
+                    onEditSelectionChanged?.invoke(item.decorationId)
+                    announceForAccessibility(context.getString(R.string.home_decorate_selected_announcement))
                 } else if (!didMove) {
-                    val fly: Int = if (pet == PetType.TELA && !isEditing && !isTravelling && showPet)
-                        web.flies.indexOfFirst { hypot(x - it.x, y - it.y) <= 65f } else -1
-                    if (fly >= 0 && web.isFlyVisible(fly)) {
-                        onWebHuntRequested?.invoke(fly)
-                        invalidate()
-                        return true
+                    val selected: HomeDecorationEntity? = selectedPlacement
+                    if (isEditing) {
+                        if (selected != null) {
+                            val slot: Pair<Int, Int> = placementSlot(x, y)
+                            if (canPlace(selected.decorationId, slot)) {
+                                selectedPlacement = null
+                                onEditSelectionChanged?.invoke(null)
+                                onPlace?.invoke(selected.decorationId, slot.first, slot.second)
+                            } else {
+                                android.widget.Toast.makeText(context, R.string.home_occupied, android.widget.Toast.LENGTH_SHORT).show()
+                                announceForAccessibility(context.getString(R.string.home_occupied))
+                            }
+                        }
+                    } else {
+                        val fly: Int = if (pet == PetType.TELA && !isTravelling && showPet)
+                            web.flies.indexOfFirst { hypot(x - it.x, y - it.y) <= 65f } else -1
+                        if (fly >= 0 && web.isFlyVisible(fly)) {
+                            onWebHuntRequested?.invoke(fly)
+                            invalidate()
+                            return true
+                        }
+                        val hit: HomeDecorationEntity? = placements.lastOrNull { objectBounds(it).contains(x, y) }
+                        val definition: Decoration? = hit?.let { DecorationCatalog.find(it.decorationId) }
+                        if (definition != null) onObject?.invoke(definition) else if (!isTravelling) performClick()
                     }
-                    val hit: HomeDecorationEntity? = placements.lastOrNull { objectBounds(it).contains(x, y) }
-                    val definition: Decoration? = hit?.let { DecorationCatalog.find(it.decorationId) }
-                    if (definition != null) onObject?.invoke(definition) else if (!isTravelling) performClick()
                 }
                 invalidate()
             }
