@@ -7,13 +7,15 @@ import android.graphics.Paint
 import android.graphics.RectF
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Contact sheet of Ginger's yarn-ball play: both pounces, landings and chases. */
+/** Contact sheet of Ginger's yarn-ball play, rendered for both growth stages. */
 class GingerYarnPlayRenderingTest {
     private data class Snapshot(
         val phase: GingerYarnPlay.Phase,
@@ -32,35 +34,51 @@ class GingerYarnPlayRenderingTest {
         play.facingLeft, play.clip, play.clipSeconds, play.isAirborne,
     )
 
-    @Test fun renderYarnPlayPhasesOnTheCozyRoom() = runBlocking {
+    @Test fun renderYarnPlayPhasesForBabyAndAdult() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val art = HomeLocomotion.load(context, PetType.GINGER)
         val sceneArt = Home3dArtwork.load(context, PetType.GINGER)
         assertNotNull("Ginger COZY backdrop", sceneArt.backdrop)
         val yarn = sceneArt.decorationBitmap("ball")
         assertNotNull("Ginger starter yarn ball", yarn)
-        val ballBounds = RectF(415f, 433f, 560f, 578f)
-        val play = GingerYarnPlay(startX = 587.5f, startY = 548f, ballStartX = ballBounds.centerX())
-        val motion = CompanionMotion()
-        val snapshots = mutableListOf<Snapshot>()
-        val seen = mutableSetOf<GingerYarnPlay.Phase>()
-        var guard = 0
-        while (play.phase != GingerYarnPlay.Phase.DONE && guard++ < 4000) {
-            val phase = play.phase
-            if (seen.add(phase)) {
-                // Step into the middle of the pose (all phases last over .28 s).
-                repeat(12) { play.advance(1f / 60f) }
-                assertEquals("still inside $phase", phase, play.phase)
-                snapshots += snap(play)
-            } else {
-                play.advance(1f / 60f)
+        for (stage in listOf(PetStage.BABY, PetStage.ADULT)) {
+            val art = HomeLocomotion.load(context, PetType.GINGER, stage)
+            val play = GingerYarnPlay(startX = 587.5f, startY = 548f, ballStartX = 487.5f)
+            val snapshots = mutableListOf<Snapshot>()
+            val seen = mutableSetOf<GingerYarnPlay.Phase>()
+            var guard = 0
+            while (play.phase != GingerYarnPlay.Phase.DONE && guard++ < 4000) {
+                val phase = play.phase
+                if (seen.add(phase)) {
+                    // Step into the middle of the pose (all phases last over .28 s).
+                    repeat(12) { play.advance(1f / 60f) }
+                    assertEquals("still inside $phase", phase, play.phase)
+                    snapshots += snap(play)
+                } else {
+                    play.advance(1f / 60f)
+                }
             }
+            assertEquals("$stage routine must finish", GingerYarnPlay.Phase.DONE, play.phase)
+            if (seen.add(play.phase)) snapshots += snap(play)
+            assertEquals("$stage phase count", 9, snapshots.size)
+            assertEquals("$stage phases", GingerYarnPlay.Phase.entries.toSet(), seen)
+            val sheet = renderSheet(stage, sceneArt, art, yarn!!, snapshots)
+            File(context.getExternalFilesDir(null), "ginger-yarn-play-${stage.id}.png").outputStream().use {
+                sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+            sheet.recycle()
+            assertTrue("$stage sheet saved", File(context.getExternalFilesDir(null), "ginger-yarn-play-${stage.id}.png").length() > 0)
         }
-        assertEquals(GingerYarnPlay.Phase.DONE, play.phase)
-        if (seen.add(play.phase)) snapshots += snap(play)
-        assertEquals(9, snapshots.size)
-        assertEquals(GingerYarnPlay.Phase.entries.toSet(), seen)
+    }
 
+    private fun renderSheet(
+        stage: PetStage,
+        sceneArt: Home3dArtwork,
+        art: HomeLocomotion,
+        yarn: Bitmap,
+        snapshots: List<Snapshot>,
+    ): Bitmap {
+        val ballBounds = RectF(415f, 433f, 560f, 578f)
+        val motion = CompanionMotion()
         val sheet = Bitmap.createBitmap(1600, 1336, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)
         canvas.drawColor(Color.rgb(250, 247, 239))
@@ -74,7 +92,7 @@ class GingerYarnPlayRenderingTest {
             val dest = RectF(ballBounds)
             dest.offset(shot.ballX - ballBounds.centerX(), 0f)
             canvas.save(); canvas.rotate(shot.rotation, dest.centerX(), dest.centerY())
-            canvas.drawBitmap(yarn!!, null, fitted(yarn, dest), bitmapPaint)
+            canvas.drawBitmap(yarn, null, fitted(yarn, dest), bitmapPaint)
             canvas.restore()
             if (!shot.airborne) {
                 paint.color = 0x25736954
@@ -87,11 +105,10 @@ class GingerYarnPlayRenderingTest {
             art.draw(canvas, paint, target, motion, false, shot.clip, shot.clipSeconds)
             canvas.restore(); canvas.restore()
             paint.color = Color.rgb(51, 60, 53)
-            canvas.drawText(shot.phase.name + if (shot.airborne) "  (aire)" else "", 12f, 326f, paint)
+            canvas.drawText("${stage.id.uppercase()} · ${shot.phase.name}" + if (shot.airborne) "  (aire)" else "", 12f, 326f, paint)
             canvas.restore()
         }
-        File(context.getExternalFilesDir(null), "ginger-yarn-play.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        sheet.recycle()
+        return sheet
     }
 
     private fun fitted(bitmap: Bitmap, bounds: RectF): RectF {
