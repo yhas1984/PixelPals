@@ -7,7 +7,8 @@ por defecto en debug y release. El carrusel de primera elección y las tarjetas 
 bebé para mascotas nuevas; el retrato adulto aparece solo cuando la mascota ya es Adulta. QA: 28 tests
 instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde;
 QA manual del flujo completo con Corgi y Bloop, arranque bebé de Moki y carrusel real Corgi/Bloop bebé.
-La release **2.7.0 (35)** está subida a **prueba interna de Play** (2026-12-20); no se ha promocionado a producción.
+La release **2.7.1 (36)**, con el trepador 3D de Ginger, está subida a **prueba interna de Play**
+(2026-12-20); no se ha promocionado a producción.
 
 ## Regla de producto
 
@@ -88,10 +89,12 @@ La release **2.7.0 (35)** está subida a **prueba interna de Play** (2026-12-20)
     cutscene "¡Taro ha crecido!" → Adulto persistido; Inicio muestra "Taro ya es Adulto" y Compañeros
     pasa al retrato adulto. Assets de cutscene bebé/adulto de las 7 Premium revisados.
   - Overlay de las 7 Premium no se probó individualmente en dispositivo (sí la carga de atlas por tests).
-- **2.7.0 (35)** firmada con la upload key y subida a **internal testing** el 2026-12-20. AAB/APK en
-  `artifacts/release-2.7.0/`; `verify_release.py` superado; AAB SHA-256
-  `dcf00660052920a8343e6e6610852a718a26c7fa8e0700aa8679af09597187ee`. Producción y alpha siguen en
-  **34 (2.6.9)** a la espera de las pruebas del usuario y de una promoción explícita.
+- **2.7.1 (36)** firmada con la upload key y subida a **internal testing** el 2026-12-20. Incluye el
+  trepador 3D de Ginger (tres plataformas, ruta de escalada y botón "Trepar"/"Climb") y el fix de
+  backups con `growth` nulo. AAB/APK en `artifacts/release-2.7.1/`; `verify_release.py` superado;
+  AAB SHA-256 `e4c8abf4487c8392933317ef0f9c48b099324ac2ec8f8b991c151b9171aa1aa3`. Producción y alpha
+  siguen en **34 (2.6.9)** a la espera de las pruebas del usuario y de una promoción explícita.
+- **2.7.0 (35)** fue la primera build interna de la evolución; quedó sustituida en internal por 36.
 - Los atlas de cuidados usan los anchors del JSON adulto como primera aproximación; los del Bloop se
   validaron visualmente y los de las 12 cargan y renderizan. Recalibrar anchors por pet si una pose
   concreta lo requiere.
