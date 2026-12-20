@@ -1,5 +1,5 @@
-PixelPals 2.7.7: Ginger's yarn ball now rests beside her, not underneath.
-· The ball sits at her side, at lower-body height, on Home, Care and the desktop.
-· Ginger lands and stops beside the ball with a clearer gap between them.
-· The rest of the game (hits, chase and hops) stays the same.
+PixelPals 2.7.8: the invitation to rate PixelPals arrives earlier and is never lost.
+· It can appear after the first few hours of use, across days and with enough bond.
+· Completed care and expeditions now also keep the moment to ask for your rating.
+· Google Play decides whether to show the rating card.
 Thanks for caring for your companions.

@@ -171,6 +171,7 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
                     bond = snapshot.bond,
                     careStreakDays = snapshot.careStreakDays,
                     eventAt = System.currentTimeMillis(),
+                    petId = expedition.petId,
                 )
             } catch (exception: CancellationException) {
                 throw exception

@@ -1,5 +1,5 @@
-PixelPals 2.7.7: el ovillo de Ginger queda a su lado, no debajo.
-· La bola se coloca a la altura de su cuerpo, junto a ella, en Inicio, Cuidados y el escritorio.
-· Ginger aterriza y se detiene al costado del ovillo, con un hueco más claro entre ambos.
-· El resto del juego (golpes, persecución y brincos) se mantiene igual.
+PixelPals 2.7.8: la invitación a valorar PixelPals llega antes y no se pierde.
+· Puede aparecer a partir de las primeras horas de uso, tras varios días y con vínculo suficiente.
+· Los cuidados completados y las expediciones también guardan el momento para pedirte la valoración.
+· Google Play decide si muestra la tarjeta de valoración.
 Gracias por cuidar de tus compañeros.

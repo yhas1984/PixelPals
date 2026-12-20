@@ -11,8 +11,27 @@ class ReviewPromptPolicyTest {
     private val policy = ReviewPromptPolicy()
 
     @Test
-    fun newUserIsNotEligible() {
-        assertFalse(policy.isEligible(input(ageDays = 1), ReviewPromptState(), now, 24))
+    fun newUserWithinTwelveHoursIsNotEligible() {
+        assertFalse(
+            policy.isEligible(
+                input(firstSeenAt = now - TimeUnit.HOURS.toMillis(11)),
+                ReviewPromptState(),
+                now,
+                24,
+            ),
+        )
+    }
+
+    @Test
+    fun usageAcrossTwoDaysCanBeEligibleAfterTwelveHours() {
+        assertTrue(
+            policy.isEligible(
+                input(firstSeenAt = now - TimeUnit.HOURS.toMillis(12)),
+                ReviewPromptState(),
+                now,
+                24,
+            ),
+        )
     }
 
     @Test

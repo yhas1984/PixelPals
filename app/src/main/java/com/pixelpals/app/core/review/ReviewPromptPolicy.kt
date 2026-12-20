@@ -34,6 +34,8 @@ data class ReviewPromptInput(
     val eventAt: Long,
     /** True when the moment follows an error, a purchase or an ad. */
     val blockedContext: Boolean = false,
+    /** Companion that triggered the moment; used to retry a skipped expiring moment. */
+    val petId: String = "",
 )
 
 data class ReviewPromptState(
@@ -86,7 +88,8 @@ object BondMilestones {
 }
 
 class ReviewPromptPolicy(
-    private val minimumAgeMs: Long = TimeUnit.DAYS.toMillis(2),
+    // Two distinct days are still required; 12 h avoids asking within a single burst.
+    private val minimumAgeMs: Long = TimeUnit.HOURS.toMillis(12),
     private val minimumSessions: Int = 3,
     private val minimumDistinctDays: Int = 2,
     private val minimumBond: Int = 8,

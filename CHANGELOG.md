@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.8] — 2026-12-20
+
+La solicitud de valoración llega antes y los momentos positivos no se pierden.
+
+### Changed
+- **Espera mínima:** se reduce de 2 días a 12 horas desde la primera sesión; se mantienen 3 sesiones, 2 días distintos, vínculo ≥ 8, 90 días entre solicitudes y un máximo de 2.
+- **Momentos persistentes:** los cuidados completados en Inicio, la decoración del hogar, las expediciones y los cuidados completados desde el escritorio guardan un momento pendiente. Si aún no se es elegible o Play falla, se reintenta al volver a primer plano; solo se limpia cuando Play completa el flujo.
+- **Escritorio:** completar un cuidado desde la nube registra el momento para la próxima apertura de la app.
+- **Versión interna:** sustituye a la 2.7.7 (42) en internal testing.
+
+### Verificación
+- 492 tests JVM en verde; 15 tests instrumentados de reseña (lanzador, momento pendiente y eventos de expedición) en verde. La tarjeta de Play solo puede mostrarse en builds instaladas desde Play y Google decide si la muestra; el paquete debug no puede mostrarla, pero sí registrar y reintentar el momento. Release 2.7.8/43 verificada.
+
 ## [2.7.7] — 2026-12-20
 
 El ovillo queda al lado de Ginger en Inicio, Cuidados y el escritorio.

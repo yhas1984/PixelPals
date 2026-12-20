@@ -44,6 +44,7 @@ import com.pixelpals.app.core.motion.PhysicsBody
 import com.pixelpals.app.core.motion.PhysicsEvent
 import com.pixelpals.app.core.motion.PhysicsProfile
 import com.pixelpals.app.core.services.AppServices
+import com.pixelpals.app.core.review.BondMilestones
 import com.pixelpals.app.core.review.PendingReviewMomentStore
 import com.pixelpals.app.core.review.ReviewMoment
 import com.pixelpals.app.data.repository.PetProgress
@@ -643,6 +644,14 @@ class PetView(
             // Care mirrors its own canvas; restore the native heading after reset so
             // the first post-care frame cannot flash in the default right-facing pose.
             animScaleX = if (facingLeftAfterCare) -1f else 1f
+        }
+        if (result is CareSceneResult.Completed) {
+            val moment: ReviewMoment = if (BondMilestones.crossed(result.before.bond, result.after.bond)) {
+                ReviewMoment.BOND_MILESTONE
+            } else {
+                ReviewMoment.CARE_COMPLETED
+            }
+            PendingReviewMomentStore(context).record(moment, petType.name.lowercase())
         }
         showCareResult(completedAction, result)
         invalidate()

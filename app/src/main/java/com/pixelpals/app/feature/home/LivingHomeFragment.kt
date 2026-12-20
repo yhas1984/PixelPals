@@ -349,19 +349,21 @@ open class LivingHomeFragment : Fragment() {
                     // Reminder offer first; review never stacks on top of it.
                     val reminderOffered: Boolean = offerReminderOptInAfterCare()
                     if (!reminderOffered) lastWorld.home?.let { home ->
-                        PlayReviewLauncher(requireContext()).maybeLaunch(
+                        val moment: ReviewMoment = if (BondMilestones.crossed(result.before.bond, result.after.bond)) {
+                            ReviewMoment.BOND_MILESTONE
+                        } else {
+                            ReviewMoment.CARE_COMPLETED
+                        }
+                        PlayReviewLauncher(requireContext()).requestMoment(
                             requireActivity(),
                             ReviewPromptInput(
-                                moment = if (BondMilestones.crossed(result.before.bond, result.after.bond)) {
-                                    ReviewMoment.BOND_MILESTONE
-                                } else {
-                                    ReviewMoment.CARE_COMPLETED
-                                },
+                                moment = moment,
                                 firstSeenAt = home.adoptedAt,
                                 bond = result.after.bond,
                                 careStreakDays = result.after.careStreakDays,
                                 eventAt = System.currentTimeMillis(),
                             ),
+                            (careModel?.pet ?: model.pet.value).name.lowercase(),
                         )
                     }
                 }
@@ -433,7 +435,7 @@ open class LivingHomeFragment : Fragment() {
         val home = lastWorld.home ?: return
         val status = model.status.value ?: return
         if (!isAdded) return
-        PlayReviewLauncher(requireContext()).maybeLaunch(
+        PlayReviewLauncher(requireContext()).requestMoment(
             requireActivity(),
             ReviewPromptInput(
                 moment = ReviewMoment.HOME_DECORATED,
@@ -442,6 +444,7 @@ open class LivingHomeFragment : Fragment() {
                 careStreakDays = status.careStreakDays,
                 eventAt = System.currentTimeMillis(),
             ),
+            model.pet.value.name.lowercase(),
         )
     }
 
