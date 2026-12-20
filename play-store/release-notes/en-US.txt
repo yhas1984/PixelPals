@@ -1,5 +1,4 @@
-PixelPals 2.7.8: the invitation to rate PixelPals arrives earlier and is never lost.
-· It can appear after the first few hours of use, across days and with enough bond.
-· Completed care and expeditions now also keep the moment to ask for your rating.
-· Google Play decides whether to show the rating card.
+PixelPals 2.7.9: Baby Diablillo looks cleaner at home.
+· Removed the white background remnants and gaps around its wings, neck, vest and legs.
+· Its eyes, fangs, highlights and fire animation are preserved.
 Thanks for caring for your companions.

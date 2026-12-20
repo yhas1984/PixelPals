@@ -1,5 +1,4 @@
-PixelPals 2.7.8: la invitación a valorar PixelPals llega antes y no se pierde.
-· Puede aparecer a partir de las primeras horas de uso, tras varios días y con vínculo suficiente.
-· Los cuidados completados y las expediciones también guardan el momento para pedirte la valoración.
-· Google Play decide si muestra la tarjeta de valoración.
+PixelPals 2.7.9: Diablillo bebé se ve más limpio en su hogar.
+· Se quitaron los restos y huecos blancos que quedaban alrededor de sus alas, cuello, chaleco y patas.
+· Se conservan sus ojos, colmillos, brillos y el fuego de su animación.
 Gracias por cuidar de tus compañeros.

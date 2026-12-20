@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.9] — 2026-12-20
+
+Diablillo bebé ya no muestra restos blancos de fondo en su hogar.
+
+### Changed
+- **Atlas del hogar limpio:** se eliminaron 24 156 px blancos de fondo conectados a la transparencia y huecos entre alas, cuello, chaleco y patas, más 2 391 px del borde claro; se conservan ojos, colmillos, brillos y fuego.
+- **Pipeline:** `tools/clean_diablillo_baby.py` (idempotente) limpia `pets/diablillo/baby/diablillo_frames.png` y `tools/evolution_baby/build_motion.py` lo ejecuta al regenerar el atlas.
+- **Alcance:** el atlas se usa en Inicio y en el overlay de escritorio de Diablillo bebé.
+- **Versión interna:** sustituye a la 2.7.8 (43) en internal testing.
+
+### Verificación
+- 492 tests JVM en verde; atlas revisado antes/después sobre fondo oscuro y reconstrucción desde el original idéntica píxel a píxel con la herramienta idempotente. Release 2.7.9/44 verificada.
+
 ## [2.7.8] — 2026-12-20
 
 La solicitud de valoración llega antes y los momentos positivos no se pierden.

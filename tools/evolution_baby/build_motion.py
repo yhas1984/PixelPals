@@ -84,6 +84,7 @@ def build_diablillo() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     out_png = out_dir / 'diablillo_frames.png'
     sheet.save(out_png, optimize=True)
+    subprocess.run([sys.executable, str(ROOT / 'tools/clean_diablillo_baby.py'), str(out_png)], check=True)
     hints = json.loads((ASSETS / 'moki/moki_sheet_v1.json').read_text()).get('renderHints', {})
     clips = [
         {'id': 'idle', 'frames': [0, 1], 'loop': True, 'frameDurationMs': 500},
