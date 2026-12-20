@@ -7,10 +7,10 @@ por defecto en debug y release. El carrusel de primera elección y las tarjetas 
 bebé para mascotas nuevas; el retrato adulto aparece solo cuando la mascota ya es Adulta. QA: 28 tests
 instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde;
 QA manual del flujo completo con Corgi y Bloop, arranque bebé de Moki y carrusel real Corgi/Bloop bebé.
-La release **2.7.11 (46)**, con la auditoría de assets y Lumi reconstruida sin cortes, está subida
-a prueba interna de Play (2026-12-20); no se ha promocionado a producción. La auditoría deja pendientes
-de Play Store (contador 15→12, capturas antiguas), video/icono y recortes menores en algunos hogares:
-ver `docs/ASSET-AUDIT.md`.
+La release **2.7.12 (47)**, con la auditoría de assets, Lumi reconstruida sin cortes y el overlay de
+escritorio encuadrado sin recortar cabezas, está subida a prueba interna de Play (2026-12-20); no se ha
+promocionado a producción. La auditoría deja pendientes de Play Store (contador 15→12, capturas
+antiguas), video/icono y recortes menores en algunos hogares: ver `docs/ASSET-AUDIT.md`.
 
 ## Regla de producto
 
@@ -82,6 +82,12 @@ ver `docs/ASSET-AUDIT.md`.
 - **QA 2.7.3 (debug, 2026-12-20):** tests instrumentados nuevos del hueco transparente del trepador y de la acción de escritorio de la guía en verde. En el teléfono se comprobó el hueco sin parche blanco y que, con la guía activa, "Llevar al escritorio" aparece una sola vez; al pulsar "Seguir sin guía" vuelve el botón normal una sola vez. Preferencias debug restauradas tras la prueba.
 - **QA 2.7.4 (2026-12-20):** tests unitarios de 16 semillas (golpe inmediato, límites del salón, persecución, brincos aleatorios y retorno de la bola), render del juego en Bebé y Adulta y test de escena del disparo en verde. La tira de render muestra el golpe con la bola saliendo despedida, la persecución y el brinco a un lugar aleatorio.
 - **QA 2.7.5 (2026-12-20):** test unitario adicional de que la bola sigue rodando durante la persecución; 487 tests JVM y render Bebé/Adulta revisados en la tira final. La 2.7.4 (39) queda sustituida en internal por la 2.7.5 (40).
+- **QA 2.7.12 (debug, 2026-12-20):** Overlay de escritorio: `BaseBehavior` ajusta verticalmente los
+  frames con pivote (Lumi, Ginger, Moki, Taro bebé) dentro de la ventana táctil de 1,25× para que no se
+  corte la cabeza; hit-test y base de cuidados siguen el mismo desplazamiento. 492 tests JVM en verde;
+  59 tests instrumentados del paquete `feature.overlay.behavior` (1 fallo preexistente de
+  `GingerRestContinuityTest`); QA visual en `dd68c88b`: Lumi bebé enviada al escritorio con cabeza y
+  orejas completas. La 2.7.11 (46) queda sustituida en internal por la 2.7.12 (47).
 - **QA 2.7.11 (debug, 2026-12-20):** Corregido el atlas adulto de Lumi (umbral de fondo 72→28):
   desaparecen los huecos de orbe/pelaje en walk/turn (máx. residual 63 px, fondo real entre patas).
   `validate_atlas_v2.py` en verde, 492 tests JVM y 7 tests instrumentados de Lumi/cuidados en verde;
@@ -113,6 +119,12 @@ ver `docs/ASSET-AUDIT.md`.
     cutscene "¡Taro ha crecido!" → Adulto persistido; Inicio muestra "Taro ya es Adulto" y Compañeros
     pasa al retrato adulto. Assets de cutscene bebé/adulto de las 7 Premium revisados.
   - Overlay de las 7 Premium no se probó individualmente en dispositivo (sí la carga de atlas por tests).
+- **2.7.12 (47)** firmada con la upload key y subida a **internal testing** el 2026-12-20. Corrige el
+  recorte superior del overlay de escritorio para Lumi y el resto de atlas con pivote inferior, sin
+  agrandar la ventana táctil; incluye el atlas adulto de Lumi reconstruido de la 2.7.11. AAB/APK en
+  `artifacts/release-2.7.12/`; `verify_release.py` superado; AAB SHA-256
+  `6962b40bec951b496e0728e4cf011c911f117c633d5fecb859d9833b8cb1cfc7`. Producción y alpha siguen en
+  **34 (2.6.9)**.
 - **2.7.11 (46)** firmada con la upload key y subida a **internal testing** el 2026-12-20. Corrige los
   cortes del atlas adulto de Lumi (hogar adulto y overlay de escritorio) reconstruyéndolo con un umbral
   de fondo conservador; actualiza el pipeline y las copias de main/debug. Bebé y cuidados verificados

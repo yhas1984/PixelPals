@@ -1,1 +1,1 @@
-Lumi now renders complete: the adult motion atlas was rebuilt without cuts in the tail orb or cream fur, and home and desktop overlay frames were regenerated. Internal testing only; not promoted to production.
+The desktop overlay no longer clips the top of Lumi’s (or other atlas pets’) head: the sprite is fitted vertically inside its touch window without enlarging it. Internal testing only; not promoted to production.

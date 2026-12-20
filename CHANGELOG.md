@@ -2,6 +2,18 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.12] — 2026-12-20
+
+El overlay de escritorio ya no recorta la cabeza de las mascotas con atlas y pivote inferior.
+
+### Fixed
+- **Recorte superior en el escritorio:** al llevar al escritorio a Lumi (u otra mascota con atlas de pivote bajo, como Ginger, Moki o Taro bebé), la ventana táctil de 1,25× el sprite dejaba la parte superior del frame fuera del borde y cortaba cabeza/orejas. `BaseBehavior` ahora ajusta verticalmente el dibujo lo justo para que el frame quepa en la ventana; el mismo desplazamiento se aplica al hit-test y a la base de cuidados (burbujas, sueño y objetos), sin agrandar la zona táctil.
+- **Cobertura:** el ajuste es general para cualquier atlas con pivote; los frames legacy no cambian.
+- **Versión interna:** sustituye a la 2.7.11 (46) en internal testing.
+
+### Verificación
+- 492 tests JVM en verde; 59 tests instrumentados del paquete `feature.overlay.behavior` (1 fallo preexistente de `GingerRestContinuityTest`, ajeno al cambio); QA visual en `dd68c88b` enviando a Lumi bebé al escritorio: cabeza y orejas completas. Release 2.7.12/47 verificada.
+
 ## [2.7.11] — 2026-12-20
 
 Lumi ya no tiene cortes en el orbe de la cola ni en el pelaje.

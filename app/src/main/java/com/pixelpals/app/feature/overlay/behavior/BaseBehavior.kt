@@ -17,6 +17,7 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.motion.PetBounds
+import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.status.PetMood
@@ -62,8 +63,10 @@ abstract class BaseBehavior(
             val ground: Float = (frameGround * 2f - 1f) * halfSize
             val cameraBottom: Float = ground + ((bottom - .5f) * size - ground) * cameraScale
             val radians: Double = Math.toRadians(bridge.renderRotation.toDouble())
+            val viewportHeight: Float = overlayViewportHeight()
+            val fitOffsetY: Float = atlasVerticalFitOffsetY(viewportHeight, viewportHeight / 2f)
             return bridge.renderOffsetY + (.5f - pivot) * size +
-                cameraBottom * bridge.renderScaleY * cos(radians).toFloat()
+                cameraBottom * bridge.renderScaleY * cos(radians).toFloat() + fitOffsetY
         }
 
     protected var time: Float = 0f
@@ -107,6 +110,37 @@ abstract class BaseBehavior(
     protected open fun isFrameMirrored(index: Int): Boolean = false
     protected open val frameGround: Float = .5f
     protected open val preloadAllFrames: Boolean = false
+
+    /**
+     * La ventana táctil del overlay mide 1,25× el sprite y el pivote del atlas
+     * (p. ej. y=368/384) se ancla al centro de la vista. Sin este ajuste la parte
+     * superior del frame queda por encima del borde de la ventana y se recorta
+     * (Lumi, Ginger, Moki y Taro bebé). Desplazamos el dibujo lo justo para que
+     * el frame quepa dentro de la ventana, sin agrandar el área táctil.
+     */
+    protected fun atlasVerticalFitOffsetY(viewHeight: Float, centerY: Float): Float {
+        val spec: PetAtlasSpec = spriteSheetSpec ?: return 0f
+        val pivot = spec.pivot ?: return 0f
+        val halfSize: Float = bridge.petSpriteSize * bridge.spriteScale * spriteAtlasDrawScale / 2f
+        if (halfSize <= 0f || viewHeight <= 0f) return 0f
+        val pivotOffsetY: Float = (0.5f - pivot.y.toFloat() / spec.frameHeight) * 2f * halfSize
+        val center: Float = centerY + bridge.renderOffsetY + pivotOffsetY
+        val top: Float = center - halfSize
+        val bottom: Float = center + halfSize
+        return when {
+            top < 0f -> -top
+            bottom > viewHeight -> -(bottom - viewHeight)
+            else -> 0f
+        }
+    }
+
+    private fun overlayViewportHeight(fallbackHeight: Float = 0f): Float {
+        val view = bridge as? View
+        if (view != null && view.height > 0) return view.height.toFloat()
+        if (fallbackHeight > 0f) return fallbackHeight
+        val petType = bridge.petType ?: return 0f
+        return PetArtworkScale.overlayWindowSize(petType, bridge.petSpriteSize).toFloat()
+    }
 
     protected fun loadFramesAsync() {
         val startedAt = System.currentTimeMillis()
@@ -562,7 +596,8 @@ abstract class BaseBehavior(
         val pivotOffsetY = if (atlasPivot != null && spriteSheetSpec != null) {
             (0.5f - atlasPivot.y.toFloat() / spriteSheetSpec!!.frameHeight) * 2f * halfSize
         } else 0f
-        canvas.translate(cx + bridge.renderOffsetX + pivotOffsetX, cy + bridge.renderOffsetY + pivotOffsetY)
+        val fitOffsetY: Float = atlasVerticalFitOffsetY(overlayViewportHeight(canvas.height.toFloat()), cy)
+        canvas.translate(cx + bridge.renderOffsetX + pivotOffsetX, cy + bridge.renderOffsetY + pivotOffsetY + fitOffsetY)
         val conditionRotation = if (bridge.petStatus.condition == PetCondition.SICK) sin(time * 18f) * 2.2f else 0f
         canvas.rotate(bridge.renderRotation + conditionRotation)
         canvas.scale(bridge.renderScaleX, bridge.renderScaleY)
@@ -608,8 +643,9 @@ abstract class BaseBehavior(
         val pivot = spec.pivot
         val pivotOffsetX = pivot?.let { (0.5f - it.x.toFloat() / spec.frameWidth) * 2f * halfSize } ?: 0f
         val pivotOffsetY = pivot?.let { (0.5f - it.y.toFloat() / spec.frameHeight) * 2f * halfSize } ?: 0f
+        val fitOffsetY: Float = atlasVerticalFitOffsetY(viewHeight.toFloat(), viewHeight / 2f)
         val translatedX = localX - (viewWidth / 2f + bridge.renderOffsetX + pivotOffsetX)
-        val translatedY = localY - (viewHeight / 2f + bridge.renderOffsetY + pivotOffsetY)
+        val translatedY = localY - (viewHeight / 2f + bridge.renderOffsetY + pivotOffsetY + fitOffsetY)
         val radians = Math.toRadians((-bridge.renderRotation).toDouble())
         val unrotatedX = translatedX * cos(radians).toFloat() - translatedY * sin(radians).toFloat()
         val unrotatedY = translatedX * sin(radians).toFloat() + translatedY * cos(radians).toFloat()

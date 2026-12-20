@@ -1,1 +1,1 @@
-Lumi ya aparece completa: se reconstruyó el atlas adulto sin cortes en el orbe de la cola ni en el pelaje, y se regeneraron los frames del hogar y del overlay de escritorio. Solo prueba interna; no se ha promocionado a producción.
+El escritorio ya no corta la parte superior de la cabeza de Lumi ni de otras mascotas con atlas: el overlay ajusta el encuadre dentro de su ventana sin agrandar la zona táctil. Solo prueba interna; no se ha promocionado a producción.
