@@ -1,5 +1,5 @@
-PixelPals 2.6.7: menos pasos repetidos.
-· Desbloquea mascotas premium directamente en Compañeros.
-· Inicio es el único sitio para colocar decoración; la tienda es para comprar.
-· Accesos más claros a Compañeros y al álbum de tesoros.
-Gracias por cuidar a tus compañeros.
+PixelPals 2.7.0: evolución de mascotas.
+· Las 12 mascotas pueden empezar como bebés y crecer a Adulto tras una semana juntos, vínculo Inseparables y los 5 cuidados básicos.
+· El carrusel y Compañeros muestran arte bebé; al evolucionar, el retrato cambia a Adulto.
+· Tus mascotas Adultas actuales se conservan tal cual.
+Gracias por cuidar de tus compañeros.

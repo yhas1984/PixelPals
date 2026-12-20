@@ -2,6 +2,23 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.0] — 2026-12-20
+
+Evolución de mascotas: las 12 especies pueden empezar como bebés y crecer a Adulto.
+
+### Added
+- **Etapas Bebé/Adulto:** packs 2D completos para las 12 mascotas (identidad, 24 poses de cuidados, animación, icono y arte de cutscene bebé/adulto). Corgi y Bloop conservan sus packs propios.
+- **Crecimiento:** tarjeta en Inicio con 7 días juntos, vínculo Inseparables (35) y los 5 cuidados básicos; confirmación, cutscene por mascota y persistencia de Adulto. La etapa es solo apariencia y no bloquea actividades.
+- **Carrusel y Compañeros:** el carrusel de primera elección reproduce la animación de descanso bebé; Compañeros usa el icono bebé en mascotas nuevas o bloqueadas y el retrato adulto solo cuando ya son Adultas o legadas.
+
+### Changed
+- **Flag de crecimiento:** activado por defecto en debug y release.
+- **Auto-adopción:** las mascotas base elegidas desde Pals arrancan en Bebé; el `firstSeenAt` de vista previa ya no bloquea el arranque bebé.
+- **Compañeros:** el retrato cambia automáticamente al evolucionar; las mascotas Adultas existentes se conservan.
+
+### Verificación
+- 28 tests instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde; QA manual en teléfono con las 12 mascotas, evolución real de Taro y carrusel.
+
 ## [2.6.9] — 2026-12-18
 
 Hogar, objetos y aventuras en 3D, nuevo Bloop y mejoras de Yuki.
