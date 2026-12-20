@@ -313,7 +313,7 @@ class HomeSceneView(context: Context) : View(context) {
         yarnPlay?.let { play ->
             play.advance(delta / 1000f)
             if (play.phase == GingerYarnPlay.Phase.DONE) {
-                motion.finishExcursion(play.facingLeft)
+                motion.finishExcursion(play.facingLeft, play.x, play.y)
                 yarnPlay = null
                 yarnPlayToy = null
             }
@@ -469,7 +469,7 @@ class HomeSceneView(context: Context) : View(context) {
         val bitmap: Bitmap = art3d?.decorationBitmap(toy.decorationId) ?: return
         val original: RectF = objectBounds(toy)
         val dx: Float = play.ballX - original.centerX()
-        val dest: RectF = RectF(original.left + dx, original.top, original.right + dx, original.bottom)
+        val dest: RectF = RectF(original.left + dx, original.top - play.ballLift, original.right + dx, original.bottom - play.ballLift)
         canvas.save()
         canvas.rotate(play.ballRotation, dest.centerX(), dest.centerY())
         canvas.drawBitmap(bitmap, null, fittedRect(bitmap, dest), bitmapPaint)

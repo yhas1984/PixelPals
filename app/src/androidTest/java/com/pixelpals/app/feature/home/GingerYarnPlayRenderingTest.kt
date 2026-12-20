@@ -14,14 +14,16 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlin.random.Random
 
-/** Contact sheet of Ginger's yarn-ball play, rendered for both growth stages. */
+/** Filmstrip of the reactive yarn play: hit, rolling ball, chase and random hop, for both growth stages. */
 class GingerYarnPlayRenderingTest {
     private data class Snapshot(
         val phase: GingerYarnPlay.Phase,
         val x: Float,
         val y: Float,
         val ballX: Float,
+        val ballLift: Float,
         val rotation: Float,
         val facingLeft: Boolean,
         val clip: String,
@@ -30,11 +32,11 @@ class GingerYarnPlayRenderingTest {
     )
 
     private fun snap(play: GingerYarnPlay) = Snapshot(
-        play.phase, play.x, play.y, play.ballX, play.ballRotation,
+        play.phase, play.x, play.y, play.ballX, play.ballLift, play.ballRotation,
         play.facingLeft, play.clip, play.clipSeconds, play.isAirborne,
     )
 
-    @Test fun renderYarnPlayPhasesForBabyAndAdult() = runBlocking {
+    @Test fun renderReactiveYarnPlayForBabyAndAdult() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val sceneArt = Home3dArtwork.load(context, PetType.GINGER)
         assertNotNull("Ginger COZY backdrop", sceneArt.backdrop)
@@ -42,31 +44,30 @@ class GingerYarnPlayRenderingTest {
         assertNotNull("Ginger starter yarn ball", yarn)
         for (stage in listOf(PetStage.BABY, PetStage.ADULT)) {
             val art = HomeLocomotion.load(context, PetType.GINGER, stage)
-            val play = GingerYarnPlay(startX = 587.5f, startY = 548f, ballStartX = 487.5f)
+            val play = GingerYarnPlay(startX = 587.5f, startY = 548f, ballStartX = 487.5f, random = Random(11))
             val snapshots = mutableListOf<Snapshot>()
-            val seen = mutableSetOf<GingerYarnPlay.Phase>()
-            var guard = 0
-            while (play.phase != GingerYarnPlay.Phase.DONE && guard++ < 4000) {
-                val phase = play.phase
-                if (seen.add(phase)) {
-                    // Step into the middle of the pose (all phases last over .28 s).
-                    repeat(12) { play.advance(1f / 60f) }
-                    assertEquals("still inside $phase", phase, play.phase)
+            snapshots += snap(play)
+            var step = 0
+            var sinceShot = 0
+            while (play.phase != GingerYarnPlay.Phase.DONE && step++ < 4000) {
+                play.advance(1f / 60f)
+                sinceShot++
+                if (sinceShot >= 18) {
                     snapshots += snap(play)
-                } else {
-                    play.advance(1f / 60f)
+                    sinceShot = 0
                 }
             }
             assertEquals("$stage routine must finish", GingerYarnPlay.Phase.DONE, play.phase)
-            if (seen.add(play.phase)) snapshots += snap(play)
-            assertEquals("$stage phase count", 9, snapshots.size)
-            assertEquals("$stage phases", GingerYarnPlay.Phase.entries.toSet(), seen)
+            if (snapshots.last().phase != GingerYarnPlay.Phase.DONE) snapshots += snap(play)
+            assertTrue("$stage filmstrip", snapshots.size >= 8)
+            assertTrue("$stage shows a jump", snapshots.any { it.airborne })
+            assertTrue("$stage ball reacts", snapshots.map { it.ballX }.distinct().size >= 3)
+            assertEquals("$stage ball returns to its slot", 487.5f, play.ballX, .01f)
             val sheet = renderSheet(stage, sceneArt, art, yarn!!, snapshots)
             File(context.getExternalFilesDir(null), "ginger-yarn-play-${stage.id}.png").outputStream().use {
                 sheet.compress(Bitmap.CompressFormat.PNG, 100, it)
             }
             sheet.recycle()
-            assertTrue("$stage sheet saved", File(context.getExternalFilesDir(null), "ginger-yarn-play-${stage.id}.png").length() > 0)
         }
     }
 
@@ -79,18 +80,20 @@ class GingerYarnPlayRenderingTest {
     ): Bitmap {
         val ballBounds = RectF(415f, 433f, 560f, 578f)
         val motion = CompanionMotion()
-        val sheet = Bitmap.createBitmap(1600, 1336, Bitmap.Config.ARGB_8888)
+        val columns = 4
+        val rows = (snapshots.size + columns - 1) / columns
+        val sheet = Bitmap.createBitmap(1600, rows * 334, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)
         canvas.drawColor(Color.rgb(250, 247, 239))
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 18f; color = Color.rgb(51, 60, 53) }
         val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
         snapshots.forEachIndexed { index, shot ->
             canvas.save()
-            canvas.translate(index % 4 * 400f, index / 4 * 334f)
+            canvas.translate(index % columns * 400f, index / columns * 334f)
             canvas.save(); canvas.clipRect(0f, 0f, 400f, 304f); canvas.scale(.4f, .4f)
             canvas.drawBitmap(sceneArt.backdrop!!, null, RectF(0f, 0f, 1000f, 760f), bitmapPaint)
             val dest = RectF(ballBounds)
-            dest.offset(shot.ballX - ballBounds.centerX(), 0f)
+            dest.offset(shot.ballX - ballBounds.centerX(), -shot.ballLift)
             canvas.save(); canvas.rotate(shot.rotation, dest.centerX(), dest.centerY())
             canvas.drawBitmap(yarn, null, fitted(yarn, dest), bitmapPaint)
             canvas.restore()

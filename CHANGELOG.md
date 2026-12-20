@@ -2,6 +2,30 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.5] — 2026-12-20
+
+La bola sigue rodando durante la persecución de Ginger.
+
+### Changed
+- **Persecución más fluida:** la bola empieza a salir con el golpe y sigue rodando y botando mientras Ginger corre tras ella; se detiene al final de la carrera.
+- **Versión interna:** sustituye a la 2.7.4 (39) en internal testing.
+
+### Verificación
+- Test unitario adicional de que la bola sigue rodando durante la persecución; suite JVM completa (487 tests) y render del juego en Bebé y Adulta en verde. Release 2.7.5/40 verificada.
+
+## [2.7.4] — 2026-12-20
+
+Juego de hilo reactivo y aleatorio para Ginger.
+
+### Changed
+- **Golpe y persecución:** al aterrizar el salto, la bola sale despedida en ese mismo momento con rodada y un pequeño bote; Ginger la persigue hasta alcanzarla.
+- **Brincos aleatorios:** después de cada persecución brinca a un punto aleatorio del salón. Encadena 2 o 3 golpes con trayectorias y saltos distintos.
+- **Cierre:** el último golpe devuelve la bola a su hueco para que la decoración no quede desplazada; Ginger se queda en su último aterrizaje aleatorio.
+- **Ginger Bebé y Adulta:** la misma rutina felina con sus clips de acecho, salto, aterrizaje y persecución en ambas etapas.
+
+### Verificación
+- Tests unitarios del estado aleatorio (semillas, límites, golpe inmediato y retorno de la bola), render del juego en Bebé y Adulta y test de escena del disparo, en verde; suite JVM completa. Release 2.7.4/39 verificada.
+
 ## [2.7.3] — 2026-12-20
 
 Correcciones del trepador de Ginger y de la guía de inicio.

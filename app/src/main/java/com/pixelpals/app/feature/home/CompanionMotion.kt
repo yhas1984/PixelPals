@@ -108,7 +108,9 @@ class CompanionMotion(
         }
     }
     /** A completed return trip hands its heading back to the autonomous actor. */
-    internal fun finishExcursion(facingLeft: Boolean): Unit {
+    internal fun finishExcursion(facingLeft: Boolean, endX: Float = x, endY: Float = y): Unit {
+        x = endX
+        y = endY
         if (gingerPostures) gingerSeated = false
         transition(CompanionActivity.OBSERVE)
         isFacingLeft = facingLeft

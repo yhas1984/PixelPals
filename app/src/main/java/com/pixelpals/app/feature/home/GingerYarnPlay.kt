@@ -2,29 +2,32 @@ package com.pixelpals.app.feature.home
 
 import com.pixelpals.app.core.motion.GroundGait
 import kotlin.math.abs
+import kotlin.random.Random
 
 /**
- * Feline yarn-ball play loop: crouch, pounce, chase the rolling ball, crouch,
- * pounce again and chase it back to where it started. Pure state for tests;
- * the home view draws Ginger and the ball from these positions.
+ * Reactive feline yarn play:
+ * - each pounce lands beside the ball and knocks it away in the same beat;
+ * - the ball rolls with a small bounce and stops; Ginger chases it;
+ * - after catching up she hops to a random spot in the room;
+ * - two or three hits are played, the last one sends the ball back to its
+ *   home slot so the fixed decoration can take over, while Ginger stays at
+ *   her final random landing.
+ * Pure motion state so timing and randomness can be tested; the home view
+ * draws both the pet and the moving ball from these positions.
  */
 internal class GingerYarnPlay(
-    val startX: Float,
+    startX: Float,
     val startY: Float,
     val ballStartX: Float,
-    private val minX: Float = 100f,
-    private val maxX: Float = 900f,
+    random: Random = Random.Default,
+    private val ballMinX: Float = 100f,
+    private val ballMaxX: Float = 900f,
 ) {
-    enum class Phase { COIL, LEAP_OUT, LAND_OUT, CHASE_OUT, COIL_BACK, LEAP_BACK, LAND_BACK, CHASE_BACK, DONE }
+    enum class Phase { CROUCH, POUNCE, LAND_HIT, CHASE, HOP, HOP_LAND, DONE }
 
-    private val rawDirection: Float = if (ballStartX < startX) -1f else 1f
-    private val direction: Float = if ((ballStartX + rawDirection * BALL_DISTANCE) in minX..maxX) rawDirection else -rawDirection
-    val ballOutX: Float = (ballStartX + direction * BALL_DISTANCE).coerceIn(minX, maxX)
-    private val chaseOutX: Float = (ballOutX - direction * CHASE_GAP).coerceIn(minX, maxX)
-    private val chaseOutDuration: Float = GroundGait.duration(abs(chaseOutX - ballStartX), 150f, .8f).coerceIn(.45f, .95f)
-    private val chaseBackDuration: Float = GroundGait.duration(abs(ballOutX - startX), 155f, .8f).coerceIn(.8f, 1.45f)
+    val hitCount: Int = 2 + random.nextInt(2)
 
-    var phase: Phase = Phase.COIL
+    var phase: Phase = Phase.CROUCH
         private set
     var elapsed: Float = 0f
         private set
@@ -34,74 +37,209 @@ internal class GingerYarnPlay(
         private set
     var ballX: Float = ballStartX
         private set
+    var ballLift: Float = 0f
+        private set
+    var hitsDone: Int = 0
+        private set
 
-    val isAirborne: Boolean get() = phase == Phase.LEAP_OUT || phase == Phase.LEAP_BACK
+    private val random: Random = random
+    private val petMinX: Float = 140f
+    private val petMaxX: Float = 860f
+    private var hitStartX: Float = startX
+    private var ballFromX: Float = ballStartX
+    private var ballToX: Float = ballStartX
+    private var hitDir: Float = 1f
+    private var landX: Float = startX
+    private var chaseX: Float = startX
+    private var hopLandX: Float = startX
+    private var pounceArc: Float = 92f
+    private var hopArc: Float = 104f
+    private var crouchDuration: Float = .35f
+    private var pounceDuration: Float = .45f
+    private var landDuration: Float = .28f
+    private var chaseDuration: Float = .5f
+    private var hopDuration: Float = .5f
+    private var hopLandDuration: Float = .2f
+    private var rollDuration: Float = .8f
+    private var lastFacingLeft: Boolean = false
+
+    init { planHit() }
+
+    val isAirborne: Boolean get() = phase == Phase.POUNCE || phase == Phase.HOP
     val facingLeft: Boolean
         get() = when (phase) {
-            Phase.CHASE_BACK, Phase.DONE -> direction > 0f
-            else -> direction < 0f
+            Phase.CROUCH -> ballFromX < hitStartX
+            Phase.POUNCE -> landX < hitStartX
+            Phase.LAND_HIT, Phase.CHASE -> hitDir < 0f
+            Phase.HOP, Phase.HOP_LAND -> hopLandX < chaseX
+            Phase.DONE -> lastFacingLeft
         }
     val clip: String
         get() = when (phase) {
-            Phase.COIL, Phase.COIL_BACK -> "stalk"
-            Phase.LEAP_OUT, Phase.LEAP_BACK -> "pounce"
-            Phase.LAND_OUT, Phase.LAND_BACK -> "land"
-            Phase.CHASE_OUT, Phase.CHASE_BACK -> "walk"
-            else -> "idle"
+            Phase.CROUCH -> "stalk"
+            Phase.POUNCE, Phase.HOP -> "pounce"
+            Phase.LAND_HIT, Phase.HOP_LAND -> "land"
+            Phase.CHASE -> "walk"
+            Phase.DONE -> "idle"
         }
     val clipSeconds: Float
         get() = when (phase) {
-            Phase.COIL, Phase.COIL_BACK -> elapsed
-            Phase.LEAP_OUT, Phase.LEAP_BACK, Phase.LAND_OUT, Phase.LAND_BACK -> elapsed
-            Phase.CHASE_OUT -> abs(x - ballStartX) / 105f * .54f
-            Phase.CHASE_BACK -> abs(x - ballOutX) / 105f * .54f
+            Phase.CHASE -> abs(x - landX) / 105f * .54f
+            Phase.DONE -> 0f
             else -> elapsed
+        }
+    val phaseDuration: Float
+        get() = when (phase) {
+            Phase.CROUCH -> crouchDuration
+            Phase.POUNCE -> pounceDuration
+            Phase.LAND_HIT -> landDuration
+            Phase.CHASE -> chaseDuration
+            Phase.HOP -> hopDuration
+            Phase.HOP_LAND -> hopLandDuration
+            Phase.DONE -> 1f
         }
     val ballRotation: Float get() = (ballX - ballStartX) * 1.6f
 
     fun advance(delta: Float) {
         if (phase == Phase.DONE) return
         elapsed += delta.coerceIn(0f, .1f)
-        val duration: Float = when (phase) {
-            Phase.COIL, Phase.COIL_BACK -> .38f
-            Phase.LEAP_OUT, Phase.LEAP_BACK -> .55f
-            Phase.LAND_OUT, Phase.LAND_BACK -> .28f
-            Phase.CHASE_OUT -> chaseOutDuration
-            Phase.CHASE_BACK -> chaseBackDuration
-            Phase.DONE -> return
-        }
+        val duration: Float = phaseDuration
         val t: Float = (elapsed / duration).coerceIn(0f, 1f)
-        val smooth: Float = GroundGait.progress(elapsed, duration)
         when (phase) {
-            Phase.COIL -> { x = startX; y = startY; ballX = ballStartX }
-            Phase.LEAP_OUT -> { x = lerp(startX, ballStartX, t); y = jumpY(t, 105f); ballX = ballStartX }
-            Phase.LAND_OUT -> { x = ballStartX; y = startY; ballX = ballStartX }
-            Phase.CHASE_OUT -> {
-                x = lerp(ballStartX, chaseOutX, smooth)
+            Phase.CROUCH -> {
+                x = hitStartX
                 y = startY
-                ballX = lerp(ballStartX, ballOutX, smooth)
+                ballX = ballFromX
+                ballLift = 0f
             }
-            Phase.COIL_BACK -> { x = chaseOutX; y = startY; ballX = ballOutX }
-            Phase.LEAP_BACK -> { x = lerp(chaseOutX, ballOutX, t); y = jumpY(t, 95f); ballX = ballOutX }
-            Phase.LAND_BACK -> { x = ballOutX; y = startY; ballX = ballOutX }
-            Phase.CHASE_BACK -> {
-                x = lerp(ballOutX, startX, smooth)
+            Phase.POUNCE -> {
+                x = lerp(hitStartX, landX, t)
+                y = startY - jump(t, pounceArc)
+                ballX = ballFromX
+                ballLift = 0f
+            }
+            Phase.LAND_HIT -> {
+                x = landX
                 y = startY
-                ballX = lerp(ballOutX, ballStartX, smooth)
+                val roll: Float = easeOut((elapsed / rollDuration).coerceIn(0f, 1f))
+                ballX = lerp(ballFromX, ballToX, roll)
+                ballLift = 4f * roll * (1f - roll) * BALL_BOUNCE
+            }
+            Phase.CHASE -> {
+                x = lerp(landX, chaseX, GroundGait.progress(elapsed, duration))
+                y = startY
+                val roll: Float = easeOut(((landDuration + elapsed) / rollDuration).coerceIn(0f, 1f))
+                ballX = lerp(ballFromX, ballToX, roll)
+                ballLift = 4f * roll * (1f - roll) * BALL_BOUNCE
+            }
+            Phase.HOP -> {
+                x = lerp(chaseX, hopLandX, t)
+                y = startY - jump(t, hopArc)
+                ballX = ballToX
+                ballLift = 0f
+            }
+            Phase.HOP_LAND -> {
+                x = hopLandX
+                y = startY
+                ballX = ballToX
+                ballLift = 0f
             }
             Phase.DONE -> return
         }
         if (t >= 1f) {
-            phase = Phase.entries[phase.ordinal + 1]
+            lastFacingLeft = facingLeft
             elapsed = 0f
+            phase = when (phase) {
+                Phase.CROUCH -> Phase.POUNCE
+                Phase.POUNCE -> Phase.LAND_HIT
+                Phase.LAND_HIT -> Phase.CHASE
+                Phase.CHASE -> Phase.HOP
+                Phase.HOP -> Phase.HOP_LAND
+                Phase.HOP_LAND -> {
+                    hitsDone++
+                    if (hitsDone >= hitCount) Phase.DONE else {
+                        planHit()
+                        Phase.CROUCH
+                    }
+                }
+                Phase.DONE -> Phase.DONE
+            }
         }
     }
 
-    private fun jumpY(t: Float, arc: Float): Float = startY - 4f * arc * t * (1f - t)
+    private fun planHit() {
+        hitStartX = x
+        ballFromX = ballX
+        val away: Float = when {
+            ballFromX > hitStartX + .5f -> 1f
+            ballFromX < hitStartX - .5f -> -1f
+            else -> if (random.nextBoolean()) 1f else -1f
+        }
+        if (hitsDone == hitCount - 1) {
+            ballToX = ballStartX
+            hitDir = direction(ballFromX, ballToX)
+        } else {
+            ballToX = randomBallTarget(away)
+            hitDir = direction(ballFromX, ballToX)
+        }
+        landX = (ballFromX - hitDir * HIT_GAP).coerceIn(petMinX, petMaxX)
+        chaseX = (ballToX - hitDir * CHASE_GAP).coerceIn(petMinX, petMaxX)
+        hopLandX = randomHop(chaseX)
+        pounceArc = 88f + random.nextFloat() * 26f
+        hopArc = 98f + random.nextFloat() * 26f
+        crouchDuration = .30f + random.nextFloat() * .12f
+        pounceDuration = GroundGait.duration(abs(landX - hitStartX), 175f, .85f).coerceIn(.34f, .62f)
+        landDuration = (abs(ballToX - ballFromX) / 620f + .20f).coerceIn(.22f, .40f)
+        chaseDuration = GroundGait.duration(abs(chaseX - landX), 185f, .9f).coerceIn(.30f, .85f)
+        hopDuration = GroundGait.duration(abs(hopLandX - chaseX), 180f, .9f).coerceIn(.38f, .62f)
+        hopLandDuration = .18f + random.nextFloat() * .06f
+        rollDuration = landDuration + chaseDuration
+    }
+
+    private fun randomBallTarget(away: Float): Float {
+        val candidates: MutableList<Float> = mutableListOf()
+        var candidate: Float = ballMinX
+        while (candidate <= ballMaxX) {
+            if (abs(candidate - ballFromX) >= 120f && abs(candidate - ballStartX) >= 140f) candidates += candidate
+            candidate += 20f
+        }
+        if (candidates.isEmpty()) {
+            val extremes = listOf(ballMinX, ballMaxX)
+            return extremes.maxByOrNull { abs(it - ballStartX) }!!
+        }
+        val directional = candidates.filter { (it - ballFromX) * away > 0f }
+        val preferred = if (directional.isNotEmpty()) directional else candidates
+        val near = preferred.filter { abs(it - ballFromX) <= 320f }
+        val pool = if (near.isNotEmpty()) near else preferred
+        return pool[random.nextInt(pool.size)]
+    }
+
+    private fun randomHop(fromX: Float): Float {
+        repeat(10) {
+            val dir: Float = if (random.nextBoolean()) 1f else -1f
+            val distance: Float = 150f + random.nextFloat() * 170f
+            val candidate: Float = (fromX + dir * distance).coerceIn(petMinX, petMaxX)
+            if (abs(candidate - fromX) >= 110f) return candidate
+        }
+        val fallback: Float = if (fromX < (petMinX + petMaxX) / 2f) fromX + 180f else fromX - 180f
+        return fallback.coerceIn(petMinX, petMaxX)
+    }
+
+    private fun direction(from: Float, to: Float): Float = when {
+        to > from + .5f -> 1f
+        to < from - .5f -> -1f
+        else -> if (random.nextBoolean()) 1f else -1f
+    }
+    private fun jump(t: Float, arc: Float): Float = 4f * arc * t * (1f - t)
+    private fun easeOut(t: Float): Float {
+        val inverse: Float = 1f - t
+        return 1f - inverse * inverse
+    }
     private fun lerp(from: Float, to: Float, t: Float): Float = from + (to - from) * t
 
     companion object {
-        private const val BALL_DISTANCE = 160f
-        private const val CHASE_GAP = 95f
+        private const val HIT_GAP = 45f
+        private const val CHASE_GAP = 80f
+        private const val BALL_BOUNCE = 16f
     }
 }

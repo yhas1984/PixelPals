@@ -1,4 +1,5 @@
-PixelPals 2.7.3: visual and Home fixes.
-· The gap in Ginger's cat tree now shows the room, with no white patch.
-· "Take to my desktop" no longer appears twice during the first-home guide.
+PixelPals 2.7.5: a more realistic chase in Ginger's yarn-ball game.
+· The ball shoots away on impact and keeps rolling while Ginger chases it.
+· Then she hops to a random spot and repeats 2-3 times with different jumps.
+· Works for both Baby and Adult Ginger.
 Thanks for caring for your companions.

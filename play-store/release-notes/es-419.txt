@@ -1,4 +1,5 @@
-PixelPals 2.7.3: arreglos visuales y de Inicio.
-· El hueco del trepador de Ginger ya deja ver el salón, sin mancha blanca.
-· "Llevar al escritorio" ya no aparece dos veces durante la guía de inicio.
+PixelPals 2.7.5: persecución más realista en el juego de la bola de hilo de Ginger.
+· La bola sale despedida con el golpe y sigue rodando mientras Ginger la persigue.
+· Después brinca a un sitio aleatorio y repite 2 o 3 veces con saltos distintos.
+· Funciona en Ginger Bebé y Adulta.
 Gracias por cuidar de tus compañeros.

@@ -1,57 +1,133 @@
 package com.pixelpals.app.feature.home
 
+import kotlin.math.abs
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Feline yarn play: every phase, both pounces and the return to the starting spot. */
+/** Reactive yarn play: hits move the ball, chases follow it and hops land randomly. */
 class GingerYarnPlayTest {
-    @Test fun visitsEveryPhaseWithTwoPouncesAndReturnsToStart() {
-        val play = GingerYarnPlay(startX = 537.5f, startY = 548f, ballStartX = 437.5f)
-        val seen = mutableSetOf<GingerYarnPlay.Phase>()
-        var maxLift = 0f
-        var guard = 0
-        while (play.phase != GingerYarnPlay.Phase.DONE && guard++ < 3000) {
-            seen += play.phase
+    private data class Trace(
+        val hitCount: Int,
+        val hopLandings: List<Float>,
+        val landDeltas: List<Float>,
+        val maxAir: Float,
+        val maxBallLift: Float,
+        val finalX: Float,
+        val finalY: Float,
+        val finalBallX: Float,
+        val occurrences: Map<GingerYarnPlay.Phase, Int>,
+    )
+
+    private fun run(
+        seed: Int,
+        ballStartX: Float = 312.5f,
+        startX: Float = 412.5f,
+        startY: Float = 548f,
+    ): Trace {
+        val play = GingerYarnPlay(startX, startY, ballStartX, Random(seed))
+        val occurrences = mutableMapOf<GingerYarnPlay.Phase, Int>()
+        val hopLandings = mutableListOf<Float>()
+        val landDeltas = mutableListOf<Float>()
+        var maxAir = 0f
+        var maxBallLift = 0f
+        var landStartBall = 0f
+        var lastPhase: GingerYarnPlay.Phase? = null
+        var frames = 0
+        while (play.phase != GingerYarnPlay.Phase.DONE && frames++ < 4000) {
             val phase = play.phase
-            if (phase == GingerYarnPlay.Phase.LEAP_OUT || phase == GingerYarnPlay.Phase.LEAP_BACK) {
-                assertTrue("pounces must be airborne", play.isAirborne)
-                assertEquals("pounce clip", "pounce", play.clip)
-                maxLift = maxOf(maxLift, play.startY - play.y)
+            if (phase != lastPhase) {
+                occurrences[phase] = (occurrences[phase] ?: 0) + 1
+                if (phase == GingerYarnPlay.Phase.LAND_HIT) landStartBall = play.ballX
+                lastPhase = phase
             }
-            if (phase == GingerYarnPlay.Phase.LAND_OUT || phase == GingerYarnPlay.Phase.LAND_BACK) {
-                assertEquals("land clip", "land", play.clip)
-                assertEquals("landing back on the floor", play.startY, play.y, 0.01f)
+            assertTrue("pet x out of bounds (seed $seed): ${play.x}", play.x in 140f..860f)
+            assertTrue("ball x out of bounds (seed $seed): ${play.ballX}", play.ballX in 100f..900f)
+            if (play.isAirborne) {
+                assertEquals("airborne clip (seed $seed, $phase)", "pounce", play.clip)
+                maxAir = maxOf(maxAir, startY - play.y)
+            } else {
+                assertEquals("pet on the floor in $phase (seed $seed)", startY, play.y, .02f)
             }
-            if (phase == GingerYarnPlay.Phase.CHASE_OUT || phase == GingerYarnPlay.Phase.CHASE_BACK) {
-                assertEquals("chase clip", "walk", play.clip)
-            }
+            maxBallLift = maxOf(maxBallLift, play.ballLift)
+            val before = play.phase
             play.advance(1f / 60f)
+            if (before == GingerYarnPlay.Phase.LAND_HIT && play.phase != GingerYarnPlay.Phase.LAND_HIT) {
+                landDeltas += abs(play.ballX - landStartBall)
+            }
+            if (before == GingerYarnPlay.Phase.HOP_LAND && play.phase != GingerYarnPlay.Phase.HOP_LAND) {
+                hopLandings += play.x
+            }
         }
-        seen += play.phase
-        assertEquals(GingerYarnPlay.Phase.entries.toSet(), seen)
-        assertTrue("Ginger must visibly jump", maxLift > 70f)
-        assertEquals("ball returns to its slot", 437.5f, play.ballX, 0.01f)
-        assertEquals("Ginger returns to her starting x", 537.5f, play.x, 0.01f)
-        assertEquals("Ginger returns to her starting floor", 548f, play.y, 0.01f)
-        assertTrue("ball stays inside the room", play.ballOutX in 100f..900f)
-        assertFalse("the return chase faces the other way", play.facingLeft)
+        assertEquals("routine must finish (seed $seed)", GingerYarnPlay.Phase.DONE, play.phase)
+        occurrences[play.phase] = (occurrences[play.phase] ?: 0) + 1
+        assertEquals("all hits completed (seed $seed)", play.hitCount, play.hitsDone)
+        return Trace(
+            play.hitCount, hopLandings, landDeltas, maxAir, maxBallLift,
+            play.x, play.y, play.ballX, occurrences,
+        )
     }
 
-    @Test fun ballRollsAwayFromGingerAndBackInsideTheRoom() {
-        val play = GingerYarnPlay(startX = 137.5f, startY = 548f, ballStartX = 237.5f)
-        var sawBallAway = false
-        var guard = 0
-        while (play.phase != GingerYarnPlay.Phase.DONE && guard++ < 3000) {
-            if (play.phase == GingerYarnPlay.Phase.CHASE_OUT) {
-                assertTrue("ball must leave its slot", play.ballX >= 237.5f)
-                sawBallAway = true
+    @Test fun everyHitMovesTheBallThenGingerChasesAndHops() {
+        for (seed in 1..16) {
+            val trace = run(seed)
+            assertTrue("2 or 3 hits (seed $seed): ${trace.hitCount}", trace.hitCount in 2..3)
+            assertEquals("one random hop per hit (seed $seed)", trace.hitCount, trace.hopLandings.size)
+            assertEquals("one ball reaction per hit (seed $seed)", trace.hitCount, trace.landDeltas.size)
+            assertTrue(
+                "the ball must be knocked away at every hit (seed $seed): ${trace.landDeltas}",
+                trace.landDeltas.all { it >= 60f },
+            )
+            assertTrue("the rolling ball should bounce a little (seed $seed)", trace.maxBallLift > 0f)
+            assertTrue("jumps must get real air (seed $seed): ${trace.maxAir}", trace.maxAir > 70f)
+            assertEquals("ball returns to its slot (seed $seed)", 312.5f, trace.finalBallX, .01f)
+            assertEquals("pet lands on the floor (seed $seed)", 548f, trace.finalY, .01f)
+            assertTrue("pet final x inside the room (seed $seed)", trace.finalX in 140f..860f)
+            for (phase in listOf(
+                GingerYarnPlay.Phase.CROUCH,
+                GingerYarnPlay.Phase.POUNCE,
+                GingerYarnPlay.Phase.LAND_HIT,
+                GingerYarnPlay.Phase.CHASE,
+                GingerYarnPlay.Phase.HOP,
+                GingerYarnPlay.Phase.HOP_LAND,
+            )) {
+                assertEquals("$phase count (seed $seed)", trace.hitCount, trace.occurrences[phase])
             }
-            assertTrue("ball stays inside the room", play.ballX in 100f..900f)
-            play.advance(1f / 60f)
+            assertEquals("DONE count (seed $seed)", 1, trace.occurrences[GingerYarnPlay.Phase.DONE])
         }
-        assertTrue(sawBallAway)
-        assertEquals(237.5f, play.ballX, 0.01f)
+    }
+
+    @Test fun randomDestinationsDifferBetweenSeedsAndRepeatWithTheSameSeed() {
+        assertEquals("same seed must replay the same path", run(11), run(11))
+        val first = run(11)
+        val second = run(12)
+        assertTrue(
+            "different seeds should choose different hops or hits",
+            first.hopLandings != second.hopLandings || first.landDeltas != second.landDeltas,
+        )
+        assertTrue("Ginger should sometimes finish away from her start", (1..8).any { run(it).finalX != 412.5f })
+    }
+
+    @Test fun ballKeepsRollingWhileGingerChasesIt() {
+        val play = GingerYarnPlay(412.5f, 548f, 312.5f, Random(11))
+        var guard = 0
+        while (play.phase != GingerYarnPlay.Phase.CHASE && guard++ < 1000) play.advance(1f / 60f)
+        assertEquals(GingerYarnPlay.Phase.CHASE, play.phase)
+        assertTrue("the hit must already have moved the ball", abs(play.ballX - 312.5f) > 20f)
+        val chaseStartBall = play.ballX
+        while (play.phase == GingerYarnPlay.Phase.CHASE && guard++ < 2000) play.advance(1f / 60f)
+        assertTrue("the ball must keep rolling during the chase", abs(play.ballX - chaseStartBall) > 10f)
+    }
+
+    @Test fun ballNearEitherWallStillReactsAndReturnsToItsSlot() {
+        for (seed in 1..6) {
+            val left = run(seed, ballStartX = 137.5f, startX = 237.5f)
+            assertEquals("left slot (seed $seed)", 137.5f, left.finalBallX, .01f)
+            assertTrue("left hits move the ball (seed $seed): ${left.landDeltas}", left.landDeltas.all { it >= 60f })
+            val right = run(seed, ballStartX = 837.5f, startX = 737.5f)
+            assertEquals("right slot (seed $seed)", 837.5f, right.finalBallX, .01f)
+            assertTrue("right hits move the ball (seed $seed): ${right.landDeltas}", right.landDeltas.all { it >= 60f })
+        }
     }
 }
