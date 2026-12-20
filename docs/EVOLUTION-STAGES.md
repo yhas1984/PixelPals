@@ -80,6 +80,14 @@ No se ha publicado en Play.
 
 ## Notas para release
 
+- **Pase visual Premium (debug, 2026-12-20):** se desbloquearon las 7 Premium con saldo de prueba y se
+  revisaron hogar y cuidados bebé de Querubín, Diablillo, Lumi, Menta, Taro, Tela y Yuki; sin defectos
+  visuales bloqueantes. La tarjeta de crecimiento se oculta mientras la guía de primer hogar está
+  pendiente (por diseño); al saltarla aparece "Bebé / Crecimiento de …" también en Premium.
+  - Taro se preparó en debug (7/7 días, 35/35 vínculo, 5/5 cuidados) → confirmación →
+    cutscene "¡Taro ha crecido!" → Adulto persistido; Inicio muestra "Taro ya es Adulto" y Compañeros
+    pasa al retrato adulto. Assets de cutscene bebé/adulto de las 7 Premium revisados.
+  - Overlay de las 7 Premium no se probó individualmente en dispositivo (sí la carga de atlas por tests).
 - No se ha subido ni publicado nada en Play; el siguiente paso es la release firmada/publicación cuando
   se pida.
 - Los atlas de cuidados usan los anchors del JSON adulto como primera aproximación; los del Bloop se
