@@ -496,7 +496,18 @@ class HomeSceneView(context: Context) : View(context) {
         val bitmap: Bitmap = art3d?.decorationBitmap(toy.decorationId) ?: return
         val original: RectF = objectBounds(toy)
         val dx: Float = play.ballX - original.centerX()
-        val dest: RectF = RectF(original.left + dx, original.top - play.ballLift, original.right + dx, original.bottom - play.ballLift)
+        // Bring the ball from its slot to Ginger's side at lower-body height.
+        val sideCenterY: Float = play.startY - GingerYarnPlay.PET_HEIGHT * GingerYarnPlay.BALL_SIDE_HEIGHT
+        val rise: Float = if (play.phase == GingerYarnPlay.Phase.CROUCH) {
+            val t: Float = (play.elapsed / play.phaseDuration).coerceIn(0f, 1f)
+            val inverse: Float = 1f - t
+            1f - inverse * inverse
+        } else {
+            1f
+        }
+        val centerY: Float = original.centerY() + (sideCenterY - original.centerY()) * rise - play.ballLift
+        val halfHeight: Float = original.height() / 2f
+        val dest: RectF = RectF(original.left + dx, centerY - halfHeight, original.right + dx, centerY + halfHeight)
         canvas.save()
         canvas.rotate(play.ballRotation, dest.centerX(), dest.centerY())
         canvas.drawBitmap(bitmap, null, fittedRect(bitmap, dest), bitmapPaint)

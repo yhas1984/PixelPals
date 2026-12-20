@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.7] — 2026-12-20
+
+El ovillo queda al lado de Ginger en Inicio, Cuidados y el escritorio.
+
+### Changed
+- **Posición al costado:** el centro del ovillo se dibuja a la altura del cuerpo bajo de Ginger en las tres superficies, en lugar de quedar a la altura de sus patas.
+- **Separación al golpear y perseguir:** el ovillo arranca y termina cada persecución a 170 unidades de lado; Ginger aterriza y se detiene al costado con un hueco más claro, incluso junto a las paredes.
+- **Inicio:** durante el acecho el ovillo sube suavemente desde su hueco hasta el costado de Ginger para no aparecer debajo de sus patas.
+- **Versión interna:** sustituye a la 2.7.6 (41) en internal testing.
+
+### Verificación
+- 491 tests JVM en verde, incluidos el plan del escritorio y las trayectorias con ovillo al costado. Tests instrumentados de escena y render en verde; QA manual en el teléfono dd68c88b de Inicio, Cuidados y escritorio con la rutina animada. Release 2.7.7/42 verificada.
+
 ## [2.7.6] — 2026-12-20
 
 El juego de la bola de hilo de Ginger se ve en Inicio, Cuidados y el escritorio; Inicio agrupa sus botones.

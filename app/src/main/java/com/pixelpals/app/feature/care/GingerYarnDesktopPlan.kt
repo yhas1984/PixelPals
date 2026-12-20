@@ -24,7 +24,13 @@ data class GingerYarnDesktopPlan(
     fun ballCenterY(ballLift: Float): Float = ballBaseCenterY - ballLift * scale
 
     companion object {
-        fun create(start: CarePoint, bounds: PetBounds, spriteSize: Int, facingLeft: Boolean): GingerYarnDesktopPlan {
+        fun create(
+            start: CarePoint,
+            bounds: PetBounds,
+            spriteSize: Int,
+            facingLeft: Boolean,
+            petBaselineInWindow: Float,
+        ): GingerYarnDesktopPlan {
             require(spriteSize > 0 && bounds.right >= bounds.left)
             val petSize: Float = spriteSize.toFloat()
             val worldSpan: Float = GingerYarnPlay.WORLD_MAX_X - GingerYarnPlay.WORLD_MIN_X
@@ -42,14 +48,14 @@ data class GingerYarnDesktopPlan(
                 facingLeft -> -1f
                 else -> 1f
             }
-            val ballStartWorldX: Float = (startWorldX + preferredSide * 100f)
+            val ballStartWorldX: Float = (startWorldX + preferredSide * GingerYarnPlay.BALL_SIDE_OFFSET)
                 .coerceIn(GingerYarnPlay.WORLD_MIN_X, GingerYarnPlay.WORLD_MAX_X)
             return GingerYarnDesktopPlan(
                 startWindowX = startCenterX - petSize / 2f,
                 startWindowY = start.y,
                 startWorldX = startWorldX,
                 ballStartWorldX = ballStartWorldX,
-                ballBaseCenterY = start.y + petSize * .86f,
+                ballBaseCenterY = start.y + petBaselineInWindow - petSize * GingerYarnPlay.BALL_SIDE_HEIGHT,
                 fieldLeft = fieldLeft,
                 scale = scale,
                 petSize = petSize,

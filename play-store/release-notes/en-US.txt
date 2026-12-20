@@ -1,6 +1,5 @@
-PixelPals 2.7.6: Ginger's yarn game now shows on Home, Care and the desktop.
-· Tap the yarn ball on Home and Ginger will go play in the room.
-· The same reactive routine plays from Jugar in Care and from the desktop cloud.
-· The ball stays closer to Ginger as it is knocked, rolls and hops.
-· All Home buttons now sit together with the information below.
+PixelPals 2.7.7: Ginger's yarn ball now rests beside her, not underneath.
+· The ball sits at her side, at lower-body height, on Home, Care and the desktop.
+· Ginger lands and stops beside the ball with a clearer gap between them.
+· The rest of the game (hits, chase and hops) stays the same.
 Thanks for caring for your companions.

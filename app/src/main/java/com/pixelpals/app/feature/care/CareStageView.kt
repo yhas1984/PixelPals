@@ -270,12 +270,14 @@ class CareStageView(context: Context) : View(context) {
         val margin: Float = width * .10f
         val scale: Float = (width - margin * 2f) / (GingerYarnPlay.WORLD_MAX_X - GingerYarnPlay.WORLD_MIN_X)
         val groundY: Float = height * .88f
-        val petHeight: Float = 290f * scale
+        val petHeight: Float = GingerYarnPlay.PET_HEIGHT * scale
         val petCenterX: Float = margin + (play.x - GingerYarnPlay.WORLD_MIN_X) * scale
         val petBottomY: Float = groundY - (YARN_FLOOR_Y - play.y) * scale
         val ballCenterX: Float = margin + (play.ballX - GingerYarnPlay.WORLD_MIN_X) * scale
         val ballSize: Float = 145f * scale
-        val ballBottomY: Float = groundY + 30f * scale - play.ballLift * scale
+        // At her side, slightly below her visual center; never beneath her paws.
+        val ballCenterY: Float = groundY - petHeight * GingerYarnPlay.BALL_SIDE_HEIGHT - play.ballLift * scale
+        val ballBottomY: Float = ballCenterY + ballSize / 2f
         if (!play.isAirborne) {
             yarnPaint.color = 0x25736954
             canvas.drawOval(petCenterX - petHeight * .21f, groundY - 21f * scale,
@@ -312,7 +314,7 @@ class CareStageView(context: Context) : View(context) {
     companion object {
         private const val YARN_PET_START_X = 500f
         private const val YARN_FLOOR_Y = 548f
-        private const val YARN_BALL_START_X = 400f
+        private const val YARN_BALL_START_X = 330f
     }
 
     override fun onDetachedFromWindow(): Unit {

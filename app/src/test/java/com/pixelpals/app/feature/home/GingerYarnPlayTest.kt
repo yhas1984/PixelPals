@@ -15,6 +15,7 @@ class GingerYarnPlayTest {
         val landMoves: List<Float>,
         val landStarts: List<Float>,
         val landTargets: List<Float>,
+        val chaseGaps: List<Float>,
         val maxAir: Float,
         val maxBallLift: Float,
         val finalX: Float,
@@ -36,6 +37,7 @@ class GingerYarnPlayTest {
         val landMoves = mutableListOf<Float>()
         val landStarts = mutableListOf<Float>()
         val landTargets = mutableListOf<Float>()
+        val chaseGaps = mutableListOf<Float>()
         var maxAir = 0f
         var maxBallLift = 0f
         var landStartBall = 0f
@@ -68,6 +70,7 @@ class GingerYarnPlayTest {
             if (before == GingerYarnPlay.Phase.CHASE && play.phase != GingerYarnPlay.Phase.CHASE) {
                 landDeltas += abs(play.ballX - landStartBall)
                 landTargets += play.ballX
+                chaseGaps += abs(play.ballX - play.x)
             }
             if (before == GingerYarnPlay.Phase.HOP_LAND && play.phase != GingerYarnPlay.Phase.HOP_LAND) {
                 hopLandings += play.x
@@ -77,7 +80,7 @@ class GingerYarnPlayTest {
         occurrences[play.phase] = (occurrences[play.phase] ?: 0) + 1
         assertEquals("all hits completed (seed $seed)", play.hitCount, play.hitsDone)
         return Trace(
-            play.hitCount, hopLandings, landDeltas, landMoves, landStarts, landTargets, maxAir, maxBallLift,
+            play.hitCount, hopLandings, landDeltas, landMoves, landStarts, landTargets, chaseGaps, maxAir, maxBallLift,
             play.x, play.y, play.ballX, occurrences,
         )
     }
@@ -100,6 +103,10 @@ class GingerYarnPlayTest {
             assertTrue(
                 "the final return must stay inside that short range (seed $seed): ${trace.landDeltas}",
                 trace.landDeltas.all { it > 0f && it <= 190f },
+            )
+            assertTrue(
+                "the ball must end each chase at Ginger's side (seed $seed): gaps=${trace.chaseGaps} starts=${trace.landStarts} targets=${trace.landTargets}",
+                trace.chaseGaps.all { it >= 100f },
             )
             assertTrue("the rolling ball should bounce a little (seed $seed)", trace.maxBallLift > 0f)
             assertTrue("jumps must get real air (seed $seed): ${trace.maxAir}", trace.maxAir > 70f)

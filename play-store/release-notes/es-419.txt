@@ -1,6 +1,5 @@
-PixelPals 2.7.6: el juego del ovillo de Ginger ya se ve en Inicio, Cuidados y el escritorio.
-· Toca la bola de hilo en Inicio y Ginger irá a jugar al salón.
-· La misma rutina reactiva aparece al pulsar Jugar en Cuidados y en la nube del escritorio.
-· La bola queda más cerca de Ginger al golpear, rodar y brincar.
-· Todos los botones de Inicio están juntos y la información queda debajo.
+PixelPals 2.7.7: el ovillo de Ginger queda a su lado, no debajo.
+· La bola se coloca a la altura de su cuerpo, junto a ella, en Inicio, Cuidados y el escritorio.
+· Ginger aterriza y se detiene al costado del ovillo, con un hueco más claro entre ambos.
+· El resto del juego (golpes, persecución y brincos) se mantiene igual.
 Gracias por cuidar de tus compañeros.

@@ -586,9 +586,14 @@ class PetView(
         val yarnPlan: GingerYarnDesktopPlan? = if (petType == PetType.GINGER && action == CareSceneAction.PLAY &&
             android.animation.ValueAnimator.areAnimatorsEnabled() && !companionPreferences.reducedMotion) {
             val position: WindowManager.LayoutParams = getWindowParams() ?: return
+            val baselineInWindow: Float = if (height > 0) {
+                height / 2f + careBaselineOffsetY
+            } else {
+                petSpriteSize * .96f
+            }
             GingerYarnDesktopPlan.create(
                 com.pixelpals.app.core.care.scene.CarePoint(position.x.toFloat(), position.y.toFloat()),
-                bounds, petSpriteSize, facingLeft,
+                bounds, petSpriteSize, facingLeft, baselineInWindow,
             )
         } else null
         physicsBody = null

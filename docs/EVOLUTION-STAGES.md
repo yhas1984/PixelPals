@@ -7,8 +7,8 @@ por defecto en debug y release. El carrusel de primera elección y las tarjetas 
 bebé para mascotas nuevas; el retrato adulto aparece solo cuando la mascota ya es Adulta. QA: 28 tests
 instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde;
 QA manual del flujo completo con Corgi y Bloop, arranque bebé de Moki y carrusel real Corgi/Bloop bebé.
-La release **2.7.6 (41)**, con el juego del ovillo de Ginger en Inicio, Cuidados y el escritorio,
-está subida a prueba interna de Play (2026-12-20); no se ha promocionado a producción.
+La release **2.7.7 (42)**, con el ovillo de Ginger al lado de su cuerpo en Inicio, Cuidados y el
+escritorio, está subida a prueba interna de Play (2026-12-20); no se ha promocionado a producción.
 
 ## Regla de producto
 
@@ -80,6 +80,7 @@ está subida a prueba interna de Play (2026-12-20); no se ha promocionado a prod
 - **QA 2.7.3 (debug, 2026-12-20):** tests instrumentados nuevos del hueco transparente del trepador y de la acción de escritorio de la guía en verde. En el teléfono se comprobó el hueco sin parche blanco y que, con la guía activa, "Llevar al escritorio" aparece una sola vez; al pulsar "Seguir sin guía" vuelve el botón normal una sola vez. Preferencias debug restauradas tras la prueba.
 - **QA 2.7.4 (2026-12-20):** tests unitarios de 16 semillas (golpe inmediato, límites del salón, persecución, brincos aleatorios y retorno de la bola), render del juego en Bebé y Adulta y test de escena del disparo en verde. La tira de render muestra el golpe con la bola saliendo despedida, la persecución y el brinco a un lugar aleatorio.
 - **QA 2.7.5 (2026-12-20):** test unitario adicional de que la bola sigue rodando durante la persecución; 487 tests JVM y render Bebé/Adulta revisados en la tira final. La 2.7.4 (39) queda sustituida en internal por la 2.7.5 (40).
+- **QA 2.7.7 (debug, 2026-12-20):** 491 tests JVM en verde; tests instrumentados de escena y render (3 tests) en verde; QA manual en el teléfono dd68c88b de Inicio, Cuidados y escritorio con la rutina animada: el ovillo sale y se queda al costado de Ginger, no debajo. La preferencia debug `reduced_motion` había quedado activada por pruebas; se volvió a poner en `false` para la QA. La 2.7.6 (41) queda sustituida en internal por la 2.7.7 (42).
 - **QA 2.7.6 (debug, 2026-12-20):** 491 tests JVM en verde, incluidos los nuevos del plan del escritorio y de las trayectorias cortas del ovillo. En el teléfono dd68c88b se comprobó la app real: tocar la bola de hilo en Inicio inicia la rutina en el salón; Jugar en Cuidados muestra la misma rutina y completa el cuidado; Jugar desde la nube del escritorio mueve la ventana de Ginger con el ovillo en overlay y termina con la burbuja de resultado; Inicio muestra todos los botones juntos en una tarjeta y la información debajo. La bola queda cerca de Ginger en los tres sitios. Las pruebas instrumentadas nuevas de toque, render y panel agrupado pasan; ver incidencias previas en Notas para release.
 - **QA 2.7.2 (debug, 2026-12-20):** 485 tests JVM en verde y 6 tests instrumentados nuevos en el teléfono dd68c88b (4 de edición táctil, render de fases del juego y disparo forzado de la rutina del ovillo). En la app real se comprobó el modo Decorar de principio a fin: seleccionar la bola, moverla, Quitar a la bandeja, recolocarla y Listo; también se vio la bola de hilo 3D y su nombre en el hogar. La rutina de acecho, saltos y persecución se validó con el render y el test de escena; no se esperó a que la intención autónoma la mostrara en vivo.
   El consentimiento de anuncios de prueba se rechazó; no se tocó producción.
@@ -95,6 +96,13 @@ está subida a prueba interna de Play (2026-12-20); no se ha promocionado a prod
     cutscene "¡Taro ha crecido!" → Adulto persistido; Inicio muestra "Taro ya es Adulto" y Compañeros
     pasa al retrato adulto. Assets de cutscene bebé/adulto de las 7 Premium revisados.
   - Overlay de las 7 Premium no se probó individualmente en dispositivo (sí la carga de atlas por tests).
+- **2.7.7 (42)** firmada con la upload key y subida a **internal testing** el 2026-12-20. Corrige la
+  posición del ovillo: queda al lado de Ginger a la altura de su cuerpo bajo en Inicio, Cuidados y
+  escritorio; los huecos de aterrizaje y persecución aumentan para que no se superpongan. La 2.7.6 (41)
+  queda sustituida en internal por esta build. AAB/APK en `artifacts/release-2.7.7/`;
+  `verify_release.py` superado; AAB SHA-256
+  `3f61005ffa7757cd8f4d3112aa13cf6c97c95f093f76f156be2702d9319adccd`. Producción y alpha siguen en
+  **34 (2.6.9)** a la espera de las pruebas del usuario y de una promoción explícita.
 - **2.7.6 (41)** firmada con la upload key y subida a **internal testing** el 2026-12-20. Incluye el
   juego del ovillo de Ginger en Inicio (tocar la bola), Cuidados (Jugar) y escritorio (nube), con la
   bola más cerca de Ginger; Inicio agrupa todos los botones en un panel y deja la información debajo.

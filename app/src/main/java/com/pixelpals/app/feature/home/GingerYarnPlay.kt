@@ -248,8 +248,13 @@ internal class GingerYarnPlay(
         const val WORLD_MIN_X = 100f
         const val WORLD_MAX_X = 900f
         const val FLOOR_Y = 548f
-        private const val HIT_GAP = 36f
-        private const val CHASE_GAP = 65f
+        const val PET_HEIGHT = 290f
+        /** The ball rests beside Ginger at this fraction of her height above her feet. */
+        const val BALL_SIDE_HEIGHT = .40f
+        /** Horizontal center-to-center gap that keeps the ball at her side, not underneath. */
+        const val BALL_SIDE_OFFSET = 170f
+        private const val HIT_GAP = 140f
+        private const val CHASE_GAP = BALL_SIDE_OFFSET
         private const val BALL_BOUNCE = 16f
     }
 }
