@@ -1,5 +1,4 @@
-PixelPals 2.7.2: easier decorating and a yarn ball for Ginger.
-· New Decorate mode: tap an object to move it, tap a free spot to place it, then Remove or Done.
-· A stored-objects tray lets you place saved items again without menus.
-· Ginger now plays with a 3D yarn ball: she stalks, pounces, bats it and chases it.
+PixelPals 2.7.3: visual and Home fixes.
+· The gap in Ginger's cat tree now shows the room, with no white patch.
+· "Take to my desktop" no longer appears twice during the first-home guide.
 Thanks for caring for your companions.

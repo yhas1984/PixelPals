@@ -2,6 +2,17 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.3] — 2026-12-20
+
+Correcciones del trepador de Ginger y de la guía de inicio.
+
+### Fixed
+- **Trepador 3D de Ginger:** el hueco entre la plataforma media y la casita ahora es transparente y deja ver el salón, sin parche blanco.
+- **Inicio:** "Llevar al escritorio" ya no aparece dos veces cuando la guía de primer hogar ofrece esa misma acción; el botón normal se oculta mientras la guía está visible y vuelve al completarla o saltarla.
+
+### Verificación
+- Suite JVM completa en verde; tests instrumentados del hueco del trepador y de la acción de escritorio de la guía en verde; QA manual en teléfono con la guía activa (un solo botón) y tras saltarla. Release 2.7.3/38 verificada.
+
 ## [2.7.2] — 2026-12-20
 
 Decorar más simple en el hogar y nueva bola de hilo para Ginger.

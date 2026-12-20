@@ -10,6 +10,7 @@ import com.pixelpals.app.database.HomeDecorationEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -29,6 +30,18 @@ class Home3dArtworkTest {
                 for (item in DecorationCatalog.all) assertNotNull(pet.name + "/" + item.id, art.decorationBitmap(item.id))
             }
         }
+    }
+
+    @Test fun gingerCatTreeGapIsTransparent() {
+        val art = runBlocking { Home3dArtwork.load(context, PetType.GINGER) }
+        val tree = requireNotNull(art.catTree)
+        // Gap between the middle platform and the cat house must show the room behind it.
+        for (fx in listOf(.40f, .46f, .52f, .58f)) for (fy in listOf(.50f, .525f, .55f)) {
+            val x: Int = (tree.width * fx).toInt()
+            val y: Int = (tree.height * fy).toInt()
+            assertEquals("opaque gap pixel at $x,$y", 0, Color.alpha(tree.getPixel(x, y)))
+        }
+        assertTrue("the tree furniture must stay opaque", Color.alpha(tree.getPixel((tree.width * .5f).toInt(), (tree.height * .10f).toInt())) > 200)
     }
 
     @Test fun renderAll3dHomes() {

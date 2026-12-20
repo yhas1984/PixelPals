@@ -279,6 +279,7 @@ open class LivingHomeFragment : Fragment() {
         firstHomeGuide?.findViewById<View>(R.id.firstHomeSkip)?.setOnClickListener {
             CompanionPreferences(requireContext()).finishFirstHome()
             firstHomeGuide?.visibility = View.GONE
+            syncTravelVisibility()
             renderGrowth()
         }
         // Primary care CTA right after the scene/guide, before status and secondary actions.
@@ -320,7 +321,7 @@ open class LivingHomeFragment : Fragment() {
                 if (result is CareSceneResult.Completed) {
                     recordCompletedCare()
                     CompanionPreferences(requireContext()).completeFirstHomeCare((careModel?.pet ?: model.pet.value).name.lowercase())
-                    firstHomeGuide?.render(lastWorld.home, scene?.isTravelling == true)
+                    renderFirstHomeGuide(lastWorld.home, scene?.isTravelling == true)
                     // Reminder offer first; review never stacks on top of it.
                     val reminderOffered: Boolean = offerReminderOptInAfterCare()
                     if (!reminderOffered) lastWorld.home?.let { home ->
@@ -431,7 +432,7 @@ open class LivingHomeFragment : Fragment() {
                 recordCompletedCare()
                 model.refresh(); careModel?.refresh()
                 CompanionPreferences(requireContext()).completeFirstHomeCare("tela")
-                firstHomeGuide?.render(lastWorld.home, false)
+                renderFirstHomeGuide(lastWorld.home, false)
                 notifyUser(R.string.home_tela_fed)
             },
             onError = { notifyUser(R.string.home_tela_feed_unavailable) })
@@ -639,7 +640,7 @@ open class LivingHomeFragment : Fragment() {
         ensureHomeAdopted(model.pet.value, home)
         val name: String = home.nickname.ifBlank { getString(model.pet.value.displayNameResId) }
         heading?.text = name
-        firstHomeGuide?.render(home, world.expedition?.petId == home.petId)
+        renderFirstHomeGuide(home, world.expedition?.petId == home.petId)
         scene?.apply {
             this.home = home
             placements = world.placements
@@ -711,6 +712,19 @@ open class LivingHomeFragment : Fragment() {
                 }
             }
         }
+    }
+
+    /**
+     * The guide already offers "Llevar al escritorio" once care is done. Hide the
+     * regular desktop button in that state so the home never shows it twice.
+     */
+    private fun renderFirstHomeGuide(home: com.pixelpals.app.database.CompanionHomeEntity?, travelling: Boolean): Unit {
+        firstHomeGuide?.render(home, travelling)
+        syncTravelVisibility()
+    }
+
+    private fun syncTravelVisibility(): Unit {
+        travel?.visibility = if (firstHomeGuide?.suggestsDesktop == true) View.GONE else View.VISIBLE
     }
 
     private fun renderGreeting(): Unit {

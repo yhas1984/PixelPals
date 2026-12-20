@@ -1,5 +1,4 @@
-PixelPals 2.7.2: decorar más fácil y bola de hilo para Ginger.
-· Nuevo modo Decorar: toca un objeto para moverlo, toca un hueco para colocarlo y pulsa Quitar o Listo.
-· Bandeja de objetos guardados para volver a colocarlos sin menús.
-· Ginger ahora juega con una bola de hilo 3D: acecha, salta, la golpea y la persigue.
+PixelPals 2.7.3: arreglos visuales y de Inicio.
+· El hueco del trepador de Ginger ya deja ver el salón, sin mancha blanca.
+· "Llevar al escritorio" ya no aparece dos veces durante la guía de inicio.
 Gracias por cuidar de tus compañeros.

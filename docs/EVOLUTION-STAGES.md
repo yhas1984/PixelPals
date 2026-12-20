@@ -7,8 +7,8 @@ por defecto en debug y release. El carrusel de primera elección y las tarjetas 
 bebé para mascotas nuevas; el retrato adulto aparece solo cuando la mascota ya es Adulta. QA: 28 tests
 instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde;
 QA manual del flujo completo con Corgi y Bloop, arranque bebé de Moki y carrusel real Corgi/Bloop bebé.
-La release **2.7.2 (37)**, con el modo Decorar simplificado y la bola de hilo de Ginger, está subida a
-**prueba interna de Play** (2026-12-20); no se ha promocionado a producción.
+La release **2.7.3 (38)**, con el hueco del trepador corregido y el botón de escritorio sin duplicar, está
+subida a **prueba interna de Play** (2026-12-20); no se ha promocionado a producción.
 
 ## Regla de producto
 
@@ -77,6 +77,7 @@ La release **2.7.2 (37)**, con el modo Decorar simplificado y la bola de hilo de
   las Premium bloqueadas (Querubín, Tela, Yuki) muestran ya su icono bebé y un Bloop adulto mantiene
   el retrato adulto.
 - `:app:compileReleaseKotlin` en verde; el flag de release queda activado por defecto.
+- **QA 2.7.3 (debug, 2026-12-20):** tests instrumentados nuevos del hueco transparente del trepador y de la acción de escritorio de la guía en verde. En el teléfono se comprobó el hueco sin parche blanco y que, con la guía activa, "Llevar al escritorio" aparece una sola vez; al pulsar "Seguir sin guía" vuelve el botón normal una sola vez. Preferencias debug restauradas tras la prueba.
 - **QA 2.7.2 (debug, 2026-12-20):** 485 tests JVM en verde y 6 tests instrumentados nuevos en el teléfono dd68c88b (4 de edición táctil, render de fases del juego y disparo forzado de la rutina del ovillo). En la app real se comprobó el modo Decorar de principio a fin: seleccionar la bola, moverla, Quitar a la bandeja, recolocarla y Listo; también se vio la bola de hilo 3D y su nombre en el hogar. La rutina de acecho, saltos y persecución se validó con el render y el test de escena; no se esperó a que la intención autónoma la mostrara en vivo.
   El consentimiento de anuncios de prueba se rechazó; no se tocó producción.
 - Emuladores cerrados; solo teléfono físico conectado. La app de producción no se ha tocado.
@@ -91,6 +92,12 @@ La release **2.7.2 (37)**, con el modo Decorar simplificado y la bola de hilo de
     cutscene "¡Taro ha crecido!" → Adulto persistido; Inicio muestra "Taro ya es Adulto" y Compañeros
     pasa al retrato adulto. Assets de cutscene bebé/adulto de las 7 Premium revisados.
   - Overlay de las 7 Premium no se probó individualmente en dispositivo (sí la carga de atlas por tests).
+- **2.7.3 (38)** firmada con la upload key y subida a **internal testing** el 2026-12-20. Corrige el
+  hueco blanco del trepador 3D de Ginger (ahora transparente) y el botón "Llevar al escritorio"
+  duplicado durante la guía de primer hogar. AAB/APK en `artifacts/release-2.7.3/`;
+  `verify_release.py` superado; AAB SHA-256
+  `53ef135acaddf3a83499f9ee32e46d5b19ca4937ab1ddcb057784b1c37b93304`. Producción y alpha siguen en
+  **34 (2.6.9)** a la espera de las pruebas del usuario y de una promoción explícita.
 - **2.7.2 (37)** firmada con la upload key y subida a **internal testing** el 2026-12-20. Incluye el
   modo Decorar simplificado (bandeja de objetos guardados, tocar objeto/hueco para mover/colocar,
   Quitar y Listo) y la bola de hilo 3D de Ginger con acecho, dos saltos y persecución. AAB/APK en
