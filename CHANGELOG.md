@@ -2,6 +2,21 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.10] — 2026-12-20
+
+Auditoría de assets: cuidados bebé reconstruidos y hogares limpios de restos.
+
+### Changed
+- **Cuidados bebé:** reconstruidos desde sus hojas crudas los 8 packs con frames desbordados (Diablillo, Ginger, Menta, Moki, Patito, Taro, Yuki y Bloop): 24 poses con 16 px de margen, sin cortes ni fragmentos del vecino, y anclas remapeadas desde el pack adulto.
+- **Tela y Yuki bebé en casa:** reconstruidos desde sus hojas crudas; Tela elimina el fondo magenta y los fantasmas, Yuki las barras blancas y los recortes.
+- **Limpieza segura:** nuevo `tools/clean_pet_halo.py` para fragmentos de borde y halos finos en hogares y cuidados adultos, preservando brillos y detalles claros (Moki/Tela no se recortan).
+- **Herramientas y auditoría:** `tools/audit_assets.py`, `tools/audit_asset_sheets.py`, `tools/rebuild_baby_care.py`, `tools/rebuild_baby_home.py` y `docs/ASSET-AUDIT.md` con hallazgos y pendientes.
+- **Versión interna:** sustituye a la 2.7.9 (44) en internal testing.
+
+### Verificación
+- 492 tests JVM y 24 tests instrumentados de packs/cuidados/arte en verde; QA manual en `dd68c88b` de Inicio y Alimentar de Diablillo bebé.
+- Auditoría deja pendientes el refresco de Play Store (contador 15→12 y capturas antiguas), el video/icono de tienda y recortes menores en algunos hogares. No se promociona a producción.
+
 ## [2.7.9] — 2026-12-20
 
 Diablillo bebé ya no muestra restos blancos de fondo en su hogar.

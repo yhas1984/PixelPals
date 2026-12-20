@@ -1,4 +1,1 @@
-PixelPals 2.7.9: Diablillo bebé se ve más limpio en su hogar.
-· Se quitaron los restos y huecos blancos que quedaban alrededor de sus alas, cuello, chaleco y patas.
-· Se conservan sus ojos, colmillos, brillos y el fuego de su animación.
-Gracias por cuidar de tus compañeros.
+Auditoría de assets: cuidados bebé reconstruidos sin cortes ni restos, Tela y Yuki bebé limpias en casa y halos y fragmentos retirados de varios hogares y cuidados adultos. Se conservan ojos, brillos y detalles claros. Solo prueba interna; no se ha promocionado a producción.

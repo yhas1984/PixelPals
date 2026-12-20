@@ -1,4 +1,1 @@
-PixelPals 2.7.9: Baby Diablillo looks cleaner at home.
-· Removed the white background remnants and gaps around its wings, neck, vest and legs.
-· Its eyes, fangs, highlights and fire animation are preserved.
-Thanks for caring for your companions.
+Asset audit: rebuilt baby care atlases without clipped frames or residue, cleaned Tela and Yuki baby homes, and removed halos and fragments from several adult homes and care scenes while preserving eyes, highlights and pale details. Internal testing only; not promoted to production.

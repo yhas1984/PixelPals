@@ -7,8 +7,10 @@ por defecto en debug y release. El carrusel de primera elección y las tarjetas 
 bebé para mascotas nuevas; el retrato adulto aparece solo cuando la mascota ya es Adulta. QA: 28 tests
 instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde;
 QA manual del flujo completo con Corgi y Bloop, arranque bebé de Moki y carrusel real Corgi/Bloop bebé.
-La release **2.7.9 (44)**, con el atlas del hogar de Diablillo bebé limpio de restos blancos, está
-subida a prueba interna de Play (2026-12-20); no se ha promocionado a producción.
+La release **2.7.10 (45)**, con la auditoría de assets (cuidados bebé reconstruidos, Tela y Yuki
+bebé limpias en casa y limpieza segura de halos), está subida a prueba interna de Play (2026-12-20);
+no se ha promocionado a producción. La auditoría deja pendientes de Play Store (contador 15→12,
+capturas antiguas), video/icono y recortes menores en algunos hogares: ver `docs/ASSET-AUDIT.md`.
 
 ## Regla de producto
 
@@ -80,6 +82,13 @@ subida a prueba interna de Play (2026-12-20); no se ha promocionado a producció
 - **QA 2.7.3 (debug, 2026-12-20):** tests instrumentados nuevos del hueco transparente del trepador y de la acción de escritorio de la guía en verde. En el teléfono se comprobó el hueco sin parche blanco y que, con la guía activa, "Llevar al escritorio" aparece una sola vez; al pulsar "Seguir sin guía" vuelve el botón normal una sola vez. Preferencias debug restauradas tras la prueba.
 - **QA 2.7.4 (2026-12-20):** tests unitarios de 16 semillas (golpe inmediato, límites del salón, persecución, brincos aleatorios y retorno de la bola), render del juego en Bebé y Adulta y test de escena del disparo en verde. La tira de render muestra el golpe con la bola saliendo despedida, la persecución y el brinco a un lugar aleatorio.
 - **QA 2.7.5 (2026-12-20):** test unitario adicional de que la bola sigue rodando durante la persecución; 487 tests JVM y render Bebé/Adulta revisados en la tira final. La 2.7.4 (39) queda sustituida en internal por la 2.7.5 (40).
+- **QA 2.7.10 (debug, 2026-12-20):** 492 tests JVM y 24 instrumentados de packs/cuidados/arte en verde;
+  43 de continuidad/render con 6 fallos preexistentes de Ginger/Tela ajenos a los assets. 8 packs de
+  cuidados bebé reconstruidos (0 celdas cortadas y 0 fragmentos), con anclas remapeadas válidas; Tela y
+  Yuki bebé en casa reconstruidos (0 píxeles en bordes) y limpieza fina en hogares Ginger/Moki/Taro/Patito/
+  Yuki y Tela/Taro adultos y cuidados adultos Corgi/Patito/Taro/Moki/Tela. QA en dd68c88b: Inicio y
+  Alimentar de Diablillo bebé limpios, cuenco alineado. La 2.7.9 (44) queda sustituida en internal por la
+  2.7.10 (45).
 - **QA 2.7.9 (debug, 2026-12-20):** 492 tests JVM y 12 tests instrumentados de arte/baby pack en verde. Atlas `pets/diablillo/baby/diablillo_frames.png` revisado antes/después sobre fondo oscuro (24 156 px blancos de fondo y 2 391 px de borde claro eliminados; ojos, colmillos, brillos y fuego intactos) y comprobado en el teléfono dd68c88b con Diablillo en etapa Bebé: el hogar ya no muestra halos ni huecos blancos. La 2.7.8 (43) queda sustituida en internal por la 2.7.9 (44).
 - **QA 2.7.8 (debug, 2026-12-20):** 492 tests JVM y 15 instrumentados de reseña (lanzador, momento pendiente y eventos de expedición) en verde. Diagnóstico: el mínimo de 2 días bloqueaba la solicitud aunque hubiera 6 sesiones en 2 días, vínculo suficiente y ~17 h de uso; además el paquete debug no puede mostrar la tarjeta de Play. Se baja la espera a 12 h y se persisten/reintentan los momentos de cuidados, decoración, expediciones y escritorio. La 2.7.7 (42) queda sustituida en internal por la 2.7.8 (43). La tarjeta solo puede mostrarse en build instalada desde Play y Google decide si aparece.
 - **QA 2.7.7 (debug, 2026-12-20):** 491 tests JVM en verde; tests instrumentados de escena y render (3 tests) en verde; QA manual en el teléfono dd68c88b de Inicio, Cuidados y escritorio con la rutina animada: el ovillo sale y se queda al costado de Ginger, no debajo. La preferencia debug `reduced_motion` había quedado activada por pruebas; se volvió a poner en `false` para la QA. La 2.7.6 (41) queda sustituida en internal por la 2.7.7 (42).
@@ -98,6 +107,14 @@ subida a prueba interna de Play (2026-12-20); no se ha promocionado a producció
     cutscene "¡Taro ha crecido!" → Adulto persistido; Inicio muestra "Taro ya es Adulto" y Compañeros
     pasa al retrato adulto. Assets de cutscene bebé/adulto de las 7 Premium revisados.
   - Overlay de las 7 Premium no se probó individualmente en dispositivo (sí la carga de atlas por tests).
+- **2.7.10 (45)** firmada con la upload key y subida a **internal testing** el 2026-12-20. Incluye la
+  auditoría de assets: cuidados bebé de Diablillo, Ginger, Menta, Moki, Patito, Taro, Yuki y Bloop
+  reconstruidos sin cortes ni fragmentos; Tela y Yuki bebé en casa reconstruidas; limpieza segura de
+  halos/fragmentos en hogares y cuidados adultos; herramientas de auditoría y `docs/ASSET-AUDIT.md`.
+  Quedan pendientes de Play Store (15→12 y capturas antiguas), video/icono y recortes menores en algunos
+  hogares. AAB/APK en `artifacts/release-2.7.10/`; `verify_release.py` superado; AAB SHA-256
+  `acddc8bd91ebf27b9c9e3ed1a2f8d28f2dab3ac5a019f59e04ae60620b8023bf`. Producción y alpha siguen en
+  **34 (2.6.9)**.
 - **2.7.9 (44)** firmada con la upload key y subida a **internal testing** el 2026-12-20. Corrige los
   restos y huecos blancos del atlas del hogar de Diablillo bebé (`pets/diablillo/baby/diablillo_frames.png`,
   usado también en el overlay de escritorio de la etapa bebé); conserva ojos, colmillos, brillos y fuego.
