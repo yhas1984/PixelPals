@@ -436,10 +436,29 @@ class HomeSceneView(context: Context) : View(context) {
         val displayHour: Int = reviewHour ?: hour
         if (environment == HomeEnvironment.COZY && backdrop != null) {
             canvas.drawBitmap(backdrop, null, RectF(0f, 0f, 1000f, 760f), bitmapPaint)
+            drawGingerCatTree(canvas)
             if (displayHour < 7 || displayHour >= 20) canvas.drawRect(0f, 0f, 1000f, 760f, nightPaint)
         } else {
             painter.drawBackground(canvas, environment, displayHour, pet)
+            drawGingerCatTree(canvas)
         }
+    }
+
+    /** The 3D cat tree is a permanent furnishing of Ginger's home, drawn below the pet. */
+    private fun drawGingerCatTree(canvas: Canvas): Unit {
+        if (pet != PetType.GINGER) return
+        val bitmap: Bitmap = art3d?.catTree ?: return
+        canvas.drawBitmap(
+            bitmap,
+            null,
+            RectF(
+                GingerCatTree.IMAGE_LEFT,
+                GingerCatTree.IMAGE_TOP,
+                GingerCatTree.IMAGE_RIGHT,
+                GingerCatTree.IMAGE_BOTTOM,
+            ),
+            bitmapPaint,
+        )
     }
 
     private fun drawSignature(canvas: Canvas): Unit {
@@ -504,7 +523,7 @@ class HomeSceneView(context: Context) : View(context) {
         actor.set(x - size / 2, actorY - size, x + size / 2, actorY)
         paint.color = 0x25736954
         val shadowWidth: Float = size * .21f * (1f - lift / 100f)
-        if (!restPreview && !onWeb && pet != PetType.BLOOP && visit?.isAirborne != true)
+        if (!restPreview && !onWeb && pet != PetType.BLOOP && (visit == null || visit.onFloor))
             canvas.drawOval(x - shadowWidth, actorY - 21f, x + shadowWidth, actorY - 7f, paint)
         paint.color = Color.WHITE
         paint.colorFilter = cosmeticFilter

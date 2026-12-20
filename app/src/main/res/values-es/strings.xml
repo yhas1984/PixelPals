@@ -523,7 +523,7 @@
     <string name="decor_species_food_flower">Rincón de comida de %1$s: flores</string>
     <string name="decor_species_food_moon">Rincón de comida de %1$s: luna</string>
     <string name="decor_species_rest">Descanso de %1$s</string>
-    <string name="home_explore_tree">Explorar el árbol</string>
+    <string name="home_explore_tree">Trepar</string>
     <string name="store_unequip_button">Quitar</string>
     <string name="home_exhibit_treasure">Exponer un tesoro</string>
     <string name="home_exhibit_empty">Descubre tesoros en aventuras y elige un recuerdo para tu expositor.</string>

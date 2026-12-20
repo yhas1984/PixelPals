@@ -137,7 +137,9 @@ object ProgressBackupCodec {
             .put("petProgress", (backup.petProgress ?: PetProgressBackup(0, 0, 0, 0)).toJson())
             .put("userName", backup.userName.orEmpty())
             .put("equippedCosmetics", JSONArray(backup.equippedCosmetics.orEmpty().map { it.toJson() }))
-            .put("growth", JSONArray(backup.growth.orEmpty().map { it.toJson() }))
+        if (backup.growth != null) {
+            payload.put("growth", JSONArray(backup.growth.map { it.toJson() }))
+        }
         val body = payload.toString()
         return JSONObject().put("checksum", sha256(body)).put("payload", payload).toString()
     }
@@ -190,7 +192,7 @@ object ProgressBackupCodec {
                 .requireUnique("equippedCosmetics") { it.petId }
                 .filter { !isRetiredPetId(it.petId) }
         }
-        val growth = if (version >= 3L) {
+        val growth = if (version >= 3L && payload.has("growth")) {
             payload.rows("growth") { growthFrom(it) }
                 .requireUnique("growth") { it.petId }
                 .filter { !isRetiredPetId(it.petId) }

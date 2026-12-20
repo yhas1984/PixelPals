@@ -17,6 +17,7 @@ internal class Home3dArtwork(
     private val decor: Map<String, Bitmap>,
     private val starters: Map<String, Bitmap>,
     val signature: Bitmap?,
+    val catTree: Bitmap? = null,
 ) {
     fun decorationBitmap(id: String): Bitmap? = when (id) {
         "linen_bed" -> starters["bed"] ?: decor[id]
@@ -57,7 +58,12 @@ internal class Home3dArtwork(
                 decode(assets, ROOT + "/starters/" + petId + "_" + label + ".webp")?.let { label to it }
             }.toMap()
             val signature = decode(assets, ROOT + "/starters/" + petId + "_signature.webp")
-            Home3dArtwork(backdrop, decor, starters, signature)
+            val catTree = if (pet == PetType.GINGER) {
+                decode(assets, ROOT + "/objects/ginger_cat_tree.webp")
+            } else {
+                null
+            }
+            Home3dArtwork(backdrop, decor, starters, signature, catTree)
         }
 
         /** Single-sprite loader for the decoration dialog preview. */

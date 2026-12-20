@@ -524,7 +524,7 @@
     <string name="decor_species_food_flower">%1$s’s floral feeding spot</string>
     <string name="decor_species_food_moon">%1$s’s moonlit feeding spot</string>
     <string name="decor_species_rest">%1$s’s resting spot</string>
-    <string name="home_explore_tree">Explore the tree</string>
+    <string name="home_explore_tree">Climb</string>
     <string name="store_unequip_button">Remove</string>
     <string name="home_exhibit_treasure">Display a treasure</string>
     <string name="home_exhibit_empty">Find treasures on adventures, then choose a keepsake for your display.</string>
