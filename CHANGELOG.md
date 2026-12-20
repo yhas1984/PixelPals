@@ -2,6 +2,23 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.1] — 2026-12-20
+
+Trepador 3D para Ginger.
+
+### Added
+- **Trepador 3D de Ginger:** nuevo mueble 3D en su casa con base, casita, tres plataformas y pompón colgante, integrado con el salón.
+- **Escalada:** el botón "Trepar" (EN "Climb") lleva a Ginger a acercarse, saltar a la plataforma baja, subir a la media y a la cima, descansar brevemente y saltar de vuelta al suelo.
+
+### Changed
+- **Casa de Ginger:** fondo actualizado para integrar el trepador 3D y retirar el trepador pequeño anterior.
+
+### Fixed
+- **Copias de seguridad:** un campo `growth` nulo se conserva como nulo al codificar y decodificar la copia.
+
+### Verificación
+- Suite JVM completa en verde, test instrumentado de la ruta de Ginger con render real y build debug; release 2.7.1/36 verificada.
+
 ## [2.7.0] — 2026-12-20
 
 Evolución de mascotas: las 12 especies pueden empezar como bebés y crecer a Adulto.

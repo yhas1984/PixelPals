@@ -1,5 +1,5 @@
-PixelPals 2.7.0: evolución de mascotas.
-· Las 12 mascotas pueden empezar como bebés y crecer a Adulto tras una semana juntos, vínculo Inseparables y los 5 cuidados básicos.
-· El carrusel y Compañeros muestran arte bebé; al evolucionar, el retrato cambia a Adulto.
-· Tus mascotas Adultas actuales se conservan tal cual.
+PixelPals 2.7.1: trepador 3D para Ginger.
+· Nuevo trepador para gatos 3D en la casa de Ginger, con tres plataformas.
+· Pulsa «Trepar» para que suba, salte entre plataformas y se quede en lo alto.
+· Mejoras en copias de seguridad y en el arte de su salón.
 Gracias por cuidar de tus compañeros.

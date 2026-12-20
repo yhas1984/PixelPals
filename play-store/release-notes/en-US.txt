@@ -1,5 +1,5 @@
-PixelPals 2.7.0: pet evolution.
-· All 12 pets can now start as babies and grow into Adults after a week together, an Inseparable bond and the 5 basic care actions.
-· The carousel and Pals show baby art; once evolved, the portrait switches to Adult.
-· Your existing Adult pets stay exactly as they are.
+PixelPals 2.7.1: 3D cat tree for Ginger.
+· Ginger's home now has a 3D cat tree with three platforms.
+· Tap "Climb" to watch her climb, jump between platforms and rest at the top.
+· Backup and room-art improvements.
 Thanks for caring for your companions.
