@@ -8,6 +8,7 @@ import android.net.Uri
 import android.view.*
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.SwitchCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -19,12 +20,15 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.core.stage.GrowthFeature
+import com.pixelpals.app.core.stage.GrowthRules
 import com.pixelpals.app.core.stage.BabyPackGuard
 import com.pixelpals.app.core.review.PlayReviewLauncher
 import com.pixelpals.app.core.review.ReviewMoment
 import com.pixelpals.app.core.review.BondMilestones
 import com.pixelpals.app.core.review.ReviewPromptInput
 import com.pixelpals.app.data.prefs.SelectedPetStore
+import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.repository.PetProgress
 import com.pixelpals.app.feature.care.*
 import com.pixelpals.app.feature.evolution.EvolutionActivity
@@ -75,6 +79,7 @@ open class LivingHomeFragment : Fragment() {
     private var treasureJob: Job? = null
     private var postcardJob: Job? = null
     private var postcardButton: Button? = null
+    private var debugStageSwitch: SwitchCompat? = null
     private var pendingCareObject: String? = null
     private var isCareOpen: Boolean = false
     private var desktopPermissionJob: Job? = null
@@ -176,6 +181,18 @@ open class LivingHomeFragment : Fragment() {
         column.addView(headerRow)
         heading = HomeUi.text(context, getString(R.string.home_title), 30f).also(column::addView)
         description = HomeUi.text(context, getString(R.string.home_loading), 14f).also(column::addView)
+        if (BuildConfig.DEBUG) {
+            val stageSwitch = SwitchCompat(context).apply {
+                textSize = 13f
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                minHeight = resources.getDimensionPixelSize(R.dimen.touch_min)
+                setPadding(0, HomeUi.dp(context, 6), 0, 0)
+                setOnClickListener { toggleDebugStage() }
+            }
+            debugStageSwitch = stageSwitch
+            column.addView(stageSwitch, LinearLayout.LayoutParams(-1, -2))
+            renderDebugStage()
+        }
         scene = HomeSceneView(context).also { view ->
             view.id = R.id.companionScene
             view.background = HomeUi.surface(HomeUi.cream, HomeUi.dp(context, 24).toFloat())
@@ -645,6 +662,40 @@ open class LivingHomeFragment : Fragment() {
         loadedStage = stage
         loadScene(pet)
         renderGrowth()
+        renderDebugStage()
+    }
+
+    private fun renderDebugStage(): Unit {
+        val stageSwitch: SwitchCompat = debugStageSwitch ?: return
+        val pet: PetType = model.pet.value ?: return
+        val stage: PetStage = PetStageRegistry.stageOf(pet)
+        stageSwitch.isChecked = stage == PetStage.ADULT
+        val stageName: String = getString(
+            if (stage == PetStage.BABY) R.string.growth_stage_baby else R.string.growth_stage_adult,
+        )
+        stageSwitch.text = getString(R.string.debug_stage_switch_format, stageName)
+        stageSwitch.isEnabled = GrowthFeature.enabled && GrowthRules.supports(pet)
+    }
+
+    private fun toggleDebugStage(): Unit {
+        val pet: PetType = model.pet.value ?: return
+        val current: PetStage = PetStageRegistry.stageOf(pet)
+        val next: PetStage = if (current == PetStage.ADULT) PetStage.BABY else PetStage.ADULT
+        val store: PetGrowthStore = PetGrowthStore(requireContext())
+        if (!store.debugSetStage(pet, next)) {
+            renderDebugStage()
+            Toast.makeText(requireContext(), R.string.debug_stage_unavailable, Toast.LENGTH_SHORT).show()
+            return
+        }
+        renderDebugStage()
+        syncStageIfNeeded()
+        PetService.requestOverlayReload(requireContext())
+        model.refresh()
+        renderGrowth()
+        val stageName: String = getString(
+            if (next == PetStage.BABY) R.string.growth_stage_baby else R.string.growth_stage_adult,
+        )
+        Toast.makeText(requireContext(), getString(R.string.debug_stage_changed, stageName), Toast.LENGTH_SHORT).show()
     }
 
     private fun loadScene(pet: PetType): Unit {
@@ -1092,7 +1143,7 @@ open class LivingHomeFragment : Fragment() {
         decorateRow = null; decorationHint = null; decorationTray = null; decorationRemove = null
         decorationTrayScroll = null; decorationTrayEmpty = null
         editingDecorationId = null; decorationTrayKey = null
-        growthCard = null; loadedStage = null
+        growthCard = null; loadedStage = null; debugStageSwitch = null
         petSceneReleased = false
         super.onDestroyView()
     }

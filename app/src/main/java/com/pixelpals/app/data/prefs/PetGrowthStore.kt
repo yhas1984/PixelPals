@@ -87,6 +87,27 @@ class PetGrowthStore(context: Context) : PetStageSource {
         return true
     }
 
+    /**
+     * Solo para builds de depuración: fuerza la etapa visible en ambos sentidos
+     * sin exigir tiempo, vínculo ni cuidados. Conserva el careMask y ajusta los
+     * timestamps para que la tarjeta de crecimiento y las copias sigan coherentes.
+     */
+    @Synchronized
+    fun debugSetStage(pet: PetType, stage: PetStage, now: Long = System.currentTimeMillis()): Boolean {
+        if (!GrowthFeature.enabled || !GrowthRules.supports(pet)) return false
+        val started: Long = startedAt(pet).takeIf { it > 0L } ?: now.coerceAtLeast(0L)
+        val editor: SharedPreferences.Editor = prefs.edit()
+            .putString(stageKey(pet), stage.id)
+            .putLong(startedKey(pet), started)
+        if (stage == PetStage.ADULT) {
+            editor.putLong(evolvedKey(pet), now.coerceAtLeast(0L))
+        } else {
+            editor.putLong(evolvedKey(pet), 0L)
+        }
+        editor.apply()
+        return true
+    }
+
     /** Snapshot for the progress backup; only pets with a growth record are included. */
     fun snapshot(): List<PetGrowthState> = PetType.entries.mapNotNull { pet ->
         if (!hasRecord(pet)) return@mapNotNull null

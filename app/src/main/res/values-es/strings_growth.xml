@@ -3,6 +3,9 @@
     <!-- Crecimiento: tarjeta compartida en Casa. -->
     <string name="growth_stage_baby">Bebé</string>
     <string name="growth_stage_adult">Adulto</string>
+    <string name="debug_stage_switch_format">DEBUG · Etapa: %1$s</string>
+    <string name="debug_stage_changed">Etapa de prueba: %1$s</string>
+    <string name="debug_stage_unavailable">No se puede cambiar la etapa en esta compilación</string>
     <string name="growth_title_baby_format">Crecimiento de %1$s</string>
     <string name="growth_baby_summary">Aún es un bebé y puede hacer todo lo de siempre. Para crecer necesita una semana juntos, vínculo Inseparables y los 5 cuidados básicos:</string>
     <string name="growth_days_progress_format">Días juntos %1$d/%2$d</string>

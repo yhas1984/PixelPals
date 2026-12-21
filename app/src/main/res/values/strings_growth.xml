@@ -3,6 +3,9 @@
     <!-- Growth: shared card in Home. -->
     <string name="growth_stage_baby">Baby</string>
     <string name="growth_stage_adult">Adult</string>
+    <string name="debug_stage_switch_format">DEBUG · Stage: %1$s</string>
+    <string name="debug_stage_changed">Test stage: %1$s</string>
+    <string name="debug_stage_unavailable">Stage cannot be changed in this build</string>
     <string name="growth_title_baby_format">%1$s’s growth</string>
     <string name="growth_baby_summary">They’re still a baby and can do everything as usual. To grow, they need a week together, Inseparable bond and all five basic care actions:</string>
     <string name="growth_days_progress_format">Days together %1$d/%2$d</string>
