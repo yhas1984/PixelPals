@@ -1,1 +1,1 @@
-Baby Patito now matches adult size, keeps a constant body scale while moving, and its walk and flight have been reviewed. Internal testing only; not promoted to production.
+Patito is now properly duck-sized: smaller in Home, desktop and care, with no scale changes while moving and a proportioned sleeping pose. Internal testing only; not promoted to production.

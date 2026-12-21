@@ -56,6 +56,7 @@ internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private va
                     else -> null
                 }, cellScale = when {
                     pet == PetType.CORGI -> com.pixelpals.app.core.motion.CorgiArtworkScale.SEATED_CARE_CELL
+                    pet == PetType.PATITO -> .94f * com.pixelpals.app.core.motion.PetArtworkScale.stageArtworkScale(PetType.PATITO, stage)
                     else -> null
                 },
                 referenceBounds = null, frameGroundY = null),

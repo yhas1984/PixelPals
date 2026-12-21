@@ -2,6 +2,18 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.15] — 2026-12-21
+
+Patito ya se lee como un pato pequeño en todas las pantallas.
+
+### Fixed
+- **Tamaño de especie:** además del ajuste bebé/adulto, Patito usa ahora un factor de especie 0,72 en overlay, Inicio, cuidados y nubes de sueño. Su alto visible baja de ~216 a ~156 px en overlay y de ~186 a ~134 px en Inicio; la ventana táctil queda en 300 px para ambas etapas.
+- **Descanso y cuidados:** `HomeRestArtwork` usa la misma cámara/escala que el movimiento para que Patito no crezca al dormirse, y `SpeciesCareRenderer` aplica `speciesSize` para que tampoco sea gigante en «Pasar tiempo juntos».
+- **Debug:** incluido el interruptor de etapa Bebé/Adulto en Inicio (solo debug) añadido tras la 2.7.14.
+
+### Verificación
+- 494 tests JVM en verde; tests de Patito/escala/vuelo/overlay y 11 de cuidados en verde; el único fallo de la batería (`ScheduledSleepSpeciesSizeTest`) es preexistente. QA visual en `dd68c88b`: Inicio bebé y adulto claramente pequeños; overlay/ventana verificados por tests (300 px) y descanso proporcionado en la hoja de revisión. Release 2.7.15/50 verificada.
+
 ## [2.7.14] — 2026-12-21
 
 Patito bebé ya no se ve gigante y conserva su tamaño al moverse.

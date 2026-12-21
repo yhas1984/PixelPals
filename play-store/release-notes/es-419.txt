@@ -1,1 +1,1 @@
-Patito bebé ya se ve a tamaño de adulto, sin cambios de escala al caminar y con su caminata y vuelo revisados. Solo prueba interna; no se ha promocionado a producción.
+Patito ahora es un pato pequeño de verdad: se reduce su tamaño en Inicio, escritorio y cuidados, sin cambios de escala al moverse y con un descanso proporcionado. Solo prueba interna; no se ha promocionado a producción.

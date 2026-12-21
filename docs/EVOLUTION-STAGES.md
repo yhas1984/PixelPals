@@ -7,10 +7,10 @@ por defecto en debug y release. El carrusel de primera elección y las tarjetas 
 bebé para mascotas nuevas; el retrato adulto aparece solo cuando la mascota ya es Adulta. QA: 28 tests
 instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde;
 QA manual del flujo completo con Corgi y Bloop, arranque bebé de Moki y carrusel real Corgi/Bloop bebé.
-La release **2.7.14 (49)** calibra el tamaño de Patito bebé en Inicio y escritorio y verifica su
-movimiento; está subida a prueba interna de Play (2026-12-21), sin promocionar a producción. La auditoría
-deja pendientes de Play Store (contador 15→12, capturas antiguas), video/icono y recortes menores en
-algunos hogares: ver `docs/ASSET-AUDIT.md`.
+La release **2.7.15 (50)** reduce a Patito a tamaño de pato pequeño en Inicio, escritorio y cuidados
+(factor de especie 0,72) y mantiene el descanso proporcionado; está subida a prueba interna de Play
+(2026-12-21), sin promocionar a producción. La auditoría deja pendientes de Play Store (contador
+15→12, capturas antiguas), video/icono y recortes menores en algunos hogares: ver `docs/ASSET-AUDIT.md`.
 
 ## Regla de producto
 
@@ -82,6 +82,13 @@ algunos hogares: ver `docs/ASSET-AUDIT.md`.
 - **QA 2.7.3 (debug, 2026-12-20):** tests instrumentados nuevos del hueco transparente del trepador y de la acción de escritorio de la guía en verde. En el teléfono se comprobó el hueco sin parche blanco y que, con la guía activa, "Llevar al escritorio" aparece una sola vez; al pulsar "Seguir sin guía" vuelve el botón normal una sola vez. Preferencias debug restauradas tras la prueba.
 - **QA 2.7.4 (2026-12-20):** tests unitarios de 16 semillas (golpe inmediato, límites del salón, persecución, brincos aleatorios y retorno de la bola), render del juego en Bebé y Adulta y test de escena del disparo en verde. La tira de render muestra el golpe con la bola saliendo despedida, la persecución y el brinco a un lugar aleatorio.
 - **QA 2.7.5 (2026-12-20):** test unitario adicional de que la bola sigue rodando durante la persecución; 487 tests JVM y render Bebé/Adulta revisados en la tira final. La 2.7.4 (39) queda sustituida en internal por la 2.7.5 (40).
+- **QA 2.7.15 (debug, 2026-12-21):** Patito pasa a tamaño de pato pequeño (factor de especie 0,72) en
+  Inicio, overlay, cuidados y nubes; alto visible ~156 px en overlay y ~134 px en Inicio, ventana táctil
+  300 px en ambas etapas. `HomeRestArtwork` usa la misma escala que el movimiento para no crecer al
+  dormirse y `SpeciesCareRenderer` aplica `speciesSize`. 494 tests JVM; Patito/escala/vuelo/overlay y 11
+  de cuidados en verde; `ScheduledSleepSpeciesSizeTest` sigue con su fallo preexistente. QA visual en
+  dd68c88b: Inicio bebé y adulto claramente pequeños, descanso proporcionado en la hoja de revisión;
+  datos de prueba restaurados. La 2.7.14 (49) queda sustituida en internal por la 2.7.15 (50).
 - **QA 2.7.14 (debug, 2026-12-21):** Patito bebé calibrado a escala adulto (factor 0,822) en overlay,
   ventana táctil (324 px), fallback de `BaseBehavior` e Inicio; el adulto no cambia. Movimiento revisado:
   caminata de 6 poses, bob/balanceo y vuelo/aterrizaje con `animScaleX/Y` constantes; nuevo
@@ -133,6 +140,12 @@ algunos hogares: ver `docs/ASSET-AUDIT.md`.
     cutscene "¡Taro ha crecido!" → Adulto persistido; Inicio muestra "Taro ya es Adulto" y Compañeros
     pasa al retrato adulto. Assets de cutscene bebé/adulto de las 7 Premium revisados.
   - Overlay de las 7 Premium no se probó individualmente en dispositivo (sí la carga de atlas por tests).
+- **2.7.15 (50)** firmada con la upload key y subida a **internal testing** el 2026-12-21. Reduce a
+  Patito a tamaño de pato pequeño en todas las superficies y mantiene el descanso proporcionado; incluye
+  el interruptor debug de etapa en Inicio. AAB/APK en `artifacts/release-2.7.15/`; `verify_release.py`
+  superado; AAB SHA-256
+  `e647cfcdefec918b2ad7af571cabe7f1fb12217b1bcd62ad18e8e0211b62a234`. Producción y alpha siguen en
+  **34 (2.6.9)**.
 - **2.7.14 (49)** firmada con la upload key y subida a **internal testing** el 2026-12-21. Calibra Patito
   bebé a tamaño adulto y verifica estabilidad y naturalidad de su movimiento. AAB/APK en
   `artifacts/release-2.7.14/`; `verify_release.py` superado; AAB SHA-256
