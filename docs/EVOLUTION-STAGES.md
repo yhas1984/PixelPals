@@ -7,10 +7,10 @@ por defecto en debug y release. El carrusel de primera elección y las tarjetas 
 bebé para mascotas nuevas; el retrato adulto aparece solo cuando la mascota ya es Adulta. QA: 28 tests
 instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde;
 QA manual del flujo completo con Corgi y Bloop, arranque bebé de Moki y carrusel real Corgi/Bloop bebé.
-La release **2.7.13 (48)**, con la primera pasada de Lumi como zorro mágico (aura, chispas, magia
-autónoma en Inicio y escritorio y textos renovados), está subida a prueba interna de Play (2026-12-21);
-no se ha promocionado a producción. La auditoría deja pendientes de Play Store (contador 15→12,
-capturas antiguas), video/icono y recortes menores en algunos hogares: ver `docs/ASSET-AUDIT.md`.
+La release **2.7.14 (49)** calibra el tamaño de Patito bebé en Inicio y escritorio y verifica su
+movimiento; está subida a prueba interna de Play (2026-12-21), sin promocionar a producción. La auditoría
+deja pendientes de Play Store (contador 15→12, capturas antiguas), video/icono y recortes menores en
+algunos hogares: ver `docs/ASSET-AUDIT.md`.
 
 ## Regla de producto
 
@@ -82,6 +82,13 @@ capturas antiguas), video/icono y recortes menores en algunos hogares: ver `docs
 - **QA 2.7.3 (debug, 2026-12-20):** tests instrumentados nuevos del hueco transparente del trepador y de la acción de escritorio de la guía en verde. En el teléfono se comprobó el hueco sin parche blanco y que, con la guía activa, "Llevar al escritorio" aparece una sola vez; al pulsar "Seguir sin guía" vuelve el botón normal una sola vez. Preferencias debug restauradas tras la prueba.
 - **QA 2.7.4 (2026-12-20):** tests unitarios de 16 semillas (golpe inmediato, límites del salón, persecución, brincos aleatorios y retorno de la bola), render del juego en Bebé y Adulta y test de escena del disparo en verde. La tira de render muestra el golpe con la bola saliendo despedida, la persecución y el brinco a un lugar aleatorio.
 - **QA 2.7.5 (2026-12-20):** test unitario adicional de que la bola sigue rodando durante la persecución; 487 tests JVM y render Bebé/Adulta revisados en la tira final. La 2.7.4 (39) queda sustituida en internal por la 2.7.5 (40).
+- **QA 2.7.14 (debug, 2026-12-21):** Patito bebé calibrado a escala adulto (factor 0,822) en overlay,
+  ventana táctil (324 px), fallback de `BaseBehavior` e Inicio; el adulto no cambia. Movimiento revisado:
+  caminata de 6 poses, bob/balanceo y vuelo/aterrizaje con `animScaleX/Y` constantes; nuevo
+  `PatitoBabyScaleTest` (escala bebé, sin cambio de escala al caminar, altura Inicio bebé = adulto) y test
+  JVM de escala/ventana. 494 tests JVM y 15 instrumentados de Patito/overlay/cuidados en verde; QA visual
+  en dd68c88b (Inicio y overlay más proporcionados, caminata estable); datos de prueba restaurados. La
+  2.7.13 (48) queda sustituida en internal por la 2.7.14 (49).
 - **QA 2.7.13 (debug, 2026-12-21):** Primera pasada de Lumi como zorro mágico: aura y chispas en
   Inicio y overlay, resplandor del orbe, clip `magic` en juego/ocio de Inicio y magia autónoma en ambas
   superficies, respetando movimiento reducido; textos ES/EN de zorro mágico. 493 tests JVM en verde
@@ -126,6 +133,11 @@ capturas antiguas), video/icono y recortes menores en algunos hogares: ver `docs
     cutscene "¡Taro ha crecido!" → Adulto persistido; Inicio muestra "Taro ya es Adulto" y Compañeros
     pasa al retrato adulto. Assets de cutscene bebé/adulto de las 7 Premium revisados.
   - Overlay de las 7 Premium no se probó individualmente en dispositivo (sí la carga de atlas por tests).
+- **2.7.14 (49)** firmada con la upload key y subida a **internal testing** el 2026-12-21. Calibra Patito
+  bebé a tamaño adulto y verifica estabilidad y naturalidad de su movimiento. AAB/APK en
+  `artifacts/release-2.7.14/`; `verify_release.py` superado; AAB SHA-256
+  `f0853728a836633f4108de8440140a172680b33b4486a7af88b6a0b7a6bd7665`. Producción y alpha siguen en
+  **34 (2.6.9)**.
 - **2.7.13 (48)** firmada con la upload key y subida a **internal testing** el 2026-12-21. Añade la
   primera pasada de Lumi como zorro mágico (aura y chispas, resplandor del orbe, magia autónoma en Inicio y
   escritorio, clip `magic` en su juego y textos ES/EN). AAB/APK en `artifacts/release-2.7.13/`;

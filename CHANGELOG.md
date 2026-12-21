@@ -2,6 +2,17 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.14] — 2026-12-21
+
+Patito bebé ya no se ve gigante y conserva su tamaño al moverse.
+
+### Fixed
+- **Escala de Patito bebé:** el arte bebé llena más la celda que el adulto (alto visible ~213 px frente a ~175 px), pero overlay e Inicio le aplicaban la misma escala que al adulto. Nueva calibración por etapa (factor 0.822) en `PetArtworkScale`, `PetView`, ventana táctil del overlay, fallback de `BaseBehavior` y `HomeLocomotion`. El adulto y el resto de mascotas no cambian; la ventana táctil de Patito bebé pasa de 395 a 324 px en el dispositivo de prueba.
+- **Movimiento estable:** revisadas la caminata de 6 poses, la cadencia, el balanceo/rebote y el vuelo/aterrizaje; `animScaleX/Y` permanecen constantes y el cuerpo no se escala al moverse. Nuevo test instrumentado `PatitoBabyScaleTest` y test JVM de escala/ventana.
+
+### Verificación
+- 494 tests JVM en verde; 15 tests instrumentados de Patito, vuelo, overlay y cuidados en verde (incluido `PatitoBabyScaleTest`); QA visual en `dd68c88b`: Inicio y overlay proporcionados, caminata estable y natural. Release 2.7.14/49 verificada.
+
 ## [2.7.13] — 2026-12-21
 
 Lumi ya se comporta como un zorro mágico: su magia se ve y ocurre también en Inicio.

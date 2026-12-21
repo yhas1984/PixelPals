@@ -145,7 +145,7 @@ abstract class BaseBehavior(
         if (view != null && view.height > 0) return view.height.toFloat()
         if (fallbackHeight > 0f) return fallbackHeight
         val petType = bridge.petType ?: return 0f
-        return PetArtworkScale.overlayWindowSize(petType, bridge.petSpriteSize).toFloat()
+        return PetArtworkScale.overlayWindowSize(petType, bridge.petSpriteSize, bridge.petStage).toFloat()
     }
 
     protected fun loadFramesAsync() {

@@ -5,6 +5,7 @@ import android.graphics.*
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import com.pixelpals.app.feature.overlay.behavior.PetClipSpec
@@ -300,7 +301,8 @@ class HomeLocomotion private constructor(
                 return@withContext HomeLocomotion((0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                     (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) },
                     withWake, false, anchor = PointF(width / 2f, height * .92f),
-                    restArtwork = HomeRestArtwork.load(context, pet, stage), cellScale = .94f, usesDuckGait = true)
+                    restArtwork = HomeRestArtwork.load(context, pet, stage),
+                    cellScale = .94f * PetArtworkScale.stageArtworkScale(PetType.PATITO, stage), usesDuckGait = true)
             }
             HomeLocomotion((0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                 (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, pet == PetType.GINGER, anchor = anchor, restArtwork = HomeRestArtwork.load(context, pet, stage),

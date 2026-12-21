@@ -1,6 +1,7 @@
 package com.pixelpals.app.core.motion
 
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 
 /** Fixed desktop source-camera calibration, shared with render review fixtures. */
 object PetArtworkScale {
@@ -14,7 +15,18 @@ object PetArtworkScale {
         else -> .94f * speciesSize(petType)
     }
 
-    fun forPet(petType: PetType): Float = when (petType) {
+    fun forPet(petType: PetType, stage: PetStage = PetStage.ADULT): Float =
+        forPetAdult(petType) * stageArtworkScale(petType, stage)
+
+    /**
+     * El banco bebé de Patito llena la celda de 256 px con un alto visible de
+     * ~213 px frente a los ~175 px del adulto. Se compensa por etapa para que
+     * ambos se vean del mismo tamaño y el bebé no parezca gigante.
+     */
+    fun stageArtworkScale(petType: PetType, stage: PetStage): Float =
+        if (petType == PetType.PATITO && stage == PetStage.BABY) PATITO_BABY_ARTWORK_SCALE else 1f
+
+    private fun forPetAdult(petType: PetType): Float = when (petType) {
         PetType.MOKI -> 1.000f          // referencia: idle perch 0.802
         PetType.CORGI -> 0.996f         // idle REST corgi_6 0.805 -> 0.802
         PetType.BLOOP -> 1.112f         // idle fantasma_1 0.721 -> 0.802
@@ -34,10 +46,12 @@ object PetArtworkScale {
      * for animation. A smaller touchable window prevents transparent margins
      * from swallowing touches meant for the app below.
      */
-    fun overlayWindowSize(petType: PetType, petSpriteSize: Int): Int {
-        val wrap: Float = maxOf(1f, forPet(petType)) * OVERLAY_ANIMATION_MARGIN
+    fun overlayWindowSize(petType: PetType, petSpriteSize: Int, stage: PetStage = PetStage.ADULT): Int {
+        val wrap: Float = maxOf(1f, forPet(petType, stage)) * OVERLAY_ANIMATION_MARGIN
         return (petSpriteSize * wrap).toInt().coerceAtLeast(petSpriteSize)
     }
 
     private const val OVERLAY_ANIMATION_MARGIN: Float = 1.25f
+    /** 175 / 213: alto visible del Patito adulto entre el del bebé en la celda. */
+    private const val PATITO_BABY_ARTWORK_SCALE: Float = 0.822f
 }

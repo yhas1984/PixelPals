@@ -19,6 +19,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.thermal.YukiHeatPolicy
 import com.pixelpals.app.core.thermal.YukiThermalSignal
 import android.os.Looper
@@ -686,7 +687,7 @@ class PetService : Service() {
         // La ventana táctil envuelve al sprite dibujado con un margen pequeño de
         // animación. Como todo su rectángulo pertenece a la mascota, el margen
         // transparente ya no se traga toques destinados a la app de debajo.
-        val viewSize = PetArtworkScale.overlayWindowSize(currentPetType, petSize)
+        val viewSize = PetArtworkScale.overlayWindowSize(currentPetType, petSize, PetStageRegistry.stageOf(currentPetType))
         val maxViewSize = (metrics.widthPixels * MAX_VIEW_SIZE_RATIO).toInt()
         val safeViewSize = minOf(viewSize, maxViewSize).coerceAtLeast(petSize)
 

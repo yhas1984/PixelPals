@@ -165,7 +165,7 @@ class PetView(
      * distintos en pantalla. Factor = occMoki / occIdleDelPet (0.802 / occ).
      * Solo afecta al DIBUJO. Ocupaciones medidas con bbox de alfa (PIL).
      */
-    override val spriteScale: Float = com.pixelpals.app.core.motion.PetArtworkScale.forPet(petType)
+    override val spriteScale: Float = com.pixelpals.app.core.motion.PetArtworkScale.forPet(petType, petStage)
 
     /**
      * Fracción de contenido del frame IDLE de cada pet (medida con bbox de alfa).
