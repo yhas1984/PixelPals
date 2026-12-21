@@ -1,1 +1,1 @@
-Patito is now properly duck-sized: smaller in Home, desktop and care, with no scale changes while moving and a proportioned sleeping pose. Internal testing only; not promoted to production.
+Baby Corgi’s avatar now shows the full character centred inside the circle in Pals. Internal testing only; not promoted to production.

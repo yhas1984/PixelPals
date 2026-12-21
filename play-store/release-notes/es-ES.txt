@@ -1,1 +1,1 @@
-Patito ahora es un pato pequeño de verdad: se reduce su tamaño en Inicio, escritorio y cuidados, sin cambios de escala al moverse y con un descanso proporcionado. Solo prueba interna; no se ha promocionado a producción.
+El avatar de Corgi bebé ya aparece completo y centrado dentro del círculo en Compañeros. Solo prueba interna; no se ha promocionado a producción.

@@ -2,6 +2,17 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.16] — 2026-12-21
+
+El avatar de Corgi bebé ya se ve completo y dentro del círculo.
+
+### Fixed
+- **Icono de Corgi bebé:** el generador recortaba `identity-corgi-baby.png` a un busto `(96,0,928,832)`, cortando patas y cola y descentrando la imagen hasta tocar el borde inferior. Ahora se usa el personaje completo, escalado a 460 px de alto, centrado en (256,256) y con márgenes de 26 px, como el resto de avatares bebé.
+- **Pipeline y regresión:** `tools/corgi_baby/build_pack.py` actualizado; `test_pack.py` comprueba ahora márgenes, centrado, altura mínima y que no haya contenido tocando los bordes.
+
+### Verificación
+- `test_pack.py` (4 tests) y build debug/release en verde; QA visual en `dd68c88b` en la pestaña Compañeros: Corgi bebé se ve completo y dentro del círculo. Release 2.7.16/51 verificada.
+
 ## [2.7.15] — 2026-12-21
 
 Patito ya se lee como un pato pequeño en todas las pantallas.

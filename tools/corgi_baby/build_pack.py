@@ -181,10 +181,19 @@ def fit_motion_cell(cell: Image.Image, target_height: int) -> Image.Image:
 
 def build_icon() -> dict:
     source = Image.open(RAW / "identity-corgi-baby.png").convert("RGBA")
-    # Head-and-chest bust, matching the existing catalog icons.
-    crop = source.crop((96, 0, 928, 832)).resize((512, 512), Image.Resampling.LANCZOS)
+    # Full body like the other baby catalog icons. The previous head-and-chest
+    # crop (96, 0, 928, 832) cut the paws at the canvas bottom and pushed the
+    # character out of the circular avatar; fit the complete character with the
+    # same 25-ish px margins other catalog icons use.
+    x0, y0, x1, y1 = alpha_rect(source)
+    sprite = source.crop((x0, y0, x1, y1))
+    target_height = 460
+    scale = min(target_height / sprite.height, target_height / sprite.width)
+    width = max(1, round(sprite.width * scale))
+    height = max(1, round(sprite.height * scale))
+    sprite = sprite.resize((width, height), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-    canvas.alpha_composite(crop)
+    canvas.alpha_composite(sprite, ((512 - width) // 2, (512 - height) // 2))
     ICON.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(ICON, optimize=True)
     return {"path": str(ICON.relative_to(ROOT)), "size": [512, 512], "sha256": sha256(ICON)}

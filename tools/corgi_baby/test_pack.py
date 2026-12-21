@@ -97,6 +97,16 @@ class CorgiBabyPackTest(unittest.TestCase):
         alpha = np.asarray(icon.getchannel("A"))
         self.assertEqual(0, int(alpha[0, 0]))
         self.assertGreater(int((alpha > 128).sum()), 50_000)
+        # Complete, centered character with the same safe margins as the other
+        # baby catalog icons (no content touching or leaving the canvas).
+        ys, xs = np.where(alpha > 8)
+        self.assertGreaterEqual(int(xs.min()), 16, "icon content touches the left edge")
+        self.assertGreaterEqual(int(ys.min()), 16, "icon content touches the top edge")
+        self.assertLessEqual(int(xs.max()), 512 - 16, "icon content touches the right edge")
+        self.assertLessEqual(int(ys.max()), 512 - 16, "icon content is cut at the bottom")
+        self.assertGreaterEqual(int(ys.max() - ys.min() + 1), 440, "icon must show the full bust height")
+        self.assertLessEqual(abs((int(xs.min()) + int(xs.max())) / 2 - 255.5), 2.0, "icon must be horizontally centered")
+        self.assertLessEqual(abs((int(ys.min()) + int(ys.max())) / 2 - 255.5), 2.0, "icon must be vertically centered")
         for name in ("care-board.png", "walk-board.png", "turn-board.png", "sit-board.png",
                      "behavior-board.png", "identity-corgi-baby.png"):
             self.assertTrue((RAW / name).exists(), name)
