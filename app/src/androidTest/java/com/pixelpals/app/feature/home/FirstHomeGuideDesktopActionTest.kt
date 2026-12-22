@@ -61,4 +61,21 @@ class FirstHomeGuideDesktopActionTest {
             assertFalse("a skipped guide cannot show the action", guide.suggestsDesktop)
         }
     }
+
+    @Test fun unfinishedGuideOnlyHidesGrowthForItsOwnPet() {
+        val isolated = IsolatedHomeContext(context)
+        try {
+            val prefs = CompanionPreferences(isolated)
+            assertFalse(prefs.canShowGrowthFor("ginger"))
+            prefs.hasSeenIntroduction = true
+            prefs.beginFirstHome("corgi")
+            assertFalse(prefs.canShowGrowthFor("corgi"))
+            assertTrue(prefs.canShowGrowthFor("ginger"))
+            assertTrue(prefs.canShowGrowthFor("lumi"))
+            prefs.finishFirstHome()
+            assertTrue(prefs.canShowGrowthFor("corgi"))
+        } finally {
+            isolated.clearPreferences()
+        }
+    }
 }

@@ -61,8 +61,10 @@ class CareSceneCoordinator(
             mutex.withLock {
                 val latest: CareSceneSession = mutableSession.value ?: return@withLock
                 if (latest.request.id != requestId) return@withLock
+                val reply: CareSceneResult = if (latest.request.answersSignal && result is CareSceneResult.Completed)
+                    result.copy(answeredSignal = true) else result
                 mutableSession.value = if (latest.isDetached) null else
-                    latest.copy(phase = CareScenePhase.FINISHED, result = result)
+                    latest.copy(phase = CareScenePhase.FINISHED, result = reply)
             }
         }
     }

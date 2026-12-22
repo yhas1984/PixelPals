@@ -19,7 +19,11 @@ import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.motion.PetBounds
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.PetRandom
+import com.pixelpals.app.feature.home.DailyRoutine
+import com.pixelpals.app.feature.home.RoutineStep
 import com.pixelpals.app.core.visuals.PetStageVisuals
+import com.pixelpals.app.core.visuals.PetMotionAtlas
+import com.pixelpals.app.core.visuals.BodyLanguage
 import com.pixelpals.app.status.PetMood
 import com.pixelpals.app.status.PetStatusSnapshot
 import org.json.JSONObject
@@ -36,6 +40,23 @@ abstract class BaseBehavior(
     protected val bridge: PetViewBridge,
     protected open val random: PetRandom
 ) : PetBehavior {
+
+    internal var routine: DailyRoutine? = null
+    internal var reactions: com.pixelpals.app.feature.home.ContextReactions? = null
+    internal var signals: com.pixelpals.app.feature.home.CompanionSignals? = null
+    internal open val canSignal: Boolean get() = canInvite && bodyLanguage != null
+    internal val needPose: com.pixelpals.app.feature.home.CompanionSignals?
+        get() = signals?.takeIf { it.isNeed && bridge.state == PetState.IDLE && !bridge.needsQuiet }
+    internal open fun onContextPose(pose: com.pixelpals.app.feature.home.ContextPose): Unit = Unit
+    internal var favoriteSpot: Float? = null
+    internal fun nextRoutineStep(): RoutineStep? {
+        val daily = routine ?: return null
+        if (!daily.ready) return null
+        val x = bridge.getWindowParams()?.x ?: return null
+        return daily.next(x.toFloat() / bridge.bounds.width.coerceAtLeast(1), favoriteSpot)
+    }
+
+    internal open val toyProgress: Float? get() = null
 
     override val facingLeft: Boolean get() = bridge.animScaleX < 0f
     override val careBaselineOffsetY: Float?
@@ -78,6 +99,8 @@ abstract class BaseBehavior(
     protected var spriteSheetBitmap: Bitmap? = null
     protected var spriteSheetSpec: PetAtlasSpec? = null
     private var spriteHitMask: PetAlphaHitMask? = null
+    internal var bodyLanguage: BodyLanguage? = null
+        private set
     protected var spriteAtlasDrawScale: Float = 1f
     protected var spriteBleedInsetPx: Int = 2
     protected var spriteFilterBitmap: Boolean = false
@@ -113,6 +136,11 @@ abstract class BaseBehavior(
 
     /** Efectos propios de la mascota bajo el sprite (coordenadas centradas en el frame). */
     protected open fun drawAtlasUnderlay(canvas: Canvas, halfSize: Float, frameIndex: Int) {}
+
+    /** The camera, reflection, source inset and mood paint are already applied here. */
+    protected open fun drawAtlasCell(canvas: Canvas, atlas: Bitmap, source: Rect, cell: RectF, index: Int) {
+        canvas.drawBitmap(atlas, source, cell, paint)
+    }
 
     /** Efectos propios de la mascota sobre el sprite (coordenadas centradas en el frame). */
     protected open fun drawAtlasOverlay(canvas: Canvas, halfSize: Float, frameIndex: Int) {}
@@ -254,9 +282,7 @@ abstract class BaseBehavior(
                     // Cache de atlas por ruta: cambiar de pet no re-decodifica el PNG grande.
                     var atlasBitmap = ATLAS_CACHE.get(resolvedAtlasPath)
                     if (atlasBitmap == null) {
-                        atlasBitmap = context.assets.open(resolvedAtlasPath).use { input ->
-                            BitmapFactory.decodeStream(input)
-                        }
+                        atlasBitmap = PetMotionAtlas.decode(context.assets, resolvedAtlasPath)
                         if (atlasBitmap != null) ATLAS_CACHE.put(resolvedAtlasPath, atlasBitmap)
                     }
                     var hitMask = HIT_MASK_CACHE.get(resolvedAtlasPath)
@@ -264,7 +290,10 @@ abstract class BaseBehavior(
                         hitMask = PetAlphaHitMask.fromBitmap(atlasBitmap, spec)
                         HIT_MASK_CACHE.put(resolvedAtlasPath, hitMask)
                     }
-                    AtlasLoadResult(spec, atlasBitmap, hitMask, null)
+                    val body: BodyLanguage? = atlasBitmap?.let {
+                        BodyLanguage.load(petType, stage, spec, it, spec.renderHints.recommendedBleedInsetPx.coerceAtLeast(0))
+                    }
+                    AtlasLoadResult(spec, atlasBitmap, hitMask, null, body)
                 } catch (e: Exception) {
                     AtlasLoadResult(null, null, null, e)
                 }
@@ -275,6 +304,7 @@ abstract class BaseBehavior(
             val error = result.error
 
             spriteSheetSpec = spec
+            bodyLanguage = result.body
             spriteSheetBitmap = loadedSheet
             spriteHitMask = result.hitMask
             spriteFrameRects.clear()
@@ -561,7 +591,7 @@ abstract class BaseBehavior(
         paint.alpha = (bridge.animAlpha.coerceIn(0f, 1f) * moodAlphaMultiplier * 255).toInt()
         paint.colorFilter = bridge.animColorFilter ?: bridge.cosmeticColorFilter ?: moodColorFilter()
 
-        val frameIdx = bridge.currentFrame.coerceAtLeast(0)
+        val frameIdx = needPose?.frame ?: bridge.currentFrame.coerceAtLeast(0)
         // Fallback al frame cargado más cercano: durante la carga parcial los
         // índices altos (ej. Corgi walk 10..13) aún son null y el pet se
         // mostraría invisible hasta terminar de decodificar.
@@ -633,7 +663,11 @@ abstract class BaseBehavior(
                     spriteInsetSourceRect.set(left, top, right, bottom)
                     val previousFilter = paint.isFilterBitmap
                     paint.isFilterBitmap = spriteFilterBitmap
-                    canvas.drawBitmap(spriteSheet, spriteInsetSourceRect, spriteDestinationRect, paint)
+                    val carried: Float = reactions?.dragSeconds ?: 0f
+                    if (bridge.state == PetState.DRAGGING && carried > 0f && !bridge.needsQuiet &&
+                        bodyLanguage?.prepare(drawnFrame, carried, bridge.petStatus.energy, bridge.petStatus.bond, "carry") == true) {
+                        requireNotNull(bodyLanguage).draw(canvas, spriteDestinationRect, paint)
+                    } else drawAtlasCell(canvas, spriteSheet, spriteInsetSourceRect, spriteDestinationRect, drawnFrame)
                     paint.isFilterBitmap = previousFilter
                 }
             }
@@ -645,7 +679,7 @@ abstract class BaseBehavior(
     override fun hitTest(localX: Float, localY: Float, viewWidth: Int, viewHeight: Int): Boolean? {
         val spec = spriteSheetSpec ?: return null
         val mask = spriteHitMask ?: return null
-        val frameIndex = bridge.currentFrame.coerceIn(0, spec.frameCount - 1)
+        val frameIndex = needPose?.frame ?: bridge.currentFrame.coerceIn(0, spec.frameCount - 1)
         val halfSize = bridge.petSpriteSize * bridge.spriteScale * spriteAtlasDrawScale / 2f
         if (halfSize <= 0f) return false
         val pivot = spec.pivot
@@ -716,6 +750,7 @@ abstract class BaseBehavior(
         }
         spriteSheetBitmap = null
         spriteHitMask = null
+        bodyLanguage = null
     }
 
     companion object {
@@ -781,4 +816,5 @@ private data class AtlasLoadResult(
     val bitmap: Bitmap?,
     val hitMask: PetAlphaHitMask?,
     val error: Exception?,
+    val body: BodyLanguage? = null,
 )

@@ -32,6 +32,14 @@ internal class PurchaseRequestTracker {
     @Synchronized
     fun isActive(token: Int): Boolean = active?.token == token
 
+    /** Keep the overlay check and release atomic with respect to the next checkout. */
+    @Synchronized
+    fun releaseIfActive(token: Int, releaseOverlay: () -> Unit): Boolean {
+        if (active?.token != token) return false
+        releaseOverlay()
+        return true
+    }
+
     /** Consume [token] si sigue siendo la petición activa; null si ya se resolvió. */
     @Synchronized
     fun take(token: Int): ActiveRequest? {

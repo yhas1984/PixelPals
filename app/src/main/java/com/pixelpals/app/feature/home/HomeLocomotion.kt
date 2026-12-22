@@ -6,7 +6,15 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.motion.CorgiExpression
 import com.pixelpals.app.core.visuals.PetStageVisuals
+import com.pixelpals.app.core.visuals.PetMotionAtlas
+import com.pixelpals.app.core.visuals.LumiOrb
+import com.pixelpals.app.core.visuals.BodyLanguage
+import com.pixelpals.app.core.motion.BodyMotion
+import com.pixelpals.app.core.visuals.CorgiIdle
+import com.pixelpals.app.core.visuals.GingerIdle
+import com.pixelpals.app.core.visuals.LumiMagicPainter
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import com.pixelpals.app.feature.overlay.behavior.PetClipSpec
 import kotlinx.coroutines.Dispatchers
@@ -30,13 +38,18 @@ class HomeLocomotion private constructor(
     private val usesGingerTurnPack: Boolean = false,
     private val usesTelaGait: Boolean = false,
     private val usesDuckGait: Boolean = false,
+    private val lumiStage: PetStage? = null,
+    private val corgiIdle: CorgiIdle? = null,
+    private val gingerIdle: GingerIdle? = null,
+    private val body: BodyLanguage? = null,
     private val frameMirrors: List<Boolean>? = null,
     private val desktopCellScale: Float? = null,
     referenceBounds: List<Rect>? = null,
 ) {
     private val sprites: HomeSpriteFrames = HomeSpriteFrames(frames, anchor, cellScale, frameScales, frameMirrors, referenceBounds)
     internal val desktopSizeAdjustment: Float get() = desktopCellScale?.let(sprites::targetSizeAdjustment) ?: 1f
-    internal val magicClipDurationSeconds: Float get() = clips["magic"]?.let { it.frames.size * it.frameDurationMs / 1000f } ?: 0f
+    internal fun clipDurationSeconds(id: String): Float =
+        clips[id]?.let { it.frames.size * it.frameDurationMs / 1000f } ?: gingerIdle?.duration(id) ?: 0f
     internal val turnDurationSeconds: Float get() = when {
         usesCorgiTurns -> com.pixelpals.app.core.motion.CorgiTurnMotion.DURATION_SECONDS
         usesGingerTurnPack -> com.pixelpals.app.core.motion.GingerTurnMotion.DURATION_SECONDS
@@ -49,7 +62,79 @@ class HomeLocomotion private constructor(
     }
     internal val gingerPosturePack: Boolean get() = usesGingerPostures
     internal val gingerRestPack: Boolean get() = usesGingerRest
-    fun draw(canvas: Canvas, paint: Paint, target: RectF, motion: CompanionMotion, reduced: Boolean, poseClip: String? = null, poseSeconds: Float = 0f, restStartsSeated: Boolean = false): Unit {
+    internal val canChaseBall: Boolean get() = usesCorgiTurns
+
+    internal fun drawBallPlay(canvas: Canvas, paint: Paint, target: RectF, play: CorgiBallPlay): Unit {
+        sprites.draw(canvas, paint, target, play.frame(target.width()))
+    }
+
+    private val orbPoint = PointF()
+    private val sourceOrb: PointF = PointF()
+    private val standingCell = RectF()
+
+    private fun drawArticulated(canvas: Canvas, paint: Paint, target: RectF, frame: Int): Unit {
+        sprites.cellBounds(target, frame, standingCell)
+        requireNotNull(body).draw(canvas, standingCell, paint)
+    }
+
+    internal fun drawNeed(canvas: Canvas, paint: Paint, target: RectF, signal: CompanionSignals,
+                          energy: Int, bond: Int, light: Float): Unit {
+        val frame: Int = signal.frame
+        val articulated: Boolean = body?.prepare(frame, signal.jointTime, energy, bond, signal.gesture) == true
+        canvas.save()
+        if (nativeFacesLeft) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
+        val glow: Float = LumiMagicPainter.intensity(.65f, energy, bond, false) * signal.light * light
+        if (lumiStage != null) {
+            val orb = LumiOrb.at(lumiStage, frame)
+            if (articulated) requireNotNull(body).mapPoint(orb.u, orb.v, sourceOrb)
+            else sourceOrb.set(orb.u, orb.v)
+            sprites.mapPoint(target, frame, sourceOrb.x, sourceOrb.y, orbPoint)
+            sourceOrb.set((orbPoint.x - target.left) / target.width(), (orbPoint.y - target.top) / target.height())
+            LumiMagicPainter.drawAura(canvas, target.centerX(), target.centerY(), target.width(), signal.seconds,
+                glow, false, sourceOrb.x, sourceOrb.y)
+        }
+        if (gingerIdle != null && signal.gingerYawn) {
+            sprites.bounds(target, frame, standingCell)
+            gingerIdle.drawGesture(canvas, paint, standingCell, "yawn", signal.poseTime - .4f) {
+                sprites.draw(canvas, paint, target, frame)
+            }
+        } else if (articulated) drawArticulated(canvas, paint, target, frame)
+        else sprites.draw(canvas, paint, target, frame)
+        if (lumiStage != null) LumiMagicPainter.drawMotes(canvas, target.centerX(), target.centerY(),
+            target.width(), signal.seconds, glow, false, sourceOrb.x, sourceOrb.y, 0f)
+        canvas.restore()
+    }
+
+    fun draw(canvas: Canvas, paint: Paint, target: RectF, motion: CompanionMotion, reduced: Boolean, poseClip: String? = null, poseSeconds: Float = 0f, restStartsSeated: Boolean = false, effectSeconds: Float? = null, bond: Int = 0, light: Float = 1f): Unit {
+        val planted: Boolean = !reduced && !motion.context.isUnwell && motion.context.energy > 25 &&
+            !motion.isTurning && !motion.isApproaching &&
+            (motion.activity == CompanionActivity.OBSERVE || motion.activity == CompanionActivity.GREET)
+        if (planted && gingerIdle != null && motion.gingerIsSeated && motion.gingerPostureTransition == null &&
+            motion.gingerPostureEndpoint == null && (poseClip == null || poseClip == "tail" || poseClip == "ear" || poseClip == "curious")) {
+            val frame: Int = if (poseClip == "curious" && poseSeconds in .19f..<.76f) 16 else 0
+            val elapsed: Float = if (poseClip == null) motion.elapsed else poseSeconds
+            if (body?.prepare(frame, elapsed, motion.context.energy, bond, poseClip) == true) {
+                canvas.save()
+                canvas.scale(-1f, 1f, target.centerX(), target.bottom)
+                drawArticulated(canvas, paint, target, frame)
+                canvas.restore()
+                return
+            }
+        }
+        if (gingerIdle != null && poseClip != null && gingerIdle.duration(poseClip) > 0f) {
+            if (reduced) {
+                drawGingerState(canvas, paint, target, motion, true, restStartsSeated)
+                return
+            }
+            sprites.bounds(target, 0, standingCell)
+            canvas.save()
+            canvas.scale(-1f, 1f, target.centerX(), target.bottom)
+            gingerIdle.drawGesture(canvas, paint, standingCell, poseClip, poseSeconds) {
+                sprites.draw(canvas, paint, target, 0)
+            }
+            canvas.restore()
+            return
+        }
         if (usesGingerPostures && poseClip == null && drawGingerState(canvas, paint, target, motion, reduced, restStartsSeated)) return
         if (poseClip == null && restArtwork != null && (motion.activity == CompanionActivity.REST || motion.activity == CompanionActivity.WAKE)) {
             if (usesCorgiPostures) {
@@ -80,7 +165,12 @@ class HomeLocomotion private constructor(
             name == "turn" -> (motion.turnElapsed / motion.turnDurationSeconds * clip.frames.size * clip.frameDurationMs).toLong()
             else -> (motion.elapsed * 1000).toLong()
         }
-        val index: Int = if (usesCorgiGait && name == "walk" && !reduced) {
+        val timedFox: Boolean = lumiStage != null && clip.frames.size == 4 && clip.frameDurationMs == 900 && !reduced
+        val index: Int = if (timedFox && name == "idle") {
+            BodyMotion.lumiIdleFrame(if (poseClip == null) motion.elapsed else poseSeconds)
+        } else if (timedFox && (name == "front_social" || name == "meal_glow")) {
+            BodyMotion.lumiGreetingFrame(poseSeconds)
+        } else if (usesCorgiGait && name == "walk" && !reduced) {
             com.pixelpals.app.core.motion.CorgiGait.cycleIndexAt(motion.distanceTravelled, target.width())
         } else if (usesDuckGait && name == "walk" && !reduced && poseClip == null) {
             com.pixelpals.app.core.motion.DuckGait.cycleIndexAt(motion.distanceTravelled, target.width() * requireNotNull(cellScale))
@@ -94,7 +184,57 @@ class HomeLocomotion private constructor(
         } else {
             val frame: Int = if (usesTelaGait && name == "wake" && poseClip == null)
                 restFrameForHandoff(motion, reduced) ?: clip.frames[index] else clip.frames[index]
-            sprites.draw(canvas, paint, target, frame)
+            if (lumiStage != null && effectSeconds != null) {
+                val orb = LumiOrb.at(lumiStage, frame)
+                val expressive: Boolean = planted && (name == "idle" || name == "front_social" || name == "meal_glow") &&
+                    body?.prepare(frame, if (poseClip == null) motion.elapsed else poseSeconds, motion.context.energy, bond) == true
+                if (expressive) requireNotNull(body).mapPoint(orb.u, orb.v, sourceOrb)
+                else sourceOrb.set(orb.u, orb.v)
+                sprites.mapPoint(target, frame, sourceOrb.x, sourceOrb.y, orbPoint)
+                val u: Float = (orbPoint.x - target.left) / target.width()
+                val v: Float = (orbPoint.y - target.top) / target.height()
+                val casting = name == "magic" || name == "play"
+                val intensity = LumiMagicPainter.intensity(when {
+                    casting -> 1f
+                    name == "sleep" || name == "wake" -> .25f
+                    else -> .65f
+                }, motion.context.energy, bond, motion.context.isUnwell) * light
+                val duration = clip.frameDurationMs * clip.frames.size
+                val progress = if (casting) (phase % duration).toFloat() / duration else 0f
+                LumiMagicPainter.drawAura(canvas, target.centerX(), target.centerY(), target.width(), effectSeconds, intensity, reduced, u, v)
+                if (expressive) drawArticulated(canvas, paint, target, frame)
+                else sprites.draw(canvas, paint, target, frame)
+                LumiMagicPainter.drawMotes(canvas, target.centerX(), target.centerY(), target.width(), effectSeconds, intensity, reduced, u, v, progress)
+                if (!reduced && name == "front_social" && intensity > .25f) {
+                    LumiMagicPainter.drawAffection(canvas, target.centerX() + .29f * target.width(),
+                        target.centerY() - .21f * target.height(), target.width(), phase.toFloat() / duration)
+                } else if (!reduced && name == "meal_glow" && intensity > .25f) {
+                    LumiMagicPainter.drawMealGlow(canvas, orbPoint.x, orbPoint.y, target.width(), phase.toFloat() / duration)
+                }
+            } else if (corgiIdle != null && effectSeconds != null && planted &&
+                (name == "idle" || name == "LOOK" || name == "INVITE" || name == "wag")) {
+                val bow: Boolean = name == "INVITE" && index in 1..5
+                val elapsed: Float = when {
+                    name == "wag" -> poseSeconds
+                    name == "idle" -> motion.elapsed
+                    frame == 22 -> poseSeconds - if (name == "LOOK") .3f else 1f
+                    bow -> poseSeconds - .1f
+                    name == "INVITE" && poseSeconds < .1f -> poseSeconds * 1.8f
+                    else -> 0f
+                }
+                if (body?.prepare(frame, elapsed, motion.context.energy, bond,
+                        when {
+                            name == "wag" -> "wag"
+                            bow -> "bow"
+                            name == "INVITE" && poseSeconds < .1f -> "launch"
+                            else -> null
+                        }) == true) {
+                    drawArticulated(canvas, paint, target, frame)
+                } else if (frame == 0 && name == "idle") {
+                    sprites.bounds(target, frame, standingCell)
+                    corgiIdle.draw(canvas, standingCell, motion.elapsed) { sprites.draw(canvas, paint, target, frame) }
+                } else sprites.draw(canvas, paint, target, frame)
+            } else sprites.draw(canvas, paint, target, frame)
         }
         canvas.restore()
     }
@@ -251,7 +391,7 @@ class HomeLocomotion private constructor(
             val json: JSONObject = context.assets.open(path).bufferedReader().use { JSONObject(it.readText()) }
             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(json)
             val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
-            val bitmap: Bitmap = context.assets.open(atlasPath).use { requireNotNull(BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = if (pet == PetType.CORGI) 1 else 2 })) }
+            val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, if (pet == PetType.CORGI) 1 else 2))
             val width: Int = bitmap.width / spec.columns
             val height: Int = bitmap.height / spec.rows
             fun choose(vararg ids: String): PetClipSpec = ids.firstNotNullOfOrNull { spec.clip(it) } ?: spec.clips.first()
@@ -269,7 +409,20 @@ class HomeLocomotion private constructor(
                     ?: choose("play", "playful_delight", "happy", "front_social", "groom", "grace", "tongue_strike", "idle")),
                 "sleep" to (if (pet == PetType.ANGEL) choose("prayer").let { it.copy(frames = it.frames.take(2)) } else if (pet == PetType.MENTA) choose("blink", "idle") else choose("sleep", "prayer", "perch_loop", "idle")).copy(loop = false),
             )
-            val selected: Map<String, PetClipSpec> = if (lumiMagic != null) selectedBase + ("magic" to lumiMagic) else selectedBase
+            val selected: Map<String, PetClipSpec> = selectedBase + when (pet) {
+                PetType.GINGER -> listOfNotNull(spec.clip("groom"), if (spec.frameCount >= 19)
+                    PetClipSpec("curious", listOf(0, 16, 16, 16, 0), false, 190) else null).associateBy { it.id }
+                PetType.LUMI -> listOfNotNull(lumiMagic, spec.clip("front_social"),
+                    spec.clip("front_social")?.copy(id = "meal_glow", loop = false)).associateBy { it.id }
+                PetType.CORGI -> CorgiExpression.entries.filter { it.frames.max() < spec.frameCount }
+                    .associate { expression ->
+                        val poses = if (expression == CorgiExpression.INVITE)
+                            expression.frames.map { if (it == 2) CorgiExpression.bowFrame(stage) else it }
+                        else expression.frames
+                        expression.name to PetClipSpec(expression.name, poses, false, CorgiExpression.STEP_MS)
+                    } + ("wag" to PetClipSpec("wag", listOf(0), false, 1650))
+                else -> emptyMap()
+            }
             val sleep: PetClipSpec = requireNotNull(selected["sleep"]).let {
                 if (pet == PetType.TELA && spec.frameCount == 40)
                     it.copy(frames = com.pixelpals.app.core.motion.TelaRestPose.frames) else it
@@ -285,13 +438,15 @@ class HomeLocomotion private constructor(
                     restArtwork = HomeRestArtwork.load(context, pet, stage),
                     cellScale = com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_CELL,
                     frameScales = List(spec.frameCount) { com.pixelpals.app.core.motion.CorgiArtworkScale.originalFrame(it) },
-                    usesCorgiGait = true, usesCorgiPostures = true, usesCorgiTurns = spec.frameCount == 23)
+                    usesCorgiGait = true, usesCorgiPostures = true, usesCorgiTurns = spec.frameCount == 23,
+                    corgiIdle = CorgiIdle(stage), body = BodyLanguage.load(pet, stage, spec, bitmap))
             }
             if (pet == PetType.GINGER && spec.frameCount in setOf(19, 22, 24)) {
                 return@withContext HomeLocomotion((0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                     (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, true,
                     anchor = PointF(width / 2f, height * 368f / 384f), cellScale = .875f,
                     frameScales = List(spec.frameCount) { com.pixelpals.app.core.motion.GingerArtworkScale.frame(it) },
+                    gingerIdle = GingerIdle.load(context, folder, stage), body = BodyLanguage.load(pet, stage, spec, bitmap),
                     usesGingerPostures = true, usesGingerRest = spec.frameCount in setOf(22, 24),
                     usesGingerTurnPack = spec.frameCount == 24)
             }
@@ -309,6 +464,8 @@ class HomeLocomotion private constructor(
                 frameScales = if (pet == PetType.TELA && spec.frameCount in setOf(40, 43))
                     List(spec.frameCount) { com.pixelpals.app.core.motion.TelaArtworkScale.frame(it) } else null,
                 usesTelaGait = pet == PetType.TELA,
+                lumiStage = if (pet == PetType.LUMI) stage else null,
+                body = if (pet == PetType.LUMI) BodyLanguage.load(pet, stage, spec, bitmap) else null,
                 frameMirrors = if (pet == PetType.TELA && spec.frameCount in setOf(40, 43))
                     List(spec.frameCount) { com.pixelpals.app.core.motion.TelaArtworkScale.mirrored(it) } else null,
                 desktopCellScale = if (pet == PetType.TELA && spec.frameCount in setOf(40, 43))

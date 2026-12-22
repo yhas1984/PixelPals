@@ -75,6 +75,37 @@ class PlayEntitlementPolicyTest {
     }
 
     @Test
+    fun freshPlayQueryRepairsMissingEntitlementWithoutReplayingThePurchase(): Unit = runBlocking {
+        val product = "pet_lumi_premium"
+        suspend fun grantFrom(source: String) = repository.grantPlayPurchaseOnce("lumi-token", product, 1, 1L, source)
+        assertTrue(grantFrom("watchdog"))
+        repository.reconcilePlayEntitlements(setOf("pet_taro_premium"))
+        assertFalse(repository.isPetUnlocked(PetType.LUMI))
+        assertFalse(grantFrom("billing"))
+        assertFalse(repository.isPetUnlocked(PetType.LUMI))
+        assertTrue(grantFrom("reconcile"))
+        assertTrue(repository.isPetUnlocked(PetType.LUMI))
+        assertFalse(grantFrom("reconcile"))
+        repository.reconcilePlayEntitlements(setOf("pet_taro_premium"))
+        assertTrue(grantFrom("watchdog"))
+        assertEquals("watchdog", database.processedPurchaseDao().get("lumi-token", product)?.source)
+    }
+
+    @Test
+    fun repeatedQueriesNeverRepeatCoinGrantsOrReplaceCoinOwnership(): Unit = runBlocking {
+        val product = "pet_lumi_premium"
+        assertTrue(repository.grantPlayPurchaseOnce("coins", "coins_small", 1, 1L, "billing"))
+        assertTrue(repository.grantPlayPurchaseOnce("lumi", product, 1, 1L, "billing"))
+        grant(product, "soft_currency")
+        for (source in listOf("watchdog", "reconcile")) {
+            assertFalse(repository.grantPlayPurchaseOnce("coins", "coins_small", 1, 1L, source))
+            assertFalse(repository.grantPlayPurchaseOnce("lumi", product, 1, 1L, source))
+        }
+        assertEquals(100, repository.getCoinBalance(null))
+        assertEquals("soft_currency", database.ownedProductDao().getByProductId(product)?.source)
+    }
+
+    @Test
     fun playGrantDoesNotOverwriteCoinPurchase(): Unit = runBlocking {
         grant("pet_taro_premium", "soft_currency")
         assertTrue(

@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.care
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.pixelpals.app.core.visuals.PetMotionAtlas
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneTiming
@@ -80,7 +81,7 @@ object CarePoseLoader {
         assets.open(spec.atlas.atlasPath).use { BitmapFactory.decodeStream(it, null, options) }
         require(options.outWidth == spec.atlas.frameWidth * spec.atlas.columns)
         require(options.outHeight == spec.atlas.frameHeight * spec.atlas.rows)
-        val bitmap: Bitmap = requireNotNull(assets.open(spec.atlas.atlasPath).use { BitmapFactory.decodeStream(it) })
+        val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(assets, spec.atlas.atlasPath))
         require(bitmap.hasAlpha()) { "Care atlas must contain real transparency" }
         require(bitmap.allocationByteCount <= CarePoseSpec.MAX_BYTES)
         CarePosePack(spec, bitmap)

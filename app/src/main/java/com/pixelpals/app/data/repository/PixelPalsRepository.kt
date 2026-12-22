@@ -576,10 +576,16 @@ class PixelPalsRepository(
                     lastSeenAt = now,
                 )
             )
-            if (inserted == -1L) return@withTransaction false
-
             val coinProduct = com.pixelpals.app.data.catalog.CoinProduct.CATALOG
                 .firstOrNull { it.productId == productId }
+            if (inserted == -1L) {
+                // A fresh Play query can confirm a previously removed entitlement. A late
+                // callback alone cannot undo a revocation or credit a wallet a second time.
+                if (coinProduct != null || source !in setOf("reconcile", "watchdog") ||
+                    isProductOwned(productId)) return@withTransaction false
+                grantOwnedProductInternal(productId, source)
+                return@withTransaction true
+            }
             if (coinProduct != null) {
                 val amount = (coinProduct.coinAmount.toLong() * quantity)
                     .coerceAtMost(Int.MAX_VALUE.toLong())

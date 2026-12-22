@@ -54,6 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 
 class PetService : Service() {
@@ -712,9 +713,14 @@ class PetService : Service() {
             onTelaCornerWebChanged = ::onTelaCornerWebChanged,
         )
         companionHomeJob?.cancel()
+        val owner = petView
+        val observedPet = currentPetType
         companionHomeJob = careScope.launch {
-            AppServices.companions(this@PetService).dao.observeHome(currentPetType.name.lowercase()).collect { home ->
-                petView?.setCompanionHome(home)
+            val repository = AppServices.companions(this@PetService)
+            combine(repository.dao.observeHome(observedPet.name.lowercase()), repository.sharedMoments(observedPet)) {
+                home, moments -> home to moments
+            }.collect { (home, moments) ->
+                if (petView === owner) owner?.setCompanionHome(home, moments)
             }
         }
         // The care cloud always exists; animated scenes only ship in debug /
@@ -743,19 +749,20 @@ class PetService : Service() {
         }
         careOverlay = CorgiCareCloud(this, windowManager!!, petSize, currentPetType,
             readStatus = { petView?.petStatus },
-            onMedicineUnavailable = { petView?.showMedicineUnavailable() }) { action ->
+            onMedicineUnavailable = { petView?.showMedicineUnavailable() }) { action, answered ->
             if (!isCareRoomVisible && shouldShowPetForPolicy()) {
-                if (carePresentation == CarePresentation.SCENE) petView?.startDesktopCare(action)
-                else petView?.applyFallbackCare(action)
+                if (carePresentation == CarePresentation.SCENE) petView?.startDesktopCare(action, answered)
+                else petView?.applyFallbackCare(action, answered)
             }
         }
         petView?.onCareStatusChanged = { careOverlay?.refreshActions() }
         petView?.onCareDismiss = { careOverlay?.close() }
         petView?.onDesktopPositionChanged = { x, y -> careOverlay?.follow(x, y) }
-        petView?.onCareAffordance = {
+        petView?.isCareCloudOpen = { careOverlay?.isShowing == true }
+        petView?.onCareAffordance = { suggested ->
             if (!isCareRoomVisible && shouldShowPetForPolicy()) {
                 val position: WindowManager.LayoutParams? = petView?.getWindowParams()
-                if (position != null) careOverlay?.show(position.x + petSize / 2, position.y)
+                if (position != null) careOverlay?.show(position.x + petSize / 2, position.y, suggested)
             }
         }
 
@@ -1062,6 +1069,8 @@ class PetService : Service() {
         if (userPresentReceiver != null) return
         userPresentReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action != Intent.ACTION_USER_PRESENT) return
+                petView?.onUserPresent()
                 screenStateGeneration += 1
                 isScreenOn = true
                 isKeyguardLocked = false

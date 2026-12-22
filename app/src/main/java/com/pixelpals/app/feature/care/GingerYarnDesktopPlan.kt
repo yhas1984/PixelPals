@@ -71,4 +71,5 @@ data class GingerYarnDesktopFrame(
     val ballY: Float,
     val ballRotation: Float,
     val facingLeft: Boolean,
+    val bounceScale: Float = 1f,
 )

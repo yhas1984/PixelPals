@@ -9,6 +9,20 @@ import org.junit.Test
 
 class PurchaseRequestTrackerTest {
     @Test
+    fun expiredWatchdogCannotReleaseANewerCheckout() {
+        val tracker = PurchaseRequestTracker()
+        val first = requireNotNull(tracker.begin("coins_small") {})
+        tracker.take(first.token)
+        val second = requireNotNull(tracker.begin("coins_medium") {})
+        var releases = 0
+        assertFalse(tracker.releaseIfActive(first.token) { releases++ })
+        assertEquals(0, releases)
+        assertTrue(tracker.releaseIfActive(second.token) { releases++ })
+        assertEquals(1, releases)
+        assertTrue(tracker.isActive(second.token))
+    }
+
+    @Test
     fun blocksASecondLaunchWhileARequestIsActive() {
         val tracker = PurchaseRequestTracker()
         val first = tracker.begin("coins_small") {}

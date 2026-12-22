@@ -8,6 +8,22 @@ import org.junit.Test
 
 /** Reactive yarn play: hits move the ball, chases follow it and hops land randomly. */
 class GingerYarnPlayTest {
+    @Test fun yarnNeverJumpsBackToItsSlotBetweenHits() {
+        for (kitten in listOf(true, false)) for (seed in 1..16) {
+            val slot = 608.5f
+            val play = GingerYarnPlay(412.5f, 650f, 312.5f, Random(seed), kitten = kitten)
+            var y = play.ballCenterY(slot)
+            assertEquals(slot, y, .01f)
+            repeat(1200) {
+                play.advance(1f / 60f)
+                val next = play.ballCenterY(slot)
+                assertTrue("Unexpected vertical jump in ${play.phase}", abs(y - next) < 10f)
+                y = next
+            }
+            assertEquals(GingerYarnPlay.Phase.DONE, play.phase)
+            assertEquals(slot, y, .01f)
+        }
+    }
     private data class Trace(
         val hitCount: Int,
         val hopLandings: List<Float>,

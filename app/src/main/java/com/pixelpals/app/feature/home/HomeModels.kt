@@ -19,6 +19,7 @@ data class Decoration(
     val price: Int,
     val expedition: String? = null,
 ) {
+    val explorable: Boolean get() = kind != DecorationKind.DISPLAY
     val action: CareSceneAction? get() = when (kind) {
         DecorationKind.BED -> CareSceneAction.REST
         DecorationKind.TOY -> CareSceneAction.PLAY
@@ -85,6 +86,8 @@ object ExpeditionClock {
 object HomeGrid {
     const val COLUMNS: Int = 5
     const val ROWS: Int = 3
+    internal fun centerX(column: Int): Float = 137.5f + 175f * column
+    internal fun centerY(row: Int): Float = 402.5f + 103f * row
     fun isValid(column: Int, row: Int): Boolean = column in 0 until COLUMNS && row in 0 until ROWS
 }
 

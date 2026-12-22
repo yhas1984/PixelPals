@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.Gravity
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -23,7 +24,7 @@ class CorgiCareCloud(
     private val pet: PetType,
     private val readStatus: () -> PetStatusSnapshot?,
     private val onMedicineUnavailable: () -> Unit = {},
-    private val onAction: (CareSceneAction) -> Unit,
+    private val onAction: (CareSceneAction, Boolean) -> Unit,
 ) {
     private val handler: Handler = Handler(Looper.getMainLooper())
     private var cloud: CorgiCareCloudView? = null
@@ -37,18 +38,23 @@ class CorgiCareCloud(
         }
     }
 
-    fun show(anchorX: Int, anchorY: Int): Unit {
+    val isShowing: Boolean get() = cloud != null
+
+    fun show(anchorX: Int, anchorY: Int, suggested: CareSceneAction? = null): Unit {
         close()
-        val view: CorgiCareCloudView = CorgiCareCloudView(context, pet, getActions(), getUnavailableActions(),
-            onAction = { action ->
+        lateinit var view: CorgiCareCloudView
+        view = CorgiCareCloudView(context, pet, getActions(), getUnavailableActions(),
+            onAction = handle@{ action ->
+                if (cloud !== view) return@handle
                 when {
-                    action in getAvailableActions() -> { close(); onAction(action) }
+                    action in getAvailableActions() -> { close(); onAction(action, action == suggested) }
                     // Medicine stays visible while unavailable so the tap can
                     // explain why, as in Home care, instead of looking inert.
                     action == CareSceneAction.MEDICINE -> { close(); onMedicineUnavailable() }
                     else -> refreshActions()
                 }
-            }, onDismiss = ::close)
+            }, onDismiss = { if (cloud === view) close() })
+        view.suggest(suggested)
         try {
             val params: WindowManager.LayoutParams = params(anchorX, anchorY)
             windowManager.addView(view, params)
@@ -75,9 +81,16 @@ class CorgiCareCloud(
     fun close(): Unit {
         handler.removeCallbacks(dismiss)
         handler.removeCallbacks(refresh)
-        cloud?.let { if (it.isAttachedToWindow) windowManager.removeViewImmediate(it) }
-        cloud = null
         cachedBounds = null
+        val view: CorgiCareCloudView = cloud ?: return
+        cloud = null
+        // addView registers the window before the first traversal sets isAttachedToWindow.
+        // A rapid dismiss or replacement must remove that pending window too.
+        try {
+            windowManager.removeViewImmediate(view)
+        } catch (exception: IllegalArgumentException) {
+            Log.w("CorgiCareCloud", "Care window already removed", exception)
+        }
     }
 
     fun refreshActions(): Unit { cloud?.updateActions(getActions(), getUnavailableActions()) }

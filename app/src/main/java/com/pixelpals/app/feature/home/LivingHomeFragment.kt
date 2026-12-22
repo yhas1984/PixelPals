@@ -35,7 +35,6 @@ import com.pixelpals.app.feature.evolution.EvolutionActivity
 import com.pixelpals.app.feature.growth.GrowthCardView
 import com.pixelpals.app.feature.growth.GrowthDialogs
 import com.pixelpals.app.navigation.*
-import com.pixelpals.app.status.CareAction
 import kotlinx.coroutines.*
 
 open class LivingHomeFragment : Fragment() {
@@ -51,6 +50,7 @@ open class LivingHomeFragment : Fragment() {
     private var needs: TextView? = null
     private var economyText: TextView? = null
     private var greeting: TextView? = null
+    private var personalityView: PersonalityView? = null
     private var growthCard: GrowthCardView? = null
     private var favorite: TextView? = null
     private var travel: Button? = null
@@ -65,6 +65,7 @@ open class LivingHomeFragment : Fragment() {
     private var decorationTrayScroll: HorizontalScrollView? = null
     private var decorationTrayEmpty: TextView? = null
     private var decorationRemove: Button? = null
+    private var desktopObjectButton: Button? = null
     private var editingDecorationId: String? = null
     private var decorationTrayKey: String? = null
     private var errorText: Button? = null
@@ -73,8 +74,7 @@ open class LivingHomeFragment : Fragment() {
     private var autoAdoptPet: PetType? = null
     private var loadJob: Job? = null
     private var deepLinkJob: Job? = null
-    private var pendingDeepLinkPetId: String? = null
-    private var pendingDeepLinkAction: String? = null
+    private var pendingReminder: HomeCareReminder? = null
     private var petSceneReleased: Boolean = false
     private var treasureJob: Job? = null
     private var postcardJob: Job? = null
@@ -197,7 +197,10 @@ open class LivingHomeFragment : Fragment() {
             view.id = R.id.companionScene
             view.background = HomeUi.surface(HomeUi.cream, HomeUi.dp(context, 24).toFloat())
             view.clipToOutline = true
-            column.addView(view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = HomeUi.dp(context, 10) })
+            val room = InvitationRoom(view) { action ->
+                if (view.pet == model.pet.value && !isCareOpen) openCare(action, answersSignal = true)
+            }
+            column.addView(room, LinearLayout.LayoutParams(-1, -2).apply { topMargin = HomeUi.dp(context, 10) })
             view.beginLoad()
             view.onPet = { openCare(CareSceneAction.PET) }
             view.onEditingChanged = { editing ->
@@ -219,14 +222,10 @@ open class LivingHomeFragment : Fragment() {
                 updateDecorationHint(id)
             }
             view.onObject = { item ->
-                if (!view.isEditing) {
-                    val yarnBall: Boolean = model.pet.value == PetType.GINGER && item.kind == DecorationKind.TOY &&
-                        (item.id == "ball" || item.id == "yarn")
+                if (!view.isEditing && view.pet == model.pet.value) {
                     if (item.kind == DecorationKind.DISPLAY) {
                         showTreasures()
-                    } else if (!(yarnBall && view.playWithYarn())) {
-                        // Other objects keep their care action; Ginger's yarn ball
-                        // plays directly in the room so the chase is easy to see.
+                    } else if (item.kind != DecorationKind.TOY || !view.playWithToy(item.id)) {
                         item.action?.let { openCare(it, item.id) }
                     }
                 }
@@ -282,6 +281,9 @@ open class LivingHomeFragment : Fragment() {
             })
         }
         editPanel.addView(secondaryRow)
+        desktopObjectButton = HomeUi.button(context, getString(R.string.home_desktop_object)) {
+            chooseDesktopObject()
+        }.also { editPanel.addView(it, LinearLayout.LayoutParams(-1, -2)) }
         val removeButton: Button = HomeUi.button(context, getString(R.string.home_decorate_remove)) {
             removeSelectedDecoration()
         }.apply {
@@ -343,6 +345,7 @@ open class LivingHomeFragment : Fragment() {
             renderGrowth()
         }
         greeting = HomeUi.text(context, "", 15f).also(column::addView)
+        personalityView = PersonalityView(context).also(column::addView)
         growthCard = GrowthCardView(context).also { card ->
             card.visibility = View.GONE
             card.onEvolve = { confirmEvolution() }
@@ -358,8 +361,9 @@ open class LivingHomeFragment : Fragment() {
             .also { it.visibility = View.GONE; column.addView(it) }
         panel = CareScenePanel(context).also {
             it.visibility = View.GONE
-            it.onResult = { result ->
+            it.onResult = { result, action ->
                 if (result is CareSceneResult.Completed) {
+                    scene?.onCareCompleted(result.after.petId, action)
                     recordCompletedCare()
                     CompanionPreferences(requireContext()).completeFirstHomeCare((careModel?.pet ?: model.pet.value).name.lowercase())
                     renderFirstHomeGuide(lastWorld.home, scene?.isTravelling == true)
@@ -465,8 +469,16 @@ open class LivingHomeFragment : Fragment() {
         )
     }
 
+    private val unlockReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent): Unit {
+            if (intent.action == Intent.ACTION_USER_PRESENT) scene?.onUserPresent()
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
+        ContextCompat.registerReceiver(view.context, unlockReceiver,
+            android.content.IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
         webFeeding = TelaWebFeeding(viewLifecycleOwner.lifecycleScope, AppServices.applicationScope,
             AppServices.careScenes(requireContext()),
             beginHunt = { index -> scene?.huntFly(index) == true },
@@ -487,12 +499,14 @@ open class LivingHomeFragment : Fragment() {
                 launch { model.pet.collect { bindPet(it) } }
                 launch { model.world.collect { render(it) } }
                 launch { model.status.collect { snapshot ->
-                    if (snapshot != null) {
+                    if (snapshot != null && snapshot.petId == model.pet.value.name.lowercase()) {
                         needs?.text = getString(R.string.home_needs, snapshot.hunger, snapshot.energy, snapshot.hygiene, snapshot.bond)
                         scene?.bond = snapshot.bond
                         scene?.energy = snapshot.energy
+                        scene?.invitationStatus = snapshot
                         scene?.isUnwell = snapshot.condition == com.pixelpals.app.core.care.PetCondition.SICK ||
-                            snapshot.condition == com.pixelpals.app.core.care.PetCondition.RECOVERING
+                            snapshot.condition == com.pixelpals.app.core.care.PetCondition.RECOVERING ||
+                            snapshot.condition == com.pixelpals.app.core.care.PetCondition.HIBERNATING
                         renderGreeting()
                         renderGrowth()
                     }
@@ -506,42 +520,34 @@ open class LivingHomeFragment : Fragment() {
 
     /** Entry point used by care reminders routed to Home. */
     fun openCareFromDeepLink(petId: String?, actionName: String) {
-        pendingDeepLinkPetId = petId
-        pendingDeepLinkAction = actionName
+        deepLinkJob?.cancel()
+        pendingReminder = HomeCareReminder.parse(petId, actionName)
         maybeOpenDeepLinkCare()
     }
 
     private fun maybeOpenDeepLinkCare() {
-        val actionName: String = pendingDeepLinkAction ?: return
+        val reminder = pendingReminder ?: return
         if (view == null) return
-        deepLinkJob?.cancel()
+        pendingReminder = null
         deepLinkJob = viewLifecycleOwner.lifecycleScope.launch {
-            val requested: PetType? = pendingDeepLinkPetId?.let { id ->
-                PetType.entries.firstOrNull { it.name.lowercase() == id }
-            }
-            if (requested != null && requested != model.pet.value) {
-                val unlocked: Boolean = runCatching {
-                    AppServices.repository(requireContext()).isPetUnlocked(requested)
-                }.getOrDefault(false)
-                if (unlocked) {
-                    SelectedPetStore(requireContext()).save(requested)
-                    model.refresh()
-                }
+            val requested = reminder.pet
+            val unlocked = runCatching {
+                AppServices.repository(requireContext()).isPetUnlocked(requested)
+            }.getOrDefault(false)
+            if (!unlocked || !isActive || !isAdded) return@launch
+            if (requested != model.pet.value) {
+                SelectedPetStore(requireContext()).save(requested)
+                model.refresh()
             }
             repeat(100) {
-                if (!isAdded) return@launch
-                val target: PetType = requested?.takeIf { it == model.pet.value } ?: model.pet.value
-                if (model.pet.value == target && currentPet == target && panel != null && careModel != null) {
-                    pendingDeepLinkPetId = null
-                    pendingDeepLinkAction = null
-                    val careAction: CareAction? = CareAction.entries.firstOrNull { it.name == actionName }
-                    openCare(CareSceneAction.entries.firstOrNull { it.careAction == careAction })
+                if (!isAdded || model.pet.value != requested) return@launch
+                if (isResumed && currentPet == requested && careModel?.pet == requested &&
+                    lastWorld.home?.petId == requested.name.lowercase() && panel != null) {
+                    openCare(reminder.action)
                     return@launch
                 }
                 delay(100L)
             }
-            pendingDeepLinkPetId = null
-            pendingDeepLinkAction = null
         }
     }
 
@@ -647,16 +653,17 @@ open class LivingHomeFragment : Fragment() {
             closeCare()
             careModel?.setRoomVisible(false)
             currentPet = pet
+            personalityView?.render(pet, LearnedPersonality.initial)
             careModel = ViewModelProvider(this, CareSceneViewModel.Factory(requireActivity().application, pet, CareSceneOrigin.ROOM))
                 .get("home_care_${pet.name}", CareSceneViewModel::class.java)
             careModel?.let { panel?.bind(it); it.setRoomVisible(true) }
             treeButton?.visibility = if (pet == PetType.GINGER && !CompanionPreferences(requireContext()).reducedMotion) View.VISIBLE else View.GONE
             webButton?.visibility = if (pet == PetType.TELA) View.VISIBLE else View.GONE
             description?.text = getString(CompanionProfiles.forPet(pet).description)
-        } else if (isCareOpen) {
-            // Same pet with a new stage while the care panel is open: reload its stage pack.
+        } else {
+            // bind() also preloads a hidden panel. Discard its old pack and any in-flight load.
             panel?.pausePresentation()
-            panel?.resumePresentation()
+            if (isCareOpen) panel?.resumePresentation()
         }
         // Same pet + new stage (first adoption or evolution cutscene): reload the room art.
         loadedStage = stage
@@ -721,6 +728,8 @@ open class LivingHomeFragment : Fragment() {
         renderFirstHomeGuide(home, world.expedition?.petId == home.petId)
         scene?.apply {
             this.home = home
+            setMemoryHistory(model.pet.value, world.sharedMoments)
+            personalityView?.render(model.pet.value, memory?.personality ?: LearnedPersonality.initial)
             placements = world.placements
             environment = HomeEnvironment.entries.firstOrNull { it.name == home.environment } ?: HomeEnvironment.COZY
             isTravelling = world.expedition?.petId == home.petId
@@ -806,11 +815,24 @@ open class LivingHomeFragment : Fragment() {
     }
 
     private fun renderGreeting(): Unit {
-        val name: String = lastWorld.home?.nickname?.ifBlank { null } ?: getString(model.pet.value.displayNameResId)
-        val bond: Int = model.status.value?.bond ?: 0
+        val pet = model.pet.value
+        val home = lastWorld.home?.takeIf { it.petId == pet.name.lowercase() }
+        val name: String = home?.nickname?.ifBlank { null } ?: getString(pet.displayNameResId)
+        val status = model.status.value?.takeIf { it.petId == pet.name.lowercase() }
+        val bond: Int = status?.bond ?: 0
+        val habit = if (scene?.isUnwell == false && (status?.energy ?: 0) > 25)
+            CompanionBond.habit(pet, home, bond) else null
+        val user = CompanionPreferences(requireContext()).userName
+        val visit: CompanionMemory? = scene?.memory?.takeIf { it.pet == pet && home != null }
+        val routine: SharedHabit? = visit?.sharedHabit()
+        val memory = visit?.recall()
         greeting?.text = if (scene?.isTravelling == true) getString(R.string.adventure_travel, name,
             getString(ExpeditionDestination.find(lastWorld.expedition?.destination.orEmpty())?.title ?: R.string.adventures_title))
-        else CompanionGreetings.home(requireContext(), name, CompanionPreferences(requireContext()).userName, bond)
+        else if (routine != null && scene?.isUnwell == false && (status?.energy ?: 0) > 25)
+            CompanionGreetings.habitual(requireContext(), pet, name, user, routine)
+        else if (memory != null && scene?.isUnwell == false && (status?.energy ?: 0) > 25)
+            CompanionGreetings.remembered(requireContext(), pet, name, user, memory)
+        else CompanionGreetings.home(requireContext(), name, user, bond, pet, habit)
     }
 
     private fun growthPetName(pet: PetType): String {
@@ -828,7 +850,7 @@ open class LivingHomeFragment : Fragment() {
         val home = lastWorld.home?.takeIf { it.petId == pet.name.lowercase() } ?: return false
         if (home.adoptedAt <= 0L) return false
         val preferences = CompanionPreferences(requireContext())
-        return preferences.hasSeenIntroduction && preferences.firstHomePet == null
+        return preferences.canShowGrowthFor(home.petId)
     }
 
     private fun renderGrowth(): Unit {
@@ -877,16 +899,19 @@ open class LivingHomeFragment : Fragment() {
         }
     }
 
-    private fun openCare(action: CareSceneAction? = null, objectId: String? = null): Unit {
+    private fun openCare(action: CareSceneAction? = null, objectId: String? = null, answersSignal: Boolean = false): Unit {
         if (lastWorld.expedition?.petId == model.pet.value.name.lowercase()) return
+        val answered: Boolean = answersSignal || (action != null && scene?.currentSignal() == action)
         webFeeding?.cancel()
         pendingCareObject = objectId
         isCareOpen = true
+        scene?.clearInvitation(acknowledge = true)
+        scene?.stopToyPlay()
         scene?.visibility = View.GONE
         panel?.visibility = View.VISIBLE
         panel?.resumePresentation()
         careModel?.refresh()
-        action?.let { panel?.start(it) }
+        action?.let { panel?.start(it, answersSignal = answered) }
         panel?.let(::revealContent)
     }
 
@@ -970,8 +995,38 @@ open class LivingHomeFragment : Fragment() {
         }
     }
 
+    private fun chooseDesktopObject(): Unit {
+        val pet: PetType = model.pet.value
+        val home = lastWorld.home ?: return
+        if (home.petId != pet.name.lowercase() || !CompanionBond.supports(pet)) return
+        val owned = lastWorld.inventory.map { it.decorationId }.toSet()
+        val choices = DecorationCatalog.all.filter { it.explorable && it.id in owned }
+        val labels = listOf(getString(R.string.home_desktop_none)) +
+            choices.map { DecorationPresentation.title(requireContext(), it, pet) }
+        val selected = choices.indexOfFirst { it.id == home.desktopObject } + 1
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.home_desktop_discovery)
+            .setSingleChoiceItems(labels.toTypedArray(), selected) { dialog, index ->
+                dialog.dismiss()
+                if (pet != model.pet.value || index == selected) return@setSingleChoiceItems
+                model.perform {
+                    if (index == 0) model.repository.removeDesktopObject(pet)
+                    else if (!model.repository.chooseObject(pet, choices[index - 1].id, true)) model.error.value = true
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun updateDecorationHint(id: String?): Unit {
         if (!isAdded) return
+        val pet = model.pet.value
+        desktopObjectButton?.apply {
+            visibility = if (CompanionBond.supports(pet)) View.VISIBLE else View.GONE
+            val selected = DecorationCatalog.find(lastWorld.home?.desktopObject.orEmpty())
+            text = if (selected == null) getString(R.string.home_desktop_object)
+                else getString(R.string.home_desktop_selected, DecorationPresentation.title(context, selected, pet))
+        }
         val item: Decoration? = id?.let(DecorationCatalog::find)
         val placed: Boolean = id != null && lastWorld.placements.any { it.decorationId == id }
         val hint: String = when {
@@ -1043,7 +1098,8 @@ open class LivingHomeFragment : Fragment() {
     private fun revealContent(target: View): Unit {
         target.doOnLayout {
             val scroll: ScrollView = view as? ScrollView ?: return@doOnLayout
-            if (target.parent !== content || target.visibility != View.VISIBLE) return@doOnLayout
+            if ((target.parent !== content && (target.parent as? InvitationRoom)?.parent !== content) ||
+                target.visibility != View.VISIBLE) return@doOnLayout
             val bounds = android.graphics.Rect()
             target.getDrawingRect(bounds)
             scroll.offsetDescendantRectToMyCoords(target, bounds)
@@ -1130,6 +1186,7 @@ open class LivingHomeFragment : Fragment() {
     }
     override fun onPause(): Unit { desktopPermissionJob?.cancel(); postcardJob?.cancel(); webFeeding?.cancel(); closeCare(); scene?.pause(); careModel?.setRoomVisible(false); super.onPause() }
     override fun onDestroyView(): Unit {
+        requireView().context.unregisterReceiver(unlockReceiver)
         introductionDialog?.dismiss()
         introductionDialog = null
         offeredIntroduction = false
@@ -1137,10 +1194,12 @@ open class LivingHomeFragment : Fragment() {
         webFeeding?.cancel(); webFeeding = null; webButton = null
         treeButton = null
         firstHomeGuide = null
+        personalityView = null
         scene = null; panel = null; content = null; heading = null; description = null; needs = null
         postcardJob?.cancel(); postcardJob = null; postcardButton = null
         decorationControls = null; greeting = null; favorite = null; travel = null; careButton = null; errorText = null; currentPet = null
         decorateRow = null; decorationHint = null; decorationTray = null; decorationRemove = null
+        desktopObjectButton = null
         decorationTrayScroll = null; decorationTrayEmpty = null
         editingDecorationId = null; decorationTrayKey = null
         growthCard = null; loadedStage = null; debugStageSwitch = null

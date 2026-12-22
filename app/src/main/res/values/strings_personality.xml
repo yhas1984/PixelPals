@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nature_heading">Personality · %1$s</string>
+    <string name="nature_forming">Taking shape</string>
+    <string name="nature_play">Playful</string>
+    <string name="nature_pet">Affectionate</string>
+    <string name="nature_calm">Easygoing</string>
+    <string name="nature_varied">Versatile</string>
+    <string name="nature_show">%1$s. Show how it developed</string>
+    <string name="nature_hide">%1$s. Hide details</string>
+    <string name="nature_learning">You’re getting to know each other. Play, petting and meals shape your companion’s personality over time.\n\nDays of care · %1$d of %2$d to see the first tendency</string>
+    <string name="nature_explanation">%1$s\n\nBased on %2$d days of care, up to a maximum of %3$d. The five most recent days count twice.</string>
+    <string name="nature_corgi_play">All that play encourages a playful bow and more invitations to fetch.</string>
+    <string name="nature_ginger_play">Playing together brings out a swishing tail and more invitations to chase yarn.</string>
+    <string name="nature_lumi_play">All that play brings out more magic and invitations to catch stars.</string>
+    <string name="nature_corgi_pet">Your gentle touch encourages eye contact and more requests for cuddles.</string>
+    <string name="nature_ginger_pet">Your petting has turned a slow blink into a way to ask for affection.</string>
+    <string name="nature_lumi_pet">Your cuddles bring out a glowing heart and more requests for hugs.</string>
+    <string name="nature_corgi_calm">You share plenty of meals. Walks are slower now, with time to stop and sniff.</string>
+    <string name="nature_ginger_calm">You share plenty of meals. There’s more time for gentle strolls and washing those whiskers.</string>
+    <string name="nature_lumi_calm">You share plenty of meals. Walks are slower, with a warm glow around the orb.</string>
+    <string name="nature_varied_reason">You share a mix of activities. Your companion alternates between affectionate, playful and quiet gestures.</string>
+</resources>

@@ -78,6 +78,26 @@ class CorgiGrowthTest {
         }
     }
 
+    @Test fun onlyFirstBabyAdoptionNotifiesStageChangeAfterCommit(): Unit = runBlocking {
+        val changed = mutableListOf<PetType>()
+        val repository = CompanionRepository(isolated, database, economy, onStageChanged = { pet ->
+            assertFalse(database.inTransaction())
+            assertEquals(PetStage.BABY, growth.stageOf(pet))
+            changed.add(pet)
+        })
+        val pets = listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)
+        for (pet in pets) {
+            repository.adopt(pet, pet.name)
+            repository.adopt(pet, "New name")
+        }
+        assertEquals(pets, changed)
+        GrowthFeature.enabled = false
+        repository.adopt(PetType.BLOOP, "Bloop")
+        assertEquals(pets, changed)
+        for (pet in pets) assertEquals(PetStage.ADULT,
+            com.pixelpals.app.feature.onboarding.onboardingStage(isolated, pet))
+    }
+
     @Test fun brandNewCorgiHomeStartsAsBabyAndRenameKeepsProgress(): Unit = runBlocking {
         val home = companions.ensureHome(PetType.CORGI)
         assertEquals("corgi", home.petId)

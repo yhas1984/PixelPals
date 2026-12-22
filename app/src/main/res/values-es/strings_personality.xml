@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nature_heading">Carácter · %1$s</string>
+    <string name="nature_forming">En formación</string>
+    <string name="nature_play">Ganas de jugar</string>
+    <string name="nature_pet">Busca mimos</string>
+    <string name="nature_calm">Ritmo tranquilo</string>
+    <string name="nature_varied">Un poco de todo</string>
+    <string name="nature_show">%1$s. Ver cómo se ha formado</string>
+    <string name="nature_hide">%1$s. Ocultar detalles</string>
+    <string name="nature_learning">Está aprendiendo de ti. Los juegos, las caricias y las comidas de cada día van moldeando su carácter.\n\nDías con cuidados · %1$d de %2$d para ver la primera tendencia</string>
+    <string name="nature_explanation">%1$s\n\nSe han tenido en cuenta %2$d días de cuidados de un máximo de %3$d. Los cinco más recientes cuentan el doble.</string>
+    <string name="nature_corgi_play">Habéis jugado mucho. Ahora se inclina con las patas delanteras y te propone más partidas de pelota.</string>
+    <string name="nature_ginger_play">Con tantos juegos, agita la cola y te busca para jugar con el ovillo.</string>
+    <string name="nature_lumi_play">Habéis jugado mucho. Ahora hace magia más a menudo y te invita a atrapar estrellas.</string>
+    <string name="nature_corgi_pet">Tus caricias le animan a buscar tu mirada y a pedirte más mimos.</string>
+    <string name="nature_ginger_pet">Con tus caricias ha aprendido a pedir mimos con un parpadeo lento.</string>
+    <string name="nature_lumi_pet">Tus caricias le animan a acercarse con un corazón de luz y pedirte un abrazo.</string>
+    <string name="nature_corgi_calm">Compartís muchas comidas. Ahora pasea con más calma y se detiene a olfatear.</string>
+    <string name="nature_ginger_calm">Compartís muchas comidas. Ahora se toma su tiempo para pasear y lavarse la carita.</string>
+    <string name="nature_lumi_calm">Compartís muchas comidas. Ahora pasea despacio y deja un brillo dorado en su orbe.</string>
+    <string name="nature_varied_reason">Habéis compartido actividades variadas. Alterna gestos de cariño, juego y calma.</string>
+</resources>

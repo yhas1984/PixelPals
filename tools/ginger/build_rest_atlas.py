@@ -11,13 +11,13 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_ATLAS = ROOT / "app/src/carePreview/assets/pets/ginger/ginger_motion_v2.png"
-SOURCE_SPEC = ROOT / "app/src/carePreview/assets/pets/ginger/ginger_motion_v2.json"
+OUTPUT_DIR = ROOT / "artifacts/ginger-legacy"
+SOURCE_ATLAS = OUTPUT_DIR / "ginger_motion_v2.png"
+SOURCE_SPEC = OUTPUT_DIR / "ginger_motion_v2.json"
 SOURCE_SHEET = ROOT / "tools/ginger/raw/rest-transition-2026-09-13/cleaned.png"
-OUTPUT_DIR = ROOT / "app/src/carePreview/assets/pets/ginger"
 OUTPUT_ATLAS = OUTPUT_DIR / "ginger_rest_v2.png"
 OUTPUT_SPEC = OUTPUT_DIR / "ginger_rest_v2.json"
-REVIEW_PATH = ROOT / "tools/ginger/review/rest-contact.png"
+REVIEW_PATH = OUTPUT_DIR / "review/rest-contact.png"
 
 CELL_SIZE = 384
 COLUMNS = 4

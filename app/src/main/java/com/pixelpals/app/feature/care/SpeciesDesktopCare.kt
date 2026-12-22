@@ -45,12 +45,14 @@ class SpeciesDesktopCare(
 
     override val isActive: Boolean get() = owner != null
     override val isMovingPet: Boolean get() = false
+    internal val isPlaying: Boolean get() = isActive && action == CareSceneAction.PLAY && scene?.isComplete == false
 
     init {
         require(pet in DesktopCarePlayback.SUPPORTED_PETS && pet != PetType.CORGI)
     }
 
-    override fun start(action: CareSceneAction, facingLeft: Boolean, fetchPlan: CorgiFetchPlan?): Unit {
+    override fun start(action: CareSceneAction, facingLeft: Boolean, fetchPlan: CorgiFetchPlan?,
+                       answersSignal: Boolean): Unit {
         if (isActive) return
         require(action in DesktopCarePlayback.ACTIONS)
         require(fetchPlan == null)
@@ -62,7 +64,7 @@ class SpeciesDesktopCare(
             try {
                 val request: CareSceneRequest = CareSceneRequest(
                     UUID.randomUUID().toString(), sessionOwner, pet, action,
-                    CareSceneOrigin.OVERLAY, CareSceneMode.AUTOMATIC,
+                    CareSceneOrigin.OVERLAY, CareSceneMode.AUTOMATIC, answersSignal,
                 )
                 if (!coordinator.start(request)) {
                     finish(CareSceneResult.Unavailable)

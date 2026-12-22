@@ -5,58 +5,26 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.PixelFormat
-import android.util.Log
-import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Only the yarn ball has another window. It cannot capture touches or input focus. */
-class GingerYarnBallOverlay(context: Context, private val windowManager: WindowManager, spriteSize: Int) {
-    private val size: Int = (spriteSize * .40f).roundToInt().coerceAtLeast(1)
-    private val view: BallView = BallView(context)
-    private var attached: Boolean = false
-    private val params: WindowManager.LayoutParams = WindowManager.LayoutParams(
-        size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-        PixelFormat.TRANSLUCENT,
-    ).apply {
-        gravity = Gravity.TOP or Gravity.START
-        alpha = .92f
-        softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+class GingerYarnBallOverlay(context: Context, windowManager: WindowManager, spriteSize: Int) {
+    private val view = BallView(context).apply {
+        contentDescription = context.getString(com.pixelpals.app.R.string.desktop_bounce_yarn)
     }
+    private val window = DesktopToyWindow(windowManager, view,
+        (spriteSize * .40f).roundToInt().coerceAtLeast(1), spriteSize * .12f)
 
     fun render(frame: GingerYarnDesktopFrame?): Boolean {
         if (frame == null) { close(); return true }
-        params.x = (frame.ballX - size / 2f).roundToInt()
-        params.y = (frame.ballY - size / 2f).roundToInt()
         view.ballRotation = frame.ballRotation
-        return try {
-            if (!attached) {
-                windowManager.addView(view, params)
-                attached = true
-            } else windowManager.updateViewLayout(view, params)
-            view.invalidate()
-            true
-        } catch (exception: RuntimeException) {
-            Log.w("GingerYarnBall", "Unable to display yarn prop", exception)
-            close()
-            false
-        }
+        val bounce = if (view.hasArtwork) frame.bounceScale else 0f
+        return window.render(frame.ballX, frame.ballY, .92f, bounce)
     }
 
-    fun close(): Unit {
-        if (!attached) return
-        attached = false
-        try {
-            if (view.isAttachedToWindow) windowManager.removeViewImmediate(view)
-        } catch (exception: IllegalArgumentException) {
-            Log.w("GingerYarnBall", "Yarn prop already detached", exception)
-        }
-    }
+    fun close(): Unit = window.close()
 
     private class BallView(context: Context) : View(context) {
         private val bitmap: Bitmap? = try {
@@ -64,9 +32,9 @@ class GingerYarnBallOverlay(context: Context, private val windowManager: WindowM
         } catch (_: Exception) {
             null
         }
+        val hasArtwork: Boolean get() = bitmap != null
         private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         var ballRotation: Float = 0f
-        init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
         override fun onDraw(canvas: Canvas): Unit {
             super.onDraw(canvas)
             val image: Bitmap = bitmap ?: return

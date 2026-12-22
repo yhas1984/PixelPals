@@ -31,8 +31,12 @@ class CompanionRepository(
     private val wallTime: () -> Long = System::currentTimeMillis,
     private val uptime: () -> Long = SystemClock::elapsedRealtime,
     private val boot: () -> Int = { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0) },
+    private val onStageChanged: (PetType) -> Unit = {},
 ) {
     val dao: CompanionDao = db.companionDao()
+    internal fun sharedMoments(pet: PetType): kotlinx.coroutines.flow.Flow<List<CompanionJournalEntity>> =
+        if (CompanionBond.supports(pet)) dao.observeSharedMoments(pet.name.lowercase())
+        else kotlinx.coroutines.flow.flowOf(emptyList())
     private val selection = com.pixelpals.app.data.prefs.SelectedPetStore(context)
     private val appContext: Context = context.applicationContext
     private val growthStore: PetGrowthStore = PetGrowthStore(appContext)
@@ -83,15 +87,18 @@ class CompanionRepository(
         true
     }
 
-    suspend fun adopt(pet: PetType, name: String): Unit = db.withTransaction {
-        val home: CompanionHomeEntity = ensureHome(pet)
+    suspend fun adopt(pet: PetType, name: String) {
         val nickname: String = name.trim().take(24)
         require(nickname.isNotEmpty())
-        val now: Long = wallTime()
-        val firstAdoption: Boolean = home.adoptedAt <= 0L
-        dao.saveHome(home.copy(nickname = nickname, adoptedAt = home.adoptedAt.takeIf { it > 0 } ?: now))
-        if (firstAdoption) startFreshGrowthIfEligible(pet, home.petId)
-        dao.remember(CompanionJournalEntity("adopt:${home.petId}", home.petId, "adopt", "", now))
+        val stageChanged = db.withTransaction {
+            val home = ensureHome(pet)
+            val now = wallTime()
+            dao.saveHome(home.copy(nickname = nickname, adoptedAt = home.adoptedAt.takeIf { it > 0 } ?: now))
+            val started = home.adoptedAt <= 0L && startFreshGrowthIfEligible(pet, home.petId)
+            dao.remember(CompanionJournalEntity("adopt:${home.petId}", home.petId, "adopt", "", now))
+            started
+        }
+        if (stageChanged) onStageChanged(pet)
     }
 
     suspend fun setEnvironment(pet: PetType, environment: HomeEnvironment): Unit = db.withTransaction {
@@ -114,7 +121,8 @@ class CompanionRepository(
 
     suspend fun chooseObject(pet: PetType, id: String, forDesktop: Boolean): Boolean = db.withTransaction {
         val item: Decoration = DecorationCatalog.find(id) ?: return@withTransaction false
-        if (dao.getOwned(id) == null || item.action == null) return@withTransaction false
+        val supported: Boolean = item.action != null || forDesktop && CompanionBond.supports(pet) && item.explorable
+        if (dao.getOwned(id) == null || !supported) return@withTransaction false
         val home: CompanionHomeEntity = ensureHome(pet)
         dao.saveHome(if (forDesktop) home.copy(desktopObject = id) else home.copy(favoriteObject = id))
         true

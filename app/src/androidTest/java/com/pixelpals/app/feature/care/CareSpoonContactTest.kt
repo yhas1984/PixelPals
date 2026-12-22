@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.care.scene.*
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,6 +17,27 @@ import org.junit.runner.RunWith
 /** Actual room pixels, without repositories or progress changes. */
 @RunWith(AndroidJUnit4::class)
 class CareSpoonContactTest {
+    @Test fun babyFeedingAndMedicineFollowTheLoweredMuzzle(): Unit = runBlocking {
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        // Tongue and open-mouth landmarks in the 256px baby sheets, measured independently
+        // of the renderer. Adult coordinates can place the food between the eyes.
+        for ((pet, landmarks) in mapOf(
+            PetType.LUMI to listOf(102 to 231, 145 to 120),
+            PetType.GINGER to listOf(121 to 222, 148 to 130),
+        )) {
+            val pack = CarePoseLoader.load(assets, pet, PetStage.BABY)
+            try {
+                for ((frame, point) in listOf(1, 21).zip(landmarks)) {
+                    val mouth = pack.spec.anchors[frame].mouth
+                    assertEquals("$pet frame $frame mouth X", point.first.toFloat(), mouth.x * 256, 4f)
+                    assertEquals("$pet frame $frame mouth Y", point.second.toFloat(), mouth.y * 256, 4f)
+                }
+            } finally {
+                pack.bitmap.recycle()
+            }
+        }
+    }
+
     @Test fun medicineContentsMeetEveryMouthWithNormalAndReducedMotion(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val renderer: CareSceneRenderer = CareSceneRenderer()

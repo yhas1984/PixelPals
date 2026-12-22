@@ -74,7 +74,7 @@ class CorgiDesktopCarePlaybackTest {
             try {
                 val fetch: CorgiFetchPlan? = if (action == CareSceneAction.PLAY) CorgiFetchMotion.createPlan(
                     CarePoint(0f, 600f), PetBounds(0, 800, 0, 600), 160, false, false) else null
-                care.start(action, false, fetch)
+                care.start(action, false, fetch, answersSignal = action == CareSceneAction.FEED)
                 withTimeout(10_000L) {
                     while (care.isActive && coordinator.session.value == null) delay(1L)
                 }
@@ -88,6 +88,8 @@ class CorgiDesktopCarePlaybackTest {
                     }
                 }
                 repeat(5) { care.advance(1f) }
+                if (outcome is CareSceneResult.Completed)
+                    assertEquals(action == CareSceneAction.FEED, (outcome as CareSceneResult.Completed).answeredSignal)
                 assertNull(lastFetchFrame)
                 PlaybackResult(effects, finished, renderedFrames, outcome)
             } finally {

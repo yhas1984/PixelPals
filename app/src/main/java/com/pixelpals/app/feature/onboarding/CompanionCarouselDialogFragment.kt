@@ -25,7 +25,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy
-import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.home.CompanionPreferences
 
@@ -381,7 +380,7 @@ class CompanionCarouselDialogFragment : DialogFragment() {
 
             private fun showFallbackArtwork(pet: PetType) {
                 try {
-                    artwork.setImageResource(PetStageVisuals.iconRes(pet, PetStage.BABY))
+                    artwork.setImageResource(PetStageVisuals.iconRes(pet, onboardingStage(artwork.context, pet)))
                 } catch (_: Exception) {
                     artwork.setImageDrawable(null)
                 }

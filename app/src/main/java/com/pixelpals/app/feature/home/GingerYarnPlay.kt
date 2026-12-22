@@ -22,6 +22,8 @@ internal class GingerYarnPlay(
     random: Random = Random.Default,
     private val ballMinX: Float = 100f,
     private val ballMaxX: Float = 900f,
+    private val kitten: Boolean = false,
+    private val clearLanding: Boolean = false,
 ) {
     enum class Phase { CROUCH, POUNCE, LAND_HIT, CHASE, HOP, HOP_LAND, DONE }
 
@@ -62,6 +64,12 @@ internal class GingerYarnPlay(
     private var hopLandDuration: Float = .2f
     private var rollDuration: Float = .8f
     private var lastFacingLeft: Boolean = false
+    private val bounceOnTap: ToyBounce = ToyBounce(30f)
+
+    fun tapBall(): Unit {
+        if (hitsDone == hitCount - 1 && (phase == Phase.HOP || phase == Phase.HOP_LAND)) return
+        if (phase != Phase.DONE) bounceOnTap.tap()
+    }
 
     init { planHit() }
 
@@ -100,8 +108,22 @@ internal class GingerYarnPlay(
         }
     val ballRotation: Float get() = (ballX - ballStartX) * 1.6f
 
+    /** Approach the paw once. Return to the furniture slot during the last hop. */
+    fun ballCenterY(slotY: Float): Float {
+        val fraction: Float = (elapsed / phaseDuration).coerceIn(0f, 1f)
+        val t: Float = when {
+            hitsDone == 0 && phase == Phase.CROUCH -> fraction
+            hitsDone == hitCount - 1 && phase == Phase.HOP -> 1f - fraction
+            hitsDone == hitCount - 1 && phase == Phase.HOP_LAND || phase == Phase.DONE -> 0f
+            else -> 1f
+        }
+        val pawY: Float = startY - ROOM_YARN_RADIUS
+        return lerp(slotY, pawY, t * t * (3f - 2f * t)) - ballLift - bounceOnTap.lift
+    }
+
     fun advance(delta: Float) {
         if (phase == Phase.DONE) return
+        bounceOnTap.advance(delta)
         elapsed += delta.coerceIn(0f, .1f)
         val duration: Float = phaseDuration
         val t: Float = (elapsed / duration).coerceIn(0f, 1f)
@@ -185,8 +207,24 @@ internal class GingerYarnPlay(
         landX = (ballFromX - hitDir * HIT_GAP).coerceIn(petMinX, petMaxX)
         chaseX = (ballToX - hitDir * CHASE_GAP).coerceIn(petMinX, petMaxX)
         hopLandX = randomHop(chaseX)
-        pounceArc = 88f + random.nextFloat() * 26f
-        hopArc = 98f + random.nextFloat() * 26f
+        // The room toy returns to its furniture slot before the seated grooming pose.
+        // If a wall leaves too little room, jump over the yarn to the open side.
+        if (clearLanding && hitsDone == hitCount - 1) {
+            val side = when {
+                ballStartX - petMinX < BALL_SIDE_OFFSET -> 1f
+                petMaxX - ballStartX < BALL_SIDE_OFFSET -> -1f
+                chaseX < ballStartX -> -1f
+                else -> 1f
+            }
+            val gap = (hopLandX - ballStartX) * side
+            if (gap < BALL_SIDE_OFFSET) {
+                val extra = if ((chaseX - ballStartX) * side < 0f) 0f else abs(hopLandX - chaseX)
+                val away = ballStartX + side * (BALL_SIDE_OFFSET + extra)
+                hopLandX = away.coerceIn(petMinX, petMaxX)
+            }
+        }
+        pounceArc = (if (kitten) 72f else 88f) + random.nextFloat() * 26f
+        hopArc = (if (kitten) 78f else 98f) + random.nextFloat() * 26f
         crouchDuration = .30f + random.nextFloat() * .12f
         pounceDuration = GroundGait.duration(abs(landX - hitStartX), 175f, .85f).coerceIn(.34f, .62f)
         landDuration = (abs(ballToX - ballFromX) / 620f + .20f).coerceIn(.22f, .40f)
@@ -224,7 +262,7 @@ internal class GingerYarnPlay(
         repeat(10) {
             val dir: Float = if (random.nextBoolean()) 1f else -1f
             // A random hop, but close enough to keep chasing the same toy.
-            val distance: Float = 90f + random.nextFloat() * 80f
+            val distance: Float = if (kitten) 76f + random.nextFloat() * 52f else 90f + random.nextFloat() * 80f
             val candidate: Float = (fromX + dir * distance).coerceIn(petMinX, petMaxX)
             if (abs(candidate - fromX) >= 70f) return candidate
         }
@@ -254,6 +292,13 @@ internal class GingerYarnPlay(
         /** Horizontal center-to-center gap that keeps the ball at her side, not underneath. */
         const val BALL_SIDE_OFFSET = 170f
         private const val HIT_GAP = 140f
+        // The 145-unit room tile has a different scale from the care panel and desktop.
+        private const val ROOM_YARN_RADIUS = 70f
+        private const val POUNCE_DISTANCE = 80f
+        fun standX(slotX: Float): Float {
+            val gap = HIT_GAP + POUNCE_DISTANCE
+            return if (slotX < 500f) slotX + gap else slotX - gap
+        }
         private const val CHASE_GAP = BALL_SIDE_OFFSET
         private const val BALL_BOUNCE = 16f
     }

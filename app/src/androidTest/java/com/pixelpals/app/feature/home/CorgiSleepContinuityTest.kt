@@ -7,6 +7,7 @@ import android.graphics.RectF
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.rest.PetRestSchedule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +24,7 @@ import java.util.Calendar
 class CorgiSleepContinuityTest {
     @Test fun restAndWakeUseTheSamePlantedPosturesBeforeLocomotion(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val art = HomeLocomotion.load(context, PetType.CORGI)
+        val art = HomeLocomotion.load(context, PetType.CORGI, PetStage.ADULT)
         val sprites = HomeLocomotion::class.java.getDeclaredField("sprites").apply { isAccessible = true }.get(art) as HomeSpriteFrames
         val rest = requireNotNull(HomeRestArtwork.load(context, PetType.CORGI))
         val motion = CompanionMotion()
@@ -89,7 +90,7 @@ class CorgiSleepContinuityTest {
         fun field(name: String) = ScheduledPetSleep::class.java.getDeclaredField(name).apply { isAccessible = true }
         try {
             preferences.restSchedule = PetRestSchedule(true, false, (now + 1430) % 1440, (now + 10) % 1440)
-            field("art").set(scheduled, HomeLocomotion.load(context, PetType.CORGI))
+            field("art").set(scheduled, HomeLocomotion.load(context, PetType.CORGI, PetStage.ADULT))
             field("bedLoaded").setBoolean(scheduled, true)
             assertTrue(scheduled.update(.02f, true, true))
             assertTrue(field("restStartsSeated").getBoolean(scheduled))

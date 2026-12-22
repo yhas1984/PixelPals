@@ -1,9 +1,20 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.graphics.RectF
+import com.pixelpals.app.core.visuals.CorgiIdle
+
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.R
 import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.motion.CorgiGait
+import com.pixelpals.app.core.motion.CorgiExpression
+import com.pixelpals.app.feature.home.RoutineStep
+import com.pixelpals.app.core.motion.BondMoment
+import com.pixelpals.app.core.motion.CorgiTemperament
+import com.pixelpals.app.core.stage.PetStage
 import kotlin.math.abs
 import kotlin.math.sin
 import com.pixelpals.app.core.motion.CorgiPostureMotion
@@ -41,6 +52,7 @@ class CorgiBehavior(
     private enum class Mode {
         WALK,
         ALERT,
+        LOOK,
         SNIFF,
         DIG,
         PLAY_BOW,
@@ -51,8 +63,16 @@ class CorgiBehavior(
     }
 
     private var mode = Mode.WALK
+    internal val isBowing: Boolean get() = mode == Mode.PLAY_BOW && bridge.state == PetState.IDLE
     private var modeTimer = 0f
-    private var modeDuration = 4.5f
+    private val temperament: CorgiTemperament = CorgiTemperament(bridge.petStage, random)
+    private val idle: CorgiIdle = CorgiIdle(bridge.petStage)
+    private var modeDuration: Float = temperament.nextWalkSeconds()
+    private var remainingWalk: Float = 0f
+    private var greetAfterWalk: CorgiExpression? = null
+    private var reducedMotionEnabled: Boolean = false
+    private var lookOnTouch: Boolean = false
+    private var showingLook: Boolean = false
     private var walkDirection = 1f
     private var currentSpeed = 0f
     private var gaitDistance = 0f
@@ -83,6 +103,16 @@ class CorgiBehavior(
         get() = hasPostureArtwork && mode == Mode.REST
 
     override fun advanceScheduledRestTransition(delta: Float, reducedMotion: Boolean) {
+        reducedMotionEnabled = reducedMotion
+        if (reducedMotion) {
+            greetAfterWalk = null
+            pendingAction = null
+            pendingActionDuration = 0f
+        }
+        if (reducedMotion && (mode == Mode.LOOK || mode == Mode.PLAY_BOW || mode == Mode.SNIFF || mode == Mode.DIG)) {
+            changeMode(Mode.ALERT, ACTION_PLANT_SECONDS)
+            bridge.currentFrame = FRAME_ALERT
+        }
         if (reducedMotion && isZooming) {
             cancelZoomie()
             bridge.state = PetState.IDLE
@@ -121,6 +151,7 @@ class CorgiBehavior(
         when (mode) {
             Mode.WALK -> updateWalk(dt)
             Mode.ALERT -> updateAlert()
+            Mode.LOOK -> updateLook()
             Mode.SNIFF -> updateSniff()
             Mode.DIG -> updateDig()
             Mode.PLAY_BOW -> updatePlayBow()
@@ -144,13 +175,17 @@ class CorgiBehavior(
             bridge.currentFrame = FRAME_ALERT
             return
         }
-        val edgeDistance: Float = if (walkDirection > 0) (maxX - params.x).toFloat() else params.x.toFloat()
+        val target = routine?.takeIf { it.current == RoutineStep.WALK }?.let { (it.destination * maxX).toInt() }
+        val edgeDistance = if (target != null) abs(target - params.x).toFloat()
+            else if (walkDirection > 0) (maxX - params.x).toFloat() else params.x.toFloat()
         val brakingSpeed: Float = kotlin.math.sqrt(2f * bridge.petSpriteSize * 1.9f * (edgeDistance + 1f))
         val actionBrakingSpeed: Float = (modeDuration - modeTimer).coerceAtLeast(0f) * bridge.petSpriteSize * 1.9f
         val targetSpeed = minOf(bridge.petSpriteSize * 0.58f * moodSpeedMultiplier(), brakingSpeed, actionBrakingSpeed)
         currentSpeed = approach(currentSpeed, targetSpeed, bridge.petSpriteSize * 1.9f * dt)
         val previousX = params.x
-        val proposedX = params.x + walkTravel.advance(walkDirection * currentSpeed * dt)
+        val stepX = params.x + walkTravel.advance(walkDirection * currentSpeed * dt)
+        val arrived = target != null && (target - stepX) * walkDirection <= 0f
+        val proposedX = if (arrived && target != null) target else stepX
         val shouldReverse = CorgiEdgeMotion.shouldReverse(
             positionX = params.x,
             proposedX = proposedX,
@@ -180,10 +215,11 @@ class CorgiBehavior(
         bridge.animOffsetY = 0f
         bridge.animRotation = 0f
 
-        if (modeTimer >= modeDuration) chooseDogAction()
+        if (arrived || modeTimer >= modeDuration) chooseDogAction()
     }
 
     private fun startEdgeTurn() {
+        remainingWalk = (modeDuration - modeTimer).coerceAtLeast(0f)
         mode = Mode.TURN
         modeTimer = 0f
         turnTimer = 0f
@@ -201,7 +237,8 @@ class CorgiBehavior(
         bridge.animScaleX = turnStartDirection * if (pose.mirrored) -1f else 1f
         if (pose.finished) {
             walkDirection = -turnStartDirection
-            startWalk()
+            // Turning at a wall must not restart the entire outing on narrow screens.
+            if (remainingWalk > 0f) startWalk(remainingWalk, greetAfterWalk) else chooseDogAction()
         }
     }
 
@@ -223,13 +260,56 @@ class CorgiBehavior(
         if (modeTimer >= modeDuration) {
             val action: Mode? = pendingAction
             if (action == null) {
-                startWalk()
+                if (!startRoutineStep()) startWalk()
             } else {
                 pendingAction = null
                 val duration = pendingActionDuration
                 pendingActionDuration = 0f
                 changeMode(action, duration)
             }
+        }
+    }
+
+    override fun drawAtlasCell(canvas: Canvas, atlas: Bitmap, source: Rect, cell: RectF, index: Int) {
+        needPose?.let { signal ->
+            val actor = bodyLanguage
+            if (actor?.prepare(index, signal.jointTime, bridge.petStatus.energy, bridge.petStatus.bond, signal.gesture) == true)
+                actor.draw(canvas, cell, paint)
+            else super.drawAtlasCell(canvas, atlas, source, cell, index)
+            return
+        }
+        val seconds: Float? = when {
+            bridge.state == PetState.INTERACTING && showingLook && !isZooming && index == 22 -> interactionTimer - .3f
+            bridge.state != PetState.IDLE -> null
+            mode == Mode.LOOK && index == 22 -> modeTimer - .3f
+            isBowing && index == CorgiExpression.bowFrame(bridge.petStage) -> modeTimer
+            mode == Mode.ALERT && index == FRAME_ALERT -> modeTimer
+            else -> null
+        }
+        val body = bodyLanguage
+        if (body != null && seconds != null && !reducedMotionEnabled && canPlay() &&
+            body.prepare(index, seconds, bridge.petStatus.energy, bridge.petStatus.bond,
+                when {
+                    isBowing -> "bow"
+                    mode == Mode.ALERT && (reactions?.isCuddling == true || reactions?.isWagging == true) -> "wag"
+                    mode == Mode.ALERT && pendingAction == Mode.PLAY_BOW -> "launch"
+                    else -> null
+                })) {
+            body.draw(canvas, cell, paint)
+            return
+        }
+        if (mode == Mode.ALERT && index == FRAME_ALERT && bridge.state == PetState.IDLE &&
+            !reducedMotionEnabled && canPlay()) {
+            idle.draw(canvas, cell, modeTimer) { canvas.drawBitmap(atlas, source, cell, paint) }
+        } else super.drawAtlasCell(canvas, atlas, source, cell, index)
+    }
+
+    private fun updateLook(): Unit {
+        stopOnGround()
+        bridge.currentFrame = CorgiExpression.LOOK.frameAt(modeTimer)
+        if (modeTimer >= modeDuration) {
+            // Hold the final planted pose for a wag and one ear twitch.
+            if (canPlay() && !reducedMotionEnabled) changeMode(Mode.ALERT, 1.75f) else startWalk()
         }
     }
 
@@ -241,7 +321,8 @@ class CorgiBehavior(
         bridge.animOffsetY = abs(sin(modeTimer * 8f)) * 1.5f
         bridge.animRotation = walkDirection * sin(modeTimer * 7f) * 2f
         if (modeTimer >= modeDuration) {
-            if (random.nextFloat() < 0.58f) changeMode(Mode.DIG, 2.7f) else startWalk()
+            if (startRoutineStep()) return
+            if (canPlay() && random.nextFloat() < 0.58f) changeMode(Mode.DIG, 2.7f) else startWalk()
         }
     }
 
@@ -266,12 +347,16 @@ class CorgiBehavior(
 
     private fun updatePlayBow() {
         stopOnGround()
-        bridge.currentFrame = FRAME_PLAY_BOW
+        bridge.currentFrame = CorgiExpression.bowFrame(bridge.petStage)
         bridge.animScaleX = if (walkDirection >= 0f) 1f else -1f
         bridge.animScaleY = 1f
-        bridge.animOffsetY = -abs(sin(modeTimer * 8f)) * 2f
+        bridge.animOffsetY = 0f
         bridge.animRotation = 0f
-        if (modeTimer >= modeDuration) startWalk()
+        if (modeTimer >= modeDuration) {
+            if (startRoutineStep()) return
+            if (hasTurnArtwork && canPlay()) changeMode(Mode.LOOK, CorgiExpression.LOOK.durationSeconds)
+            else startWalk()
+        }
     }
 
     private fun updateRest() {
@@ -285,12 +370,80 @@ class CorgiBehavior(
         if (modeTimer >= modeDuration) startStandUpIfNeeded()
     }
 
-    private fun chooseDogAction() {
-        when (random.nextInt(0, 4)) {
-            0 -> changeMode(Mode.ALERT, 0.8f)
-            1 -> beginActionAfterPlant(Mode.SNIFF, 1.55f)
-            2 -> beginActionAfterPlant(Mode.PLAY_BOW, 1.05f)
-            else -> beginActionAfterPlant(Mode.REST, 2.2f)
+    private fun canPlay(): Boolean = !bridge.needsQuiet
+
+    internal override val toyProgress: Float?
+        get() = if (mode == Mode.PLAY_BOW && routine?.current == RoutineStep.PLAY) modeTimer / modeDuration else null
+
+    private fun startRoutineStep(): Boolean {
+        if (!canPlay() || reducedMotionEnabled || !hasTurnArtwork) return false
+        when (nextRoutineStep()) {
+            RoutineStep.WALK -> {
+                val distance = requireNotNull(routine).destination * maxWindowX() - (bridge.getWindowParams()?.x ?: 0)
+                val seconds = abs(distance) / (bridge.petSpriteSize * .58f * moodSpeedMultiplier()) + .7f
+                startWalk(seconds.coerceIn(.75f, 10f))
+                if (distance * walkDirection < 0f) startEdgeTurn()
+            }
+            RoutineStep.INSPECT -> beginActionAfterPlant(Mode.SNIFF, 1.4f)
+            RoutineStep.PLAY -> beginActionAfterPlant(Mode.PLAY_BOW, 1.45f)
+            RoutineStep.CONNECT -> beginActionAfterPlant(Mode.LOOK, CorgiExpression.LOOK.durationSeconds)
+            RoutineStep.SETTLE -> beginActionAfterPlant(Mode.REST, 3.2f)
+            null -> return false
+        }
+        return true
+    }
+
+    internal override val canSignal: Boolean get() = hasTurnArtwork && mode == Mode.ALERT && bodyLanguage != null
+
+    override val canInvite: Boolean
+        get() = hasTurnArtwork && (mode == Mode.WALK ||
+            (mode == Mode.ALERT && (pendingAction == null || pendingAction == Mode.LOOK)))
+
+    internal override fun onContextPose(pose: com.pixelpals.app.feature.home.ContextPose): Unit {
+        val moment: BondMoment = pose.dogMoment ?: return
+        if (!canInvite || reducedMotionEnabled || !canPlay()) return
+        if (pose == com.pixelpals.app.feature.home.ContextPose.INVITE && mode == Mode.ALERT) {
+            val x: Float = (bridge.getWindowParams()?.x ?: 0) / maxWindowX().coerceAtLeast(1).toFloat()
+            val target: Float? = reactions?.destination(x, favoriteSpot)
+            if (target != null) {
+                val distance: Float = (target - x) * maxWindowX()
+                val duration: Float = abs(distance) / (bridge.petSpriteSize * .58f * moodSpeedMultiplier()) + .3f
+                startWalk(duration.coerceIn(.6f, 1.65f), CorgiExpression.INVITE)
+                if (distance * walkDirection < 0f) startEdgeTurn()
+                return
+            }
+        }
+        if (pose == com.pixelpals.app.feature.home.ContextPose.WAG && mode == Mode.ALERT) {
+            pendingAction = null
+            changeMode(Mode.ALERT, 1.65f)
+        } else onBondMoment(moment)
+    }
+
+    override fun onBondMoment(moment: BondMoment): Unit {
+        if (!hasTurnArtwork || !canPlay() || reducedMotionEnabled) return
+        if (mode == Mode.ALERT && (pendingAction == null || pendingAction == Mode.LOOK)) {
+            greetAfterWalk = moment.corgiPose(temperament)
+            chooseDogAction()
+        } else if (mode == Mode.WALK) {
+            greetAfterWalk = moment.corgiPose(temperament)
+            modeDuration = minOf(modeDuration, modeTimer + .4f)
+        }
+    }
+
+    private fun chooseDogAction(): Unit {
+        val greeting: CorgiExpression? = greetAfterWalk
+        greetAfterWalk = null
+        if (!canPlay()) {
+            beginActionAfterPlant(Mode.REST, 4.5f)
+            return
+        }
+        if (greeting == null && startRoutineStep()) return
+        when (greeting ?: temperament.nextExpression(bridge.petStatus.bond)) {
+            CorgiExpression.LOOK -> if (hasTurnArtwork) beginActionAfterPlant(Mode.LOOK, CorgiExpression.LOOK.durationSeconds)
+                else beginActionAfterPlant(Mode.ALERT, .8f)
+            CorgiExpression.SNIFF -> beginActionAfterPlant(Mode.SNIFF, if (bridge.petStage == PetStage.BABY) 1f else 1.55f)
+            CorgiExpression.INVITE -> beginActionAfterPlant(Mode.PLAY_BOW, if (bridge.petStage == PetStage.BABY) .65f else .9f)
+            CorgiExpression.BLINK -> beginActionAfterPlant(Mode.REST, if (bridge.petStage == PetStage.BABY) 2.6f else 3.4f)
         }
     }
 
@@ -372,10 +525,11 @@ class CorgiBehavior(
         return PetStageVisuals.stageAssetPath(petType, bridge.petStage, POSTURE_ATLAS_PATH)
     }
 
-    private fun startWalk() {
+    private fun startWalk(duration: Float = temperament.nextWalkSeconds(), greeting: CorgiExpression? = null) {
+        greetAfterWalk = greeting
         pendingAction = null
         pendingActionDuration = 0f
-        changeMode(Mode.WALK, 3.8f + random.nextFloat() * 2.2f)
+        changeMode(Mode.WALK, duration)
         currentSpeed = 0f
         gaitDistance = 0f
         walkTravel.reset()
@@ -417,6 +571,7 @@ class CorgiBehavior(
     }
 
     override fun onInteract() {
+        greetAfterWalk = null
         cancelTurn()
         cancelZoomie()
         super.onInteract()
@@ -426,7 +581,9 @@ class CorgiBehavior(
         interactionTimer = 0f
         currentSpeed = 0f
         clearTransforms()
-        bridge.showBubble("✨🐾")
+        showingLook = hasTurnArtwork && (lookOnTouch || !canPlay())
+        lookOnTouch = !showingLook
+        bridge.showBubble(if (showingLook) "💛" else "✨🐾")
         bridge.playHaptic(30)
     }
 
@@ -437,6 +594,15 @@ class CorgiBehavior(
         }
         interactionTimer += dt
         stopOnGround()
+        if (showingLook || reducedMotionEnabled) {
+            clearTransforms()
+            bridge.currentFrame = if (reducedMotionEnabled) FRAME_ALERT else CorgiExpression.LOOK.frameAt(interactionTimer)
+            if (interactionTimer >= CorgiExpression.LOOK.durationSeconds) {
+                bridge.state = PetState.IDLE
+                startWalk()
+            }
+            return
+        }
         bridge.currentFrame = FRAME_BELLY_RUB
         bridge.animScaleX = if (walkDirection >= 0f) 1f else -1f
         bridge.animScaleY = 1f
@@ -496,6 +662,7 @@ class CorgiBehavior(
     }
 
     override fun onFling(velocityX: Float, velocityY: Float) {
+        greetAfterWalk = null
         cancelTurn()
         cancelZoomie()
         pendingAction = null
@@ -538,7 +705,9 @@ class CorgiBehavior(
     }
 
     override fun updateDrag(dt: Float) {
+        greetAfterWalk = null
         super.updateDrag(dt)
+        if (mode == Mode.LOOK || pendingAction != null) startWalk()
         cancelTurn()
         cancelZoomie()
         cancelPostureTransition()
@@ -568,7 +737,7 @@ class CorgiBehavior(
 
     fun resumeAfterFetch(facingLeft: Boolean): Unit = resumeAfterCare(facingLeft, false)
 
-    fun resumeAfterCare(facingLeft: Boolean, wasResting: Boolean): Unit {
+    fun resumeAfterCare(facingLeft: Boolean, wasResting: Boolean, completed: Boolean = false): Unit {
         pendingAction = null
         pendingActionDuration = 0f
         reset()
@@ -586,6 +755,10 @@ class CorgiBehavior(
         } else {
             changeMode(if (wasResting) Mode.REST else Mode.ALERT, .65f)
             bridge.currentFrame = if (wasResting) FRAME_REST else FRAME_DRAG
+            if (completed && !wasResting && hasTurnArtwork && canPlay() && !reducedMotionEnabled) {
+                pendingAction = Mode.LOOK
+                pendingActionDuration = CorgiExpression.LOOK.durationSeconds
+            }
         }
         bridge.animScaleX = walkDirection
     }
@@ -603,7 +776,6 @@ class CorgiBehavior(
         const val FRAME_DRAG = 0
         // Frame 1 has lifted paws: holding it at rest makes Corgi look lame.
         const val FRAME_ALERT = FRAME_DRAG
-        const val FRAME_PLAY_BOW = 2
         const val FRAME_SNIFF = 3
         const val FRAME_DIG = 4
         const val FRAME_BONE = 5

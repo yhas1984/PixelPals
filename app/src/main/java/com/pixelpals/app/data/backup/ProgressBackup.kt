@@ -85,7 +85,7 @@ internal val RETIRED_PET_IDS: Set<String> = setOf("nube_michi", "jelly", "piru")
 internal fun isRetiredPetId(id: String): Boolean = id.lowercase() in RETIRED_PET_IDS
 
 /**
- * Versioned local progress snapshot (format v2).
+ * Versioned local progress snapshot (format v3).
  *
  * Only earned, non-purchasable progress belongs here. Coins (the wallet bond),
  * Play entitlements and coin-bought product entitlements stay on the device
@@ -453,7 +453,7 @@ object ProgressBackupCodec {
         .put("completedAt", completedAt).put("finalCollectorPetId", finalCollectorPetId)
 
     private fun treasureStateFrom(o: JSONObject): TreasureCollectionStateEntity {
-        val collector: String = o.text("finalCollectorPetId")
+        val collector: String = o.text("finalCollectorPetId").takeUnless(::isRetiredPetId).orEmpty()
         require(collector.isEmpty() || PetType.entries.any { it.name.lowercase() == collector }) {
             "finalCollectorPetId"
         }

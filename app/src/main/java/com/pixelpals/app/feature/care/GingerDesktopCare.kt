@@ -56,17 +56,19 @@ class GingerDesktopCare(
     override val isActive: Boolean get() = yarnActive || species.isActive
     override val isMovingPet: Boolean get() = yarnActive
 
-    override fun start(action: CareSceneAction, facingLeft: Boolean, fetchPlan: CorgiFetchPlan?): Unit {
+    override fun start(action: CareSceneAction, facingLeft: Boolean, fetchPlan: CorgiFetchPlan?,
+                       answersSignal: Boolean): Unit {
         if (isActive) return
-        species.start(action, facingLeft, fetchPlan)
+        species.start(action, facingLeft, fetchPlan, answersSignal)
     }
 
     /** Called by PetView for PLAY; other actions and reduced motion keep the species bank. */
-    fun startGinger(action: CareSceneAction, facingLeft: Boolean, yarnPlan: GingerYarnDesktopPlan?): Unit {
+    fun startGinger(action: CareSceneAction, facingLeft: Boolean, yarnPlan: GingerYarnDesktopPlan?,
+                    answersSignal: Boolean = false): Unit {
         if (isActive) return
         if (action != CareSceneAction.PLAY || yarnPlan == null ||
             !ValueAnimator.areAnimatorsEnabled() || preferences.reducedMotion) {
-            species.start(action, facingLeft, null)
+            species.start(action, facingLeft, null, answersSignal)
             return
         }
         this.action = action
@@ -80,7 +82,7 @@ class GingerDesktopCare(
             try {
                 val request: CareSceneRequest = CareSceneRequest(
                     UUID.randomUUID().toString(), sessionOwner, PetType.GINGER, action,
-                    CareSceneOrigin.OVERLAY, CareSceneMode.AUTOMATIC,
+                    CareSceneOrigin.OVERLAY, CareSceneMode.AUTOMATIC, answersSignal,
                 )
                 if (!coordinator.start(request)) {
                     finishYarn(CareSceneResult.Unavailable)
@@ -107,6 +109,7 @@ class GingerDesktopCare(
                     startX = activePlan.startWorldX,
                     startY = GingerYarnPlay.FLOOR_Y,
                     ballStartX = activePlan.ballStartWorldX,
+                    kitten = stage == PetStage.BABY,
                 )
                 emitFrame()
                 coordinator.session.collect { current: CareSceneSession? ->
@@ -167,6 +170,7 @@ class GingerDesktopCare(
                 ballY = activePlan.ballCenterY(routine.ballLift),
                 ballRotation = routine.ballRotation,
                 facingLeft = routine.facingLeft,
+                bounceScale = if (routine.phase == GingerYarnPlay.Phase.DONE) 0f else 1f,
             ),
         )
     }

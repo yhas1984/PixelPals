@@ -6,6 +6,7 @@ import com.pixelpals.app.core.analytics.NoOpAnalyticsTracker
 import com.pixelpals.app.core.analytics.AnalyticsTracker
 import com.pixelpals.app.core.analytics.LogcatAnalyticsTracker
 import com.pixelpals.app.data.repository.PixelPalsRepository
+import com.pixelpals.app.feature.home.CompanionPreferences
 import com.pixelpals.app.feature.store.billing.BillingRepository
 import com.pixelpals.app.feature.store.billing.DebugPreviewBillingRepository
 import com.pixelpals.app.feature.store.billing.GooglePlayBillingRepository
@@ -20,8 +21,15 @@ import kotlinx.coroutines.SupervisorJob
 object AppServices {
     @Volatile private var companionRepository: com.pixelpals.app.feature.home.CompanionRepository? = null
     fun companions(context: Context): com.pixelpals.app.feature.home.CompanionRepository = companionRepository ?: synchronized(this) {
-        companionRepository ?: com.pixelpals.app.feature.home.CompanionRepository(context.applicationContext,
-            economy = repository(context)).also { companionRepository = it }
+        val app = context.applicationContext
+        companionRepository ?: com.pixelpals.app.feature.home.CompanionRepository(
+            app, economy = repository(app),
+            onStageChanged = { pet ->
+                if (com.pixelpals.app.data.prefs.SelectedPetStore(app).load() == pet) {
+                    com.pixelpals.app.PetService.requestOverlayReload(app)
+                }
+            },
+        ).also { companionRepository = it }
     }
     val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     @Volatile private var careScenes: CareSceneCoordinator? = null
@@ -36,6 +44,9 @@ object AppServices {
                 val result: CareSceneResult = repository(appContext).completeCareScene(request.pet, request.action)
                 if (result is CareSceneResult.Completed) {
                     // Ancillary work cannot turn an already committed action into a retryable error.
+                    runCatching {
+                        CompanionPreferences(appContext).responses(request.pet).completed(request, result)
+                    }
                     runCatching {
                         PetCareNotificationManager.cancel(appContext)
                         PetCareNotificationScheduler.schedule(appContext)

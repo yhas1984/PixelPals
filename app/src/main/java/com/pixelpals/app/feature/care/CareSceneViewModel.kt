@@ -57,12 +57,13 @@ class CareSceneViewModel(
         }
     }
 
-    fun start(action: CareSceneAction, mode: CareSceneMode): Unit {
+    fun start(action: CareSceneAction, mode: CareSceneMode, answersSignal: Boolean = false): Unit {
         if (startJob?.isActive == true || state.value.isBusy) return
         startJob = viewModelScope.launch {
             try {
                 mutableState.update { it.copy(hasError = false) }
-                val request: CareSceneRequest = CareSceneRequest(UUID.randomUUID().toString(), owner, pet, action, origin, mode)
+                val request: CareSceneRequest = CareSceneRequest(UUID.randomUUID().toString(), owner, pet, action,
+                    origin, mode, answersSignal)
                 if (!coordinator.start(request)) mutableState.update { it.copy(hasError = true) }
             } catch (exception: CancellationException) { throw exception
             } catch (_: Exception) { mutableState.update { it.copy(hasError = true) } }

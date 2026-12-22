@@ -10,6 +10,7 @@ import android.graphics.RectF
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.motion.GingerArtworkScale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -22,7 +23,7 @@ import java.io.File
 class GingerHomeTurnRenderingTest {
     @Test fun optionalAtlasTurnKeepsTheActorPlantedAndCommitsBothHeadings(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val art = HomeLocomotion.load(context, PetType.GINGER)
+        val art = HomeLocomotion.load(context, PetType.GINGER, PetStage.ADULT)
         assertEquals(.50f, art.turnDurationSeconds, 0f)
         assertEquals(.30f, art.turnCommitSeconds, 0f)
         val atlas = context.assets.open("pets/ginger/ginger_turn_v2.png").use {
@@ -77,7 +78,7 @@ class GingerHomeTurnRenderingTest {
 
     @Test fun reducedMotionUsesTheStableRestingPoseAndSceneWiresGingerTiming(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val art = HomeLocomotion.load(context, PetType.GINGER)
+        val art = HomeLocomotion.load(context, PetType.GINGER, PetStage.ADULT)
         val motion = CompanionMotion(turnDurationSeconds = art.turnDurationSeconds, turnCommitSeconds = art.turnCommitSeconds, gingerPostures = true)
         val actual = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
         val expected = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
@@ -96,7 +97,7 @@ class GingerHomeTurnRenderingTest {
         } finally { actual.recycle(); expected.recycle() }
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val scene = HomeSceneView(context)
-            runBlocking { scene.loadPet(PetType.GINGER) }
+            runBlocking { scene.loadPet(PetType.GINGER, PetStage.ADULT) }
             val field = HomeSceneView::class.java.getDeclaredField("motion").apply { isAccessible = true }
             val wired = field.get(scene) as CompanionMotion
             assertEquals(.50f, wired.turnDurationSeconds, 0f)

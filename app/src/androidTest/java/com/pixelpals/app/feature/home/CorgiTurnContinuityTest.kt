@@ -9,6 +9,7 @@ import android.graphics.RectF
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.motion.CorgiArtworkScale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -22,7 +23,7 @@ class CorgiTurnContinuityTest {
     @Test fun realAtlasTurnUsesTheSameCameraAndRelativeMirrorsInBothDirections(): Unit = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        val art = HomeLocomotion.load(context, PetType.CORGI)
+        val art = HomeLocomotion.load(context, PetType.CORGI, PetStage.ADULT)
         assertEquals(.56f, art.turnDurationSeconds, 0f)
         assertEquals(.56f, art.turnCommitSeconds, 0f)
         val atlas = context.assets.open("pets/corgi/corgi_motion_v2.png").use {
@@ -80,7 +81,7 @@ class CorgiTurnContinuityTest {
 
     @Test fun reducedMotionUsesOriginalIdleFrameAndNeverTurnFrames() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val art = HomeLocomotion.load(context, PetType.CORGI)
+        val art = HomeLocomotion.load(context, PetType.CORGI, PetStage.ADULT)
         val motion = CompanionMotion(turnDurationSeconds = art.turnDurationSeconds, turnCommitSeconds = art.turnCommitSeconds)
         val actual = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
         val expected = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
@@ -107,7 +108,7 @@ class CorgiTurnContinuityTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {
             val scene = HomeSceneView(instrumentation.targetContext)
-            runBlocking { scene.loadPet(PetType.CORGI) }
+            runBlocking { scene.loadPet(PetType.CORGI, PetStage.ADULT) }
             val motion = HomeSceneView::class.java.getDeclaredField("motion").apply { isAccessible = true }.get(scene) as CompanionMotion
             assertEquals(.56f, motion.turnDurationSeconds, 0f)
         }

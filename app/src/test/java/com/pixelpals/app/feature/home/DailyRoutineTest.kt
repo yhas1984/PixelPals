@@ -1,0 +1,127 @@
+package com.pixelpals.app.feature.home
+
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.*
+import com.pixelpals.app.core.stage.PetStage
+import org.junit.Assert.*
+import org.junit.Test
+
+class DailyRoutineTest {
+    private val pets = listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)
+    private val base = LearnedPersonality.initial
+    private fun DailyRoutine.waitUntilReady(energy: Int = 75, profile: LearnedPersonality = base) {
+        repeat(900) {
+            advance(.1f, true, energy, profile)
+            if (ready) return
+        }
+        fail("No routine after 90 visible seconds")
+    }
+    private fun DailyRoutine.outing(energy: Int = 75, profile: LearnedPersonality = base): List<RoutineStep> {
+        waitUntilReady(energy, profile)
+        return List(3) { requireNotNull(next(.5f, null)) }.also {
+            assertFalse(busy)
+            assertNull(next(.5f, null))
+        }
+    }
+
+    @Test fun changingHostsOrDroppingEnergyCancelsTheSequenceWithoutAnImmediateRestart() {
+        val daily = DailyRoutine(PetType.CORGI, PetStage.ADULT, SeededPetRandom(8))
+        daily.advance(3600f, true, 80, base)
+        assertFalse(daily.ready)
+        for (blocked in listOf(false, true)) {
+            daily.waitUntilReady()
+            assertNotNull(daily.next(.5f, null))
+            assertTrue(daily.busy)
+            daily.advance(.1f, !blocked, if (blocked) 90 else 22, base)
+            assertNull(daily.current)
+            assertNull(daily.next(.5f, null))
+            repeat(50) { daily.advance(.1f, true, 80, base) }
+            assertFalse(daily.ready)
+        }
+        daily.waitUntilReady()
+        daily.next(.5f, null)
+        repeat(330) { daily.advance(.1f, true, 80, base) }
+        assertFalse(daily.busy)
+        assertNull(daily.current)
+    }
+
+    @Test fun noGamesIfTiredAndNoSupportForOtherPets() {
+        for (pet in pets) for (stage in PetStage.entries) {
+            val daily = DailyRoutine(pet, stage, SeededPetRandom(42), { 21 }, { BondMoment.PLAY })
+            repeat(20) { assertFalse(RoutineStep.PLAY in daily.outing(49)) }
+        }
+        val other = DailyRoutine(PetType.MOKI, PetStage.ADULT)
+        repeat(500) { other.advance(.1f, true, 99, base) }
+        assertNull(other.next(.1f, null))
+    }
+
+    @Test fun speciesAndTimeInfluenceActivitiesAndNoPlanRepeatsImmediately() {
+        for (pet in pets) for (stage in PetStage.entries) {
+            val daily = DailyRoutine(pet, stage, SeededPetRandom(57), { 22 })
+            val trips = List(80) { daily.outing() }
+            assertTrue(trips.zipWithNext().none { it.first == it.second })
+            val lights = listOf(RoutineStep.WALK, RoutineStep.PLAY, RoutineStep.INSPECT)
+            assertEquals(pet == PetType.LUMI, lights in trips)
+            val morning = DailyRoutine(pet, stage, SeededPetRandom(57), { 8 })
+            assertFalse(lights in List(80) { morning.outing() })
+        }
+    }
+
+    @Test fun personalityAndRitualAffectGameFrequency() {
+        fun games(profile: LearnedPersonality, ritual: BondMoment?): Int {
+            val daily = DailyRoutine(PetType.GINGER, PetStage.ADULT, SeededPetRandom(901), { 9 }, { ritual })
+            return List(300) { daily.outing(85, profile) }.count { RoutineStep.PLAY in it }
+        }
+        val playful = LearnedPersonality(Temperament.PLAYFUL, 8, 1f, 0f, 0f)
+        assertTrue(games(playful, null) > games(base, null))
+        assertTrue(games(playful, BondMoment.PET) < games(playful, BondMoment.PLAY))
+    }
+
+    @Test fun quietVisitUsesLearnedSpotAndStopsWithinTheRoomAtBothStages() {
+        for (stage in PetStage.entries) {
+            val daily = DailyRoutine(PetType.GINGER, stage)
+            daily.waitUntilReady(42)
+            assertEquals(RoutineStep.WALK, daily.next(.5f, .18f))
+            assertEquals(.18f, daily.destination, .001f)
+            val motion = CompanionMotion(gingerPostures = true)
+            motion.visitSpot(daily.destination)
+            for (frame in 0..400) {
+                motion.advance(.05f, 0f, 0f, 1f, 35)
+                if (motion.activity == CompanionActivity.OBSERVE) break
+            }
+            assertEquals(CompanionActivity.OBSERVE, motion.activity)
+            assertEquals(140f + .18f * 720f, motion.x, .5f)
+        }
+    }
+
+    @Test fun gingerLandsBesideTheRoomToyBeforeGrooming() {
+        for (slot in listOf(137.5f, 312.5f, 487.5f, 662.5f, 837.5f)) {
+            for (seed in 0..50) {
+                val play = GingerYarnPlay(GingerYarnPlay.standX(slot), 610f, slot, kotlin.random.Random(seed),
+                    kitten = seed % 2 == 0, clearLanding = true)
+                repeat(400) { play.advance(.05f) }
+                assertEquals(GingerYarnPlay.Phase.DONE, play.phase)
+                assertEquals(slot, play.ballX, .01f)
+                assertTrue("$slot $seed ${play.x}", kotlin.math.abs(play.x - slot) >= 169f)
+                assertTrue(play.x in 140f..860f)
+            }
+        }
+    }
+
+    @Test fun lumiTurnsBeforeFollowingTheLightAndAUserTapWins() {
+        val controller = LumiMotionController(SeededPetRandom(8))
+        val clips = listOf("walk", "turn", "idle", "front_social", "magic")
+        controller.setSpec(LumiMotionSpec(clips.associateWith { LumiMotionClip(it, listOf(0, 1), false, .1f) }))
+        controller.updateViewport(1000, 1800, 200f, 0, 0)
+        controller.setPosition(600f, 1300f)
+        controller.visitSpot(.2f)
+        assertEquals(LumiMode.TURN, controller.mode)
+        for (step in 0..200) if (controller.update(.05f, false).mode == LumiMode.IDLE) break
+        assertEquals(260f, controller.getPose().x, .1f)
+        controller.visitSpot(.8f)
+        assertEquals("front_social", controller.startInteraction())
+        repeat(6) { controller.update(.05f, false) }
+        assertEquals(LumiMode.IDLE, controller.mode)
+        assertEquals(260f, controller.getPose().x, .1f)
+    }
+}

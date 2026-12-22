@@ -4,12 +4,12 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.RectF
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
@@ -30,7 +30,12 @@ import kotlin.math.abs
 @RunWith(AndroidJUnit4::class)
 class ScheduledSleepSpeciesSizeTest {
     @Test
-    fun scheduledSleepUsesSpeciesSizeAndKeepsTheBodySupported(): Unit = runBlocking {
+    fun scheduledSleepUsesSpeciesSizeAndKeepsTheBodySupported(): Unit = verifyScheduledSleep(PetStage.ADULT)
+
+    @Test
+    fun scheduledSleepAlsoSupportsBabyArtwork(): Unit = verifyScheduledSleep(PetStage.BABY)
+
+    private fun verifyScheduledSleep(stage: PetStage): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val size: Float = 180f
         val ground: Float = 220f
@@ -39,7 +44,7 @@ class ScheduledSleepSpeciesSizeTest {
         sheet.eraseColor(Color.rgb(250, 247, 239))
         try {
             listOf(PetType.TELA, PetType.CORGI, PetType.TARO).forEachIndexed { index, pet ->
-                val art: HomeLocomotion = HomeLocomotion.load(context, pet)
+                val art: HomeLocomotion = HomeLocomotion.load(context, pet, stage)
                 val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
                 val scheduled: ScheduledPetSleep = ScheduledPetSleep(context, pet, scope)
                 try {
@@ -52,7 +57,7 @@ class ScheduledSleepSpeciesSizeTest {
                     try {
                         actual.eraseColor(Color.TRANSPARENT)
                         expected.eraseColor(Color.TRANSPARENT)
-                        val tint = PorterDuffColorFilter(Color.MAGENTA, PorterDuff.Mode.SRC_IN)
+                        val tint = bodyMask
                         scheduled.draw(Canvas(actual), size, ground - actual.height / 2f, false, tint)
                         val expectedSize: Float = size * PetArtworkScale.speciesSize(pet) * art.desktopSizeAdjustment
                         val expectedTarget: RectF = RectF(
@@ -64,8 +69,8 @@ class ScheduledSleepSpeciesSizeTest {
                         art.draw(Canvas(expected), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
                             colorFilter = tint
                         }, expectedTarget, motion, false)
-                        val actualBounds: Bounds = requireNotNull(magentaBounds(actual))
-                        val expectedBounds: Bounds = requireNotNull(magentaBounds(expected))
+                        val actualBounds: Bounds = requireNotNull(magentaBounds(actual)) { "$pet $stage missing scheduled body" }
+                        val expectedBounds: Bounds = requireNotNull(magentaBounds(expected)) { "$pet $stage missing home body" }
                         assertTrue("${pet.name} body width", abs(expectedBounds.width() - actualBounds.width()) <= 2)
                         assertTrue("${pet.name} body height", abs(expectedBounds.height() - actualBounds.height()) <= 2)
                         assertTrue("${pet.name} body center", abs(expectedBounds.centerX() - actualBounds.centerX()) <= 2f)
@@ -82,6 +87,8 @@ class ScheduledSleepSpeciesSizeTest {
                     scope.cancel()
                 }
             }
+            // The desktop handoff below compares the extended 43-frame adult atlas.
+            if (stage == PetStage.BABY) return@runBlocking
             val scheduledTile: Bitmap = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888)
             val desktopTile: Bitmap = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888)
             val scheduledScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -94,7 +101,7 @@ class ScheduledSleepSpeciesSizeTest {
                 behavior = TelaBehavior(bridge, SeededPetRandom(38))
             }
             try {
-                setPrivate(scheduledTela, "art", HomeLocomotion.load(context, PetType.TELA))
+                setPrivate(scheduledTela, "art", HomeLocomotion.load(context, PetType.TELA, stage))
                 setPrivate(scheduledTela, "bedLoaded", true)
                 val scheduledMotion: CompanionMotion = getPrivate(scheduledTela, "motion")
                 repeat(100) { scheduledMotion.advanceScheduledRest(true, .1f) }
@@ -106,7 +113,7 @@ class ScheduledSleepSpeciesSizeTest {
                     val scheduledArt: HomeLocomotion = getPrivate(scheduledTela, "art")
                     bridge.currentFrame = scheduledArt.restFrameForHandoff(scheduledMotion, false) ?: 39
                     val baseline: Float = requireNotNull(behavior.careBaselineOffsetY)
-                    val tint = PorterDuffColorFilter(Color.MAGENTA, PorterDuff.Mode.SRC_IN)
+                    val tint = bodyMask
                     for (tinted: Boolean in listOf(false, true)) {
                         scheduledTile.eraseColor(Color.TRANSPARENT)
                         desktopTile.eraseColor(Color.TRANSPARENT)
@@ -176,6 +183,14 @@ class ScheduledSleepSpeciesSizeTest {
     }
 
     private companion object {
+        // Threshold before compositing. Baby Corgi has mostly alpha 253, and a translucent
+        // SRC_IN tint would blend with the bed on one canvas and transparency on the other.
+        val bodyMask = ColorMatrixColorFilter(floatArrayOf(
+            0f, 0f, 0f, 0f, 255f,
+            0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 255f,
+            0f, 0f, 0f, 255f, -127f * 255f,
+        ))
         val labelPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.DKGRAY
             textSize = 16f

@@ -19,6 +19,24 @@ class CareSceneCoordinatorTest {
         action: CareSceneAction = CareSceneAction.FEED): CareSceneRequest =
         CareSceneRequest(id, owner, PetType.CORGI, action, origin, CareSceneMode.AUTOMATIC)
 
+    @Test fun onlySuccessfulMatchingSelectionsCarryAnAnswerToTheResult(): Unit = runTest {
+        val effects = mutableListOf<String>()
+        val coordinator = CareSceneCoordinator(this, { snapshot }, {
+            effects.add(it.id)
+            if (it.id == "error") CareSceneResult.Error else CareSceneResult.Completed(snapshot, snapshot)
+        })
+        for (id in listOf("ignored", "cancel", "error", "accepted")) {
+            assertTrue(coordinator.start(request(id).copy(answersSignal = id != "ignored")))
+            if (id == "cancel") coordinator.cancel("room")
+            repeat(2) { coordinator.complete(id) }
+            runCurrent()
+            val result = coordinator.session.value?.result
+            assertEquals(id == "accepted", (result as? CareSceneResult.Completed)?.answeredSignal == true)
+            coordinator.cancel("room")
+        }
+        assertEquals(listOf("ignored", "error", "accepted"), effects)
+    }
+
     @Test fun duplicateCallbacksAndReopenedRequestsNeverRepeatEffect(): Unit = runTest {
         var count: Int = 0
         val coordinator: CareSceneCoordinator = CareSceneCoordinator(this, { snapshot }, {

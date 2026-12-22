@@ -36,6 +36,16 @@ internal class HomeSpriteFrames(frames: List<Pair<Bitmap, Rect>>, private val an
     private val extent = this.frames.maxOf { maxOf(it.visible.width(), it.visible.height()) }.toFloat()
     private val destination = RectF()
 
+    /** Map a source-cell landmark through the same crop and fixed camera as draw(). */
+    fun mapPoint(target: RectF, index: Int, u: Float, v: Float, out: android.graphics.PointF): Unit {
+        val frame = frames[index]
+        val src = if (anchor != null) frame.cell else frame.visible
+        bounds(target, index, destination)
+        val x = (frame.cell.left - src.left + frame.cell.width() * u) / src.width()
+        val y = (frame.cell.top - src.top + frame.cell.height() * v) / src.height()
+        out.set(destination.left + destination.width() * x, destination.top + destination.height() * y)
+    }
+
     /** Convert the home fit to a source-cell camera without using a changing pose's bounds. */
     fun targetSizeAdjustment(referenceCellScale: Float): Float =
         referenceCellScale / (cellScale ?: (.8f * frames.first().cell.width() / extent))
@@ -47,6 +57,17 @@ internal class HomeSpriteFrames(frames: List<Pair<Bitmap, Rect>>, private val an
         if (frameMirrors?.getOrNull(index) == true) canvas.scale(-1f, 1f, target.centerX(), target.centerY())
         canvas.drawBitmap(frame.bitmap, if (anchor != null) frame.cell else frame.visible, destination, paint)
         canvas.restore()
+    }
+
+    /** Reconstruct the full source cell, including padding trimmed by the legacy camera. */
+    fun cellBounds(target: RectF, index: Int, out: RectF): Unit {
+        val frame: Frame = frames[index]
+        bounds(target, index, out)
+        if (anchor != null) return
+        val scale: Float = out.width() / frame.visible.width()
+        val left: Float = out.left - (frame.visible.left - frame.cell.left) * scale
+        val top: Float = out.top - (frame.visible.top - frame.cell.top) * scale
+        out.set(left, top, left + frame.cell.width() * scale, top + frame.cell.height() * scale)
     }
 
     fun bounds(target: RectF, index: Int, output: RectF): Unit {

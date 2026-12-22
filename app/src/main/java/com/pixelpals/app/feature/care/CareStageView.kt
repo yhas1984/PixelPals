@@ -78,6 +78,9 @@ class CareStageView(context: Context) : View(context) {
     private var yarnGeneration: Int = 0
     private var yarnArt: GingerYarnArt? = null
     private var yarnPlay: GingerYarnPlay? = null
+    // Manual play keeps its normal pointer target and timeout until the user releases the toy.
+    internal val isPlayingYarn: Boolean
+        get() = yarnActive && controller?.let { it.hasContact && !it.isCancelled } == true
     private fun isMotionEnabled(): Boolean = ValueAnimator.areAnimatorsEnabled() && !preferences.reducedMotion
     private val frame: Runnable = object : Runnable {
         override fun run(): Unit {
@@ -86,7 +89,7 @@ class CareStageView(context: Context) : View(context) {
             val delta: Long = if (lastFrame == 0L) 0L else (now - lastFrame).coerceAtMost(100L)
             lastFrame = now
             idleTimeMs += delta
-            if (yarnActive) {
+            if (isPlayingYarn) {
                 val routine: GingerYarnPlay? = yarnPlay
                 if (routine != null) {
                     routine.advance(delta / 1000f)
@@ -254,7 +257,7 @@ class CareStageView(context: Context) : View(context) {
             }
             canvas.restore()
         }
-        if (yarnActive) {
+        if (isPlayingYarn) {
             val art: GingerYarnArt = yarnArt ?: return
             val play: GingerYarnPlay = yarnPlay ?: return
             drawYarnStage(canvas, art, play)

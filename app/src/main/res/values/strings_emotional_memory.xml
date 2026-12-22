@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reunion_dog_days">You’re back!</string>
+    <string name="reunion_cat_days">My human!</string>
+    <string name="reunion_fox_days">Together again!</string>
+    <string name="reunion_dog_hours">Woof, it’s you!</string>
+    <string name="reunion_cat_hours">Mew, hello!</string>
+    <string name="reunion_fox_hours">Hi, my light!</string>
+    <string name="ritual_ball">Our ball!</string>
+    <string name="ritual_yarn">Our yarn!</string>
+    <string name="ritual_star">Our star!</string>
+    <string name="ritual_food">That smell!</string>
+    <string name="ritual_pet">Our cuddles!</string>
+    <string name="memory_ritual_pet">%1$s knows this is your usual time for cuddles.</string>
+    <string name="memory_ritual_ball">%1$s remembers playing fetch with you around this time.</string>
+    <string name="memory_ritual_yarn">%1$s knows this is when you usually play with yarn.</string>
+    <string name="memory_ritual_star">%1$s remembers the stars you catch together around this time.</string>
+    <string name="memory_ritual_food">%1$s recognizes your usual mealtime.</string>
+    <string name="memory_recent_pet">%1$s remembers the cuddles you shared %2$s.</string>
+    <string name="memory_recent_ball">%1$s remembers playing fetch with you %2$s.</string>
+    <string name="memory_recent_yarn">%1$s remembers playing with yarn with you %2$s.</string>
+    <string name="memory_recent_star">%1$s remembers catching stars with you %2$s.</string>
+    <string name="memory_recent_food">%1$s remembers the meal you shared %2$s.</string>
+    <string name="memory_yesterday">yesterday</string>
+    <string name="memory_days_ago">%1$d days ago</string>
+</resources>

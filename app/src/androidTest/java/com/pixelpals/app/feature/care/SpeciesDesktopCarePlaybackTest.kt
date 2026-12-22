@@ -124,6 +124,7 @@ class SpeciesDesktopCarePlaybackTest {
         var effects: Int = 0
         var finished: Int = 0
         var renderedFrames: Int = 0
+        var playedWithLumi = false
         var outcome: CareSceneResult? = null
         val bitmap: Bitmap = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888)
         val coordinator: CareSceneCoordinator = CareSceneCoordinator(scope, { status }, {
@@ -140,11 +141,12 @@ class SpeciesDesktopCarePlaybackTest {
             outcome = result
         }
         try {
-            care.start(action, facingLeft = false)
+            care.start(action, facingLeft = false, answersSignal = action == CareSceneAction.PET)
             withTimeout(10_000L) {
                 while (care.isActive && coordinator.session.value == null) delay(1L)
             }
             yield()
+            if (care.isActive) assertEquals(action == CareSceneAction.PET, coordinator.session.value?.request?.answersSignal)
             if (cancel) {
                 care.advance(.2f)
                 care.cancel()
@@ -152,11 +154,14 @@ class SpeciesDesktopCarePlaybackTest {
             withTimeout(10_000L) {
                 while (care.isActive) {
                     care.advance(.1f)
+                    if (pet == PetType.LUMI && care.isPlaying) playedWithLumi = true
                     if (care.draw(Canvas(bitmap), 160)) renderedFrames++
                     delay(1L)
                 }
             }
             repeat(5) { care.advance(1f) }
+            assertFalse(care.isPlaying)
+            if (pet == PetType.LUMI && !cancel) assertEquals(action == CareSceneAction.PLAY, playedWithLumi)
             PlaybackResult(effects, finished, renderedFrames, outcome)
         } finally {
             care.cancel()

@@ -9,6 +9,7 @@ import com.pixelpals.app.database.PetBondEntity
 import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.database.TreasureCollectionStateEntity
 import com.pixelpals.app.database.TreasureItem
+import com.pixelpals.app.feature.treasure.TreasureCatalog
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -59,6 +60,48 @@ class ProgressBackupCodecTest {
             .digest(normalized.toString().toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
         return JSONObject().put("checksum", checksum).put("payload", normalized).toString()
+    }
+
+    @Test
+    fun `retired collectors lose only their attribution in completed v2 and v3 collections`() {
+        val treasures = TreasureCatalog.all.map { TreasureItem(it.emoji, 1, 10, 20, 1) }
+        for (collector in listOf("jelly", "nube_michi", "piru")) {
+            val collection = TreasureCollectionStateEntity(
+                lastRewardedMilestone = treasures.size,
+                completedAt = 1234L,
+                finalCollectorPetId = collector,
+            )
+            val backup = sample().copy(treasures = treasures, treasureCollection = collection)
+            for (version in 2..3) {
+                val payload = payloadOf(ProgressBackupCodec.encode(backup)).put("version", version)
+                if (version == 2) payload.remove("growth")
+                val decoded = requireNotNull(ProgressBackupCodec.decode(rewrap(payload))) { "$collector v$version" }
+                assertEquals(collection.copy(finalCollectorPetId = ""), decoded.treasureCollection)
+                assertEquals(treasures, decoded.treasures)
+                assertEquals(backup.homes, decoded.homes)
+            }
+        }
+    }
+
+    @Test
+    fun `journal export keeps the latest expedition per pet and destination within the cap`() {
+        val expeditions = listOf(
+            CompanionJournalEntity("old", "corgi", "expedition", "night", 1),
+            CompanionJournalEntity("night", "corgi", "expedition", "night", 2),
+            CompanionJournalEntity("forest", "corgi", "expedition", "forest", 3),
+            CompanionJournalEntity("ginger", "ginger", "expedition", "night", 4),
+            CompanionJournalEntity("unknown", "lumi", "expedition", "unknown", 5),
+        )
+        val visits = List(2_000) { CompanionJournalEntity("care:$it", "lumi", "care", "feed", 10L + it) }
+        val recent = CompanionJournalEntity("recent", "lumi", "expedition", "meadow", 3000)
+        val exported = (expeditions + visits + recent).forBackupExport()
+        assertEquals(2_000, exported.size)
+        assertEquals("recent", exported.first().id)
+        assertEquals("care:4", exported[1_996].id)
+        assertEquals(listOf("ginger", "forest", "night"), exported.takeLast(3).map { it.id })
+        assertTrue(exported.zipWithNext().all { (first, second) -> first.occurredAt > second.occurredAt })
+        val encoded = ProgressBackupCodec.encode(sample().copy(journal = exported))
+        assertEquals(exported, ProgressBackupCodec.decode(encoded)?.journal)
     }
 
     @Test

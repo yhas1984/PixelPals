@@ -33,6 +33,13 @@ PADDING = 16
 ALPHA_CUT = 8
 DEFAULT_PETS = ['diablillo','ginger','menta','moki','patito','taro','yuki','bloop']
 
+# Ginger's baby poses turn and lower the muzzle independently of the adult poses.
+# Pixel coordinates refer to the rebuilt 256px cells (feed, then medicine).
+GINGER_MOUTHS = {
+    0: (163, 204), 1: (121, 222), 2: (126, 144), 3: (121, 145),
+    20: (126, 137), 21: (148, 130), 22: (119, 116), 23: (121, 143),
+}
+
 
 def _exterior_flood(passable: np.ndarray) -> np.ndarray:
     padded = np.pad(passable.astype(np.uint8) * 255, 1, constant_values=255)
@@ -160,6 +167,9 @@ def rebuild(pet: str, out_dir: Path | None = None) -> Path:
     adult_json = json.loads(adult_json_path.read_text(encoding='utf-8'))
     adult_atlas = Image.open(adult_png_path).convert('RGBA')
     spec['anchors'] = map_anchors(adult_json, adult_atlas, new_rects)
+    if pet == 'ginger':
+        for index, (x, y) in GINGER_MOUTHS.items():
+            spec['anchors'][index]['mouth'] = [x / CELL, y / CELL]
     spec['atlasPath'] = f'pets/{pet}/baby/care_v1.png'
     out_png, out_json = output_paths(pet)
     if out_dir is not None:

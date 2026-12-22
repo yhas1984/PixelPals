@@ -9,9 +9,11 @@ import android.graphics.Paint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.care.scene.CareSceneAction
+import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneController
 import com.pixelpals.app.core.care.scene.CareSceneMode
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
@@ -24,21 +26,54 @@ import org.junit.runner.RunWith
 import java.io.File
 import kotlin.math.abs
 
-/** Measures Ginger's native and care bodies from the same 240px desktop window. */
+/** Measures native and care poses using the same fitted overlay as PetService. */
 @RunWith(AndroidJUnit4::class)
 class GingerCareContinuityTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val magenta = PorterDuffColorFilter(Color.MAGENTA, PorterDuff.Mode.SRC_IN)
 
+    @Test fun manualYarnWaitsForReleaseAndCanTimeOut(): Unit = runBlocking {
+        val pack = CarePoseLoader.load(context.assets, PetType.GINGER, PetStage.BABY)
+        val timing = pack.spec.timings.getValue(CareSceneAction.PLAY)
+        instrumentation.runOnMainSync {
+            val stage = CareStageView(context)
+            try {
+                stage.pack = pack
+                val idle = CareSceneController(CareSceneAction.PLAY, CareSceneMode.MANUAL, timing)
+                stage.start(idle)
+                assertTrue(!stage.isPlayingYarn)
+                assertTrue(!idle.advance(CareSceneController.MANUAL_TIMEOUT_MS))
+                assertTrue(idle.isCancelled && !stage.isPlayingYarn)
+                stage.stop()
+                val play = CareSceneController(CareSceneAction.PLAY, CareSceneMode.MANUAL, timing)
+                stage.start(play)
+                val center = CarePoint(.5f, .5f)
+                play.movePointer(center, center, true)
+                assertTrue(!stage.isPlayingYarn)
+                play.movePointer(center, center, false)
+                assertTrue(play.hasContact)
+                if (android.animation.ValueAnimator.areAnimatorsEnabled() &&
+                    !com.pixelpals.app.feature.home.CompanionPreferences(context).reducedMotion) {
+                    assertTrue(stage.isPlayingYarn)
+                }
+            } finally {
+                stage.stop()
+                stage.pack = null
+                pack.bitmap.recycle()
+            }
+        }
+    }
+
     @Test fun sixActionsKeepContactAndAuthoredAnatomyAcrossTheCareTimeline(): Unit = runBlocking {
-        val pack = CarePoseLoader.load(context.assets, PetType.GINGER)
+        val pack = CarePoseLoader.load(context.assets, PetType.GINGER, PetStage.ADULT)
         lateinit var bridge: TestPetBridge
         lateinit var behavior: GingerBehavior
         val sheet = Bitmap.createBitmap(8 * TILE, 4 * TILE, Bitmap.Config.ARGB_8888)
         try {
             instrumentation.runOnMainSync {
                 bridge = TestPetBridge(context, PetType.GINGER, SPRITE_SIZE, PetArtworkScale.forPet(PetType.GINGER))
+                bridge.layout(0, 0, TILE, TILE)
                 bridge.animColorFilter = magenta
                 behavior = GingerBehavior(bridge, SeededPetRandom(17))
             }
@@ -58,6 +93,7 @@ class GingerCareContinuityTest {
                     bridge.animColorFilter = magenta
                 }
             }
+            instrumentation.runOnMainSync { bridge.currentFrame = 0 }
             val baseline = requireNotNull(behavior.careBaselineOffsetY)
             val renderer = SpeciesCareRenderer()
             val actions = CareSceneAction.entries.toList()
@@ -73,7 +109,7 @@ class GingerCareContinuityTest {
                             desktopSize = SPRITE_SIZE, desktopBaselineOffsetY = baseline, colorFilter = magenta)
                         val bounds = magentaBounds(tile)
                         assertTrue("$action@$fraction has no isolated body", bounds.hasPixels)
-                        assertTrue("$action@$fraction loses contact: ${bounds.bottom}",
+                        assertTrue("$action@$fraction loses contact: ${bounds.bottom} vs ${native.getValue(0).bottom}",
                             abs(bounds.bottom - native.getValue(0).bottom) <= CONTACT_TOLERANCE)
                         // The redesigned care rest is a new authored sleeping silhouette and
                         // no longer mirrors the native sleep frames; contact is still checked above.
@@ -100,7 +136,7 @@ class GingerCareContinuityTest {
     }
 
     @Test fun reducedRestKeepsFurnitureWidthAcrossGingerCameraChange(): Unit = runBlocking {
-        val pack = CarePoseLoader.load(context.assets, PetType.GINGER)
+        val pack = CarePoseLoader.load(context.assets, PetType.GINGER, PetStage.ADULT)
         try {
             val renderer = SpeciesCareRenderer()
             val baseline = TILE / 2f + DESKTOP_SIZE * .46f
@@ -195,7 +231,7 @@ class GingerCareContinuityTest {
 
     private companion object {
         const val SPRITE_SIZE = 240
-        const val TILE = 320
+        val TILE = PetArtworkScale.overlayWindowSize(PetType.GINGER, SPRITE_SIZE)
         const val DESKTOP_SIZE = 160
         const val CONTACT_TOLERANCE = 12
         const val FURNITURE_TOLERANCE = 2

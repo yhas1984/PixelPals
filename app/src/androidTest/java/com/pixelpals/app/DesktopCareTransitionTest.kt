@@ -173,7 +173,7 @@ class DesktopCareTransitionTest {
         override val isMovingPet: Boolean = false
         var facingLeft: Boolean = false
         var baselineOffsetY: Float = Float.NaN
-        override fun start(action: CareSceneAction, facingLeft: Boolean, fetchPlan: CorgiFetchPlan?) {
+        override fun start(action: CareSceneAction, facingLeft: Boolean, fetchPlan: CorgiFetchPlan?, answersSignal: Boolean) {
             this.facingLeft = facingLeft
             isActive = true
         }

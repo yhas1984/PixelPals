@@ -160,17 +160,42 @@ class ProgressBackupManagerTest {
         assertNull(home.selectedTreasureId)
     }
 
+    @Test fun onlyOwnedEnvironmentalPropsSurviveDesktopRestore(): Unit = runBlocking {
+        val dao = database.companionDao()
+        val homes = listOf(CompanionHomeEntity("corgi", desktopObject = "mushrooms"),
+            CompanionHomeEntity("ginger", desktopObject = "fern"),
+            CompanionHomeEntity("lumi", desktopObject = "oak_shelf"))
+        homes.forEach { dao.saveHome(it) }
+        dao.remember(CompanionJournalEntity("expedition:forest", "corgi", "expedition", "forest", 1L))
+        val copy = requireNotNull(ProgressBackupCodec.decode(ProgressBackupCodec.encode(manager.snapshot())))
+        dao.deleteAllHomes()
+        manager.restore(copy)
+        assertEquals("mushrooms", dao.getHome("corgi")?.desktopObject)
+        assertEquals("", dao.getHome("ginger")?.desktopObject)
+        assertEquals("", dao.getHome("lumi")?.desktopObject)
+    }
+
     @Test
-    fun exportedJournalIsCappedSoOwnBackupStaysImportable(): Unit = runBlocking {
+    fun cappedJournalRestoresSharedExpeditionRewardsBeforeValidatingHomes(): Unit = runBlocking {
+        val dao = database.companionDao()
+        val corgi = CompanionHomeEntity("corgi", desktopObject = "moon_bed")
+        val ginger = CompanionHomeEntity("ginger")
+        dao.saveHome(corgi)
+        dao.saveHome(ginger)
+        dao.remember(CompanionJournalEntity("expedition:night", "ginger", "expedition", "night", 1L))
         val count: Int = 5_100
         repeat(count) { index ->
-            database.companionDao().remember(
-                CompanionJournalEntity("journal:$index", "corgi", "care", "feed", index.toLong() + 1L),
+            dao.remember(
+                CompanionJournalEntity("journal:$index", "corgi", "care", "feed", index.toLong() + 2L),
             )
         }
-        val backup: ProgressBackup = manager.snapshot()
-        assertTrue("Export must cap rows below the importer limit", backup.journal.size <= 2_000)
+        val backup: ProgressBackup = manager.snapshot().copy(homes = listOf(corgi, ginger))
+        assertEquals(2_000, backup.journal.size)
         val encoded: String = ProgressBackupCodec.encode(backup)
-        assertNotNull("Own export must be decodable", ProgressBackupCodec.decode(encoded))
+        val decoded = requireNotNull(ProgressBackupCodec.decode(encoded))
+        dao.deleteAllInventory()
+        manager.restore(decoded)
+        assertNotNull(dao.getOwned("moon_bed"))
+        assertEquals("moon_bed", dao.getHome("corgi")?.desktopObject)
     }
 }

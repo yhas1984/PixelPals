@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.overlay.behavior
 import android.graphics.ColorFilter
 import android.view.WindowManager
 import com.pixelpals.app.core.domain.PetState
+import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetBounds
 import com.pixelpals.app.core.stage.PetStage
@@ -18,7 +19,7 @@ interface PetViewBridge {
     /** Pet rendered by this bridge; null only in lightweight test fakes. */
     val petType: PetType? get() = null
 
-    /** Current visible stage. Only visual loaders should read it; gameplay never gates on it. */
+    /** Visible stage for artwork and animation timing. Gameplay never gates on it. */
     val petStage: PetStage get() = PetStage.ADULT
 
     // --- Animation State ---
@@ -69,6 +70,9 @@ interface PetViewBridge {
         )
 
     val petStatus: PetStatusSnapshot
+    val needsQuiet: Boolean
+        get() = petStatus.energy <= 25 ||
+            (petStatus.condition != PetCondition.HEALTHY && petStatus.condition != PetCondition.AT_RISK)
     val petPersonality: PetPersonality
 
     /**
