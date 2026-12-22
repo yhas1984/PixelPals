@@ -2,6 +2,20 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.17] — 2026-12-22
+
+Primera pasada de compañeros más expresivos y con memoria: Corgi, Ginger y Lumi reaccionan a lo que compartís.
+
+### Added
+- **Cuerpo y expresiones:** gestos y posturas propias, lenguaje corporal, reacciones al saludo, las caricias, el arrastre y el juego, y momentos especiales en Inicio y escritorio.
+- **Vínculo y memoria:** saludos de reencuentro, rituales por franja horaria, recuerdo de caricias/juegos/comidas, carácter aprendido con panel «Carácter» y momentos especiales como el aniversario.
+- **Rutinas compartidas:** detección de horarios estables en las últimas dos semanas, tarjeta «Nuestras rutinas» e invitaciones que requieren un toque y resaltan la acción propuesta.
+- **Inicio y escritorio:** juego en la habitación (pelota de Corgi, ovillo de Ginger), inspección de objetos, descubrimientos, juguete de rutina en escritorio, estrella de Lumi para atrapar y ventanas de nube/juguete en cuidados.
+- **Datos y compras:** el backup conserva pruebas de expediciones y objetos ganados; se refuerzan la reconciliación de derechos de Play y la limpieza de entitlements; anchors de cuidados de Ginger/Lumi y scripts de Ginger actualizados.
+
+### Verificación
+- 579 tests JVM en verde; debug, androidTest y release compilan. De las 19 clases instrumentadas nuevas (63 tests), pasan 58 y quedan 5 fallos conocidos: dos en `CompanionDetailTest`, uno en `CompanionInitiativeRenderingTest`, uno en `ContextRenderingTest` y uno en `LumiDesktopStarTest`. El wrapper Gradle 9.7.1 se descartó por incompatibilidad con AGP 8.13.2; se mantiene 8.13. Release 2.7.17/52 verificada.
+
 ## [2.7.16] — 2026-12-21
 
 El avatar de Corgi bebé ya se ve completo y dentro del círculo.

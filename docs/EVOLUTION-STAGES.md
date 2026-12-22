@@ -7,10 +7,11 @@ por defecto en debug y release. El carrusel de primera elección y las tarjetas 
 bebé para mascotas nuevas; el retrato adulto aparece solo cuando la mascota ya es Adulta. QA: 28 tests
 instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde;
 QA manual del flujo completo con Corgi y Bloop, arranque bebé de Moki y carrusel real Corgi/Bloop bebé.
-La release **2.7.16 (51)** reconstruye el avatar de Corgi bebé completo y centrado en el círculo y
-está subida a prueba interna de Play (2026-12-21), sin promocionar a producción. La auditoría deja
-pendientes de Play Store (contador 15→12, capturas antiguas), video/icono y recortes menores en algunos
-hogares: ver `docs/ASSET-AUDIT.md`.
+La release **2.7.17 (52)** es la primera pasada interna de compañeros con cuerpo y expresiones,
+vínculo y memoria emocional, carácter aprendido, rutinas compartidas, momentos especiales y nuevas
+interacciones en Inicio, escritorio y cuidados; está subida a prueba interna de Play (2026-12-22), sin
+promocionar a producción. La auditoría deja pendientes de Play Store (contador 15→12, capturas
+antiguas), video/icono y recortes menores en algunos hogares: ver `docs/ASSET-AUDIT.md`.
 
 ## Regla de producto
 
@@ -82,6 +83,13 @@ hogares: ver `docs/ASSET-AUDIT.md`.
 - **QA 2.7.3 (debug, 2026-12-20):** tests instrumentados nuevos del hueco transparente del trepador y de la acción de escritorio de la guía en verde. En el teléfono se comprobó el hueco sin parche blanco y que, con la guía activa, "Llevar al escritorio" aparece una sola vez; al pulsar "Seguir sin guía" vuelve el botón normal una sola vez. Preferencias debug restauradas tras la prueba.
 - **QA 2.7.4 (2026-12-20):** tests unitarios de 16 semillas (golpe inmediato, límites del salón, persecución, brincos aleatorios y retorno de la bola), render del juego en Bebé y Adulta y test de escena del disparo en verde. La tira de render muestra el golpe con la bola saliendo despedida, la persecución y el brinco a un lugar aleatorio.
 - **QA 2.7.5 (2026-12-20):** test unitario adicional de que la bola sigue rodando durante la persecución; 487 tests JVM y render Bebé/Adulta revisados en la tira final. La 2.7.4 (39) queda sustituida en internal por la 2.7.5 (40).
+- **QA 2.7.17 (debug, 2026-12-22):** primera pasada de compañeros con cuerpo/expresiones,
+  vínculo y memoria emocional, carácter aprendido, rutinas compartidas y nuevas interacciones en
+  Inicio, escritorio y cuidados. 579 tests JVM en verde; debug, androidTest y release compilan; de
+  las 19 clases instrumentadas nuevas (63 tests), pasan 58 y quedan 5 fallos nuevos conocidos: dos en
+  `CompanionDetailTest`, uno en `CompanionInitiativeRenderingTest`, uno en `ContextRenderingTest` y uno
+  en `LumiDesktopStarTest`. El wrapper Gradle 9.7.1 se descartó por incompatibilidad con AGP 8.13.2 y
+  se mantiene 8.13. La 2.7.16 (51) queda sustituida en internal por la 2.7.17 (52).
 - **QA 2.7.16 (debug, 2026-12-21):** Avatar de Corgi bebé reconstruido desde `identity-corgi-baby.png`
   en cuerpo completo (alto 460 px, centrado en 256,256 y márgenes de 26 px); antes el generador lo
   recortaba a busto y cortaba patas/cola. `tools/corgi_baby/build_pack.py` actualizado y `test_pack.py`
@@ -146,6 +154,12 @@ hogares: ver `docs/ASSET-AUDIT.md`.
     cutscene "¡Taro ha crecido!" → Adulto persistido; Inicio muestra "Taro ya es Adulto" y Compañeros
     pasa al retrato adulto. Assets de cutscene bebé/adulto de las 7 Premium revisados.
   - Overlay de las 7 Premium no se probó individualmente en dispositivo (sí la carga de atlas por tests).
+- **2.7.17 (52)** firmada con la upload key y subida a **internal testing** el 2026-12-22. Primera
+  pasada interna de cuerpo y expresiones, vínculo y memoria, carácter, rutinas compartidas y nuevas
+  interacciones en Inicio, escritorio y cuidados; incluye refuerzos de backup/billing y anchors de
+  Ginger/Lumi. AAB/APK en `artifacts/release-2.7.17/`; `verify_release.py` superado; AAB SHA-256
+  `07db9af93f4afced66ed7f70dc007c065564425e833915652dda96897fe79b24`. Producción y alpha siguen en
+  **34 (2.6.9)**.
 - **2.7.16 (51)** firmada con la upload key y subida a **internal testing** el 2026-12-21. Reconstruye
   el avatar de Corgi bebé completo y centrado en el círculo (Compañeros). AAB/APK en
   `artifacts/release-2.7.16/`; `verify_release.py` superado; AAB SHA-256

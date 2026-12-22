@@ -1,1 +1,1 @@
-Baby Corgi’s avatar now shows the full character centred inside the circle in Pals. Internal testing only; not promoted to production.
+New internal test with livelier Corgi, Ginger and Lumi: new gestures and reactions, greetings, memories, evolving nature and shared routines. You can also play ball or yarn at home, catch Lumi’s star and see new play windows. This is an early internal pass, not the final release.
