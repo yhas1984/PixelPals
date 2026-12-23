@@ -9,6 +9,9 @@ import androidx.core.content.ContextCompat
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.ChildhoodActivity
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -19,6 +22,9 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
     private val details = HomeUi.text(context, "", 14f)
     private val routineTitle = HomeUi.text(context, context.getString(R.string.habit_title), 16f)
     private val routines = HomeUi.text(context, "", 14f)
+    private val childhood = HomeUi.text(context, "", 14f)
+    private val preferences: CompanionPreferences = CompanionPreferences(context)
+    private var sharedDays: Int = 0
     private val toggle = HomeUi.button(context, "", action = { expand(details.visibility != VISIBLE) })
     private val mark = HomeUi.text(context, "+", 20f)
 
@@ -44,12 +50,19 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
         routines.setPadding(pad, 0, pad, pad)
         routines.setLineSpacing(0f, 1.12f)
         addView(routines)
+        childhood.background = HomeUi.surface(HomeUi.cream, pad.toFloat())
+        childhood.setTextColor(HomeUi.ink)
+        childhood.gravity = Gravity.CENTER_VERTICAL
+        childhood.setPadding(pad, pad, pad, pad)
+        childhood.compoundDrawablePadding = pad
+        addView(childhood, LayoutParams(-1, -2).apply { setMargins(pad, 0, pad, pad) })
         expand(false)
     }
 
     fun render(pet: PetType, personality: LearnedPersonality) {
         if (owner != pet) expand(false)
         owner = pet
+        sharedDays = personality.days
         visibility = if (CompanionBond.supports(pet)) VISIBLE else GONE
         if (visibility != VISIBLE) return
         val type = personality.temperament
@@ -75,13 +88,39 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
         details.visibility = if (show) VISIBLE else GONE
         routineTitle.visibility = details.visibility
         routines.visibility = details.visibility
-        if (show) owner?.let { routines.text = describeHabits(it) }
+        childhood.visibility = GONE
+        if (show) owner?.let {
+            routines.text = describeHabits(it)
+            renderChildhood(it)
+        }
         mark.text = if (show) "−" else "+"
         toggle.contentDescription = context.getString(if (show) R.string.nature_hide else R.string.nature_show, title)
     }
 
+    private fun renderChildhood(pet: PetType): Unit {
+        val profile: EmotionalGrowth = preferences.emotionalGrowth(pet, System.currentTimeMillis(), sharedDays) ?: return
+        val story: Int = when {
+            profile.stage == PetStage.BABY -> R.string.childhood_learning
+            profile.childhood == null -> return
+            profile.childhood == ChildhoodActivity.PET -> R.string.childhood_pet_detail
+            profile.childhood == ChildhoodActivity.FEED -> R.string.childhood_meal_detail
+            pet == PetType.CORGI -> R.string.childhood_ball_detail
+            pet == PetType.GINGER -> R.string.childhood_yarn_detail
+            else -> R.string.childhood_star_detail
+        }
+        val heading: Int = if (profile.stage == PetStage.BABY) R.string.growth_stage_baby else R.string.childhood_title
+        childhood.text = context.getString(heading) + "\n" + context.getString(story)
+        val side: Int = HomeUi.dp(context, 52)
+        val portrait = context.getDrawable(PetStageVisuals.iconRes(pet, PetStage.BABY))
+        portrait?.setBounds(0, 0, side, side)
+        childhood.setCompoundDrawables(portrait, null, null, null)
+        childhood.visibility = VISIBLE
+    }
+
     private fun describeHabits(pet: PetType): String {
-        val habits: List<SharedHabit> = CompanionPreferences(context).habits(pet).highlights(System.currentTimeMillis())
+        val history = preferences.habits(pet)
+        val now = System.currentTimeMillis()
+        val habits: List<SharedHabit> = history.highlights(now)
         if (habits.isEmpty()) return context.getString(R.string.habit_learning, HabitSchedule.MIN_DAYS)
         val pattern: String = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
         val formatter: DateTimeFormatter = DateTimeFormatter.ofPattern(pattern, resources.configuration.locales[0])
@@ -99,7 +138,13 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
             }
             context.getString(R.string.habit_entry, formatter.format(time), context.getString(label), habit.days)
         }
-        return entries + "\n\n" + context.getString(R.string.habit_summary)
+        val explanation = when (history.description(now, preferences.restSchedule)) {
+            CompanionRitual.BALL -> R.string.ritual_detail_ball
+            CompanionRitual.CORNER -> R.string.ritual_detail_corner
+            CompanionRitual.GOODNIGHT -> R.string.ritual_detail_goodnight
+            null -> R.string.habit_summary
+        }
+        return entries + "\n\n" + context.getString(explanation)
     }
 
     private fun reason(type: Temperament, pet: PetType): Int = when (type) {

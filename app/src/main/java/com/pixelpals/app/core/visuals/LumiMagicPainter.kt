@@ -38,6 +38,15 @@ object LumiMagicPainter {
     }
 
     /** A warm pulse at the tail followed by three rising sparks after a meal. */
+    /** A single glint on the actual orb. It is never a playable star. */
+    fun drawFarewell(canvas: Canvas, x: Float, y: Float, size: Float, progress: Float) {
+        val phase = (progress - .52f) / .32f
+        if (phase !in 0f..1f) return
+        val strength = sin(PI * phase)
+        drawGlow(canvas, x, y, size * .13f, goldShader, 145f * strength)
+        drawGlint(canvas, x + size * .036f, y - size * .042f, size * .046f * strength, gold, 255f * strength)
+    }
+
     fun drawMealGlow(canvas: Canvas, x: Float, y: Float, size: Float, progress: Float) {
         if (progress <= 0f || progress >= 1f) return
         val warmth = sin(PI * progress)

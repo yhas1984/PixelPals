@@ -139,6 +139,9 @@ internal class GingerIdle private constructor(
     }
 
     companion object {
+        /** The tail has its own mask. A full-body pose would also move the face and chest. */
+        fun usesBodyMotion(clip: String?): Boolean = clip == null || clip == "ear" || clip == "curious"
+
         fun load(context: Context, folder: String, stage: PetStage): GingerIdle {
             val baby: Boolean = stage == PetStage.BABY
             return try {

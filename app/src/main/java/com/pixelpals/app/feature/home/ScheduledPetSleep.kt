@@ -64,9 +64,10 @@ class ScheduledPetSleep(private val context: Context, private val pet: PetType, 
     fun wantsRest(): Boolean = SystemClock.elapsedRealtime() >= awakeUntil &&
         device.shouldRest(preferences.restSchedule)
 
-    fun update(delta: Float, eligible: Boolean, startsSeated: Boolean = false, entryFrame: Int? = null): Boolean {
+    fun update(delta: Float, eligible: Boolean, startsSeated: Boolean = false, entryFrame: Int? = null,
+               restRequested: Boolean = eligible && wantsRest()): Boolean {
         val now = SystemClock.elapsedRealtime()
-        val rest = eligible && wantsRest()
+        val rest = eligible && restRequested
         if (!rest) {
             motion.advanceScheduledRest(false, delta)
             // Direct manipulation/care takes priority; automatic waking holds the

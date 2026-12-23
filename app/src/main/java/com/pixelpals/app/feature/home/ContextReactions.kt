@@ -3,15 +3,17 @@ package com.pixelpals.app.feature.home
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
+import com.pixelpals.app.core.runtime.PetBondStage
 import com.pixelpals.app.core.stage.PetStage
 
 /** Transient events only. No care, rewards, notifications or persisted unlock history. */
-internal enum class ContextCue { WELCOME, ATTENTION, STROKE, CUDDLE, SETTLE, EVENING, GRATITUDE, REMEMBER, SPECIAL }
+internal enum class ContextCue { WELCOME, ATTENTION, STROKE, CUDDLE, SETTLE, TIRED, EVENING, GRATITUDE, REMEMBER, SPECIAL }
 
 internal enum class ContextPose(val clip: String, val dogMoment: BondMoment? = null) {
     LOOK("LOOK", BondMoment.PET), INVITE("INVITE", BondMoment.PLAY), REST("BLINK", BondMoment.CARE),
     WAG("wag", BondMoment.PET), CURIOUS("curious"), BLINK("blink"), GROOM("groom"), YAWN("yawn"),
-    GREET("front_social"), GLOW("idle")
+    GREET("front_social"), GLOW("idle"), WATCH("curious"), TAIL("tail"), MAGIC("magic"),
+    SNIFF("SNIFF", BondMoment.FEED), STALK("stalk"), SPARK("spark")
 }
 
 /** One pending reaction per actor. Visible time drives the gestures, elapsed time expires input. */
@@ -24,6 +26,11 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
     private var lastCuddle: Long? = null
     private var unattended: Float = 0f
     private var eveningShown: Boolean = false
+    private var tiredShown: Boolean = false
+    private var trusted: Boolean = false
+    private var followUp: ContextPose? = null
+    val awaitingFollowUp: Boolean get() = followUp != null
+    private var followUpAt: Float = 0f
     private var previousNight: Boolean = false
     private var dragX: Float = 0f
     var trailingLeft: Boolean = true
@@ -44,6 +51,9 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
         private set
     var isWagging: Boolean = false
         private set
+    internal var growth: () -> EmotionalGrowth? = { null }
+    var affectionDuration: Float = 1.3f
+        private set
     var isAnniversary: Boolean = false
         private set
 
@@ -61,6 +71,7 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
     }
 
     fun respond(cue: ContextCue, action: CareSceneAction): ContextPose {
+        followUp = null
         require(cue == ContextCue.GRATITUDE || cue == ContextCue.REMEMBER)
         val thanks: Boolean = cue == ContextCue.GRATITUDE
         val calm: Boolean = night || action == CareSceneAction.REST
@@ -90,6 +101,7 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
         return pose
     }
     fun hasWelcome(now: Long): Boolean = pending == ContextCue.WELCOME && now < expiresAt
+    val welcoming: Boolean get() = pending == ContextCue.WELCOME || active == ContextCue.WELCOME
 
     /** A short approach towards a familiar place, never towards a global pointer. */
     fun destination(current: Float, favorite: Float?): Float? {
@@ -97,11 +109,17 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
         val target: Float = when {
             pet == PetType.CORGI && active == ContextCue.WELCOME && !night -> {
                 val distance: Float = (known ?: .5f) - current
-                current + distance.coerceIn(-.16f, .16f)
+                val reach = if (stage == PetStage.BABY) .10f else .16f
+                current + distance.coerceIn(-reach, reach)
             }
-            pet == PetType.GINGER && active == ContextCue.EVENING -> {
+            pet == PetType.GINGER && active == ContextCue.WELCOME && trusted && known != null && !night -> {
+                val reach = if (stage == PetStage.BABY) .10f else .20f
+                current + (known - current).coerceIn(-reach, reach)
+            }
+            pet == PetType.GINGER && (active == ContextCue.EVENING || active == ContextCue.TIRED) -> {
                 val side: Float = known ?: current
-                if (side < .5f) .12f else .88f
+                val corner = if (side < .5f) .12f else .88f
+                if (stage == PetStage.BABY) current + (corner - current).coerceIn(-.18f, .18f) else corner
             }
             else -> return null
         }
@@ -111,7 +129,8 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
         val base: Float = if (night) .52f else 1f
         val pulse: Float = kotlin.math.sin(seconds.coerceIn(0f, ACCENT) / ACCENT * Math.PI.toFloat())
         return base * when (active) {
-            ContextCue.SETTLE, ContextCue.EVENING -> 1f - .55f * pulse
+            ContextCue.SETTLE, ContextCue.TIRED, ContextCue.EVENING -> 1f - .55f * pulse
+            ContextCue.CUDDLE -> 1f + .62f * strength * pulse * pulse
             null -> 1f
             else -> 1f + strength * pulse
         }
@@ -119,6 +138,7 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
 
     fun interrupt(): Unit {
         pending = null
+        followUp = null
         isAnniversary = false
         active = null
         response = null
@@ -164,7 +184,13 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
         earliest = if (celebrateFirst) 2.2f else .15f
     }
 
+    /** A missed game ends quietly. Don't replay it after care, a greeting or a long walk. */
+    fun unansweredGame(now: Long) {
+        if (canRespond) schedule(ContextCue.SETTLE, now + 3_000L)
+    }
+
     private fun schedule(cue: ContextCue, deadline: Long): Unit {
+        followUp = null
         pending = cue
         expiresAt = deadline
         earliest = 0f
@@ -175,6 +201,7 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
                 personality: LearnedPersonality, ambient: Boolean = true): ContextPose? {
         val dt: Float = delta.coerceIn(0f, .1f)
         night = hour >= 22 || hour < 6
+        if (energy >= 55) tiredShown = false
         if (night != previousNight) {
             unattended = 0f
             eveningShown = false
@@ -187,6 +214,7 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
         seconds += dt
         if (seconds >= ACCENT) {
             active = null
+            followUp = null
             isAnniversary = false
             response = null
             isWagging = false
@@ -195,10 +223,31 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
         earliest -= dt
         if (ambient && active == null) unattended += dt
         if (!available || earliest > 0f) return null
+        if (followUp != null && seconds >= followUpAt && !night && energy >= 50) {
+            val pose = followUp
+            followUp = null
+            isWagging = pose == ContextPose.WAG
+            return pose
+        }
         val cue: ContextCue = pending ?: (if (ambient) ambientCue(personality, bond, energy) else null) ?: return null
         if (cue == ContextCue.WELCOME) lastWelcome = now
         if (cue == ContextCue.CUDDLE) lastCuddle = now
+        if (cue == ContextCue.CUDDLE || cue == ContextCue.STROKE) {
+            val profile: EmotionalGrowth? = growth()?.takeIf { it.stage == stage }
+            affectionDuration = profile?.let { 1.05f + .70f * it.independence } ?: 1.3f
+        }
         if (cue == ContextCue.EVENING) eveningShown = true
+        if (cue == ContextCue.TIRED) tiredShown = true
+        trusted = PetBondStage.fromBond(bond) >= PetBondStage.TRUSTED
+        followUp = when {
+            night || energy < 50 -> null
+            pet == PetType.CORGI && cue == ContextCue.WELCOME -> ContextPose.WAG
+            pet == PetType.GINGER && cue == ContextCue.WELCOME -> ContextPose.BLINK
+            pet == PetType.GINGER && cue == ContextCue.CUDDLE && trusted -> ContextPose.GROOM
+            else -> null
+        }
+        followUpAt = (if (pet == PetType.CORGI) 1.65f else 1.12f) *
+            (if (stage == PetStage.BABY) .92f else 1f) * personality.invitationDelay().coerceIn(.95f, 1.1f)
         pending = null
         active = cue
         seconds = 0f
@@ -210,8 +259,9 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
 
     private fun ambientCue(personality: LearnedPersonality, bond: Int, energy: Int): ContextCue? {
         if (night) return if (!eveningShown && unattended >= 12f) ContextCue.EVENING else null
+        if (energy < 50) return if (!tiredShown && unattended >= 1.5f) ContextCue.TIRED else null
         val delay: Float = if (stage == PetStage.BABY) 55f else 75f
-        if (energy < 40 || unattended < (delay - bond.coerceIn(0, 100) * .12f) * personality.invitationDelay()) return null
+        if (unattended < (delay - bond.coerceIn(0, 100) * .12f) * personality.invitationDelay()) return null
         return ContextCue.ATTENTION
     }
 
@@ -219,7 +269,7 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
         val quiet: Boolean = night || energy < 50 || temperament == Temperament.CALM
         return when (pet) {
             PetType.CORGI -> when {
-                cue == ContextCue.SETTLE || cue == ContextCue.EVENING -> ContextPose.REST
+                cue == ContextCue.SETTLE || cue == ContextCue.TIRED || cue == ContextCue.EVENING -> ContextPose.REST
                 !quiet && cue == ContextCue.CUDDLE -> ContextPose.WAG
                 !quiet && (cue == ContextCue.WELCOME ||
                     cue == ContextCue.ATTENTION && temperament == Temperament.PLAYFUL) -> ContextPose.INVITE
@@ -227,7 +277,7 @@ internal class ContextReactions private constructor(private val pet: PetType, pr
             }
             PetType.GINGER -> when {
                 cue == ContextCue.SETTLE -> ContextPose.GROOM
-                cue == ContextCue.EVENING -> ContextPose.YAWN
+                cue == ContextCue.EVENING || cue == ContextCue.TIRED -> ContextPose.YAWN
                 cue == ContextCue.CUDDLE || cue == ContextCue.STROKE || quiet -> ContextPose.BLINK
                 else -> ContextPose.CURIOUS
             }

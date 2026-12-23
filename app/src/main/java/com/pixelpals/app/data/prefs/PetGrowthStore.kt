@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.GrowthFeature
+import com.pixelpals.app.core.stage.ChildhoodActivity
 import com.pixelpals.app.core.stage.GrowthRules
 import com.pixelpals.app.core.stage.PetGrowthState
 import com.pixelpals.app.core.stage.PetStage
@@ -32,6 +33,9 @@ class PetGrowthStore(context: Context) : PetStageSource {
 
     fun evolvedAt(pet: PetType): Long = prefs.getLong(evolvedKey(pet), 0L)
 
+    fun childhood(pet: PetType): ChildhoodActivity? =
+        ChildhoodActivity.fromName(prefs.getString(childhoodKey(pet), null))
+
     fun startedAt(pet: PetType): Long = prefs.getLong(startedKey(pet), 0L).coerceAtLeast(0L)
 
     /**
@@ -55,6 +59,7 @@ class PetGrowthStore(context: Context) : PetStageSource {
         if (!GrowthFeature.enabled || !GrowthRules.supports(pet)) return false
         prefs.edit()
             .putString(stageKey(pet), PetStage.BABY.id)
+            .remove(childhoodKey(pet))
             .putInt(maskKey(pet), 0)
             .putLong(startedKey(pet), now.coerceAtLeast(0L))
             .putLong(evolvedKey(pet), 0L)
@@ -78,10 +83,12 @@ class PetGrowthStore(context: Context) : PetStageSource {
 
     /** BABY -> ADULT; idempotent. Returns true only when the stage actually changed. */
     @Synchronized
-    fun completeEvolution(pet: PetType, now: Long = System.currentTimeMillis()): Boolean {
+    fun completeEvolution(pet: PetType, now: Long = System.currentTimeMillis(),
+                          memory: ChildhoodActivity? = null): Boolean {
         if (!GrowthFeature.enabled || !GrowthRules.supports(pet) || stageOf(pet) != PetStage.BABY) return false
         prefs.edit()
             .putString(stageKey(pet), PetStage.ADULT.id)
+            .putString(childhoodKey(pet), memory?.name)
             .putLong(evolvedKey(pet), now.coerceAtLeast(0L))
             .apply()
         return true
@@ -117,6 +124,7 @@ class PetGrowthStore(context: Context) : PetStageSource {
             careMask = careMask(pet),
             startedAt = prefs.getLong(startedKey(pet), 0L).coerceAtLeast(0L),
             evolvedAt = evolvedAt(pet).coerceAtLeast(0L),
+            childhood = childhood(pet),
         )
     }
 
@@ -130,6 +138,7 @@ class PetGrowthStore(context: Context) : PetStageSource {
                 .putInt(maskKey(pet), state.careMask and GrowthRules.MAX_CARE_MASK)
                 .putLong(startedKey(pet), state.startedAt.coerceAtLeast(0L))
                 .putLong(evolvedKey(pet), state.evolvedAt.coerceAtLeast(0L))
+                .putString(childhoodKey(pet), state.childhood?.name)
         }
         editor.apply()
     }
@@ -141,6 +150,7 @@ class PetGrowthStore(context: Context) : PetStageSource {
     }
 
     private fun stageKey(pet: PetType): String = "stage_" + pet.name.lowercase()
+    private fun childhoodKey(pet: PetType): String = "childhood_" + pet.name.lowercase()
     private fun maskKey(pet: PetType): String = "care_mask_" + pet.name.lowercase()
     private fun startedKey(pet: PetType): String = "started_at_" + pet.name.lowercase()
     private fun evolvedKey(pet: PetType): String = "evolved_at_" + pet.name.lowercase()

@@ -55,9 +55,10 @@ internal object ContextPainter {
         }
         if (reaction.isCuddling || cue == ContextCue.STROKE && pet != PetType.LUMI) {
             val scale: Float = size * (.65f + .35f * reaction.strength)
-            LumiMagicPainter.drawAffection(canvas, x - .33f * size, y - .18f * size, scale, time / 1.3f)
+            val duration: Float = reaction.affectionDuration
+            LumiMagicPainter.drawAffection(canvas, x - .33f * size, y - .18f * size, scale, time / duration)
             if (reaction.isCuddling && pet != PetType.LUMI) LumiMagicPainter.drawAffection(canvas, x + .32f * size,
-                y - .22f * size, scale * .82f, (time - .36f) / 1.5f)
+                y - .22f * size, scale * .82f, (time - .36f) / (duration + .2f))
         }
         if (pet == PetType.LUMI && (cue == ContextCue.ATTENTION || cue == ContextCue.WELCOME)) {
             LumiMagicPainter.drawMealGlow(canvas, x - .40f * size, y - .06f * size, size * .72f,

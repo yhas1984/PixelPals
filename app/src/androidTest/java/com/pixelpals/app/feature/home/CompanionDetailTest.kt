@@ -148,6 +148,77 @@ class CompanionDetailTest {
         }
     }
 
+    @Test fun adultLumiHasClearGapsDuringGreetingAndMagicOnBothSurfaces() {
+        val path = "pets/lumi/lumi_motion_v2.png"
+        val spec = context.assets.open(path.replace(".png", ".json")).bufferedReader().use {
+            PetAtlasSpec.fromJson(JSONObject(it.readText()))
+        }
+        val frames = listOf(24, 25, 26, 27, 36, 37, 38, 39)
+        for (sample in 1..2) {
+            val raw = context.assets.open(path).use {
+                requireNotNull(BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }))
+            }
+            val atlas = requireNotNull(PetMotionAtlas.decode(context.assets, path, sample))
+            val size = spec.frameWidth / sample
+            val sheet = Bitmap.createBitmap(4 * size, 2 * size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(sheet)
+            canvas.drawColor(0xff272538.toInt())
+            try {
+                val mask = if (sample == 1) PetAlphaHitMask.fromBitmap(atlas, spec) else null
+                val before = IntArray(size * size)
+                val after = IntArray(size * size)
+                for (frame in 0 until spec.frameCount) {
+                    val x = frame % spec.columns * size
+                    val y = frame / spec.columns * size
+                    raw.getPixels(before, 0, size, x, y, size, size)
+                    atlas.getPixels(after, 0, size, x, y, size, size)
+                    val tile = frames.indexOf(frame)
+                    if (tile < 0) {
+                        assertArrayEquals("Unexpected edit in frame $frame", before, after)
+                        continue
+                    }
+                    fun checkPoint(px: Int, py: Int, solid: Boolean) {
+                        val i = py / sample * size + px / sample
+                        val label = "frame $frame at $px,$py sample $sample"
+                        if (solid) {
+                            assertTrue(label, Color.alpha(after[i]) > 200)
+                            assertEquals(label, before[i], after[i])
+                        } else assertEquals(label, 0, Color.alpha(after[i]))
+                        if (mask != null) assertEquals(label, solid, mask.isOpaque(frame, px, py))
+                    }
+                    if (frame in 24..27) {
+                        checkPoint(194, 338, false)
+                        if (frame == 26) checkPoint(180, 338, false) else {
+                            checkPoint(146, 360, false)
+                            checkPoint(172, 350, true)
+                        }
+                        checkPoint(126, 346, true)
+                        checkPoint(274, 186, true)
+                    } else {
+                        checkPoint(230, 338, false)
+                        if (frame == 37 || frame == 38) {
+                            checkPoint(246, 262, false)
+                            checkPoint(154, 364, false)
+                            checkPoint(196, 364, false)
+                        } else checkPoint(170, 346, false)
+                        checkPoint(140, 354, true)
+                        checkPoint(256, 352, true)
+                        checkPoint(294, 148, true)
+                    }
+                    val left = tile % 4 * size
+                    val top = tile / 4 * size
+                    canvas.drawBitmap(atlas, Rect(x, y, x + size, y + size),
+                        Rect(left, top, left + size, top + size), null)
+                }
+                save(sheet, "lumi-matte-$sample.png")
+            } finally {
+                sheet.recycle()
+                atlas.recycle()
+                raw.recycle()
+            }
+        }
+    }
+
     @Test fun allLumiLandmarksHaveCyanOrbPixelsInTheActualAtlas() {
         for (stage in PetStage.entries) {
             val folder = if (stage == PetStage.BABY) "baby/" else ""

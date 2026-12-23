@@ -66,7 +66,8 @@ internal class HomeExpressions(
 
     /** True only while a planted gesture owns the current pose. */
     fun advance(delta: Float, motion: CompanionMotion, bond: Int, home: CompanionHomeEntity? = null,
-                personality: LearnedPersonality = LearnedPersonality.initial, energy: Int = motion.context.energy): Boolean {
+                personality: LearnedPersonality = LearnedPersonality.initial, energy: Int = motion.context.energy,
+                allowAmbient: Boolean = true): Boolean {
         if (motion.activity == CompanionActivity.REST || motion.activity == CompanionActivity.WAKE ||
             motion.activity == CompanionActivity.APPROACH_BED) {
             cancel()
@@ -81,7 +82,8 @@ internal class HomeExpressions(
         cooldown -= step
         pendingSeconds -= step
         if (pendingSeconds <= 0f) pending = null
-        if (pending == null && routineClip == null && cooldown > 0f) return false
+        if (pending == null && routineClip == null &&
+            (!allowAmbient || cooldown > 0f || pet == PetType.LUMI && energy < 50)) return false
         if (!isPlanted(motion)) return false
         val next = routineClip ?: chooseClip(bond, energy, pending ?:
             familiar.nextFor(personality, CompanionBond.habit(pet, home, bond), bond, energy))

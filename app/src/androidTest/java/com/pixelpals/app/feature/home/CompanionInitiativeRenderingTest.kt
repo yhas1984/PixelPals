@@ -126,7 +126,7 @@ class CompanionInitiativeRenderingTest {
                     val behavior = behaviorField.get(view) as BaseBehavior
                     try {
                         withTimeout(10_000) {
-                            while (loading.getBoolean(behavior) ||
+                            while (loading.getBoolean(behavior) || view.routineToy?.loaded == false ||
                                 (behavior is GingerBehavior && !behavior.hasBondArtwork)) delay(25)
                         }
                         val snapshot = status(pet)
@@ -144,13 +144,19 @@ class CompanionInitiativeRenderingTest {
                         assertNull(view.initiative?.active)
                         view.isCareCloudOpen = { false }
                         view.hideBubble()
+                        // Keep the final half-second and the entire offer in PetView. Random naps
+                        // during a minute of simulated roaming can legitimately restart warmup.
+                        repeat(195) { view.initiative!!.advance(.1f, snapshot, home, false) }
+                        assertNull(view.initiative?.active)
+                        (view.layoutParams as WindowManager.LayoutParams).y = view.bounds.floor
                         if (behavior is CorgiBehavior) behavior.resumeAfterCare(false, false, true)
                         else behavior.reset()
-                        for (frame in 0..1200) {
+                        for (frame in 0..100) {
                             update.invoke(view, .05f)
                             if (view.initiative?.active != null) break
                         }
                         assertEquals("$pet", Invitation.GAME, view.initiative?.active)
+                        assertNotNull("$pet story", view.initiative?.story)
                         assertTrue(offers.isEmpty())
                         assertSame(snapshot, view.petStatus)
                         repeat(10) { update.invoke(view, .05f) }

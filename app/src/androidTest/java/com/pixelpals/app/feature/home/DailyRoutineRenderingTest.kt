@@ -51,7 +51,8 @@ class DailyRoutineRenderingTest {
     // Only fix the random choice and warmup. The actual views decide when each step is safe.
     private fun prepare(daily: DailyRoutine, choice: Int = 3) {
         DailyRoutine::class.java.getDeclaredField("random").apply { isAccessible = true }.set(daily, object : PetRandom {
-            override fun nextInt(from: Int, until: Int) = choice
+            // After a discovery the morning weights can leave just three entries.
+            override fun nextInt(from: Int, until: Int) = choice.coerceIn(from, until - 1)
             override fun nextFloat() = .5f
         })
         repeat(850) { daily.advance(.1f, true, 75, LearnedPersonality.initial) }
@@ -297,9 +298,10 @@ class DailyRoutineRenderingTest {
 
     @Test fun reducedMotionExplicitPlayAndEditingTakePriority(): Unit = runBlocking {
         withContext(Dispatchers.Main) {
-            for (pet in pets) {
+            for (hour in listOf(8, 14, 22)) for (pet in pets) {
                 val scene = room(pet, PetStage.ADULT)
                 try {
+                    scene.reviewHour = hour
                     val daily = requireNotNull(scene.routine)
                     prepare(daily, 0)
                     scene.advanceScene(50)

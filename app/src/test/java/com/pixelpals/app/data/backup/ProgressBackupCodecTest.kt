@@ -1,6 +1,11 @@
 package com.pixelpals.app.data.backup
 
 import com.pixelpals.app.core.stage.PetGrowthState
+import com.pixelpals.app.core.care.scene.CareSceneOrigin
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.feature.home.CompanionEmotion
+import com.pixelpals.app.feature.home.EmotionalState
+import com.pixelpals.app.core.stage.ChildhoodActivity
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
@@ -21,6 +26,30 @@ import org.junit.Test
 import java.security.MessageDigest
 
 class ProgressBackupCodecTest {
+    @Test fun onlyLiveEmotionsSurviveAndOlderFormatsStartNeutral() {
+        val now = sample().exportedAt
+        val recent = EmotionalState(PetType.CORGI, CompanionEmotion.EXCITED,
+            CareSceneOrigin.ROOM, .8f, now - 240_000L, "play-1")
+        val snapshot = sample().copy(emotions = listOf(recent,
+            recent.copy(pet = PetType.GINGER, startedAt = now - 3_600_000L),
+            recent.copy(pet = PetType.LUMI, startedAt = now + 1)))
+        val encoded = ProgressBackupCodec.encode(snapshot)
+        assertEquals(listOf(recent), requireNotNull(ProgressBackupCodec.decode(encoded)).emotions)
+        val payload = payloadOf(encoded)
+        assertEquals(1, payload.getJSONArray("emotions").length())
+        payload.put("version", 2)
+        assertTrue(requireNotNull(ProgressBackupCodec.decode(rewrap(payload))).emotions.isEmpty())
+        val legacy = ProgressBackupCodec.encode(sample())
+        assertTrue(requireNotNull(ProgressBackupCodec.decode(legacy)).emotions.isEmpty())
+    }
+
+    @Test fun duplicateEmotionsCannotBeAssignedToOneCompanion() {
+        val recent = EmotionalState(PetType.GINGER, CompanionEmotion.CLOSE, CareSceneOrigin.OVERLAY,
+            1f, sample().exportedAt, "pet-1")
+        val encoded = ProgressBackupCodec.encode(sample().copy(emotions = listOf(recent, recent)))
+        assertNull(ProgressBackupCodec.decode(encoded))
+    }
+
     private fun sample() = ProgressBackup(
         exportedAt = 1_700_000_000_000,
         selectedPet = "MOKI",
@@ -49,6 +78,15 @@ class ProgressBackupCodecTest {
             PetGrowthState("moki", PetStage.ADULT, careMask = 31, startedAt = 50, evolvedAt = 200),
         ),
     )
+
+    @Test fun childhoodActivitySurvivesExportAndOldBackupsHaveNoInventedMemories() {
+        val original = sample().copy(growth = listOf(PetGrowthState("ginger", PetStage.ADULT,
+            31, 100, 1_000_000_000, ChildhoodActivity.PLAY)))
+        val decoded = requireNotNull(ProgressBackupCodec.decode(ProgressBackupCodec.encode(original)))
+        assertEquals(original.growth, decoded.growth)
+        val legacy = requireNotNull(ProgressBackupCodec.decode(ProgressBackupCodec.encode(sample())))
+        assertTrue(requireNotNull(legacy.growth).all { it.childhood == null })
+    }
 
     private fun payloadOf(encoded: String): JSONObject = JSONObject(encoded).getJSONObject("payload")
 

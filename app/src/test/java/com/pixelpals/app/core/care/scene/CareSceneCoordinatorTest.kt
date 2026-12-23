@@ -51,6 +51,41 @@ class CareSceneCoordinatorTest {
         assertTrue(coordinator.start(request(id = "two")))
     }
 
+    @Test fun alternatingOwnersCannotReplayDelayedEffectsOrLeaveBusySessions(): Unit = runTest {
+        for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+            val status = snapshot.copy(petId = pet.name.lowercase())
+            val applied = mutableListOf<String>()
+            lateinit var gate: CompletableDeferred<Unit>
+            val coordinator = CareSceneCoordinator(this, { status }, {
+                gate.await()
+                applied.add(it.id)
+                CareSceneResult.Completed(status, status)
+            })
+            repeat(20) { index ->
+                gate = CompletableDeferred()
+                val room = index % 2 == 0
+                val owner = "owner-$index"
+                if (room) coordinator.setRoomVisible(owner, true)
+                val action = request(index.toString(), owner,
+                    if (room) CareSceneOrigin.ROOM else CareSceneOrigin.OVERLAY).copy(pet = pet)
+                assertTrue(coordinator.start(action))
+                val committed = index % 4 < 2
+                if (committed) coordinator.complete(action.id)
+                runCurrent()
+                if (room) coordinator.cancel(owner) else coordinator.setRoomVisible(owner, true)
+                coordinator.setRoomVisible(owner, false)
+                coordinator.complete(action.id)
+                runCurrent()
+                gate.complete(Unit)
+                runCurrent()
+                assertNull(coordinator.session.value)
+                assertTrue(coordinator.roomOwners.value.isEmpty())
+                assertFalse(coordinator.start(action))
+            }
+            assertEquals((0..19).filter { it % 4 < 2 }.map { it.toString() }, applied)
+        }
+    }
+
     @Test fun cancelledBeforeMarkerDoesNotMutate(): Unit = runTest {
         var count: Int = 0
         val coordinator: CareSceneCoordinator = CareSceneCoordinator(this, { snapshot }, { count++; CareSceneResult.Error })

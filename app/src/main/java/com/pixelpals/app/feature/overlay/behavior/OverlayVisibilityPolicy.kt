@@ -31,6 +31,11 @@ data class OverlayVisibilityState(
  *   un valor desconocido oculta para no tapar otras apps.
  */
 object OverlayVisibilityPolicy {
+    /** Home's room owner and the foreground callback may arrive in either order. */
+    internal fun canHandOffStory(state: OverlayVisibilityState): Boolean =
+        (state.ownAppForeground || state.careRoomVisible) &&
+            !isHardHidden(state.copy(ownAppForeground = false, careRoomVisible = false))
+
     fun shouldShow(state: OverlayVisibilityState): Boolean {
         if (isHardHidden(state)) return false
         if (state.hasUsageAccess != true) return true

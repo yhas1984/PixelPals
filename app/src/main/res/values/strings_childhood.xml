@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="childhood_touch">Your first cuddles!</string>
+    <string name="childhood_food">Our early meals!</string>
+    <string name="childhood_ball">My first ball!</string>
+    <string name="childhood_yarn">My first yarn!</string>
+    <string name="childhood_star">Those little stars!</string>
+    <string name="childhood_title">When I was little</string>
+    <string name="childhood_learning">Your little companion looks for you before playing. Over time, they will explore more on their own.</string>
+    <string name="childhood_pet_detail">They remember your cuddles as a baby. Sometimes they return to your favorite spot to look for you.</string>
+    <string name="childhood_meal_detail">They remember the meals you shared as a baby. Sometimes they take a quiet break to look around.</string>
+    <string name="childhood_ball_detail">They remember playing ball with you as a puppy. Now they also start games on their own.</string>
+    <string name="childhood_yarn_detail">They remember playing with yarn as a kitten. Now they also practice pouncing on their own.</string>
+    <string name="childhood_star_detail">They remember the stars you caught together when they were little. Now they also make sparks on their own.</string>
+</resources>

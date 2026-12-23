@@ -3,17 +3,23 @@ package com.pixelpals.app.feature.home
 import android.content.SharedPreferences
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.rest.PetRestSchedule
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** Main-thread access shared by both hosts. Read at decisions, never in the drawing loop. */
-internal class SharedHabits(private val store: SharedPreferences, private val pet: PetType) {
+internal class SharedHabits(private val store: SharedPreferences, private val pet: PetType,
+                           private val zone: () -> ZoneId = ZoneId::systemDefault) {
     private val samplesKey: String = "habits_${pet.name}"
     private val offeredKey: String = "habit_offer_${pet.name}"
+    private val ritualDay = "ritual_day_${pet.name}"
+    private val ritualTime = "ritual_time_${pet.name}"
+    private val ritualAction = "ritual_action_${pet.name}"
+    private val responseTime = "ritual_response_${pet.name}"
 
     private fun localTime(now: Long): LocalDateTime = Instant.ofEpochMilli(now)
-        .atZone(ZoneId.systemDefault()).toLocalDateTime()
+        .atZone(zone()).toLocalDateTime()
 
     private fun samples(): List<HabitSample> =
         store.getStringSet(samplesKey, null).orEmpty().mapNotNull(HabitSample::decode)
@@ -28,7 +34,40 @@ internal class SharedHabits(private val store: SharedPreferences, private val pe
         if (!CompanionBond.supports(pet) || now <= 0L) return
         val time: LocalDateTime = localTime(now)
         val sample: HabitSample = HabitSample.at(time, action) ?: return
-        edit.putStringSet(samplesKey, schedule(time).record(sample))
+        // A trip across the date line can move the local date back by two days.
+        // Keep those samples without voting with them until the calendar catches up.
+        val history = samples()
+        val kept = HabitSchedule(history, sample.day).record(sample).toMutableSet()
+        for (prior in history) if (prior.day in sample.day + 1..sample.day + 2) kept.add(prior.encode())
+        edit.putStringSet(samplesKey, kept)
+        val shown = store.getLong(ritualTime, 0L)
+        if (shown > 0 && now - shown in 0..REPLY_MS && store.getLong(responseTime, 0L) < shown &&
+            store.getString(ritualAction, null) == action.name) edit.putLong(responseTime, now)
+    }
+
+    internal fun lastResponse(): Long = store.getLong(responseTime, 0L)
+
+    fun ritual(habit: SharedHabit, now: Long, rest: PetRestSchedule): CompanionRitual? =
+        CompanionRitual.match(pet, habit, localTime(now).toLocalTime().toSecondOfDay() / 60, rest)
+
+    fun description(now: Long, rest: PetRestSchedule): CompanionRitual? {
+        if (!CompanionBond.supports(pet)) return null
+        val schedule = schedule(localTime(now))
+        return (0 until HabitSample.SLOTS).firstNotNullOfOrNull { slot ->
+            val habit = schedule.current(slot) ?: return@firstNotNullOfOrNull null
+            if (habit.score < CompanionRitual.MIN_SCORE) null
+            else CompanionRitual.match(pet, habit, slot * HabitSample.MINUTES, rest)
+        }
+    }
+
+    /** Re-check and claim on the same preferences shared by the two views, including after recreation. */
+    fun present(habit: SharedHabit, now: Long, reserve: () -> Boolean): Boolean = synchronized(store) {
+        val day = localTime(now).toLocalDate().toEpochDay()
+        if (habit.score < CompanionRitual.MIN_SCORE || store.getLong(ritualDay, Long.MIN_VALUE) >= day ||
+            !canOffer(now) || current(now) != habit || !reserve()) return false
+        store.edit().putLong(ritualDay, day).putLong(ritualTime, now)
+            .putString(ritualAction, habit.action.name).putLong(offeredKey, now).apply()
+        true
     }
 
     fun current(now: Long): SharedHabit? {
@@ -43,7 +82,7 @@ internal class SharedHabits(private val store: SharedPreferences, private val pe
     fun canOffer(now: Long): Boolean {
         val lastOffer: Long = store.getLong(offeredKey, 0L)
         val lastEncounter: Long = store.getLong(CompanionResponses.encounterKey(pet), 0L)
-        return listOf(lastOffer, lastEncounter).none { it > 0L && now - it in 0 until PAUSE_MS }
+        return listOf(lastOffer, lastEncounter).none { it > 0L && now - it < PAUSE_MS }
     }
 
     fun markOffered(now: Long): Unit {
@@ -52,5 +91,6 @@ internal class SharedHabits(private val store: SharedPreferences, private val pe
 
     private companion object {
         const val PAUSE_MS: Long = 90 * 60_000L
+        const val REPLY_MS: Long = 120_000L
     }
 }

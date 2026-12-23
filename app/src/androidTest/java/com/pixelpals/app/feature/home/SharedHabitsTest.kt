@@ -50,7 +50,8 @@ class SharedHabitsTest {
         val store = target.getSharedPreferences("pixelpals_companion", Context.MODE_PRIVATE)
         val responses = CompanionResponses(store, pet) { at }
         val origin = if (day % 2 == 0) CareSceneOrigin.ROOM else CareSceneOrigin.OVERLAY
-        val request = CareSceneRequest("id-$day", "owner", pet, action, origin, CareSceneMode.MANUAL)
+        // The app allocates one request ID per encounter, even on the same calendar day.
+        val request = CareSceneRequest("id-$day-$at-$action", "owner", pet, action, origin, CareSceneMode.MANUAL)
         responses.completed(request, if (cancelled) CareSceneResult.Cancelled
             else CareSceneResult.Completed(status(pet), status(pet)))
     }
@@ -65,6 +66,145 @@ class SharedHabitsTest {
         val snapshot = status(pet).copy(energy = energy)
         repeat(210) { controller.advance(.1f, snapshot, null, true, visit) }
         return controller
+    }
+
+    @Test fun exclusiveRitualsUseOneLocalDateAcrossHostsAndOnlyRealAnswersTeach(): Unit {
+        for ((pet, hour, action) in listOf(Triple(PetType.CORGI, 17, CareSceneAction.PLAY),
+            Triple(PetType.GINGER, 13, CareSceneAction.PET), Triple(PetType.LUMI, 22, CareSceneAction.REST))) {
+            learn(pet, action, hour)
+            now = time(0, hour)
+            val habits = prefs.habits(pet)
+            val expected = when (pet) {
+                PetType.CORGI -> CompanionRitual.BALL
+                PetType.GINGER -> CompanionRitual.CORNER
+                else -> CompanionRitual.GOODNIGHT
+            }
+            assertEquals(expected, habits.description(now, prefs.restSchedule))
+            val history = InvitationMemory()
+            val visit = CompanionMemory(pet, prefs) { now }
+            fun start(origin: CareSceneOrigin, session: InvitationMemory): CompanionInitiative {
+                val controller = CompanionInitiative(pet, session, { now }, { hour })
+                repeat(205) { controller.advance(.1f, status(pet), null, true, visit, origin, true) }
+                return controller
+            }
+            val room = start(CareSceneOrigin.ROOM, history)
+            assertEquals(expected, room.ritual)
+            assertEquals(3, habits.current(now)?.days)
+            assertEquals(0L, habits.lastResponse())
+            if (pet == PetType.CORGI) {
+                assertNull(room.gamePose(PetStage.BABY, LearnedPersonality.initial, true))
+                now += 700L
+                assertEquals(ContextPose.INVITE, room.gamePose(PetStage.BABY, LearnedPersonality.initial, true))
+                room.handOff()
+                room.reset()
+                val desktop = start(CareSceneOrigin.OVERLAY, history)
+                assertTrue(desktop.resumedStory)
+                assertNull(desktop.gamePose(PetStage.ADULT, LearnedPersonality.initial, true))
+                desktop.reset()
+            }
+            if (pet == PetType.GINGER) {
+                room.beginCornerVisit(true)
+                now += 450
+                assertEquals(ContextPose.WATCH, room.gamePose(PetStage.ADULT, LearnedPersonality.initial, true))
+                now += 1500
+                assertEquals(ContextPose.BLINK, room.gamePose(PetStage.ADULT, LearnedPersonality.initial, true))
+                assertNull(room.toyProgress)
+            }
+            if (pet == PetType.LUMI) {
+                assertNull(room.active)
+                now += 1200
+                assertEquals(.5f, requireNotNull(room.farewell), .01f)
+                now += 1200
+                room.advance(.1f, status(pet), null, true, visit)
+                assertFalse(room.presenting)
+            }
+            assertFalse(start(CareSceneOrigin.OVERLAY, InvitationMemory()).presenting)
+            encounter(pet, action, now, 0, cancelled = true)
+            assertEquals(0L, habits.lastResponse())
+            encounter(pet, action, now, 0)
+            assertEquals(now, habits.lastResponse())
+            assertEquals(4, habits.current(now)?.days)
+            now = time(-1, hour)
+            assertEquals(expected, start(CareSceneOrigin.OVERLAY, InvitationMemory()).ritual)
+            now = time(-9, hour)
+            assertNull(habits.description(now, prefs.restSchedule))
+            assertNull(start(CareSceneOrigin.ROOM, InvitationMemory()).ritual)
+        }
+    }
+
+    @Test fun aSecondTimeSlotAndClockRollbackCannotRepeatTodaysRitual() {
+        val pet = PetType.GINGER
+        learn(pet, CareSceneAction.PET, 10)
+        learn(pet, CareSceneAction.PET, 16)
+        now = time(0, 10)
+        assertEquals(CompanionRitual.CORNER, offer(pet).ritual)
+        now = time(0, 16)
+        assertNull(offer(pet).ritual)
+        now = time(1, 16)
+        assertNull(offer(pet).ritual)
+        now = time(-1, 16)
+        assertEquals(CompanionRitual.CORNER, offer(pet).ritual)
+    }
+
+    @Test fun localSlotsFollowTheZoneAcrossDstWithoutDuplicatingTheDate() {
+        val store = context.getSharedPreferences("pixelpals_companion", Context.MODE_PRIVATE)
+        var zone = ZoneId.of("Europe/Madrid")
+        val habits = SharedHabits(store, PetType.CORGI) { zone }
+        fun at(day: Int, hour: Int): Long = LocalDate.of(2026, 3, 29).plusDays(day.toLong())
+            .atTime(hour, 5).atZone(zone).toInstant().toEpochMilli()
+        for (day in -3..-1) {
+            val edit = store.edit()
+            habits.record(CareSceneAction.PLAY, at(day, 17), edit)
+            edit.apply()
+        }
+        val instant = at(0, 17)
+        val habit = requireNotNull(habits.current(instant))
+        assertFalse(habits.present(habit, instant) { false })
+        assertTrue(habits.present(habit, instant) { true })
+        zone = ZoneId.of("America/New_York")
+        assertNull(habits.current(instant))
+        assertFalse(habits.present(requireNotNull(habits.current(at(0, 17))), at(0, 17)) { true })
+        assertTrue(habits.present(requireNotNull(habits.current(at(1, 17))), at(1, 17)) { true })
+    }
+
+    @Test fun greetingNeedAndAnniversaryDoNotConsumeTheBallRitual() {
+        val pet = PetType.CORGI
+        now = time(0, 17)
+        learn(pet, CareSceneAction.PLAY, 17)
+        prefs.markSeen(pet, time(3, 17))
+        val visit = CompanionMemory(pet, prefs) { now }
+        visit.visit(.1f)
+        val session = InvitationMemory()
+        val controller = CompanionInitiative(pet, session, { now }, { 17 })
+        val home = CompanionHomeEntity("corgi", adoptedAt = time(7, 17))
+        repeat(210) { controller.advance(.1f, status(pet), home, true, visit) }
+        assertTrue(visit.greetingDue)
+        assertFalse(controller.presenting)
+        visit.dismiss()
+        repeat(210) { controller.advance(.1f, status(pet).copy(hunger = 20), home, true, visit) }
+        assertNull(visit.active)
+        repeat(210) { controller.advance(.1f, status(pet), home, true, visit) }
+        assertEquals(SpecialKind.ANNIVERSARY, visit.active?.special?.kind)
+        assertFalse(controller.presenting)
+        visit.dismiss()
+        repeat(210) { controller.advance(.1f, status(pet), home, true, visit) }
+        assertFalse(controller.presenting)
+        now += 160_000L
+        repeat(210) { controller.advance(.1f, status(pet), home, true, visit) }
+        assertEquals(CompanionRitual.BALL, controller.ritual)
+        assertNull(controller.story)
+        assertEquals(ContextPose.INVITE, controller.gamePose(PetStage.ADULT, LearnedPersonality.initial, true))
+        assertNull(controller.gamePose(PetStage.ADULT, LearnedPersonality.initial, true))
+    }
+
+    @Test fun gingerObservesNewSpotsAndKeepsTheTwoSurfacesIndependent() {
+        prefs.confirmGingerCorner(false, .23f)
+        prefs.confirmGingerCorner(true, .41f)
+        prefs.confirmGingerCorner(false, .75f)
+        assertEquals(RitualCorner(.75f, true), prefs.gingerCorner(false))
+        assertEquals(RitualCorner(.41f), prefs.gingerCorner(true))
+        prefs.confirmGingerCorner(false, .78f)
+        assertEquals(RitualCorner(.78f), CompanionPreferences(context).gingerCorner(false))
     }
 
     @Test fun explicitActionsCombineAcrossHostsAndRecreationButDoNotLeakBetweenPets(): Unit {
@@ -161,6 +301,7 @@ class SharedHabitsTest {
                     assertEquals(View.VISIBLE, text.visibility)
                     assertTrue(text.text.toString(), text.text.contains(local.getString(R.string.habit_yarn)))
                     assertTrue(text.text.contains(local.getString(R.string.habit_rest)))
+                    assertTrue(text.text.contains(local.getString(R.string.ritual_detail_corner)))
                     assertTrue(text.text.contains(if (language == "es") "3 días" else "3 days"))
                     val width = (local.resources.displayMetrics.density * 328).toInt()
                     panel.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
@@ -178,6 +319,7 @@ class SharedHabitsTest {
                     assertEquals(View.GONE, text.visibility)
                     toggle.performClick()
                     assertFalse(text.text.contains(local.getString(R.string.habit_yarn)))
+                    assertFalse(text.text.contains(local.getString(R.string.ritual_detail_corner)))
                 } finally { local.clearPreferences() }
             }
         }

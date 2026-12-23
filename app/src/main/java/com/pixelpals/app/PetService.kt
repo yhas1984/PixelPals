@@ -891,6 +891,7 @@ class PetService : Service() {
         if (effectiveVisible) {
             v.resumeAnimation()
         } else {
+            if (OverlayVisibilityPolicy.canHandOffStory(visibilityState)) v.initiative?.handOff()
             v.pauseAnimation()
             // Hidden overlay (own app, screen off, keyguard, care room, billing, manual hide):
             // drop unused frame/atlas/hit-mask caches for background/cached states.

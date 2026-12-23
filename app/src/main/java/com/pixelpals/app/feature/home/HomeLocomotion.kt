@@ -69,6 +69,14 @@ class HomeLocomotion private constructor(
     }
 
     private val orbPoint = PointF()
+
+    /** Read after drawing, including the current atlas frame and articulated tail. */
+    internal fun placeStoryStar(out: PointF, actor: RectF, mirrored: Boolean, progress: Float) {
+        val x = if (mirrored) 2f * actor.centerX() - orbPoint.x else orbPoint.x
+        val side = if (x < actor.centerX()) -1f else 1f
+        out.set((x + side * (55f + 25f * kotlin.math.sin(progress * 14f))).coerceIn(65f, 935f),
+            (orbPoint.y - 78f - 22f * kotlin.math.sin(progress * 9f)).coerceIn(65f, 695f))
+    }
     private val sourceOrb: PointF = PointF()
     private val standingCell = RectF()
 
@@ -105,12 +113,12 @@ class HomeLocomotion private constructor(
         canvas.restore()
     }
 
-    fun draw(canvas: Canvas, paint: Paint, target: RectF, motion: CompanionMotion, reduced: Boolean, poseClip: String? = null, poseSeconds: Float = 0f, restStartsSeated: Boolean = false, effectSeconds: Float? = null, bond: Int = 0, light: Float = 1f): Unit {
+    fun draw(canvas: Canvas, paint: Paint, target: RectF, motion: CompanionMotion, reduced: Boolean, poseClip: String? = null, poseSeconds: Float = 0f, restStartsSeated: Boolean = false, effectSeconds: Float? = null, bond: Int = 0, light: Float = 1f, farewell: Float? = null): Unit {
         val planted: Boolean = !reduced && !motion.context.isUnwell && motion.context.energy > 25 &&
             !motion.isTurning && !motion.isApproaching &&
             (motion.activity == CompanionActivity.OBSERVE || motion.activity == CompanionActivity.GREET)
         if (planted && gingerIdle != null && motion.gingerIsSeated && motion.gingerPostureTransition == null &&
-            motion.gingerPostureEndpoint == null && (poseClip == null || poseClip == "tail" || poseClip == "ear" || poseClip == "curious")) {
+            motion.gingerPostureEndpoint == null && GingerIdle.usesBodyMotion(poseClip)) {
             val frame: Int = if (poseClip == "curious" && poseSeconds in .19f..<.76f) 16 else 0
             val elapsed: Float = if (poseClip == null) motion.elapsed else poseSeconds
             if (body?.prepare(frame, elapsed, motion.context.energy, bond, poseClip) == true) {
@@ -198,17 +206,19 @@ class HomeLocomotion private constructor(
                     casting -> 1f
                     name == "sleep" || name == "wake" -> .25f
                     else -> .65f
-                }, motion.context.energy, bond, motion.context.isUnwell) * light
+                }, motion.context.energy, bond, motion.context.isUnwell) * light * CompanionRitual.farewellLight(farewell)
                 val duration = clip.frameDurationMs * clip.frames.size
                 val progress = if (casting) (phase % duration).toFloat() / duration else 0f
                 LumiMagicPainter.drawAura(canvas, target.centerX(), target.centerY(), target.width(), effectSeconds, intensity, reduced, u, v)
                 if (expressive) drawArticulated(canvas, paint, target, frame)
                 else sprites.draw(canvas, paint, target, frame)
                 LumiMagicPainter.drawMotes(canvas, target.centerX(), target.centerY(), target.width(), effectSeconds, intensity, reduced, u, v, progress)
+                if (farewell != null && !reduced) LumiMagicPainter.drawFarewell(canvas, orbPoint.x, orbPoint.y,
+                    target.width(), farewell)
                 if (!reduced && name == "front_social" && intensity > .25f) {
                     LumiMagicPainter.drawAffection(canvas, target.centerX() + .29f * target.width(),
                         target.centerY() - .21f * target.height(), target.width(), phase.toFloat() / duration)
-                } else if (!reduced && name == "meal_glow" && intensity > .25f) {
+                } else if (!reduced && (name == "meal_glow" || name == "spark") && intensity > .25f) {
                     LumiMagicPainter.drawMealGlow(canvas, orbPoint.x, orbPoint.y, target.width(), phase.toFloat() / duration)
                 }
             } else if (corgiIdle != null && effectSeconds != null && planted &&
@@ -413,6 +423,7 @@ class HomeLocomotion private constructor(
                 PetType.GINGER -> listOfNotNull(spec.clip("groom"), if (spec.frameCount >= 19)
                     PetClipSpec("curious", listOf(0, 16, 16, 16, 0), false, 190) else null).associateBy { it.id }
                 PetType.LUMI -> listOfNotNull(lumiMagic, spec.clip("front_social"),
+                    spec.clip("front_social")?.copy(id = "spark", frameDurationMs = 250, loop = false),
                     spec.clip("front_social")?.copy(id = "meal_glow", loop = false)).associateBy { it.id }
                 PetType.CORGI -> CorgiExpression.entries.filter { it.frames.max() < spec.frameCount }
                     .associate { expression ->

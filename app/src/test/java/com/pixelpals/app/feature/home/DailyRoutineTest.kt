@@ -24,6 +24,44 @@ class DailyRoutineTest {
         }
     }
 
+    @Test fun automaticOutingsAvoidAlternatingLoopsAndConsecutiveGames() {
+        val settings = listOf(8 to 13, 14 to 54, 22 to 86)
+        for (pet in pets) for (stage in PetStage.entries) for ((hour, seed) in settings) {
+            val daily = DailyRoutine(pet, stage, SeededPetRandom(seed), { hour }, { BondMoment.PLAY })
+            daily.hasSurroundings = true
+            val trips = List(100) { daily.outing() }
+            val case = "$pet $stage hour=$hour seed=$seed"
+            assertTrue(case, trips.windowed(3).all { it.distinct().size == 3 })
+            assertTrue(case, trips.zipWithNext().none { (first, second) ->
+                RoutineStep.PLAY in first && RoutineStep.PLAY in second
+            })
+            assertTrue(case, trips.any { RoutineStep.PLAY in it })
+        }
+    }
+
+    @Test fun finalPoseProtectsOnlyAmbientGesturesAndYieldsToInputAndCare() {
+        for (pet in pets) for (stage in PetStage.entries) {
+            val daily = DailyRoutine(pet, stage, SeededPetRandom(12))
+            assertEquals(RoutineStep.SETTLE, daily.outing(42).last())
+            assertTrue(daily.blocksAmbient)
+            daily.advance(3600f, true, 42, base)
+            repeat(31) { daily.advance(.1f, true, 42, base) }
+            assertTrue(daily.blocksAmbient)
+            repeat(5) { daily.advance(.1f, true, 42, base) }
+            assertFalse(daily.blocksAmbient)
+            assertNull(daily.current)
+            daily.outing()
+            daily.requestDiscovery()
+            assertEquals(RoutineStep.WALK, daily.next(.5f, null))
+            assertEquals(RoutineStep.INSPECT, daily.next(.5f, null))
+            assertEquals(RoutineStep.CONNECT, daily.next(.5f, null))
+            assertTrue(daily.blocksAmbient)
+            daily.advance(.05f, false, 75, base)
+            assertFalse(daily.blocksAmbient)
+            assertNull(daily.current)
+        }
+    }
+
     @Test fun changingHostsOrDroppingEnergyCancelsTheSequenceWithoutAnImmediateRestart() {
         val daily = DailyRoutine(PetType.CORGI, PetStage.ADULT, SeededPetRandom(8))
         daily.advance(3600f, true, 80, base)

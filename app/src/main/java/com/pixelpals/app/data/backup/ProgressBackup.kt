@@ -4,6 +4,7 @@ import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.GrowthRules
 import com.pixelpals.app.core.stage.PetGrowthState
+import com.pixelpals.app.core.stage.ChildhoodActivity
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
@@ -13,6 +14,7 @@ import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.database.TreasureCollectionStateEntity
 import com.pixelpals.app.database.TreasureItem
 import com.pixelpals.app.feature.home.DecorationCatalog
+import com.pixelpals.app.feature.home.EmotionalState
 import com.pixelpals.app.feature.home.HomeEnvironment
 import com.pixelpals.app.feature.treasure.TreasureBadge
 import com.pixelpals.app.feature.treasure.TreasureCatalog
@@ -106,6 +108,7 @@ data class ProgressBackup(
     val userName: String? = null,
     val equippedCosmetics: List<EquippedCosmeticBackup>? = null,
     val growth: List<PetGrowthState>? = null,
+    val emotions: List<EmotionalState> = emptyList(),
 ) {
     val adoptedPets: Int get() = homes.count { it.adoptedAt > 0 }
 
@@ -140,6 +143,8 @@ object ProgressBackupCodec {
         if (backup.growth != null) {
             payload.put("growth", JSONArray(backup.growth.map { it.toJson() }))
         }
+        val pending = backup.emotions.filter { it.effect(backup.exportedAt) != null }
+        if (pending.isNotEmpty()) payload.put("emotions", JSONArray(pending.map { it.toJson() }))
         val body = payload.toString()
         return JSONObject().put("checksum", sha256(body)).put("payload", payload).toString()
     }
@@ -207,9 +212,15 @@ object ProgressBackupCodec {
                 treasures,
             )
         }
+        val exportedAt: Long = payload.getLong("exportedAt")
+            .also { require(it in 1L..ProgressBackupLimits.MAX_TIMESTAMP_MS) { "exportedAt" } }
+        val emotions = if (version >= 3L && payload.has("emotions")) {
+            payload.rows("emotions") { EmotionalState.fromJson(it) }
+                .requireUnique("emotions") { it.pet.name }
+                .filter { it.effect(exportedAt) != null }
+        } else emptyList()
         ProgressBackup(
-            exportedAt = payload.getLong("exportedAt")
-                .also { require(it in 1L..ProgressBackupLimits.MAX_TIMESTAMP_MS) { "exportedAt" } },
+            exportedAt = exportedAt,
             selectedPet = selectedPet,
             homes = homes,
             journal = journal,
@@ -227,6 +238,7 @@ object ProgressBackupCodec {
             },
             equippedCosmetics = equippedCosmetics,
             growth = growth,
+            emotions = emotions,
         )
     }.getOrNull()
 
@@ -498,6 +510,7 @@ object ProgressBackupCodec {
         .put("careMask", careMask)
         .put("startedAt", startedAt)
         .put("evolvedAt", evolvedAt)
+        .apply { childhood?.let { put("childhood", it.name) } }
 
     private fun growthFrom(o: JSONObject): PetGrowthState {
         val stageId: String = o.text("stage")
@@ -509,6 +522,7 @@ object ProgressBackupCodec {
             careMask = mask,
             startedAt = o.timestamp("startedAt"),
             evolvedAt = o.timestamp("evolvedAt"),
+            childhood = ChildhoodActivity.fromName(o.optString("childhood")),
         )
     }
 }

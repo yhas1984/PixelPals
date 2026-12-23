@@ -18,6 +18,9 @@ import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.database.CompanionHomeEntity
+import com.pixelpals.app.database.HomeDecorationEntity
+import com.pixelpals.app.feature.overlay.behavior.LumiDesktopStar
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
 import com.pixelpals.app.feature.overlay.behavior.CorgiBehavior
 import com.pixelpals.app.feature.overlay.behavior.GingerBehavior
@@ -99,6 +102,415 @@ class SignalRenderingTest {
         return view
     }
 
+    private fun tap(target: android.view.View, x: Float, y: Float, beforeRelease: () -> Unit = {}) {
+        val now = android.os.SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(now, now + action * 50L, action, x, y, 0)
+            try { assertTrue(target.onTouchEvent(event)) } finally { event.recycle() }
+            if (action == MotionEvent.ACTION_DOWN) beforeRelease()
+        }
+    }
+
+    @Test fun ritualsReachBothCanvasesOnDifferentDaysWithoutTeachingThemselves(): Unit = runBlocking {
+        withContext(Dispatchers.Main) {
+            val sheet = Bitmap.createBitmap(900, 1080, Bitmap.Config.ARGB_8888)
+            sheet.eraseColor(0xff28253b.toInt())
+            val canvas = Canvas(sheet)
+            val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 21f }
+            val window = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
+            val roomBitmap = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
+            val calendar = IsolatedHomeContext(InstrumentationRegistry.getInstrumentation().targetContext)
+            val learned = CompanionPreferences(calendar)
+            val store = calendar.getSharedPreferences("pixelpals_companion", android.content.Context.MODE_PRIVATE)
+            try {
+                for ((row, pet) in pets.withIndex()) {
+                    val status = snapshot(pet, CareAction.PLAY)
+                    val home = CompanionHomeEntity(status.petId)
+                    val hour = listOf(17, 13, 22)[row]
+                    val action = listOf(CareSceneAction.PLAY, CareSceneAction.PET, CareSceneAction.REST)[row]
+                    val expected = listOf(CompanionRitual.BALL, CompanionRitual.CORNER, CompanionRitual.GOODNIGHT)[row]
+                    fun at(day: Int) = java.time.LocalDate.of(2026, 9, 15).plusDays(day.toLong()).atTime(hour, 5)
+                        .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    for (day in -3..-1) CompanionResponses(store, pet) { at(day) }.remember(
+                        if (day == -2) CareSceneOrigin.OVERLAY else CareSceneOrigin.ROOM, action, false)
+                    val scene = HomeSceneView(context)
+                    val desktop = desktop(pet, Canvas(window))
+                    try {
+                        scene.layout(0, 0, 1000, 760)
+                        scene.onInvitation = {}
+                        scene.loadPet(pet, desktop.petStage)
+                        scene.home = home
+                        scene.invitationStatus = status
+                        scene.reviewHour = hour
+                        scene.elapsedRealtime = { clock }
+                        scene.placements = if (pet == PetType.CORGI)
+                            listOf(HomeDecorationEntity(status.petId, "ball", 1, 2)) else emptyList()
+                        desktop.petStatus = status
+                        desktop.setCompanionHome(home, emptyList())
+                        withTimeout(3000) { while (desktop.routineToy?.loaded == false) delay(20) }
+                        if (pet == PetType.GINGER) {
+                            prefs.confirmGingerCorner(false, .7f)
+                            prefs.confirmGingerCorner(true, .22f)
+                        }
+                        for (day in 0..1) {
+                            clock = 0L
+                            learned.markSeen(pet, at(day))
+                            val visit = CompanionMemory(pet, learned) { at(day) + clock }
+                            val controller = CompanionInitiative(pet, InvitationMemory(), { clock }, { hour })
+                            repeat(205) { controller.advance(.1f, status, home, false) }
+                            if (day == 0) {
+                                scene.memory = visit
+                                scene.initiative = controller
+                            } else {
+                                desktop.memory = visit
+                                desktop.initiative = controller
+                            }
+                            fun step() {
+                                clock += 50L
+                                if (day == 0) scene.advanceScene(50) else update.invoke(desktop, .05f)
+                            }
+                            for (i in 0..150) {
+                                if (controller.ritual != null) break
+                                step()
+                            }
+                            assertEquals("$pet day $day", expected, controller.ritual)
+                            when (pet) {
+                                PetType.CORGI -> {
+                                    repeat(if (day == 0) 20 else 26) { step() }
+                                    assertNotNull(controller.story)
+                                    if (day == 0) assertEquals("INVITE", scene.expressionClip)
+                                    else assertTrue((field("behaviorLazy").get(desktop) as CorgiBehavior).isBowing)
+                                }
+                                PetType.GINGER -> {
+                                    val actor = field("behaviorLazy").get(desktop)
+                                    val gesture = GingerBehavior::class.java.getDeclaredField("gesture").apply { isAccessible = true }
+                                    fun blinking() = if (day == 0) scene.expressionClip == "blink" else gesture.get(actor) == "blink"
+                                    for (i in 0..180) {
+                                        step()
+                                        if (blinking()) break
+                                    }
+                                    assertTrue("No blink on day $day", blinking())
+                                    assertNull(controller.toyProgress)
+                                    repeat(5) { step() }
+                                }
+                                else -> {
+                                    repeat(32) { step() }
+                                    assertNotNull(controller.farewell)
+                                    assertNull(controller.active)
+                                }
+                            }
+                            val y = row * 360
+                            if (day == 0) {
+                                scene.draw(Canvas(roomBitmap))
+                                canvas.drawBitmap(roomBitmap, null, android.graphics.Rect(10, y + 34, 420, y + 346), label)
+                                scene.pause()
+                            } else {
+                                window.eraseColor(Color.TRANSPARENT)
+                                desktop.draw(Canvas(window))
+                                canvas.drawBitmap(window, 550f, y + 30f, label)
+                                assertFalse((field("lumiStar").get(desktop) as? LumiDesktopStar)?.active == true)
+                                desktop.pauseAnimation()
+                            }
+                            canvas.drawText(pet.name + if (day == 0) "  ·  Inicio" else "  ·  Escritorio",
+                                if (day == 0) 10f else 560f, y + 24f, label)
+                            assertFalse(controller.presenting)
+                            assertEquals(3, learned.habits(pet).current(at(day))?.days)
+                            assertEquals(0L, learned.habits(pet).lastResponse())
+                        }
+                    } finally {
+                        scene.releasePet()
+                        desktop.pauseAnimation()
+                    }
+                }
+                File(context.cacheDir, "rituals.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            } finally { calendar.clearPreferences() }
+        }
+    }
+
+    @Test fun storyTouchesUseRealToysInBothViewsWithoutOpeningCare(): Unit = runBlocking {
+        withContext(Dispatchers.Main) {
+            val window = Canvas(Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888))
+            val roomCanvas = Canvas(Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888))
+            for (pet in pets) {
+                val status = snapshot(pet, CareAction.PLAY)
+                val home = CompanionHomeEntity(status.petId, playCount = 5)
+                val scene = HomeSceneView(context)
+                val view = desktop(pet, window)
+                try {
+                    scene.onInvitation = {}
+                    scene.onPet = { fail("Unexpected room menu for $pet") }
+                    scene.layout(0, 0, 1000, 760)
+                    scene.loadPet(pet, view.petStage)
+                    scene.home = home
+                    scene.invitationStatus = status
+                    scene.placements = listOf(HomeDecorationEntity(status.petId,
+                        if (pet == PetType.GINGER) "yarn" else "ball", 1, 2))
+                    scene.elapsedRealtime = { clock }
+                    view.petStatus = status
+                    view.setCompanionHome(home, emptyList())
+                    withTimeout(3000) { while (view.routineToy?.loaded == false) delay(20) }
+                    fun primedGame() = CompanionInitiative(pet, InvitationMemory(), { clock }, { 17 }).also {
+                        repeat(205) { _ -> it.advance(.1f, status, home, false) }
+                    }
+                    scene.initiative = primedGame()
+                    view.initiative = primedGame()
+                    fun frame() {
+                        clock += 50
+                        scene.advanceScene(50)
+                        update.invoke(view, .05f)
+                    }
+                    for (i in 0..300) {
+                        if (scene.initiative?.story != null && view.initiative?.story != null) break
+                        frame()
+                    }
+                    assertNotNull("Room $pet", scene.initiative?.story)
+                    assertNotNull("Desktop $pet", view.initiative?.story)
+                    repeat(40) { frame() }
+                    scene.draw(roomCanvas)
+                    view.draw(window)
+                    if (pet == PetType.LUMI) {
+                        val spark = HomeSceneView::class.java.getDeclaredField("star").apply {
+                            isAccessible = true
+                        }.get(scene) as android.graphics.PointF
+                        val star = field("lumiStar").get(view) as LumiDesktopStar
+                        assertTrue(star.visible)
+                        tap(scene, spark.x, spark.y)
+                        tap(view, star.x, star.y)
+                        assertFalse(star.visible)
+                        repeat(20) { frame() }
+                        assertFalse(star.active)
+                    } else {
+                        val box = view.routineToy!!.targetBounds()
+                        assertFalse("$pet missing room toy", scene.storyBounds.isEmpty)
+                        assertFalse("$pet missing desktop toy", box.isEmpty)
+                        tap(scene, scene.storyBounds.centerX(), scene.storyBounds.centerY())
+                        tap(view, box.centerX(), box.centerY())
+                        assertTrue("$pet failed to respond", view.routine!!.answeringToy)
+                        assertNull(view.routineToy.hits(box.centerX(), box.centerY()))
+                        assertTrue(scene.storyBounds.isEmpty)
+                        val steps = mutableSetOf<RoutineStep>()
+                        repeat(300) {
+                            frame()
+                            view.routine.current?.let(steps::add)
+                        }
+                        assertTrue("$pet $steps", RoutineStep.PLAY in steps && RoutineStep.CONNECT in steps)
+                    }
+                    assertNull(scene.initiative?.story)
+                    assertNull(view.initiative?.story)
+                    assertSame(status, view.petStatus)
+                } finally {
+                    scene.releasePet()
+                    view.pauseAnimation()
+                }
+            }
+        }
+    }
+
+    @Test fun storyFollowsVisibilityOnceAndClearsBothHitAreasOnExpiryOrRemoval(): Unit = runBlocking {
+        withContext(Dispatchers.Main) {
+            val roomBitmap = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
+            val windowBitmap = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
+            val sheet = Bitmap.createBitmap(1200, 1110, Bitmap.Config.ARGB_8888)
+            sheet.eraseColor(0xff28253b.toInt())
+            val canvas = Canvas(sheet)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            for ((row, pet) in pets.withIndex()) {
+                val memory = InvitationMemory()
+                val status = snapshot(pet, CareAction.PLAY)
+                val home = CompanionHomeEntity(status.petId, playCount = 5)
+                val scene = HomeSceneView(context)
+                val view = desktop(pet, Canvas(windowBitmap))
+                try {
+                    scene.onInvitation = {}
+                    scene.layout(0, 0, 1000, 760)
+                    scene.loadPet(pet, view.petStage)
+                    scene.home = home
+                    scene.invitationStatus = status
+                    scene.placements = listOf(HomeDecorationEntity(status.petId,
+                        if (pet == PetType.GINGER) "yarn" else "ball", 1, 2))
+                    scene.elapsedRealtime = { clock }
+                    view.petStatus = status
+                    view.setCompanionHome(home, emptyList())
+                    withTimeout(3000) { while (view.routineToy?.loaded == false) delay(20) }
+                    val source = CompanionInitiative(pet, memory, { clock }, { 17 })
+                    val target = CompanionInitiative(pet, memory, { clock }, { 17 })
+                    scene.initiative = source
+                    view.initiative = target
+                    repeat(205) { source.advance(.1f, status, home, false) }
+                    for (i in 0..300) {
+                        if (source.story != null) break
+                        scene.advanceScene(50)
+                    }
+                    val ticket = requireNotNull(source.story).ticket
+                    fun record(column: Int, bitmap: Bitmap) {
+                        val x = column * 300
+                        val y = row * 370
+                        val h = if (bitmap === roomBitmap) 228 else 300
+                        canvas.drawBitmap(bitmap, null, android.graphics.Rect(x, y + (300 - h) / 2,
+                            x + 300, y + (300 + h) / 2), paint)
+                        paint.color = Color.WHITE
+                        paint.textSize = 17f
+                        val beat = listOf("Inicio · preparación", "Inicio · invitación", "Escritorio · espera", "Escritorio · cierre")[column]
+                        canvas.drawText("${pet.name}  ·  $beat", x + 10f, y + 330f, paint)
+                    }
+                    repeat(44) {
+                        clock += 50
+                        scene.advanceScene(50)
+                        if (it == 11 || it == 33) {
+                            if (pet == PetType.LUMI) assertEquals(if (it == 11) "spark" else "magic", scene.expressionClip)
+                            scene.draw(Canvas(roomBitmap))
+                            record(if (it == 11) 0 else 1, roomBitmap)
+                        }
+                    }
+                    scene.pause()
+                    assertTrue(scene.storyBounds.isEmpty)
+                    assertFalse(source.acceptsStory(ticket.id, status))
+                    for (i in 0..100) {
+                        if (target.story != null) break
+                        update.invoke(view, .05f)
+                    }
+                    assertEquals("$pet transfer", ticket.copy(surface = CareSceneOrigin.OVERLAY), target.story?.ticket)
+                    repeat(52) {
+                        clock += 50
+                        update.invoke(view, .05f)
+                    }
+                    assertEquals(StoryStep.WAIT, target.story?.step)
+                    windowBitmap.eraseColor(Color.TRANSPARENT)
+                    view.draw(Canvas(windowBitmap))
+                    record(2, windowBitmap)
+                    if (pet != PetType.LUMI) assertFalse(view.routineToy!!.targetBounds().isEmpty)
+                    repeat(92) {
+                        clock += 50
+                        update.invoke(view, .05f)
+                    }
+                    view.draw(Canvas(windowBitmap))
+                    val targetBounds = view.routineToy?.targetBounds()
+                    val spark = field("lumiStar").get(view) as? LumiDesktopStar
+                    val x = targetBounds?.centerX() ?: requireNotNull(spark).x
+                    val y = targetBounds?.centerY() ?: requireNotNull(spark).y
+                    assertTrue(view.routineToy?.hits(x, y) == ticket.id || spark?.hits(x, y) == true)
+                    tap(view, x, y) {
+                        repeat(13) {
+                            clock += 50
+                            update.invoke(view, .05f)
+                        }
+                    }
+                    assertFalse(view.routine?.answeringToy == true)
+                    repeat(21) {
+                        clock += 50
+                        update.invoke(view, .05f)
+                    }
+                    windowBitmap.eraseColor(Color.TRANSPARENT)
+                    view.draw(Canvas(windowBitmap))
+                    record(3, windowBitmap)
+                    assertNull(target.active)
+                    assertFalse(target.acceptsStory(ticket.id, status))
+                    assertTrue(view.routineToy?.targetBounds()?.isEmpty != false)
+                    assertFalse((field("lumiStar").get(view) as? LumiDesktopStar)?.active == true)
+                    scene.resume()
+                    val second = CompanionInitiative(pet, InvitationMemory(), { clock }, { 17 })
+                    scene.initiative = second
+                    repeat(205) { second.advance(.1f, status, home, false) }
+                    for (i in 0..300) {
+                        if (second.story != null) break
+                        scene.advanceScene(50)
+                    }
+                    assertNotNull("$pet new story", second.story)
+                    scene.draw(Canvas(roomBitmap))
+                    scene.onPet = { fail("Unexpected menu after removal for $pet") }
+                    if (pet == PetType.LUMI) scene.isEditing = true else {
+                        tap(scene, scene.storyBounds.centerX(), scene.storyBounds.centerY()) {
+                            scene.placements = emptyList()
+                        }
+                    }
+                    assertNull(second.story)
+                    assertTrue(scene.storyBounds.isEmpty)
+                } finally {
+                    scene.releasePet()
+                    view.pauseAnimation()
+                }
+            }
+            File(context.cacheDir, "stories.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    @Test fun repeatedStoryTransfersEndCleanlyWhenKeyboardOpens(): Unit = runBlocking {
+        withContext(Dispatchers.Main) {
+            val bitmap = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            try {
+                for (pet in pets) {
+                    clock = android.os.SystemClock.elapsedRealtime()
+                    val shared = InvitationMemory()
+                    val status = snapshot(pet, CareAction.PLAY)
+                    val home = CompanionHomeEntity(status.petId, playCount = 5)
+                    val view = desktop(pet, canvas)
+                    val scene = HomeSceneView(context)
+                    try {
+                        scene.layout(0, 0, 1000, 760)
+                        InvitationRoom(scene) { fail("Unexpected care") }
+                        scene.loadPet(pet, view.petStage)
+                        scene.home = home
+                        scene.invitationStatus = status
+                        scene.placements = listOf(HomeDecorationEntity(status.petId,
+                            if (pet == PetType.GINGER) "yarn" else "ball", 1, 2))
+                        scene.elapsedRealtime = { clock }
+                        view.petStatus = status
+                        view.setCompanionHome(home, emptyList())
+                        withTimeout(3000) { while (view.routineToy?.loaded == false) delay(20) }
+                        val room = CompanionInitiative(pet, shared, { clock }, { 17 })
+                        val overlay = CompanionInitiative(pet, shared, { clock }, { 17 })
+                        scene.initiative = room
+                        view.initiative = overlay
+                        repeat(205) { overlay.advance(.1f, status, home, false) }
+                        fun awaitGame(actor: CompanionInitiative, frame: () -> Unit) {
+                            repeat(200) {
+                                frame()
+                                if (actor.story != null) return
+                            }
+                            fail("$pet at $clock did not resume in ${if (actor === room) "room" else "overlay"}")
+                        }
+                        awaitGame(overlay) { update.invoke(view, .05f) }
+                        val ticket = requireNotNull(overlay.story).ticket
+                        repeat(10) {
+                            clock += 300
+                            overlay.handOff()
+                            view.pauseAnimation()
+                            assertFalse(overlay.acceptsStory(ticket.id, status))
+                            assertTrue(view.routineToy?.targetBounds()?.isEmpty != false)
+                            scene.resume()
+                            awaitGame(room) { scene.advanceScene(50) }
+                            scene.draw(canvas)
+                            assertEquals(ticket.copy(surface = CareSceneOrigin.ROOM), room.story?.ticket)
+                            clock += 300
+                            scene.pause()
+                            assertTrue(scene.storyBounds.isEmpty)
+                            assertFalse(room.acceptsStory(ticket.id, status))
+                            field("isAnimating").setBoolean(view, true)
+                            awaitGame(overlay) { update.invoke(view, .05f) }
+                            view.draw(canvas)
+                            assertEquals(ticket, overlay.story?.ticket)
+                        }
+                        view.onKeyboardChanged(true, 760)
+                        update.invoke(view, .05f)
+                        view.draw(canvas)
+                        assertNull(overlay.story)
+                        assertTrue(view.routineToy?.targetBounds()?.isEmpty != false)
+                        assertFalse((field("lumiStar").get(view) as? LumiDesktopStar)?.active == true)
+                        view.onKeyboardChanged(false, 0)
+                        update.invoke(view, .05f)
+                        assertFalse(overlay.acceptsStory(ticket.id, status))
+                    } finally {
+                        scene.releasePet()
+                        view.pauseAnimation()
+                        (field("behaviorLazy").get(view) as? BaseBehavior)?.destroy()
+                        (field("uiScope").get(view) as CoroutineScope).cancel()
+                    }
+                }
+            } finally { bitmap.recycle() }
+        }
+    }
+
     @Test fun onlyConfirmedAnswersAreLearnedAcrossRecreation(): Unit = runBlocking {
         withContext(Dispatchers.Main) {
             for (pet in pets) {
@@ -112,7 +524,9 @@ class SignalRenderingTest {
                     first.completed(request, failure)
                 first.completed(request, outcome.copy(after = status.copy(petId = "other")))
                 assertNull(first.advance(CareSceneOrigin.ROOM, true, actor))
-                first.completed(request.copy(answersSignal = false), outcome)
+                // Separate confirmed encounters must have distinct request IDs.
+                first.completed(request.copy(id = "unprompted", answersSignal = false), outcome)
+                first.completed(request, outcome)
                 first.completed(request, outcome)
                 assertNull(first.preferred)
                 val second = CompanionPreferences(context).responses(pet)
@@ -133,6 +547,67 @@ class SignalRenderingTest {
                 assertNull(prefs.responses(pet).advance(CareSceneOrigin.ROOM, true, actor))
             }
         }
+    }
+
+    @Test fun aConfirmedGameAndCaressShapeTheOtherViewOnce(): Unit = runBlocking {
+        val store = context.getSharedPreferences("pixelpals_companion", 0)
+        val bitmap = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        try {
+            for ((index, pet) in pets.withIndex()) withContext(Dispatchers.Main) {
+                val status = snapshot(pet, CareAction.PLAY)
+                val home = CompanionHomeEntity(status.petId)
+                val room = HomeSceneView(context).apply {
+                    reviewHour = 14
+                    onInvitation = {}
+                    layout(0, 0, 1000, 760)
+                    loadPet(pet, PetStage.BABY)
+                    this.home = home
+                    invitationStatus = status
+                    setMemoryHistory(pet, emptyList())
+                }
+                val desktop = desktop(pet, canvas)
+                try {
+                    desktop.petStatus = status
+                    desktop.setCompanionHome(home, emptyList())
+                    val play = CareSceneRequest("game-$pet", "test", pet, CareSceneAction.PLAY,
+                        CareSceneOrigin.ROOM, CareSceneMode.MANUAL, true)
+                    // Keep the hosts' real clocks. Only backdate the confirmed input.
+                    val result = CareSceneResult.Completed(status, status)
+                    val past = System.currentTimeMillis() - 480_000L
+                    CompanionResponses(store, pet) { past }.completed(play, result)
+                    val overlay = requireNotNull(desktop.routine)
+                    repeat(120) { overlay.advance(.1f, true, status.energy, LearnedPersonality.initial) }
+                    for (tick in 1..300) {
+                        update.invoke(desktop, .05f)
+                        if (overlay.currentEmotion != null) break
+                    }
+                    assertEquals("$pet desktop", CompanionEmotion.EXCITED, overlay.currentEmotion?.emotion)
+                    assertEquals(listOf(RoutineStep.CONNECT, RoutineStep.INSPECT, RoutineStep.WALK)[index],
+                        overlay.current)
+                    assertNull(room.responses?.emotions?.claim(CareSceneOrigin.ROOM, true))
+                    val caress = play.copy(id = "caress-$pet", action = CareSceneAction.PET, origin = CareSceneOrigin.OVERLAY)
+                    CompanionResponses(store, pet) { past + 60_000L }.completed(caress, result)
+                    val daily = requireNotNull(room.routine)
+                    repeat(120) { daily.advance(.1f, true, status.energy, LearnedPersonality.initial) }
+                    for (tick in 1..300) {
+                        room.advanceScene(50)
+                        if (daily.currentEmotion != null) break
+                    }
+                    assertEquals("$pet room", CompanionEmotion.CLOSE, daily.currentEmotion?.emotion)
+                    assertEquals(listOf(RoutineStep.WALK, RoutineStep.CONNECT, RoutineStep.INSPECT)[index],
+                        daily.current)
+                    assertNull(desktop.responses?.emotions?.claim(CareSceneOrigin.OVERLAY, true))
+                    assertSame(status, desktop.petStatus)
+                    assertSame(status, room.invitationStatus)
+                } finally {
+                    room.releasePet()
+                    desktop.pauseAnimation()
+                    (field("behaviorLazy").get(desktop) as BaseBehavior).destroy()
+                    (field("uiScope").get(desktop) as CoroutineScope).cancel()
+                }
+            }
+        } finally { bitmap.recycle() }
     }
 
     @Test fun responsesTravelBothWaysWithoutOpeningAnotherCare(): Unit = runBlocking {

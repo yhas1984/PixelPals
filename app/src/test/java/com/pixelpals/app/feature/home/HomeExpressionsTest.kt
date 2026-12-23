@@ -12,6 +12,38 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HomeExpressionsTest {
+    @Test fun tiredLumiSkipsAmbientStarsButCanStillAnswerTheUser() {
+        val motion = CompanionMotion()
+        val gestures = expressions(PetType.LUMI)
+        repeat(180) { assertFalse(gestures.advance(.1f, motion, 55, energy = 42)) }
+        gestures.request(BondMoment.PET)
+        assertTrue(gestures.advance(.1f, motion, 55, energy = 42))
+        assertEquals("front_social", gestures.clip)
+        repeat(180) { gestures.advance(.1f, motion, 55, energy = 75) }
+        repeat(150) {
+            gestures.advance(.1f, motion, 55, energy = 75)
+            if (gestures.clip == "magic") return
+        }
+        fail("Ambient magic should resume after recovery")
+    }
+
+    @Test fun routineCanFinishAndRespondEvenWhenAmbientGesturesAreDeferred() {
+        for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+            val motion = CompanionMotion(gingerPostures = pet == PetType.GINGER)
+            val gestures = expressions(pet)
+            repeat(60) { assertFalse(gestures.advance(.1f, motion, 35, allowAmbient = false)) }
+            gestures.requestInspection()
+            assertTrue(gestures.advance(.1f, motion, 35, allowAmbient = false))
+            repeat(15) { gestures.advance(.1f, motion, 35, allowAmbient = false) }
+            assertNull(gestures.clip)
+            gestures.request(BondMoment.PET)
+            assertTrue(gestures.advance(.1f, motion, 35, allowAmbient = false))
+            repeat(160) { gestures.advance(.1f, motion, 35, allowAmbient = false) }
+            assertNull(gestures.clip)
+            assertTrue(gestures.advance(.1f, motion, 35))
+        }
+    }
+
     @Test fun gingerVariesIdleGesturesAndYawnsSoonerWhenTired() {
         fun cycle(stage: PetStage, energy: Int, missing: String? = null): List<String> {
             val motion = CompanionMotion(gingerPostures = true)

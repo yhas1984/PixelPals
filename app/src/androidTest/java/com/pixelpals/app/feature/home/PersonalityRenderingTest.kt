@@ -15,6 +15,8 @@ import com.pixelpals.app.PetView
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.ChildhoodActivity
+import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
@@ -67,6 +69,39 @@ class PersonalityRenderingTest {
     }
 
     private fun PersonalityView.toggle(): Button = (getChildAt(0) as ViewGroup).getChildAt(0) as Button
+
+    @Test fun childhoodPanelRemainsReadableAcrossRecreationAndHidesForLegacyAdults() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val store = PetGrowthStore(context)
+            val now = System.currentTimeMillis()
+            val profile = LearnedPersonality(Temperament.AFFECTIONATE, 6, 0f, 1f, 0f)
+            val panel = PersonalityView(context)
+            val memory = panel.getChildAt(4) as TextView
+            panel.render(PetType.CORGI, profile)
+            panel.toggle().performClick()
+            assertEquals(View.GONE, memory.visibility)
+            for (pet in pets) {
+                store.beginBaby(pet, now - 9 * 86_400_000L)
+                panel.render(pet, profile)
+                if (memory.visibility != View.VISIBLE) panel.toggle().performClick()
+                assertTrue(memory.text.contains(context.getString(com.pixelpals.app.R.string.childhood_learning)))
+                store.completeEvolution(pet, now - 86_400_000L, ChildhoodActivity.PLAY)
+                panel.render(pet, profile)
+                panel.position((context.resources.displayMetrics.density * 328).toInt())
+                assertTrue(memory.text.contains(context.getString(com.pixelpals.app.R.string.childhood_title)))
+                assertEquals(View.VISIBLE, memory.visibility)
+                assertEquals(memory.text.length, memory.layout.getLineEnd(memory.lineCount - 1))
+                assertNotNull(memory.compoundDrawables[0])
+                if (pet == PetType.GINGER) {
+                    val sheet = Bitmap.createBitmap(panel.width, panel.height, Bitmap.Config.ARGB_8888)
+                    try {
+                        panel.draw(Canvas(sheet))
+                        sheet.save("childhood-panel.png")
+                    } finally { sheet.recycle() }
+                }
+            }
+        }
+    }
 
     @Test fun timeSpecificRitualWinsThenTheCurrentPersonalityOverridesOldTotals() {
         val local = LocalDate.now()

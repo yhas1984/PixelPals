@@ -5,6 +5,8 @@ import android.view.View
 import android.widget.FrameLayout
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.CareSceneAction
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.PetStageVisuals
 
 /** A real button above the room, outside the postcard and toy hit detection. */
 internal class InvitationRoom(
@@ -27,6 +29,7 @@ internal class InvitationRoom(
             topMargin = HomeUi.dp(context, 8)
         })
         val memory = HomeUi.text(context, "", 14f).apply {
+            gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             background = HomeUi.surface(HomeUi.cream, HomeUi.dp(context, 20).toFloat())
@@ -39,6 +42,12 @@ internal class InvitationRoom(
         })
         scene.onMemory = { cue ->
             if (cue != null) memory.text = cue.text(context, scene.pet)
+            val portrait = if (cue?.reunion == Reunion.CHILDHOOD)
+                context.getDrawable(PetStageVisuals.iconRes(scene.pet, PetStage.BABY)) else null
+            val side: Int = HomeUi.dp(context, 32)
+            portrait?.setBounds(0, 0, side, side)
+            memory.compoundDrawablePadding = HomeUi.dp(context, 6)
+            memory.setCompoundDrawables(portrait, null, null, null)
             memory.visibility = if (cue == null) View.GONE else View.VISIBLE
         }
         scene.onInvitation = { offer ->

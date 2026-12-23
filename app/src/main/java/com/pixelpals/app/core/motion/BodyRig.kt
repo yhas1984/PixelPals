@@ -11,6 +11,7 @@ internal class BodyRig private constructor(
     private val earX: Float, private val earY: Float,
     private val tailX: Float, private val tailY: Float,
     private val tailSide: Float,
+    val plantedY: Float = 320f,
 ) {
     private val head: FloatArray = FloatArray(COUNT)
     private val ear: FloatArray = FloatArray(COUNT)
@@ -23,7 +24,7 @@ internal class BodyRig private constructor(
         for (i: Int in 0 until COUNT) {
             val x: Float = (i % STRIDE) * STEP
             val y: Float = (i / STRIDE) * STEP
-            val planted: Float = fade((320f - y) / 56f)
+            val planted: Float = fade((plantedY - y) / 56f)
             val lower: Float = if (tailSide < 0f || tailY > 300f) fade((y - tailY + 120f) / 74f)
                 else fade((y - tailY + 240f) / 90f)
             val flank: Float = if (tailSide == 0f) 0f else fade(((x - tailX) * tailSide + 24f) / 68f) * lower
@@ -74,6 +75,9 @@ internal class BodyRig private constructor(
         private const val STRIDE: Int = GRID + 1
         private const val COUNT: Int = STRIDE * STRIDE
 
+        // The standing dog's paws start one mesh row higher than the seated poses.
+        const val CORGI_STANDING_Y: Float = 19 * STEP
+
         fun create(pet: PetType, stage: PetStage, frame: Int): BodyRig {
             val baby: Boolean = stage == PetStage.BABY
             return when (pet) {
@@ -82,8 +86,8 @@ internal class BodyRig private constructor(
                         else BodyRig(195f, 249f, 152f, 166f, 132f, 248f, 0f)
                     2 -> if (baby) BodyRig(240f, 280f, 283f, 207f, 105f, 214f, -1f)
                         else BodyRig(247f, 259f, 220f, 190f, 120f, 250f, -1f)
-                    else -> if (baby) BodyRig(223f, 264f, 251f, 184f, 121f, 279f, -1f)
-                        else BodyRig(241f, 246f, 206f, 175f, 98f, 242f, -1f)
+                    else -> if (baby) BodyRig(223f, 264f, 251f, 184f, 121f, 279f, -1f, CORGI_STANDING_Y)
+                        else BodyRig(241f, 246f, 206f, 175f, 98f, 242f, -1f, CORGI_STANDING_Y)
                 }
                 PetType.GINGER -> if (frame == 16) BodyRig(170f, 230f, 130f, 120f, 254f, 333f, 1f)
                     else if (baby) BodyRig(184f, 245f, 109f, 111f, 265f, 331f, 1f)

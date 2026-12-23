@@ -47,6 +47,58 @@ class BodyLanguageRenderingTest {
         return PetBehaviorFactory.create(pet, bridge, SeededPetRandom(81)) as BaseBehavior
     }
 
+    @Test fun desktopKeepsGingersBodyAndCorgisPawsStillDuringGestures(): Unit = runBlocking {
+        val first = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
+        val next = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
+        val sheet = Bitmap.createBitmap(1200, 1200, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(sheet)
+        canvas.drawColor(0xff242333.toInt())
+        try {
+            withContext(Dispatchers.Main) {
+                var row = 0
+                for (pet in listOf(PetType.GINGER, PetType.CORGI)) for (stage in PetStage.entries) {
+                    val actor = desktop(pet, stage)
+                    try {
+                        withTimeout(12_000) {
+                            while (actor.bodyLanguage == null || actor is GingerBehavior && !actor.hasBondArtwork) delay(20)
+                        }
+                        if (actor is CorgiBehavior) actor.resumeAfterCare(false, false)
+                        else actor.onBondMoment(BondMoment.PLAY)
+                        actor.updateIdle(0f)
+                        first.eraseColor(Color.TRANSPARENT)
+                        actor.onDraw(Canvas(first), 150f, 150f)
+                        canvas.drawBitmap(first, 0f, row * 300f, null)
+                        val floor = (299 downTo 0).first { y ->
+                            (0..299).any { x -> Color.alpha(first.getPixel(x, y)) > 128 }
+                        }
+                        for (step in 1..3) {
+                            repeat(4) { actor.updateIdle(.05f) }
+                            next.eraseColor(Color.TRANSPARENT)
+                            actor.onDraw(Canvas(next), 150f, 150f)
+                            canvas.drawBitmap(next, step * 300f, row * 300f, null)
+                            val label = "$pet $stage step $step"
+                            assertFalse("$label froze", next.sameAs(first))
+                            // Ginger faces left here. Her tail is on the right, opposite the room preview.
+                            val fixedX = if (pet == PetType.GINGER) 0..149 else 0..299
+                            val fixedY = if (pet == PetType.GINGER) 0..299 else (floor - 24)..299
+                            for (y in fixedY) for (x in fixedX) {
+                                assertEquals(label, first.getPixel(x, y), next.getPixel(x, y))
+                            }
+                        }
+                        row++
+                    } finally { actor.destroy() }
+                }
+            }
+            File(context.cacheDir, "desktop-gestures.png").outputStream().use {
+                check(sheet.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally {
+            first.recycle()
+            next.recycle()
+            sheet.recycle()
+        }
+    }
+
     @Test fun plantedGesturesMoveOnBothSurfacesAtBothStages(): Unit = runBlocking {
         val capture = InstrumentationRegistry.getArguments().getString("captureBodies") == "true"
         val output = File(context.cacheDir, "body-motion")

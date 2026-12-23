@@ -70,6 +70,9 @@ interface PetViewBridge {
         )
 
     val petStatus: PetStatusSnapshot
+    val waitingForGame: Boolean get() = false
+    val waitingInCorner: Boolean get() = false
+    val farewell: Float? get() = null
     val needsQuiet: Boolean
         get() = petStatus.energy <= 25 ||
             (petStatus.condition != PetCondition.HEALTHY && petStatus.condition != PetCondition.AT_RISK)

@@ -33,6 +33,9 @@ class BodyRigTest {
                     val i = y * stride + 2 * x
                     val shift = abs(points[i] - x * step) + abs(points[i + 1] - y * step)
                     if (y * step >= 320f) assertEquals(0f, shift, .001f)
+                    if (pet == PetType.CORGI && frame == 0 && y * step >= 304f) {
+                        assertEquals("Standing paws moved at $stage $gesture", 0f, shift, .001f)
+                    }
                     if (shift > 4f) moved = true
                     if (x != BodyRig.GRID && y != BodyRig.GRID) {
                         val j = i + stride + 2

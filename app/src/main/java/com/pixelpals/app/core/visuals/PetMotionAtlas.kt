@@ -40,16 +40,7 @@ internal object PetMotionAtlas {
         val bitmap: Bitmap = assets.open(path).use { BitmapFactory.decodeStream(it, null, options) } ?: return null
         if (path == LUMI_ADULT && sample in 1..2 && bitmap.width * sample == CELL * 8 &&
             bitmap.height * sample == CELL * 5) {
-            // Only the triangular white matte between the legs in front_social's raised-paw pose.
-            val x: Int = 2 * CELL
-            val y: Int = 3 * CELL
-            for (row in (y + 312) / sample until (y + 364) / sample) {
-                for (col in (x + 158) / sample until (x + 208) / sample) {
-                    val pixel: Int = bitmap.getPixel(col, row)
-                    if (Color.blue(pixel) > 206 && kotlin.math.abs(Color.red(pixel) - Color.blue(pixel)) < 22 &&
-                        Color.green(pixel) > 206) bitmap.setPixel(col, row, Color.TRANSPARENT)
-                }
-            }
+            clearLumiMatte(bitmap, sample)
         } else if (path == GINGER_CARE && sample == 1 && bitmap.width == 1024 && bitmap.height == 1536) {
             for ((frame, bounds) in careGaps) {
                 keyGap(bitmap, Rect(bounds).apply { offset(frame % 4 * 256, frame / 4 * 256) })
@@ -63,6 +54,44 @@ internal object PetMotionAtlas {
             }
         }
         return bitmap
+    }
+
+    /** Source coordinates in the adult atlas. Only key gaps, never the cream fur or the orb. */
+    private fun clearLumiMatte(bitmap: Bitmap, sample: Int) {
+        val pixels = IntArray(64 * 48)
+        fun clear(frame: Int, left: Int, top: Int, right: Int, bottom: Int) {
+            val x: Int = (frame % 8 * CELL + left) / sample
+            val y: Int = (frame / 8 * CELL + top) / sample
+            val width: Int = (right - left) / sample
+            val height: Int = (bottom - top) / sample
+            bitmap.getPixels(pixels, 0, width, x, y, width, height)
+            for (i in 0 until width * height) {
+                val color: Int = pixels[i]
+                val blue: Int = Color.blue(color)
+                // The grey contact shadow is darker than the white background between the legs.
+                if (blue >= 170 && Color.green(color) >= 170 && kotlin.math.abs(Color.red(color) - blue) <= 26) {
+                    pixels[i] = Color.TRANSPARENT
+                }
+            }
+            bitmap.setPixels(pixels, 0, width, x, y, width, height)
+        }
+        for (frame in 24..27) {
+            // The raised paw opens a wider gap in the third greeting pose.
+            if (frame == 26) clear(frame, 156, 310, 206, 358)
+            else clear(frame, 186, 322, 204, 358)
+            clear(frame, 100, 358, 232, 368)
+        }
+        for (frame in 36..39) {
+            if (frame == 37 || frame == 38) {
+                clear(frame, 230, 242, 258, 276) // Raised foreleg against the tail.
+            } else {
+                clear(frame, 156, 310, 186, 346)
+                clear(frame, 154, 346, 178, 358)
+            }
+            clear(frame, 206, 310, 248, 348)
+            clear(frame, 206, 348, 240, 358)
+            clear(frame, 116, 358, 276, 368)
+        }
     }
 
     private fun keyGap(bitmap: Bitmap, area: Rect): Unit {

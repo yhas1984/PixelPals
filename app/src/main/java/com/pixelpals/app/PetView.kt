@@ -40,6 +40,7 @@ import com.pixelpals.app.core.motion.MotionEngine
 import com.pixelpals.app.core.motion.CompanionAbsence
 import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.feature.home.CompanionBond
+import com.pixelpals.app.feature.overlay.behavior.GingerBehavior
 import com.pixelpals.app.feature.home.CompanionSignals
 import com.pixelpals.app.feature.home.CompanionResponses
 import com.pixelpals.app.feature.home.SignalPainter
@@ -47,9 +48,12 @@ import com.pixelpals.app.feature.home.signalLabel
 import com.pixelpals.app.feature.home.ContextReactions
 import com.pixelpals.app.feature.home.ContextPose
 import com.pixelpals.app.feature.home.ContextCue
+import com.pixelpals.app.feature.home.Reunion
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.core.visuals.ContextPainter
 import com.pixelpals.app.feature.home.CompanionGreetings
 import com.pixelpals.app.feature.home.CompanionInitiative
+import com.pixelpals.app.feature.home.Invitation
 import com.pixelpals.app.feature.home.CompanionMemory
 import com.pixelpals.app.feature.home.CompanionTraits
 import com.pixelpals.app.feature.home.DailyRoutine
@@ -121,7 +125,9 @@ class PetView(
         get() = memory?.takeIf { it.pet == petType }?.personality ?: LearnedPersonality.initial
     internal var memory: CompanionMemory? = null
     private var statusLoaded = false
-    internal val reactions: ContextReactions? = ContextReactions.create(petType, petStage)
+    internal val reactions: ContextReactions? = ContextReactions.create(petType, petStage)?.also {
+        it.growth = { memory?.growth() }
+    }
     internal var signals: CompanionSignals? = if (reactions != null) CompanionSignals(petType, petStage) else null
         set(value) {
             field = value
@@ -144,11 +150,16 @@ class PetView(
     internal val responses: CompanionResponses? = if (reactions == null) null else companionPreferences.responses(petType)
     internal val routine = if (CompanionBond.supports(petType)) DailyRoutine(petType, petStage) {
         memory?.recall()?.takeIf { it.isRitual }?.action
-    }.also { it.sharedHabit = { memory?.sharedHabit() } } else null
-    private val routineToy = if (petType == PetType.CORGI || petType == PetType.GINGER)
+    }.also {
+        it.sharedHabit = { memory?.sharedHabit() }
+        it.growth = { memory?.growth() }
+        it.claimEmotion = { play -> responses?.emotions?.claim(CareSceneOrigin.OVERLAY, play) }
+    } else null
+    internal val routineToy = if (petType == PetType.CORGI || petType == PetType.GINGER)
         RoutineToy(context, petType, uiScope) else null
     internal val discovery: DesktopDiscovery? = if (routine != null) DesktopDiscovery(context, petType, uiScope) else null
     private var pressedObject: String? = null
+    private var pressedStory: Long? = null
 
     private fun rememberDesktopSpot(inspecting: Boolean = false) {
         val stationary: Boolean = state == PetState.IDLE ||
@@ -392,7 +403,7 @@ class PetView(
             if (lastFrameTimeNanos != 0L && now > lastFrameTimeNanos) {
                 val rawDt = (now - lastFrameTimeNanos) / 1_000_000_000f
                 val step = motionEngine.splitDelta(rawDt)
-                repeat(step.steps) { update(step.stepDt) }
+                advanceFrame(step.steps, step.stepDt)
             }
             lastFrameTimeNanos = now
             val moved = windowX != lastWindowX || windowY != lastWindowY
@@ -405,6 +416,21 @@ class PetView(
 
     private var lastWindowX = 0
     private var lastWindowY = 0
+
+    // Physics can take several fixed steps before a single draw. Each step must see
+    // the previous position, but only the last position belongs on the screen.
+    private var steppingFrame = false
+    private var pendingMove = false
+
+    private fun advanceFrame(steps: Int, dt: Float) {
+        steppingFrame = true
+        try {
+            repeat(steps) { update(dt) }
+        } finally {
+            steppingFrame = false
+            if (pendingMove) applyWindowPosition()
+        }
+    }
 
     /**
      * Frame pacing adaptativo para minimizar batería (ver [PetFramePacingPolicy]):
@@ -450,32 +476,33 @@ class PetView(
         ).apply {
             gravity = real.gravity
             softInputMode = real.softInputMode
-            x = real.x + cosmeticInset
-            y = real.y + cosmeticInset
+            x = if (pendingMove) windowX else real.x + cosmeticInset
+            y = if (pendingMove) windowY else real.y + cosmeticInset
         }
         return copy
     }
 
     override fun updateWindowLayout(params: WindowManager.LayoutParams) {
+        if (params.x == windowX && params.y == windowY) return
+        windowX = params.x
+        windowY = params.y
+        pendingMove = true
+        if (!steppingFrame) applyWindowPosition()
+    }
+
+    private fun applyWindowPosition() {
+        pendingMove = false
+        val real = layoutParams as? WindowManager.LayoutParams ?: return
+        val inset = cosmeticInset
+        // Keep the installed token, flags and input mode. Only the position changes.
+        real.x = windowX - inset
+        real.y = windowY - inset
+        // Off-screen renderers have layout params but no WindowManager registration.
+        if (parent == null) return
         try {
-            if (params.x == windowX && params.y == windowY) return
-            // La posición lógica es la fuente de verdad; se registra aunque la
-            // llamada al WindowManager falle (view no attached en pruebas).
-            windowX = params.x
-            windowY = params.y
-            // params llega en coordenadas lógicas (esquina del sprite en pantalla).
-            // La ventana real (centrada en el sprite) se posiciona -inset.
-            val real = WindowManager.LayoutParams(
-                params.width, params.height, params.type, params.flags, params.format
-            ).apply {
-                gravity = params.gravity
-                softInputMode = params.softInputMode
-                x = params.x - cosmeticInset
-                y = params.y - cosmeticInset
-            }
             val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
             wm.updateViewLayout(this, real)
-            onDesktopPositionChanged?.invoke(params.x + petSpriteSize / 2, params.y)
+            onDesktopPositionChanged?.invoke(windowX + petSpriteSize / 2, windowY)
         } catch (e: Exception) {
             Log.w("PetView", "Failed to update window layout", e)
         }
@@ -561,7 +588,12 @@ class PetView(
     private val absence: CompanionAbsence = CompanionAbsence()
     private val familiarGesture = FamiliarGesture()
     internal var initiative = if (CompanionBond.supports(petType)) CompanionInitiative(petType) else null
+    override val waitingInCorner: Boolean get() = initiative?.visitingCorner == true
+    override val farewell: Float? get() = initiative?.farewell
+    override val waitingForGame: Boolean
+        get() = initiative?.let { it.active == Invitation.GAME && !it.isRediscovery } == true
     private var invitationText: String? = null
+    private val babyPortrait by lazy { context.getDrawable(PetStageVisuals.iconRes(petType, PetStage.BABY)) }
     private val invitationPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -572,10 +604,12 @@ class PetView(
         val paint = invitationPaint
         val size = petSpriteSize * .13f
         paint.textSize = size
-        val maxTextWidth = minOf(width * .86f, petSpriteSize * .93f)
+        val portrait = if (memory?.active?.reunion == Reunion.CHILDHOOD) babyPortrait else null
+        val extra: Float = if (portrait == null) 0f else size * 1.28f
+        val maxTextWidth = minOf(width * .86f, petSpriteSize * .93f) - extra
         val labelWidth = paint.measureText(text)
         if (labelWidth > maxTextWidth) paint.textSize *= maxTextWidth / labelWidth
-        val halfWidth = paint.measureText(text) / 2f + size * .5f
+        val halfWidth = (paint.measureText(text) + extra) / 2f + size * .5f
         val x = width / 2f
         val radius = size * .71f
         val y = if (petType == PetType.LUMI) height - radius - size * .13f else radius + size * .13f
@@ -586,15 +620,28 @@ class PetView(
         canvas.drawRoundRect(x - halfWidth + inset, y - radius + inset, x + halfWidth - inset,
             y + radius - inset, radius - inset, radius - inset, paint)
         paint.color = Color.WHITE
-        canvas.drawText(text, x, y - (paint.ascent() + paint.descent()) / 2f, paint)
+        if (portrait != null) {
+            val left: Float = x - halfWidth + size * .20f
+            portrait.setBounds(left.toInt(), (y - size * .63f).toInt(),
+                (left + size * 1.26f).toInt(), (y + size * .63f).toInt())
+            portrait.draw(canvas)
+        }
+        canvas.drawText(text, x + extra / 2f, y - (paint.ascent() + paint.descent()) / 2f, paint)
     }
 
-    private fun clearInvitation(acknowledge: Boolean = false) {
+    private fun clearStoryVisuals(keepCatch: Boolean = false) {
+        routineToy?.clearTarget()
+        if (!keepCatch) lumiStar?.reset()
+        (behavior as? LumiBehavior)?.finishStory()
+    }
+
+    private fun clearInvitation(acknowledge: Boolean = false, keepCatch: Boolean = false) {
         if (reactions?.active == ContextCue.SPECIAL) reactions?.interrupt()
         signals?.clear()
         routine?.interrupt()
         memory?.dismiss()
         val controller = initiative ?: return
+        if (controller.story != null) clearStoryVisuals(keepCatch)
         if (acknowledge) controller.acknowledge() else controller.reset()
         invitationText = null
     }
@@ -603,10 +650,10 @@ class PetView(
         if (memory?.hasLongAbsence() != true) reactions?.unlocked(android.os.SystemClock.elapsedRealtime())
     }
 
-    private fun advanceContext(dt: Float, wantsRest: Boolean): Unit {
+    private fun advanceContext(dt: Float, wantsRest: Boolean, reducedMotion: Boolean): Unit {
         val actor: ContextReactions = reactions ?: return
         if (!isAnimating || needsQuiet || wantsRest || behavior?.isSleeping == true || fallbackCareActive ||
-            keyboardHeightPx > 0 || companionPreferences.reducedMotion || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            keyboardHeightPx > 0 || reducedMotion || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
             actor.leave()
             return
         }
@@ -620,43 +667,50 @@ class PetView(
             contextMinute = minute
             contextHour = java.time.LocalTime.now().hour
         }
+        val welcoming = actor.welcoming && memory?.active?.usesWelcome == true
         val free: Boolean = statusLoaded && state == PetState.IDLE && behavior?.canInvite == true &&
-            !isTouchPending && !behaviorOwnsTouch && invitationText == null && memory?.greetingDue != true &&
-            initiative?.active == null && routine?.busy != true && routine?.showingDiscovery != true && treasureReactionTimer <= 0f &&
+            !isTouchPending && !behaviorOwnsTouch && (welcoming || invitationText == null && memory?.greetingDue != true) &&
+            initiative?.presenting != true && routine?.busy != true && routine?.showingDiscovery != true && treasureReactionTimer <= 0f &&
             lumiStar?.active != true && isCareCloudOpen?.invoke() != true && bubbleText == null
         val pose: ContextPose = actor.advance(dt, android.os.SystemClock.elapsedRealtime(), contextHour, free,
-            petStatus.energy, petStatus.bond, personality, statusLoaded && initiative?.canInvite(petStatus) == true)
-            ?: responses?.advance(CareSceneOrigin.OVERLAY, free && visibility == VISIBLE &&
+            petStatus.energy, petStatus.bond, personality, routine?.blocksAmbient != true &&
+                statusLoaded && initiative?.canInvite(petStatus) == true)
+            ?: responses?.advance(CareSceneOrigin.OVERLAY, free && !welcoming && visibility == VISIBLE &&
                 (behavior as? BaseBehavior)?.canSignal == true, actor)
             ?: return
         (behavior as? BaseBehavior)?.onContextPose(pose)
         ambientBubbleCooldown = maxOf(ambientBubbleCooldown, 5f)
     }
 
-    private fun advanceInvitation(dt: Float, wantsRest: Boolean) {
+    private fun advanceInvitation(dt: Float, wantsRest: Boolean, reducedMotion: Boolean) {
         val controller = initiative ?: return
         if (memory != null && !statusLoaded) {
-            if (memory?.active?.special != null) clearInvitation()
+            if (memory?.active?.special != null || controller.story != null) clearInvitation()
             return
         }
         if (wantsRest || scheduledSleep.active || behavior?.isSleeping == true || keyboardHeightPx > 0 ||
-            state == PetState.DRAGGING || state == PetState.FALLING || fallbackCareActive || companionPreferences.reducedMotion ||
+            state == PetState.DRAGGING || state == PetState.FALLING || fallbackCareActive || reducedMotion ||
             !android.animation.ValueAnimator.areAnimatorsEnabled() || isCareCloudOpen?.invoke() == true) {
             clearInvitation()
             return
         }
         // Lumi's magic temporarily uses INTERACTING even when it started autonomously.
         val available = state == PetState.IDLE && !isTouchPending && !behaviorOwnsTouch && bubbleText == null &&
-            treasureReactionTimer <= 0f && lumiStar?.active != true
-        val canStart = available && behavior?.canInvite == true && reactions?.active == null && routine?.showingDiscovery != true
+            treasureReactionTimer <= 0f && (lumiStar?.active != true || controller.story != null)
+        val canStart = available && behavior?.canInvite == true && reactions?.active == null && routine?.blocksAmbient != true
         val visit = memory
         if (visit != null && statusLoaded) {
             val wasActive = visit.active != null
             val quiet = !controller.canInvite(petStatus) || signals?.need(petStatus) != null
-            val cue = visit.advanceGreeting(dt, petStatus, canStart || (quiet && available), quiet)
+            val greetingReady: Boolean = canStart && !controller.presenting &&
+                reactions?.canRespond != false && visibility == VISIBLE
+            val cue = visit.advanceGreeting(dt, petStatus, greetingReady || (quiet && available), quiet, petStage)
             if (cue != null) {
                 invitationText = cue.text(context, petType)
-                if (!quiet) behavior?.onBondMoment(cue.moment)
+                if (!quiet) {
+                    if (cue.usesWelcome) reactions?.unlocked(android.os.SystemClock.elapsedRealtime())
+                    else behavior?.onBondMoment(cue.moment)
+                }
                 announceForAccessibility(invitationText)
             }
             if (visit.active != null) {
@@ -669,9 +723,16 @@ class PetView(
             }
         }
         val needsCare: Boolean = signals?.need(petStatus) != null
+        val hadStory = controller.story != null
+        val wasInCorner = controller.visitingCorner
+        val hasRoom = width >= petSpriteSize && height >= petSpriteSize && bounds.width > 0
         if (needsCare) controller.reset()
-        else controller.advance(dt, petStatus, companionHome, canStart && routine?.busy != true &&
-            reactions?.canRespond != false && visit?.greetingDue != true && visibility == VISIBLE && !needsQuiet, visit)
+        else controller.advance(dt, petStatus, companionHome, canStart &&
+            reactions?.canRespond != false && visit?.greetingDue != true && visibility == VISIBLE && !needsQuiet, visit,
+            surface = if (routine != null) CareSceneOrigin.OVERLAY else null,
+            storyAvailable = hasRoom && (lumiStar != null || routineToy?.loaded == true))
+        if (hadStory && controller.story == null) clearStoryVisuals()
+        if (controller.gameTimedOut) reactions?.unansweredGame(android.os.SystemClock.elapsedRealtime())
         visit?.active?.special?.let { special ->
             signals?.clear()
             invitationText = visit.active?.text(context, petType)
@@ -687,13 +748,22 @@ class PetView(
             val label: Int = requireNotNull(signals?.action).signalLabel()
             announceForAccessibility(context.getString(R.string.invite_suggestion, context.getString(label)))
         }
-        if (offer == null) {
+        if (controller.visitingCorner) {
+            if (!wasInCorner) {
+                val corner = companionPreferences.gingerCorner(desktop = true)
+                controller.beginCornerVisit(corner.exploring)
+                (behavior as? GingerBehavior)?.visitCorner(corner.position)
+            }
+        } else if (offer == null) {
             invitationText = null
         } else if (invitationText == null) {
-            signals?.invite(offer)
+            if (!controller.resumedStory) signals?.invite(offer)
             invitationText = context.getString(controller.label(offer))
-            behavior?.onBondMoment(offer.moment)
-            announceForAccessibility(invitationText)
+            if (offer == Invitation.CUDDLE) behavior?.onBondMoment(offer.moment)
+            if (!controller.resumedStory) announceForAccessibility(invitationText)
+        }
+        controller.gamePose(petStage, personality, canStart && !needsQuiet && visibility == VISIBLE)?.let {
+            (behavior as? BaseBehavior)?.onContextPose(it)
         }
     }
 
@@ -732,12 +802,16 @@ class PetView(
                 !isTouchPending && !needsQuiet && desktopCare?.isActive != true &&
                 !fallbackCareActive && behavior?.isSleeping != true && !scheduledSleep.active && !scheduledSleep.wantsRest()) {
                 val habit = CompanionBond.habit(petType, companionHome, petStatus.bond)
-                respondToHabit(personality.returnGesture(habit, petStatus.energy))
+                val greeting = personality.returnGesture(habit, petStatus.energy)
+                if (greeting == BondMoment.RETURN && statusLoaded && reactions != null)
+                    reactions.unlocked(android.os.SystemClock.elapsedRealtime())
+                else respondToHabit(greeting)
             }
         }
     }
 
     override fun pauseAnimation() {
+        pressedStory = null
         reactions?.leave()
         memory?.leave()
         clearInvitation()
@@ -911,6 +985,9 @@ class PetView(
     private fun showCareResult(action: CareSceneAction, result: CareSceneResult?): Unit {
         if (result is CareSceneResult.Completed) {
             rememberDesktopSpot()
+            if (!result.didWake && petType == PetType.GINGER && action == CareSceneAction.PET && bounds.width > 0) {
+                companionPreferences.confirmGingerCorner(true, windowX.toFloat() / bounds.width)
+            }
             updatePetStatus(result.after)
             val moment = BondMoment.afterCare(action)
             if (isAnimating && !needsQuiet && !companionPreferences.reducedMotion) {
@@ -1149,6 +1226,8 @@ class PetView(
             state == PetState.DRAGGING || state == PetState.FALLING || companionPreferences.reducedMotion ||
             !android.animation.ValueAnimator.areAnimatorsEnabled()) return false
         return if (desktopCare?.isActive == true) (desktopCare as? SpeciesDesktopCare)?.isPlaying == true
+        else if (initiative?.story != null) petType == PetType.LUMI && keyboardHeightPx <= 0 &&
+            isCareCloudOpen?.invoke() != true && initiative?.current(petStatus) == Invitation.GAME
         else (behavior as? LumiBehavior)?.isCasting == true
     }
 
@@ -1160,12 +1239,13 @@ class PetView(
         advanceTransientTimers(dt)
         val canRest: Boolean = state == PetState.IDLE && desktopCare?.isActive != true && !isTouchPending
         val wantsRest = canRest && scheduledSleep.wantsRest()
+        val reducedMotion: Boolean = companionPreferences.reducedMotion
         behavior?.onScheduledRestRequested(wantsRest)
-        behavior?.advanceScheduledRestTransition(dt, companionPreferences.reducedMotion)
+        behavior?.advanceScheduledRestTransition(dt, reducedMotion)
         val wasScheduledSleeping = scheduledSleep.active
         if (scheduledSleep.update(dt, canRest &&
-                behavior?.canStartScheduledSleep(companionPreferences.reducedMotion) == true,
-                behavior?.isSeatedForScheduledRest == true, behavior?.scheduledRestFrame)) {
+                behavior?.canStartScheduledSleep(reducedMotion) == true,
+                behavior?.isSeatedForScheduledRest == true, behavior?.scheduledRestFrame, restRequested = wantsRest)) {
             reactions?.leave()
             clearInvitation()
             lumiStar?.reset()
@@ -1180,7 +1260,7 @@ class PetView(
             return
         }
         // No-op: screen metrics are cached at attach/config-change time (see refreshScreenMetrics).
-        if (!companionPreferences.reducedMotion) cosmeticClock += dt
+        if (!reducedMotion) cosmeticClock += dt
         activeSecondsAccumulator += dt
         while (activeSecondsAccumulator >= 60f) {
             progress.trackMinute()
@@ -1194,22 +1274,23 @@ class PetView(
             }
         }
 
-        advanceInvitation(dt, wantsRest)
+        advanceInvitation(dt, wantsRest, reducedMotion)
         if (signals?.isNeed == true) return
-        advanceContext(dt, wantsRest)
+        advanceContext(dt, wantsRest, reducedMotion)
         routine?.let { daily ->
-            val allowed = isAnimating && statusLoaded && memory?.greetingDue == false && reactions?.active == null &&
+            val allowed = isAnimating && statusLoaded && visibility == VISIBLE &&
+                (memory?.greetingDue == false || daily.answeringToy && memory == null) && reactions?.active == null &&
                 !wantsRest && (canRest || !scheduledSleep.wantsRest()) && !isTouchPending && !behaviorOwnsTouch &&
                 !fallbackCareActive && keyboardHeightPx <= 0 && isCareCloudOpen?.invoke() != true &&
-                !companionPreferences.reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled() &&
-                (state == PetState.IDLE || (petType == PetType.LUMI && (daily.busy || daily.showingDiscovery) &&
+                !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled() &&
+                (state == PetState.IDLE || (petType == PetType.LUMI && daily.blocksAmbient &&
                     state == PetState.INTERACTING)) &&
-                behavior?.isSleeping != true && treasureReactionTimer <= 0f && invitationText == null &&
+                behavior?.isSleeping != true && treasureReactionTimer <= 0f && invitationText == null && initiative?.presenting != true &&
                 bubbleText == null && initiative?.canInvite(petStatus) == true && signals?.need(petStatus) == null
             daily.advance(dt, allowed, petStatus.energy, personality)
         }
         ambientBubbleCooldown -= dt * companionTraits.initiative
-        if (routine?.busy != true && routine?.showingDiscovery != true && ambientBubbleCooldown <= 0f &&
+        if (initiative?.presenting != true && routine?.blocksAmbient != true && ambientBubbleCooldown <= 0f && reactions?.active == null &&
             bubbleText == null && invitationText == null &&
             state == PetState.IDLE && signals?.need(petStatus) == null) {
             ambientBubbleCooldown = if (!maybeShowAmbientMoodBubble()) 1f else when (petPersonality) {
@@ -1218,13 +1299,13 @@ class PetView(
                 else -> 18f
             }
         }
-        if (invitationText == null && routine?.busy != true && routine?.showingDiscovery != true &&
+        if (initiative?.presenting != true && invitationText == null && routine?.blocksAmbient != true &&
             reactions?.active == null) maybeShowTimeGreeting()
         // While the pointer is inside touchSlop the pet stays planted. This
         // preserves the exact grab point and prevents a jump when drag starts.
         if (!isTouchPending) {
             when (state) {
-                PetState.IDLE -> if (!companionPreferences.reducedMotion) {
+                PetState.IDLE -> if (!reducedMotion) {
                     val pace: Float = if (!needsQuiet && !wantsRest && behavior?.isSleeping != true &&
                         reactions?.active == null && routine?.busy != true) responses?.tempo ?: 1f else 1f
                     behavior?.updateIdle(dt * companionTraits.tempo * pace)
@@ -1238,7 +1319,7 @@ class PetView(
         }
 
         lumiStar?.advance(dt, canCatchStar())
-        if (treasureReactionTimer > 0f && !companionPreferences.reducedMotion) {
+        if (treasureReactionTimer > 0f && !reducedMotion) {
             val progress = 1f - (treasureReactionTimer / treasureReactionDuration)
             val bounce = abs(sin(progress * PI.toFloat() * 3f))
             // Corgi expresses excitement through the hop, without changing body proportions.
@@ -1274,6 +1355,7 @@ class PetView(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        routineToy?.clearTarget()
         // Run frames and care frames share this same pet window; never draw both.
         if (desktopCare?.isActive == true) {
             if (desktopCare?.draw(canvas, petSpriteSize, careBaselineOffsetY, cosmeticColorFilter) != true) {
@@ -1291,18 +1373,16 @@ class PetView(
         }
         // Sprite base del pet.
         behavior?.onDraw(canvas, (width / 2).toFloat(), (height / 2).toFloat())
-        if (!needsQuiet && !companionPreferences.reducedMotion && behavior?.isSleeping != true) {
+        val reducedMotion = companionPreferences.reducedMotion
+        if (!needsQuiet && !reducedMotion && behavior?.isSleeping != true) {
             reactions?.let { ContextPainter.draw(canvas, petType, it, width / 2f, height / 2f, petSpriteSize.toFloat()) }
-        }
-
-        if (routine != null && !needsQuiet && !companionPreferences.reducedMotion && behavior?.isSleeping != true) {
-            discovery?.draw(canvas, routine, petSpriteSize.toFloat(), behavior?.facingLeft == true,
+            if (routine != null) discovery?.draw(canvas, routine, petSpriteSize.toFloat(), behavior?.facingLeft == true,
                 behavior?.careBaselineOffsetY ?: petSpriteSize * .42f)
         }
         if (routineToy != null && state == PetState.IDLE) {
-            (behavior as? BaseBehavior)?.toyProgress?.let { progress ->
+            ((behavior as? BaseBehavior)?.toyProgress ?: initiative?.toyProgress)?.let { progress ->
                 routineToy.draw(canvas, petSpriteSize.toFloat(), behavior?.facingLeft == true,
-                    behavior?.careBaselineOffsetY ?: petSpriteSize * .42f, progress)
+                    behavior?.careBaselineOffsetY ?: petSpriteSize * .42f, progress, initiative?.story?.ticket?.id)
             }
         }
         drawCosmetic(canvas)
@@ -1310,12 +1390,17 @@ class PetView(
             dreamPainter.drawDesktop(canvas, width / 2f + renderOffsetX,
                 height / 2f + (behavior?.careBaselineOffsetY ?: petSpriteSize * .46f),
                 petSpriteSize * com.pixelpals.app.core.motion.PetArtworkScale.speciesSize(petType),
-                dreamSeconds, companionPreferences.reducedMotion)
+                dreamSeconds, reducedMotion)
         }
 
         // The ambient bubble shares the space above Lumi with the catch effect.
         val cue: CompanionSignals? = signals
-        if (cue?.action != null && !companionPreferences.reducedMotion && !needsQuiet && bubbleText == null &&
+        initiative?.story?.let { story ->
+            lumiStar?.draw(canvas, ((1f - story.progress) / .07f).coerceIn(0f, 1f),
+                (behavior as? LumiBehavior)?.orbOnLeft)
+            return
+        }
+        if (cue?.action != null && !reducedMotion && !needsQuiet && bubbleText == null &&
             (cue.currentNeed(petStatus) != null || initiative?.current(petStatus)?.action == cue.action)) {
             signalPainter?.draw(canvas, cue, width / 2f, height / 2f, petSpriteSize.toFloat(), behavior?.facingLeft == true)
             lumiStar?.draw(canvas)
@@ -1578,6 +1663,7 @@ class PetView(
         if (discovery?.item?.id != id || !canExplore()) return false
         routine?.interrupt()
         rememberDesktopSpot(inspecting = true)
+        responses?.emotions?.explored(CareSceneOrigin.OVERLAY)
         reactions?.stroke(android.os.SystemClock.elapsedRealtime(), true)
         return true
     }
@@ -1589,6 +1675,10 @@ class PetView(
             info.addAction(AccessibilityNodeInfo.AccessibilityAction(
                 R.id.companionInspect, context.getString(R.string.home_explore_item, label)))
         }
+        if (initiative?.story != null && routineToy?.loaded == true) {
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction(
+                R.id.companionRoomPlay, context.getString(R.string.home_room_play)))
+        }
         if (lumiStar?.visible == true && canCatchStar()) {
             info.addAction(AccessibilityNodeInfo.AccessibilityAction(
                 R.id.desktopCatchStar, context.getString(R.string.desktop_catch_star)))
@@ -1596,17 +1686,30 @@ class PetView(
     }
 
     override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
+        if (action == R.id.companionRoomPlay) return initiative?.story?.ticket?.id?.let(::answerToy) ?: false
         if (action == R.id.companionInspect) return visibleDiscovery()?.let(::exploreObject) ?: false
         if (action != R.id.desktopCatchStar) return super.performAccessibilityAction(action, arguments)
-        if (lumiStar == null || !canCatchStar() || !lumiStar.catchStar()) return false
+        if (lumiStar == null || !canCatchStar() || !lumiStar.catchStar(initiative?.story != null)) return false
         onStarCaught()
+        return true
+    }
+
+    private fun answerToy(id: Long): Boolean {
+        val daily = routine ?: return false
+        if (routineToy?.loaded != true || initiative?.acceptsStory(id, petStatus) != true ||
+            !isAnimating || needsQuiet || state != PetState.IDLE || keyboardHeightPx > 0 ||
+            companionPreferences.reducedMotion || isCareCloudOpen?.invoke() == true || scheduledSleep.active) return false
+        clearInvitation(acknowledge = true)
+        daily.answerToy(windowX.toFloat() / bounds.width.coerceAtLeast(1), behavior?.facingLeft == true) {
+            responses?.remember(CareSceneOrigin.OVERLAY, CareSceneAction.PLAY, true)
+        }
         return true
     }
 
     private fun onStarCaught(): Unit {
         responses?.remember(CareSceneOrigin.OVERLAY, CareSceneAction.PLAY,
             initiative?.current(petStatus)?.action == CareSceneAction.PLAY)
-        clearInvitation(acknowledge = true)
+        clearInvitation(acknowledge = true, keepCatch = true)
         reactions?.afterPlay(android.os.SystemClock.elapsedRealtime(), true)
     }
 
@@ -1617,7 +1720,7 @@ class PetView(
             !companionPreferences.reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled() &&
                 !scheduledSleep.wantsRest() && !scheduledSleep.active && !needsQuiet
         }
-        rememberDesktopSpot()
+        if (petType != PetType.GINGER) rememberDesktopSpot()
         clearInvitation(acknowledge = true)
         performAffection { behavior?.onInteract() }
         onCareAffordance?.invoke(suggested)
@@ -1661,7 +1764,8 @@ class PetView(
                 reactions?.interrupt()
                 routine?.interrupt()
                 pressedStar = lumiStar?.hits(event.x, event.y) == true && canCatchStar()
-                behaviorOwnsTouch = behavior?.onTouchDown(event.rawX, event.rawY) == true
+                pressedStory = if (pressedStar) initiative?.story?.ticket?.id else routineToy?.hits(event.x, event.y)
+                behaviorOwnsTouch = pressedStory == null && behavior?.onTouchDown(event.rawX, event.rawY) == true
                 if (behaviorOwnsTouch) return true
                 gestureRecognizer.onDown(event.rawX, event.rawY, event.eventTime)
                 velocityTracker?.recycle()
@@ -1673,7 +1777,7 @@ class PetView(
                 initialTouchY = event.rawY
                 isTouchPending = true
                 frameHandler.removeCallbacks(holdRunnable)
-                if (!pressedStar && pressedObject == null && desktopCare?.isActive != true) {
+                if (pressedStory == null && !pressedStar && pressedObject == null && desktopCare?.isActive != true) {
                     frameHandler.postDelayed(holdRunnable, ViewConfiguration.getLongPressTimeout().toLong())
                 }
                 return true
@@ -1684,6 +1788,7 @@ class PetView(
                 val gesture = gestureRecognizer.onMove(event.rawX, event.rawY, event.eventTime)
                 if (gesture.type == PetGestureType.DRAG_STARTED) {
                     clearInvitation()
+                    pressedStory = null
                     pressedObject = null
                     pressedStar = false
                     lumiStar?.reset()
@@ -1730,7 +1835,9 @@ class PetView(
                 frameHandler.removeCallbacks(holdRunnable)
                 isTouchPending = false
                 addMovementToVelocityTracker(event)
-                if (behavior?.onTouchUp() == true) {
+                val storyId = pressedStory
+                pressedStory = null
+                if (storyId == null && behavior?.onTouchUp() == true) {
                     gestureRecognizer.onCancel()
                     recycleVelocityTracker()
                     return true
@@ -1740,8 +1847,11 @@ class PetView(
                 val flingVY = velocityTracker?.yVelocity ?: 0f
                 val gesture = gestureRecognizer.onUp(flingVX, flingVY, event.eventTime)
                 when (gesture.type) {
-                    PetGestureType.TAP -> if (pressedStar) {
-                        if (canCatchStar() && lumiStar?.catchStar() == true) {
+                    PetGestureType.TAP -> if (storyId != null && !pressedStar) {
+                        answerToy(storyId)
+                    } else if (pressedStar) {
+                        if ((storyId == null || initiative?.acceptsStory(storyId, petStatus) == true) &&
+                            canCatchStar() && lumiStar?.catchStar(storyId != null) == true) {
                             onStarCaught()
                         }
                     } else if (pressedObject != null) {
@@ -1776,6 +1886,7 @@ class PetView(
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
+                pressedStory = null
                 reactions?.leave()
                 pressedStar = false
                 pressedObject = null

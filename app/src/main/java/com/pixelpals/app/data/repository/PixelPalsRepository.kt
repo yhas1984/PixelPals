@@ -17,6 +17,8 @@ import com.pixelpals.app.core.care.scene.CareSceneResult
 import com.pixelpals.app.core.care.scene.isMedicineAvailable
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.BabyPackGuard
+import com.pixelpals.app.core.stage.ChildhoodActivity
+import com.pixelpals.app.feature.home.CompanionBond
 import com.pixelpals.app.core.stage.EvolutionResult
 import com.pixelpals.app.core.stage.GrowthFeature
 import com.pixelpals.app.core.stage.GrowthProgress
@@ -348,7 +350,11 @@ class PixelPalsRepository(
         if (before.stage == PetStage.ADULT) return EvolutionResult.AlreadyAdult(petType)
         if (!before.ready) return EvolutionResult.NotReady(before)
         val now: Long = timeProvider.getCurrentTimeMillis()
-        if (!growthStore.completeEvolution(petType, now)) {
+        val memory: ChildhoodActivity? = if (CompanionBond.supports(petType)) {
+            ChildhoodActivity.fromName(db.companionDao().childhoodActivity(
+                petIdOf(petType), growthStore.startedAt(petType), now))
+        } else null
+        if (!growthStore.completeEvolution(petType, now, memory)) {
             val current: GrowthProgress = getGrowthProgress(petType, bond)
             return if (current.stage == PetStage.ADULT) EvolutionResult.AlreadyAdult(petType)
             else EvolutionResult.NotReady(current)

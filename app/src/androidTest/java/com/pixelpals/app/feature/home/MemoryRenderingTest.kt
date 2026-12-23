@@ -14,6 +14,8 @@ import com.pixelpals.app.PetView
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.ChildhoodActivity
+import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
@@ -44,6 +46,129 @@ class MemoryRenderingTest {
         MemoryCue(Reunion.DAYS, BondMoment.PET), MemoryCue(Reunion.RITUAL, BondMoment.PLAY))
 
     @After fun cleanup() = context.clearPreferences()
+
+    @Test fun childhoodFollowsTheAdultAcrossSurfacesButTheGreetingIsClaimedJustOnce(): Unit = runBlocking {
+        val sheet = Bitmap.createBitmap(1440, 1220, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(sheet)
+        val window = Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888)
+        val roomTile = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
+        val title = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 23f }
+        val update = PetView::class.java.getDeclaredMethod("update", Float::class.javaPrimitiveType).apply { isAccessible = true }
+        fun field(name: String) = PetView::class.java.getDeclaredField(name).apply { isAccessible = true }
+        fun drawRoom(room: InvitationRoom, index: Int, y: Float) {
+            room.render(roomTile)
+            canvas.save()
+            canvas.translate(index * 480f, y)
+            canvas.scale(.48f, .48f)
+            canvas.drawBitmap(roomTile, 0f, 0f, null)
+            canvas.restore()
+        }
+        sheet.eraseColor(0xff242138.toInt())
+        canvas.drawText("Inicio   ·   Antes de crecer", 16f, 29f, title)
+        canvas.drawText("Inicio   ·   Un recuerdo de infancia", 16f, 435f, title)
+        canvas.drawText("Escritorio   ·   El mismo recuerdo si vuelves aquí primero", 16f, 844f, title)
+        val desktop = IsolatedHomeContext(context)
+        val desktopPrefs = CompanionPreferences(desktop).apply { restSchedule = prefs.restSchedule }
+        val store = PetGrowthStore(context)
+        val day = 86_400_000L
+        try {
+            withContext(Dispatchers.Main) {
+                for ((i, pet) in pets.withIndex()) {
+                    val snapshot = status(pet)
+                    val scene = HomeSceneView(context)
+                    val room = InvitationRoom(scene) { fail("Unexpected care") }
+                    val session = CompanionMemory(pet, prefs) { now }
+                    val action = listOf(ChildhoodActivity.PLAY, ChildhoodActivity.PET, ChildhoodActivity.PLAY)[i]
+                    val expected = if (action == ChildhoodActivity.PLAY) BondMoment.PLAY else BondMoment.PET
+                    try {
+                        assertTrue(store.beginBaby(pet, now - 8 * day))
+                        scene.loadPet(pet, PetStage.BABY)
+                        scene.memory = session
+                        scene.invitationStatus = snapshot
+                        scene.home = CompanionHomeEntity(snapshot.petId, adoptedAt = now - 8 * day)
+                        session.history = (1..3).map {
+                            CompanionJournalEntity("$pet-$it", snapshot.petId, "care", action.name, now - it * day - 7 * 3_600_000L)
+                        }
+                        val personality = session.personality
+                        repeat(6) { scene.advanceScene(50) }
+                        assertNull(session.active)
+                        assertEquals(PetStage.BABY, scene.routine?.growth?.invoke()?.stage)
+                        drawRoom(room, i, 40f)
+                        assertTrue(store.completeEvolution(pet, now, action))
+                        // The old overlay can still be attached for a frame before it reloads.
+                        val stale = CompanionMemory(pet, prefs) { now }
+                        stale.visit(.1f)
+                        assertNull(stale.advanceGreeting(.1f, snapshot, true, false, PetStage.BABY))
+                        scene.loadPet(pet, PetStage.ADULT)
+                        scene.advanceScene(50)
+                        assertEquals("$pet home", MemoryCue(Reunion.CHILDHOOD, expected), session.active)
+                        assertEquals(personality, session.personality)
+                        assertEquals(action, scene.routine?.growth?.invoke()?.childhood)
+                        repeat(8) { scene.advanceScene(50) }
+                        drawRoom(room, i, 446f)
+                        val banner = room.getChildAt(2) as TextView
+                        assertTrue(banner.compoundPaddingLeft - banner.paddingLeft >= HomeUi.dp(context, 32))
+                        val thumbX = banner.left + banner.paddingLeft
+                        val thumbY = banner.top + banner.height / 2
+                        val side = HomeUi.dp(context, 32)
+                        assertTrue("$pet baby portrait", (0 until side).any { offset ->
+                            val color = roomTile.getPixel(thumbX + offset, thumbY)
+                            Color.red(color) - Color.blue(color) > 40
+                        })
+                        val second = CompanionMemory(pet, prefs) { now }
+                        second.visit(.1f)
+                        assertNull(second.advanceGreeting(.1f, snapshot, true, false))
+                        assertEquals(action, second.growth()?.childhood)
+                        scene.isEditing = true
+                        assertEquals(View.GONE, room.getChildAt(2).visibility)
+                    } finally { scene.releasePet() }
+                    // A second isolated household opens the overlay first after the same evolution.
+                    PetGrowthStore(desktop).restore(store.snapshot())
+                    val view = PetView(desktop, 1080, 2400, 288, pet)
+                    try {
+                        view.layoutParams = WindowManager.LayoutParams().apply {
+                            width = 360; height = 360; x = 340; y = view.bounds.floor
+                        }
+                        view.render(window)
+                        val behavior = field("behaviorLazy").get(view) as BaseBehavior
+                        withTimeout(12_000) {
+                            while (behavior.bodyLanguage == null || !field("statusLoaded").getBoolean(view) ||
+                                behavior is GingerBehavior && !behavior.hasBondArtwork) delay(25)
+                        }
+                        view.petStatus = snapshot
+                        view.memory = CompanionMemory(pet, desktopPrefs) { now }
+                        view.onCareAffordance = { fail("Unexpected cloud for $pet") }
+                        if (behavior is CorgiBehavior) behavior.resumeAfterCare(false, false, true) else behavior.reset()
+                        view.hideBubble()
+                        field("isAnimating").setBoolean(view, true)
+                        field("ambientBubbleCooldown").setFloat(view, 100f)
+                        field("lastTimeGreetingCheckAt").setLong(view, System.currentTimeMillis())
+                        for (tick in 0..400) {
+                            update.invoke(view, .05f)
+                            if (view.memory?.active != null) break
+                        }
+                        assertEquals("$pet desktop", MemoryCue(Reunion.CHILDHOOD, expected), view.memory?.active)
+                        assertEquals(action, view.routine?.growth?.invoke()?.childhood)
+                        repeat(8) { update.invoke(view, .05f) }
+                        view.render(window)
+                        canvas.drawBitmap(window, i * 480f + 60f, 854f, null)
+                        assertSame(snapshot, view.petStatus)
+                        view.pauseAnimation()
+                        assertNull(view.memory?.active)
+                    } finally {
+                        view.pauseAnimation()
+                        (field("behaviorLazy").get(view) as? BaseBehavior)?.destroy()
+                    }
+                }
+            }
+            sheet.save("childhood.png")
+        } finally {
+            desktop.clearPreferences()
+            roomTile.recycle()
+            sheet.recycle()
+            window.recycle()
+        }
+    }
 
     @Test fun anniversaryAndAffectionShareTheSameHostsWithoutOpeningCare(): Unit = runBlocking {
         val capture = InstrumentationRegistry.getArguments().getString("captureSpecial") == "true"

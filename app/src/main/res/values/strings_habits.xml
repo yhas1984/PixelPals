@@ -15,4 +15,7 @@
     <string name="habit_meal">Mealtime</string>
     <string name="habit_rest">Resting</string>
     <string name="habit_rest_greeting">%1$s remembers your quiet time together around now.</string>
+    <string name="ritual_detail_ball">After so many afternoons playing together, Corgi has learned to invite you with a play bow.</string>
+    <string name="ritual_detail_corner">Ginger remembers when you usually cuddle, settles into a favorite spot and gives you a slow blink.</string>
+    <string name="ritual_detail_goodnight">Lumi remembers your quiet time together before bed. The orb dims and twinkles once to wish you good night.</string>
 </resources>

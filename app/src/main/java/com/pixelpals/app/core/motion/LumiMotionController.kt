@@ -115,7 +115,7 @@ internal class LumiMotionController(
         facingRight = directionX >= 0f,
     )
 
-    fun update(deltaSeconds: Float, shouldSleep: Boolean): LumiPose {
+    fun update(deltaSeconds: Float, shouldSleep: Boolean, waitForGame: Boolean = false): LumiPose {
         if (spec.clip(activeClipId) == null) return getPose()
         if (!initialized) {
             setPosition((minX + maxX) * 0.5f, maxY)
@@ -123,7 +123,10 @@ internal class LumiMotionController(
 
         val dt = deltaSeconds.coerceIn(0f, MAX_STEP_SECONDS)
         when (mode) {
-            LumiMode.IDLE -> updateIdle(dt, shouldSleep)
+            LumiMode.IDLE -> {
+                if (waitForGame && !shouldSleep) decisionTime += dt
+                updateIdle(dt, shouldSleep)
+            }
             LumiMode.WALK -> updateWalk(dt)
             LumiMode.SLEEP -> updateSleep(dt, shouldSleep)
             LumiMode.WAKE -> updateWake(dt)

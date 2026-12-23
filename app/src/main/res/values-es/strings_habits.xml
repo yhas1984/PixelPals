@@ -15,4 +15,7 @@
     <string name="habit_meal">Comer</string>
     <string name="habit_rest">Descansar</string>
     <string name="habit_rest_greeting">%1$s recuerda que a esta hora soléis descansar juntos.</string>
+    <string name="ritual_detail_ball">De tanto jugar juntos por la tarde, Corgi ha aprendido a invitarte con una reverencia.</string>
+    <string name="ritual_detail_corner">Ginger recuerda la hora de las caricias. Se acomoda en su rincón y te dedica un parpadeo lento.</string>
+    <string name="ritual_detail_goodnight">Lumi reconoce vuestros ratos de calma antes de dormir. Su orbe se atenúa y brilla una vez para darte las buenas noches.</string>
 </resources>

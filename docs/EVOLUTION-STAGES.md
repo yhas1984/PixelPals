@@ -27,6 +27,43 @@ antiguas), video/icono y recortes menores en algunos hogares: ver `docs/ASSET-AU
 - Flag `GROWTH_EVOLUTION_ENABLED`: true por defecto en debug y release; se puede forzar con
   `-Ppixelpals.growth=false|true`.
 
+## Evolución emocional de Corgi, Ginger y Lumi
+
+Cambios locales posteriores a la prueba interna 2.7.17 (52).
+
+- Inicio y escritorio ajustan la presentación según la edad de la etapa y los días de cuidados
+  del carácter aprendido. Al crecer, la mascota explora más por su cuenta, espacia sus invitaciones
+  y prolonga su respuesta visual a las caricias. Se mantienen los requisitos de evolución,
+  las acciones disponibles, los premios y las prioridades de descanso y cuidados.
+- Al confirmar la evolución, el diario determina qué actividad compartisteis en más días locales
+  distintos durante la infancia. Se consideran el juego, las caricias y la comida. En caso de empate
+  se conserva la primera actividad registrada. La selección se guarda junto a la etapa adulta.
+- La ficha de Carácter muestra el recuerdo y el retrato de bebé. Durante las primeras 24 horas
+  de la etapa adulta puede aparecer un saludo en la primera vista disponible. Se comparte una
+  marca local entre ambas vistas para evitar repeticiones. Un horario aprendido o un reencuentro
+  pendiente tienen prioridad. La ficha permanece disponible aunque se omita el saludo.
+- El campo opcional `growth[].childhood` de la copia de progreso conserva la actividad elegida.
+  Los adultos sin registro de crecimiento y las copias anteriores sin recuerdo no reciben
+  una infancia inventada. El interruptor de depuración cambia la etapa sin seleccionar un recuerdo.
+
+## Ritmo de las rutinas de Corgi, Ginger y Lumi
+
+En Inicio y en el escritorio, la selección espontánea recuerda los dos últimos recorridos
+de esa vista y evita encadenar dos juegos. Los hábitos al empezar una franja, la primera
+exploración de un objeto, el cansancio y las visitas que pide el usuario conservan su prioridad.
+La historia de recorridos se reinicia al crear una nueva rutina.
+
+Al comenzar el último gesto, las invitaciones y los gestos ambientales esperan 2,4 segundos
+de animación o 3,6 segundos si la mascota se acomoda. Los toques, los cuidados y el descanso
+pueden interrumpir la rutina. En Inicio, el juego autónomo con pelota u ovillo utiliza el
+cierre de la propia rutina para evitar dos reacciones consecutivas.
+
+Para comprobarlo, `CompanionEnduranceTest` ejercita las dos vistas en el mismo proceso
+con 20 minutos simulados por mascota. Avanza en pasos de 50 ms y dibuja cada segundo simulado.
+Con `-e paced true` dibuja cada paso durante un minuto por mascota. Guarda las muestras en
+`cache/companion-endurance.csv` del paquete de pruebas. Los valores de CPU y memoria incluyen
+las dos vistas y la instrumentación. El contador de carga corresponde al dispositivo completo.
+
 ## Implementado y verificado
 
 - **UI de crecimiento**: `GrowthCardView`, `GrowthDialogs`, `EvolutionActivity`,

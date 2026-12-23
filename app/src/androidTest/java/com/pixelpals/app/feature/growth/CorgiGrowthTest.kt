@@ -11,6 +11,11 @@ import com.pixelpals.app.core.care.TimeProvider
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.BabyPackGuard
+import com.pixelpals.app.core.stage.ChildhoodActivity
+import com.pixelpals.app.database.CompanionJournalEntity
+import com.pixelpals.app.feature.home.CompanionMemory
+import com.pixelpals.app.feature.home.CompanionPreferences
+import kotlinx.coroutines.flow.first
 import com.pixelpals.app.core.stage.EvolutionResult
 import com.pixelpals.app.core.stage.GrowthFeature
 import com.pixelpals.app.core.stage.GrowthRules
@@ -244,6 +249,56 @@ class CorgiGrowthTest {
         } finally {
             GrowthFeature.enabled = BuildConfig.GROWTH_EVOLUTION_ENABLED
         }
+    }
+
+    @Test fun evolutionKeepsARealChildhoodMemoryAfterTheRecentDiaryRollsOver(): Unit = runBlocking {
+        val dao = database.companionDao()
+        val pets = listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)
+        val day = GrowthRules.MILLIS_PER_DAY
+        for ((index, pet) in pets.withIndex()) {
+            val id = pet.name.lowercase()
+            val chosen = ChildhoodActivity.entries[index]
+            companions.ensureHome(pet)
+            companions.adopt(pet, pet.name)
+            database.petBondDao().upsert(PetBondEntity(id, bondPoints = 40))
+            GrowthRules.BASIC_CARE.forEach { growth.recordBasicCare(pet, it) }
+            val prefs = CompanionPreferences(isolated)
+            prefs.rememberSpot(pet, false, .24f)
+            prefs.rememberSpot(pet, true, .70f)
+            val first = growth.startedAt(pet)
+            val other = ChildhoodActivity.entries[(index + 1) % 3]
+            for (i in 1..5) {
+                dao.remember(CompanionJournalEntity("$id-before-$i", id, "care", other.name, first - i * day))
+                dao.remember(CompanionJournalEntity("$id-later-$i", id, "care", other.name, first + (8 + i) * day))
+            }
+            for (i in 1..3) dao.remember(CompanionJournalEntity("$id-child-$i", id, "care", chosen.name, first + i * day))
+            repeat(110) { dao.remember(CompanionJournalEntity("$id-repeat-$it", id, "care", other.name, first + 6 * day + it)) }
+            wall = first + 7 * day
+            assertFalse(dao.observeSharedMoments(id).first().any { it.detail == chosen.name })
+            assertEquals(EvolutionResult.Evolved(pet), economy.evolvePet(pet))
+            assertEquals(EvolutionResult.AlreadyAdult(pet), economy.evolvePet(pet))
+            assertEquals(chosen, growth.childhood(pet))
+            val snapshot = growth.snapshot()
+            growth.clear()
+            growth.restore(snapshot)
+            val visit = CompanionMemory(pet, CompanionPreferences(isolated)) { wall }
+            assertEquals(chosen, visit.growth()?.childhood)
+            assertEquals(.24f, prefs.favoriteSpot(pet, false))
+            assertEquals(.70f, prefs.favoriteSpot(pet, true))
+            assertEquals(40, database.petBondDao().getByPetId(id)?.bondPoints)
+            assertEquals(GrowthRules.MAX_CARE_MASK, growth.careMask(pet))
+        }
+    }
+
+    @Test fun tiedChildhoodActivitiesUseTheFirstOneAndIgnoreOtherKinds(): Unit = runBlocking {
+        val dao = database.companionDao()
+        dao.remember(CompanionJournalEntity("a", "lumi", "object", "PLAY", wall))
+        dao.remember(CompanionJournalEntity("b", "lumi", "care", "CLEAN", wall))
+        dao.remember(CompanionJournalEntity("c", "ginger", "care", "PLAY", wall))
+        assertEquals(null, dao.childhoodActivity("lumi", wall, wall + 100L))
+        dao.remember(CompanionJournalEntity("d", "lumi", "care", "PET", wall + 1L))
+        dao.remember(CompanionJournalEntity("e", "lumi", "care", "FEED", wall + 2L))
+        assertEquals("PET", dao.childhoodActivity("lumi", wall, wall + 100L))
     }
 
     @Test fun legacyBabyWithoutStartedAtBeginsWeekOnFirstRead(): Unit = runBlocking {

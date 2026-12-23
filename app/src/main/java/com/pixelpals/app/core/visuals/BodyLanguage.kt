@@ -16,9 +16,11 @@ internal class BodyLanguage private constructor(
     private val cells: Map<Int, Bitmap>,
     private val rigs: Map<Int, BodyRig>,
     private val motion: BodyMotion,
+    private val pet: PetType,
 ) {
     private var frame: Int = -1
     private var rig: BodyRig? = null
+    private var pinPaws: Boolean = false
 
     fun prepare(index: Int, elapsed: Float, energy: Int, bond: Int, gesture: String? = null): Boolean {
         // Even an identity mesh samples differently from drawBitmap on a software canvas.
@@ -27,6 +29,7 @@ internal class BodyLanguage private constructor(
         frame = index
         val joints: BodyRig = rigs[index] ?: return false
         rig = joints
+        pinPaws = pet == PetType.CORGI && index == 0 && gesture != "carry"
         motion.sample(index, elapsed, energy, bond, gesture)
         joints.pose(motion)
         return true
@@ -53,10 +56,20 @@ internal class BodyLanguage private constructor(
 
     fun draw(canvas: Canvas, cell: RectF, paint: Paint): Unit {
         val texture: Bitmap = requireNotNull(cells[frame])
+        val joints: BodyRig = requireNotNull(rig)
         canvas.save()
+        if (pinPaws) {
+            // A stationary mesh still filters the texture differently from the standing sprite.
+            val seam: Float = cell.top + cell.height() * joints.plantedY / BodyRig.SIZE
+            canvas.save()
+            canvas.clipRect(cell.left, seam, cell.right, cell.bottom)
+            canvas.drawBitmap(texture, null, cell, paint)
+            canvas.restore()
+            canvas.clipOutRect(cell.left, seam, cell.right, cell.bottom)
+        }
         canvas.translate(cell.left, cell.top)
         canvas.scale(cell.width() / BodyRig.SIZE, cell.height() / BodyRig.SIZE)
-        canvas.drawBitmapMesh(texture, BodyRig.GRID, BodyRig.GRID, requireNotNull(rig).vertices, 0, null, 0, paint)
+        canvas.drawBitmapMesh(texture, BodyRig.GRID, BodyRig.GRID, joints.vertices, 0, null, 0, paint)
         canvas.restore()
     }
 
@@ -80,7 +93,7 @@ internal class BodyLanguage private constructor(
                 val fox: BodyRig = BodyRig.create(pet, stage, 0)
                 poses.associateWith { fox }
             } else poses.associateWith { BodyRig.create(pet, stage, it) }
-            return BodyLanguage(textures, rigs, BodyMotion(pet, stage))
+            return BodyLanguage(textures, rigs, BodyMotion(pet, stage), pet)
         }
     }
 }

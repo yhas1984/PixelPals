@@ -14,6 +14,7 @@ internal class LumiDesktopStar(private val density: Float) {
         private set
     private var side = 1f
     private var caughtAt: Float? = null
+    private var singleCatch = false
     private var radius = 0f
     var x = 0f
         private set
@@ -22,6 +23,7 @@ internal class LumiDesktopStar(private val density: Float) {
     val visible: Boolean get() = active && caughtAt == null && radius > 0f
 
     fun reset() {
+        singleCatch = false
         active = false
         side = 1f
         seconds = 0f
@@ -30,7 +32,7 @@ internal class LumiDesktopStar(private val density: Float) {
     }
 
     fun advance(delta: Float, playing: Boolean) {
-        if (!playing) {
+        if (!playing && !singleCatch) {
             if (active) reset()
             return
         }
@@ -38,6 +40,7 @@ internal class LumiDesktopStar(private val density: Float) {
         seconds += delta.coerceIn(0f, .1f)
         val caught = caughtAt ?: return
         if (seconds - caught >= HEART_SECONDS) {
+            if (singleCatch) return reset()
             caughtAt = null
             side = -side
             radius = 0f
@@ -46,13 +49,14 @@ internal class LumiDesktopStar(private val density: Float) {
 
     fun hits(localX: Float, localY: Float): Boolean = visible && hypot(localX - x, localY - y) <= radius
 
-    fun catchStar(): Boolean {
+    fun catchStar(once: Boolean = false): Boolean {
         if (!visible) return false
+        singleCatch = once
         caughtAt = seconds
         return true
     }
 
-    fun draw(canvas: Canvas) {
+    fun draw(canvas: Canvas, opacity: Float = 1f, orbOnLeft: Boolean? = null) {
         if (!active) return
         val size = min(canvas.width, canvas.height).toFloat()
         if (size <= 0f) return
@@ -62,10 +66,16 @@ internal class LumiDesktopStar(private val density: Float) {
             return
         }
         // Keep the center free for Lumi's face. Switch sides only between catches.
-        x = canvas.width * .5f + side * size * (.305f + .045f * sin(seconds * 3f))
+        val direction = when (orbOnLeft) {
+            true -> -1f
+            false -> 1f
+            null -> side
+        }
+        x = canvas.width * .5f + direction * size * (.305f + .045f * sin(seconds * 3f))
         y = size * (.18f + .03f * cos(seconds * 4f))
         radius = (24f * density).coerceIn(size * .14f, size * .20f)
-        canvas.save()
+        if (opacity < 1f) canvas.saveLayerAlpha(null, (opacity * 255f).toInt().coerceIn(0, 255))
+        else canvas.save()
         canvas.translate(x, y)
         val scale = size / 460f
         canvas.scale(scale, scale)

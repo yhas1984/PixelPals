@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.care
 
+import android.content.res.Configuration
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -10,6 +11,8 @@ import androidx.core.view.doOnAttach
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pixelpals.app.CompanionSettingsActivity
+import com.pixelpals.app.PetService
+import com.pixelpals.app.PetView
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
@@ -98,6 +101,98 @@ class CareCloudWindowTest {
                 } finally {
                     cloud.close()
                     windows.added.filter { it.parent != null }.forEach(windows::removeViewImmediate)
+                }
+            }
+        }
+    }
+
+    @Test fun closingForAnotherPetReleasesEveryPanelAndInvalidatesItsActions() {
+        ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val windows = PanelWindows(activity)
+                val actions = mutableListOf<CareSceneAction>()
+                try {
+                    repeat(20) {
+                        for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+                            val cloud = CorgiCareCloud(activity, windows, 128, pet, readStatus = { null }) { action, _ ->
+                                actions.add(action)
+                            }
+                            cloud.show(300, 600, CareSceneAction.PLAY)
+                            val panel = windows.added.last() as ViewGroup
+                            val staleButton = panel.getChildAt(0)
+                            cloud.close()
+                            staleButton.performClick()
+                            assertTrue(actions.isEmpty())
+                            assertTrue(panel.parent == null)
+                        }
+                    }
+                    assertEquals(60, windows.added.size)
+                    assertTrue(windows.added.all { it.parent == null })
+                } finally {
+                    windows.added.filter { it.parent != null }.forEach(windows::removeViewImmediate)
+                }
+            }
+        }
+    }
+
+    /** Exercise service callbacks with an activity panel, without changing overlay permissions. */
+    @Test fun serviceClosesPanelOnHideRotationReplacementAndStop() {
+        org.junit.Assume.assumeFalse(PetService.isRunning)
+        ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val windows = PanelWindows(activity)
+                for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+                    val service = PetService()
+                    val view = PetView(activity, 1080, 2400, 240, pet)
+                    val cloud = CorgiCareCloud(activity, windows, 128, pet, readStatus = { null }) { _, _ ->
+                        throw AssertionError("Unexpected action")
+                    }
+                    fun set(name: String, value: Any) {
+                        PetService::class.java.getDeclaredField(name).apply {
+                            isAccessible = true
+                            set(service, value)
+                        }
+                    }
+                    fun hide() {
+                        PetService::class.java.getDeclaredMethod("applyPetOverlayVisible", Boolean::class.javaPrimitiveType)
+                            .apply { isAccessible = true }.invoke(service, false)
+                    }
+                    fun verify(reason: String, callback: () -> Unit) {
+                        set("petView", view)
+                        set("careOverlay", cloud)
+                        cloud.show(300, 600)
+                        val panel = windows.added.last()
+                        assertTrue(cloud.isShowing)
+                        callback()
+                        assertFalse("$pet $reason", cloud.isShowing)
+                        assertTrue("$pet $reason", panel.parent == null)
+                    }
+                    try {
+                        set("currentPetType", pet)
+                        set("isKeyguardLocked", false)
+                        set("isCareRoomVisible", true)
+                        verify("room") { hide() }
+                        set("isCareRoomVisible", false)
+                        set("isScreenOn", false)
+                        verify("screen") { hide() }
+                        set("isScreenOn", true)
+                        verify("configuration") {
+                            service.onConfigurationChanged(Configuration(activity.resources.configuration).apply {
+                                orientation = Configuration.ORIENTATION_LANDSCAPE
+                            })
+                        }
+                        verify("replacement") {
+                            PetService::class.java.getDeclaredMethod("removePetOverlay")
+                                .apply { isAccessible = true }.invoke(service)
+                        }
+                        verify("destroy") { service.onDestroy() }
+                    } finally {
+                        cloud.close()
+                        view.pauseAnimation()
+                        val scope = PetView::class.java.getDeclaredField("uiScope").apply { isAccessible = true }
+                            .get(view) as kotlinx.coroutines.CoroutineScope
+                        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+                    }
                 }
             }
         }

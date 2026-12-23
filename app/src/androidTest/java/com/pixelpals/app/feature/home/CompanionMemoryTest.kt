@@ -120,6 +120,12 @@ class CompanionMemoryTest {
                 val initiative = CompanionInitiative(PetType.GINGER, InvitationMemory(), { now }, { 12 })
                 val home = requireNotNull(dao.getHome("ginger"))
                 assertEquals(BondMoment.PET, CompanionBond.habit(PetType.GINGER, home, 35))
+                // Both real hosts advance the greeting independently. An invitation must wait
+                // even if its own warmup would have finished while that greeting was visible.
+                repeat(210) { initiative.advance(.1f, snapshot, home, true, visit) }
+                assertNull(initiative.active)
+                repeat(65) { visit.advanceGreeting(.1f, snapshot, true, false) }
+                assertFalse(visit.greetingDue)
                 repeat(210) { initiative.advance(.1f, snapshot, home, true, visit) }
                 assertEquals(Invitation.GAME, initiative.active)
                 assertEquals(home, dao.getHome("ginger"))

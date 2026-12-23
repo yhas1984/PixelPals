@@ -662,6 +662,7 @@ open class LivingHomeFragment : Fragment() {
             description?.text = getString(CompanionProfiles.forPet(pet).description)
         } else {
             // bind() also preloads a hidden panel. Discard its old pack and any in-flight load.
+            personalityView?.render(pet, scene?.personality ?: LearnedPersonality.initial)
             panel?.pausePresentation()
             if (isCareOpen) panel?.resumePresentation()
         }

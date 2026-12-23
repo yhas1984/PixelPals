@@ -59,8 +59,8 @@ internal class HabitSchedule(samples: Collection<HabitSample>, private val today
             }
             if (day !in today - WINDOW + 1..today) continue
             val byDate: MutableMap<Long, Int> = votes.getOrPut(sample.action) { mutableMapOf() }
-            // Give the latest week three times the influence, with a small bonus for the exact slot.
-            val weight: Int = (if (today - day < RECENT) 6 else 2) + if (difference == 0) 1 else 0
+            // Each day of absence removes one point per date. A precise time breaks close ties.
+            val weight: Int = (WINDOW - (today - day)).toInt() + if (difference == 0) 1 else 0
             byDate[day] = maxOf(byDate[day] ?: 0, weight)
         }
         val candidates: List<SharedHabit> = votes.mapNotNull { (action, dates) ->
@@ -71,9 +71,13 @@ internal class HabitSchedule(samples: Collection<HabitSample>, private val today
         return best.takeIf { candidates.count { candidate -> candidate.score == best.score } == 1 }
     }
 
-    /** Explain the strongest time for each activity, in local clock order. */
+    /** Prefer a real encounter time. The overlap between two routines can outscore both. */
     fun highlights(): List<SharedHabit> = (0 until HabitSample.SLOTS).mapNotNull(::current)
-        .groupBy { it.action }.values.map { group -> group.maxBy { it.score } }.sortedBy { it.slot }
+        .groupBy { it.action }.values.map { group ->
+            group.maxWith(compareBy<SharedHabit> { habit ->
+                history.any { it.action == habit.action && it.slot == habit.slot }
+            }.thenBy { it.score })
+        }.sortedBy { it.slot }
 
     companion object {
         const val WINDOW: Long = 14L

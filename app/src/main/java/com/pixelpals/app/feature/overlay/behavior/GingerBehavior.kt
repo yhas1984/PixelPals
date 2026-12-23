@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.RectF
 import com.pixelpals.app.core.visuals.GingerIdle
+import com.pixelpals.app.feature.home.ContextPose
 import com.pixelpals.app.core.motion.BondMoment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -203,14 +204,19 @@ class GingerBehavior(
     private fun updateSit() {
         placeOnGround()
         if (bridge.needsQuiet) gesture = null
-        bridge.currentFrame = if (gesture == "curious" && hasPostureArtwork &&
-            modeTimer in .19f..<.76f && !reducedMotionEnabled) 16 else FRAME_SIT
+        bridge.currentFrame = when {
+            gesture == "stalk" && bridge.waitingForGame && !reducedMotionEnabled ->
+                FRAME_STALK_START + (modeTimer / .28f).toInt().coerceIn(0, 2)
+            gesture == "curious" && hasPostureArtwork && modeTimer in .19f..<.76f && !reducedMotionEnabled -> 16
+            else -> FRAME_SIT
+        }
         applyFacing()
         bridge.animScaleY = 1f
         bridge.animOffsetY = 0f
         bridge.animRotation = 0f
         if (modeTimer >= modeDuration) {
-            val corner: Float? = if (gesture == "yawn" && !reducedMotionEnabled && !bridge.needsQuiet)
+            if (bridge.waitingForGame || bridge.waitingInCorner || reactions?.awaitingFollowUp == true) return
+            val corner: Float? = if ((gesture == "yawn" || gesture == "blink") && !reducedMotionEnabled && !bridge.needsQuiet)
                 reactions?.destination((bridge.getWindowParams()?.x ?: 0) / maxWindowX().coerceAtLeast(1).toFloat(), favoriteSpot)
             else null
             if (corner != null) startWalk(corner) else chooseGroundAction()
@@ -218,6 +224,17 @@ class GingerBehavior(
     }
 
     override fun drawAtlasCell(canvas: Canvas, atlas: Bitmap, source: Rect, cell: RectF, index: Int) {
+        if (index == FRAME_GROOM && bridge.petStage == PetStage.BABY &&
+            spriteFrameRects.size == POSTURE_FRAME_COUNT && source.width() == 384) {
+            // The 19-frame kitten atlas has a faint strip at x=369..383. Keep the camera and
+            // the full silhouette (x=21..334) fixed, including when the canvas is mirrored.
+            val margin = cell.width() * (16f / 384f)
+            canvas.save()
+            canvas.clipRect(cell.left + margin, cell.top, cell.right - margin, cell.bottom)
+            super.drawAtlasCell(canvas, atlas, source, cell, index)
+            canvas.restore()
+            return
+        }
         val artist: GingerIdle? = idle
         val clip: String? = gesture
         val body = bodyLanguage
@@ -232,7 +249,7 @@ class GingerBehavior(
             return
         }
         if (body != null && mode == Mode.SIT && !bridge.needsQuiet && !reducedMotionEnabled &&
-            bridge.state == PetState.IDLE && clip != "blink" && clip != "yawn" &&
+            bridge.state == PetState.IDLE && GingerIdle.usesBodyMotion(clip) &&
             body.prepare(index, modeTimer, bridge.petStatus.energy, bridge.petStatus.bond, clip)) {
             body.draw(canvas, cell, paint)
             return
@@ -353,8 +370,8 @@ class GingerBehavior(
         bridge.animRotation = 0f
         if (modeTimer >= modeDuration) {
             startAirborne(
-                velocityX = facingDirection * bridge.petSpriteSize * 1.9f,
-                velocityY = -bridge.petSpriteSize * 2.45f,
+                velocityX = facingDirection * bridge.petSpriteSize * if (routine?.answeringToy == true) .95f else 1.9f,
+                velocityY = -bridge.petSpriteSize * if (routine?.answeringToy == true) 1.6f else 2.45f,
             )
         }
     }
@@ -432,10 +449,14 @@ class GingerBehavior(
     internal override val canSignal: Boolean
         get() = super.canSignal && (gesture == null || gesture == "tail" || gesture == "ear")
 
-    internal override fun onContextPose(pose: com.pixelpals.app.feature.home.ContextPose): Unit {
+    internal override fun onContextPose(pose: ContextPose): Unit {
         if (!canInvite || reducedMotionEnabled || bridge.needsQuiet) return
-        if (pose.clip == "groom") changeMode(Mode.GROOM, 1.35f)
-        else startSit(1.35f, pose.clip)
+        when (pose) {
+            ContextPose.GROOM -> changeMode(Mode.GROOM, 1.35f)
+            ContextPose.WATCH -> startSit(2.4f, pose.clip)
+            ContextPose.BLINK -> startSit(.9f, pose.clip)
+            else -> startSit(1.35f, pose.clip)
+        }
     }
 
     override fun onBondMoment(moment: BondMoment): Unit {
@@ -486,6 +507,12 @@ class GingerBehavior(
 
     private fun startWalk() = startWalk(null)
 
+    internal fun visitCorner(spot: Float?) {
+        if (spot == null || !canInvite || reducedMotionEnabled || bridge.needsQuiet) return
+        val x = bridge.getWindowParams()?.x ?: return
+        if (abs(x / maxWindowX().coerceAtLeast(1).toFloat() - spot) > .08f) startWalk(spot)
+    }
+
     private fun startWalk(spot: Float?) {
         val params = bridge.getWindowParams() ?: return
         val previousFacing: Float = facingDirection
@@ -516,7 +543,9 @@ class GingerBehavior(
         val maxX: Float = maxWindowX().toFloat()
         moveStartX = params.x.toFloat().coerceIn(0f, maxX)
         val targetFacing: Float = if (moveStartX < maxX * 0.5f) 1f else -1f
-        val distance: Float = bridge.petSpriteSize * (0.8f + random.nextFloat() * 0.75f)
+        val distance: Float = bridge.petSpriteSize * if (routine?.answeringToy == true) {
+            if (bridge.petStage == PetStage.BABY) .32f else .5f
+        } else (0.8f + random.nextFloat() * 0.75f)
         moveTargetX = (moveStartX + targetFacing * distance).coerceIn(0f, maxX)
         val duration = com.pixelpals.app.core.motion.GroundGait.duration(
             moveTargetX - moveStartX, bridge.petSpriteSize * .45f, 1.4f,

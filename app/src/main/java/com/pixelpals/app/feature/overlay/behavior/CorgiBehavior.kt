@@ -260,6 +260,7 @@ class CorgiBehavior(
         if (modeTimer >= modeDuration) {
             val action: Mode? = pendingAction
             if (action == null) {
+                if (bridge.waitingForGame) return
                 if (!startRoutineStep()) startWalk()
             } else {
                 pendingAction = null
@@ -321,6 +322,10 @@ class CorgiBehavior(
         bridge.animOffsetY = abs(sin(modeTimer * 8f)) * 1.5f
         bridge.animRotation = walkDirection * sin(modeTimer * 7f) * 2f
         if (modeTimer >= modeDuration) {
+            if (bridge.waitingForGame) {
+                changeMode(Mode.ALERT, ACTION_PLANT_SECONDS)
+                return
+            }
             if (startRoutineStep()) return
             if (canPlay() && random.nextFloat() < 0.58f) changeMode(Mode.DIG, 2.7f) else startWalk()
         }
@@ -373,7 +378,11 @@ class CorgiBehavior(
     private fun canPlay(): Boolean = !bridge.needsQuiet
 
     internal override val toyProgress: Float?
-        get() = if (mode == Mode.PLAY_BOW && routine?.current == RoutineStep.PLAY) modeTimer / modeDuration else null
+        get() = when {
+            mode == Mode.WALK && routine?.answeringToy == true -> .8f - .25f * (modeTimer / modeDuration).coerceIn(0f, 1f)
+            mode == Mode.PLAY_BOW && routine?.current == RoutineStep.PLAY -> modeTimer / modeDuration
+            else -> null
+        }
 
     private fun startRoutineStep(): Boolean {
         if (!canPlay() || reducedMotionEnabled || !hasTurnArtwork) return false

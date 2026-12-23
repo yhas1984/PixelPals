@@ -4,9 +4,11 @@ import android.os.SystemClock
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.care.scene.CareSceneAction
+import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.core.runtime.PetBondStage
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.status.PetStatusSnapshot
 import com.pixelpals.app.status.PetMood
@@ -35,11 +37,13 @@ internal enum class Invitation(val action: CareSceneAction, val moment: BondMome
 
 /** Main-thread session memory. Changing surfaces must not make a pet ask again. */
 internal class InvitationMemory {
+    val stories = StorySessions()
     private class History(var nextAt: Long = 0L, var turns: Int = 0, var unanswered: Boolean = false)
     private val histories = EnumMap<PetType, History>(PetType::class.java)
 
     fun offer(pet: PetType, bond: Int, now: Long, preferred: Invitation,
-              personality: LearnedPersonality = LearnedPersonality.initial): Invitation? {
+              personality: LearnedPersonality = LearnedPersonality.initial,
+              growth: EmotionalGrowth? = null): Invitation? {
         val history = histories.getOrPut(pet) { History() }
         if (now < history.nextAt) return null
         val interval = when (PetBondStage.fromBond(bond)) {
@@ -48,7 +52,8 @@ internal class InvitationMemory {
             PetBondStage.TRUSTED -> 180_000L
             PetBondStage.SOULMATE -> 150_000L
         }
-        val delay = (interval * personality.invitationDelay()).toLong().coerceAtLeast(150_000L)
+        val delay = (interval * personality.invitationDelay() * (growth?.invitationSpacing ?: 1f))
+            .toLong().coerceAtLeast(150_000L)
         history.nextAt = now + delay * if (history.unanswered) 2 else 1
         history.unanswered = true
         history.turns++
@@ -57,6 +62,7 @@ internal class InvitationMemory {
     }
 
     fun acknowledge(pet: PetType, now: Long) {
+        stories.discardPending(pet)
         val history = histories.getOrPut(pet) { History() }
         history.unanswered = false
         history.nextAt = maxOf(history.nextAt, now + 60_000L)
@@ -91,6 +97,98 @@ internal class CompanionInitiative(
         private set
     var isRediscovery: Boolean = false
         private set
+    var gameTimedOut: Boolean = false
+        private set
+    var story: PlayStory? = null
+        private set
+    var resumedStory: Boolean = false
+        private set
+    var ritual: CompanionRitual? = null
+        private set
+    val presenting: Boolean get() = active != null || ritual != null
+    val visitingCorner: Boolean get() = ritual == CompanionRitual.CORNER
+    val farewell: Float? get() = if (ritual != CompanionRitual.GOODNIGHT) null else
+        (1f - (expiresAt - clock()).toFloat() / CompanionRitual.FAREWELL_MS).coerceIn(0f, 1f)
+    private var observingCorner = false
+
+    fun beginCornerVisit(exploring: Boolean) {
+        observingCorner = exploring
+    }
+
+    fun handOff() {
+        val run = story ?: return
+        memory.stories.release(run.ticket, clock())
+    }
+
+    fun acceptsStory(id: Long, status: PetStatusSnapshot?): Boolean {
+        val run = story ?: return false
+        return run.ticket.id == id && current(status) == Invitation.GAME
+    }
+
+    fun endStoryQuietly() {
+        if (story == null) return
+        reset()
+        gameTimedOut = true
+    }
+    private var followUpAt: Long? = null
+    private var gameStarted: Boolean = false
+
+    // The response window is independent of the animation speed. Only the presentation changes.
+    private val gameAge: Long get() = RESPONSE_MS - (expiresAt - clock())
+    val toyProgress: Float? get() {
+        story?.let { return if (pet == PetType.LUMI) null else it.toyProgress }
+        if (active != Invitation.GAME || !gameStarted || pet == PetType.LUMI) return null
+        val age = gameAge
+        val duration = if (pet == PetType.GINGER) 4_200L else 3_300L
+        return if (age in 0L..<duration) age.toFloat() / duration else null
+    }
+
+    /** The second beat is optional. Never restart an offer or interrupt a moving actor to show it. */
+    fun gamePose(stage: PetStage, personality: LearnedPersonality, ready: Boolean): ContextPose? {
+        if (visitingCorner) {
+            if (!ready || gameStarted || gameAge < 350L) return null
+            if (observingCorner) {
+                observingCorner = false
+                followUpAt = gameAge + 1150L
+                return ContextPose.WATCH
+            }
+            if (gameAge < (followUpAt ?: 0L)) return null
+            gameStarted = true
+            return ContextPose.BLINK
+        }
+        if (ritual == CompanionRitual.BALL) {
+            story?.advance(clock(), stage, personality, false)
+            if (!ready || gameStarted || resumedStory || story != null && gameAge < 650L) return null
+            gameStarted = true
+            return ContextPose.INVITE
+        }
+        story?.let { return it.advance(clock(), stage, personality, ready) }
+        if (active != Invitation.GAME || isRediscovery || !ready) return null
+        val age = gameAge
+        if (age !in 0L..5_000L) return null
+        if (!gameStarted) {
+            gameStarted = true
+            val pause = when (pet) {
+                PetType.CORGI -> 2_300L
+                PetType.GINGER -> 1_900L
+                else -> 2_800L
+            }
+            val pace = personality.invitationDelay().coerceIn(.9f, 1.15f)
+            followUpAt = age + (pause * pace * if (stage == PetStage.BABY) .88f else 1f).toLong()
+            return when (pet) {
+                PetType.CORGI -> ContextPose.INVITE
+                PetType.GINGER -> ContextPose.WATCH
+                else -> ContextPose.MAGIC
+            }
+        }
+        if (age < (followUpAt ?: return null)) return null
+        followUpAt = null
+        return when (pet) {
+            PetType.CORGI -> ContextPose.LOOK
+            PetType.GINGER -> ContextPose.TAIL
+            else -> ContextPose.GLOW
+        }
+    }
 
     fun label(offer: Invitation): Int = if (!isRediscovery) offer.label(pet, isSharedRoutine) else when (pet) {
         PetType.CORGI -> R.string.moment_ball
@@ -99,6 +197,14 @@ internal class CompanionInitiative(
     }
 
     fun reset() {
+        story?.let { memory.stories.finish(it.ticket) }
+        story = null
+        ritual = null
+        observingCorner = false
+        resumedStory = false
+        gameTimedOut = false
+        gameStarted = false
+        followUpAt = null
         active = null
         isSharedRoutine = false
         isRediscovery = false
@@ -112,44 +218,99 @@ internal class CompanionInitiative(
 
     fun current(status: PetStatusSnapshot?): Invitation? = active?.takeIf {
         clock() < expiresAt && status != null && canInvite(status) &&
+            story?.let { run -> memory.stories.owns(run.ticket, clock()) } != false &&
             (it != Invitation.GAME || status.energy >= PLAY_ENERGY)
     }
 
     fun advance(delta: Float, status: PetStatusSnapshot?, home: CompanionHomeEntity?, canStart: Boolean,
-                visit: CompanionMemory? = null) {
+                visit: CompanionMemory? = null, surface: CareSceneOrigin? = null, storyAvailable: Boolean = false) {
+        gameTimedOut = false
         if (status == null || !canInvite(status)) {
             reset()
             return
         }
-        if (active != null) {
-            if (current(status) == null) reset()
+        if (ritual == CompanionRitual.GOODNIGHT) {
+            if (clock() >= expiresAt) reset()
             return
+        }
+        if (active != null) {
+            if (story != null && !storyAvailable) {
+                endStoryQuietly()
+                return
+            }
+            if (current(status) == null) {
+                val expired = active == Invitation.GAME && !isRediscovery && status.energy >= PLAY_ENERGY &&
+                    clock() >= expiresAt
+                reset()
+                gameTimedOut = expired
+            }
+            return
+        }
+        if (visit?.greetingDue == true) return
+        if (surface != null && canStart) {
+            val now = clock()
+            val ticket = memory.stories.take(pet, surface, now)
+            if (ticket != null) {
+                visibleSeconds = 0f
+                if (!storyAvailable || status.energy < PLAY_ENERGY || ticket.deadline - now < 700L) {
+                    memory.stories.finish(ticket)
+                    gameTimedOut = true
+                    return
+                }
+                active = Invitation.GAME
+                isSharedRoutine = ticket.familiar
+                expiresAt = ticket.deadline
+                story = PlayStory(ticket)
+                if (ticket.ritualBall) ritual = CompanionRitual.BALL
+                resumedStory = true
+                return
+            }
         }
         visibleSeconds += delta.coerceIn(0f, .1f)
         if (!canStart || visibleSeconds < WARMUP_SECONDS) return
         val now = clock()
         val current = visit?.takeIf { it.pet == pet }
         val personality = current?.personality ?: LearnedPersonality.initial
+        val growth: EmotionalGrowth? = current?.growth()
         visibleSeconds = 0f
         val habit: SharedHabit? = current?.sharedHabit()
+        val special = current?.chooseSpecial(home, status)
+        if (special?.kind == SpecialKind.ANNIVERSARY &&
+            (habit == null || habit.invitation != null)) {
+            if (memory.reserveGesture(pet, now)) current.showSpecial(special)
+            return
+        }
         if (habit != null) {
+            val learned = current.ritual(habit)
+            if (learned != null) {
+                if (learned == CompanionRitual.BALL && status.energy < PLAY_ENERGY) return
+                val offer = if (learned == CompanionRitual.GOODNIGHT) null else habit.invitation
+                val claimed = current.present(habit) {
+                    if (offer == null) memory.reserveGesture(pet, now)
+                    else memory.offer(pet, status.bond, now, offer, personality, growth) != null
+                }
+                if (!claimed) return
+                ritual = learned
+                isSharedRoutine = true
+                if (offer == null) expiresAt = now + CompanionRitual.FAREWELL_MS
+                else beginOffer(offer, now, surface, storyAvailable)
+                return
+            }
             val invitation: Invitation = habit.invitation ?: return
             if (invitation == Invitation.GAME && status.energy < PLAY_ENERGY) return
             if (!current.canOfferHabit()) return
             // Keep the normal cooldown, but never substitute a different game for a learned invitation.
-            memory.offer(pet, status.bond, now, invitation, personality) ?: return
+            memory.offer(pet, status.bond, now, invitation, personality, growth) ?: return
             current.markHabitOffered()
             isSharedRoutine = true
-            active = invitation
-            expiresAt = now + RESPONSE_MS
+            beginOffer(invitation, now, surface, storyAvailable)
             return
         }
         val ritual = current?.recall()?.takeIf { it.isRitual }?.action
         if (ritual == null && current != null) {
-            val special: SpecialMoment? = current.chooseSpecial(home, status)
             if (special != null) {
                 if (special.kind == SpecialKind.REDISCOVER) {
-                    memory.offer(pet, status.bond, now, Invitation.GAME, personality) ?: return
+                    memory.offer(pet, status.bond, now, Invitation.GAME, personality, growth) ?: return
                     isRediscovery = true
                     active = Invitation.GAME
                     expiresAt = now + RESPONSE_MS
@@ -169,9 +330,18 @@ internal class CompanionInitiative(
             BondMoment.PLAY -> Invitation.GAME
             else -> routine(hour())
         }
-        val offer = memory.offer(pet, status.bond, now, preferred, personality)
+        val offer = memory.offer(pet, status.bond, now, preferred, personality, growth)
         if (offer == null) return
-        active = if (status.energy < PLAY_ENERGY) Invitation.CUDDLE else offer
+        beginOffer(if (status.energy < PLAY_ENERGY) Invitation.CUDDLE else offer, now, surface, storyAvailable)
+    }
+
+    private fun beginOffer(offer: Invitation, now: Long, surface: CareSceneOrigin?, available: Boolean) {
+        if (offer == Invitation.GAME && surface != null && available) {
+            val ticket = memory.stories.begin(pet, surface, now, isSharedRoutine,
+                ritual == CompanionRitual.BALL) ?: return reset()
+            story = PlayStory(ticket)
+        }
+        active = offer
         expiresAt = now + RESPONSE_MS
     }
 

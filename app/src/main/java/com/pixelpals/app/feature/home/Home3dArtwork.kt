@@ -3,6 +3,9 @@ package com.pixelpals.app.feature.home
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import com.pixelpals.app.core.domain.PetType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,6 +22,32 @@ internal class Home3dArtwork(
     val signature: Bitmap?,
     val catTree: Bitmap? = null,
 ) {
+    private val treeBounds = RectF(GingerCatTree.IMAGE_LEFT, GingerCatTree.IMAGE_TOP,
+        GingerCatTree.IMAGE_RIGHT, GingerCatTree.IMAGE_BOTTOM)
+    private val roomBounds = RectF(0f, 0f, 1000f, 760f)
+
+    fun drawTree(canvas: Canvas, paint: Paint) {
+        catTree?.let { canvas.drawBitmap(it, null, treeBounds, paint) }
+    }
+
+    /** The tint covers the permanent tree, never the toys, signature or companion. */
+    fun drawRoom(canvas: Canvas, paint: Paint, night: Boolean) {
+        canvas.drawBitmap(requireNotNull(backdrop), null, roomBounds, paint)
+        drawTree(canvas, paint)
+        if (night) canvas.drawColor(NIGHT_TINT)
+    }
+
+    suspend fun nightLayer(): Bitmap = withContext(Dispatchers.Default) {
+        val layer = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
+        drawRoom(Canvas(layer), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG), true)
+        layer.setHasAlpha(false)
+        layer
+    }
+
+    fun drawNightLayer(canvas: Canvas, layer: Bitmap, paint: Paint) {
+        canvas.drawBitmap(layer, null, roomBounds, paint)
+    }
+
     fun decorationBitmap(id: String): Bitmap? = when (id) {
         "linen_bed" -> starters["bed"] ?: decor[id]
         "ball" -> starters["toy"] ?: decor[id]
@@ -29,6 +58,7 @@ internal class Home3dArtwork(
     internal val starterSpriteCount: Int get() = starters.size
 
     companion object {
+        private const val NIGHT_TINT = 0x5523304D
         private const val ROOT: String = "home3d"
         private val STARTER_LABELS: List<String> = listOf("bed", "toy", "bowl")
         private val STARTER_FILES: Map<String, String> = mapOf(

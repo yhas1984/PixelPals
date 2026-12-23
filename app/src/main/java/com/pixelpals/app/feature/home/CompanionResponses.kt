@@ -8,6 +8,7 @@ import com.pixelpals.app.core.care.scene.CareSceneRequest
 import com.pixelpals.app.core.care.scene.CareSceneResult
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
+import java.util.UUID
 
 /** One recent encounter per companion. A handoff can echo the mood, never replay the reward. */
 internal data class SharedFeeling(
@@ -42,7 +43,7 @@ internal data class SharedFeeling(
 
     companion object {
         const val LIFETIME: Long = 180_000L
-        private const val THANKS_WINDOW: Long = 45_000L
+        const val THANKS_WINDOW: Long = 45_000L
     }
 }
 
@@ -69,6 +70,7 @@ internal class CompanionResponses(
 ) {
     private val prefix: String = "response_${pet.name}_"
     private val habits: SharedHabits = SharedHabits(store, pet)
+    val emotions: CompanionEmotions = CompanionEmotions(store, pet, clock)
     private val scoreKey: String = prefix + "score"
     private val timeKey: String = encounterKey(pet)
     private val seenKey: String = prefix + "seen"
@@ -82,14 +84,17 @@ internal class CompanionResponses(
         if (request.pet != pet || result !is CareSceneResult.Completed || result.didWake ||
             (result.after.condition != PetCondition.HEALTHY && result.after.condition != PetCondition.AT_RISK) ||
             result.after.petId != pet.name.lowercase() || result.before.petId != result.after.petId) return
-        remember(request.origin, request.action, request.answersSignal)
+        remember(request.origin, request.action, request.answersSignal, request.id)
     }
 
-    fun remember(origin: CareSceneOrigin, action: CareSceneAction, answered: Boolean): Unit {
-        if (!CompanionBond.supports(pet) || action == CareSceneAction.MEDICINE) return
+    fun remember(origin: CareSceneOrigin, action: CareSceneAction, answered: Boolean,
+                 eventId: String = UUID.randomUUID().toString()): Unit = synchronized(store) {
+        val emotion: CompanionEmotion = CompanionEmotion.after(action) ?: return
         val now: Long = clock()
+        val state = EmotionalState(pet, emotion, origin, if (answered) 1f else .8f, now, eventId)
         val edit: SharedPreferences.Editor = store.edit()
-            .putLong(timeKey, now).putString(prefix + "action", action.name)
+        if (!emotions.record(state, edit)) return
+        edit.putLong(timeKey, now).putString(prefix + "action", action.name)
             .putBoolean(prefix + "room", origin == CareSceneOrigin.ROOM)
             .putBoolean(prefix + "answered", answered).putInt(seenKey, 0)
         habits.record(action, now, edit)

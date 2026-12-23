@@ -60,8 +60,10 @@ class ProgressBackupManager(
             .filter { isActivePetId(it.petId) }
             .sortedByDescending { it.completedAt }
             .take(MAX_EXPORT_DAILY_TASKS)
+        val now = System.currentTimeMillis()
         ProgressBackup(
-            exportedAt = System.currentTimeMillis(),
+            exportedAt = now,
+            emotions = CompanionPreferences(appContext).pendingEmotions(now),
             selectedPet = SelectedPetStore(appContext).load().name,
             homes = db.companionDao().getAllHomes().filter { isActivePetId(it.petId) },
             journal = journal,
@@ -148,6 +150,7 @@ class ProgressBackupManager(
 
         if (appliedSelectedPet != null) SelectedPetStore(appContext).save(appliedSelectedPet)
         PetGrowthStore(appContext).restore(backup.growth)
+        CompanionPreferences(appContext).restoreEmotions(backup.emotions, backup.exportedAt)
         // Keep any running overlay on the restored selection; clear orphan "enabled" flags.
         PetService.syncAfterRestore(appContext, SelectedPetStore(appContext).load())
 

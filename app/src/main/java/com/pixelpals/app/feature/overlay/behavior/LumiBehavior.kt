@@ -14,8 +14,10 @@ import com.pixelpals.app.core.motion.LumiMotionSpec
 import com.pixelpals.app.core.motion.LumiMode
 import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.visuals.LumiMagicPainter
+import com.pixelpals.app.feature.home.CompanionRitual
 import com.pixelpals.app.core.visuals.LumiOrb
 import com.pixelpals.app.feature.home.RoutineStep
+import com.pixelpals.app.feature.home.ContextPose
 import com.pixelpals.app.status.PetMood
 import kotlin.math.roundToInt
 
@@ -41,6 +43,15 @@ class LumiBehavior(
     override val isSleeping: Boolean get() = controller.mode == LumiMode.SLEEP
     internal val isCasting: Boolean get() = controller.mode == LumiMode.MAGIC
 
+    internal fun finishStory() {
+        sparkStart = null
+        magicFlourishCooldown = MAGIC_COOLDOWN_SECONDS
+        if (controller.mode != LumiMode.MAGIC && controller.mode != LumiMode.SOCIAL) return
+        controller.reset()
+        syncPoseToBridge(controller.getPose())
+        if (bridge.state == PetState.INTERACTING) bridge.state = PetState.IDLE
+    }
+
     override val resourceIds: List<Int> = emptyList()
 
     private val controller = LumiMotionController(random)
@@ -48,6 +59,8 @@ class LumiBehavior(
     private var grounded = false
     private var magicSeconds: Float = 0f
     private val orbPosition: PointF = PointF()
+    private var sparkStart: Float? = null
+    internal val orbOnLeft: Boolean get() = (orbPosition.x < .5f) xor facingLeft
     private var articulated: Boolean = false
     private var mealGlow: Boolean = false
     private var magicFlourishCooldown: Float = MAGIC_FIRST_DELAY_SECONDS
@@ -105,12 +118,21 @@ class LumiBehavior(
 
     override val canInvite: Boolean get() = configured && controller.mode == LumiMode.IDLE && !scheduledRestRequested
 
-    internal override fun onContextPose(pose: com.pixelpals.app.feature.home.ContextPose): Unit {
+    internal override fun onContextPose(pose: ContextPose): Unit {
         if (!canInvite || reducedMotionEnabled || bridge.needsQuiet) return
-        if (pose == com.pixelpals.app.feature.home.ContextPose.GLOW) {
-            controller.holdIdle(2.5f)
-            magicFlourishCooldown = MAGIC_FIRST_DELAY_SECONDS
-        } else onBondMoment(BondMoment.PET)
+        when (pose) {
+            ContextPose.SPARK -> {
+                sparkStart = magicSeconds
+                controller.holdIdle(1f)
+            }
+            ContextPose.GLOW -> {
+                controller.holdIdle(2.5f)
+                // A fading invitation should not be followed by another star a few seconds later.
+                magicFlourishCooldown = MAGIC_COOLDOWN_SECONDS
+            }
+            ContextPose.MAGIC -> if (controller.startMagicFlourish()) magicFlourishCooldown = MAGIC_COOLDOWN_SECONDS
+            else -> onBondMoment(BondMoment.PET)
+        }
     }
 
     override fun onBondMoment(moment: BondMoment): Unit {
@@ -160,12 +182,14 @@ class LumiBehavior(
                 null -> Unit
             }
         }
-        var pose = controller.update(deltaSeconds = dt, shouldSleep = shouldSleep)
+        val farewell = bridge.farewell != null
+        if (farewell) magicFlourishCooldown = MAGIC_COOLDOWN_SECONDS
+        var pose = controller.update(deltaSeconds = dt, shouldSleep = shouldSleep, waitForGame = bridge.waitingForGame || farewell)
         if (!reducedMotionEnabled && !shouldSleep) {
-            if (controller.mode != LumiMode.MAGIC && magicFlourishCooldown > 0f) {
+            if (controller.mode != LumiMode.MAGIC && magicFlourishCooldown > 0f && bridge.petStatus.energy >= 50) {
                 magicFlourishCooldown = (magicFlourishCooldown - dt).coerceAtLeast(0f)
             }
-            if (routine?.busy != true && controller.mode == LumiMode.IDLE &&
+            if (!farewell && !bridge.waitingForGame && routine?.blocksAmbient != true && controller.mode == LumiMode.IDLE &&
                 magicFlourishCooldown <= 0f && controller.startMagicFlourish()) {
                 magicFlourishCooldown = (if (bridge.petStage == PetStage.BABY) 8f else MAGIC_COOLDOWN_SECONDS) +
                     random.nextFloat() * 4f
@@ -215,6 +239,16 @@ class LumiBehavior(
             canvas, 0f, 0f, halfSize * 2f, magicSeconds + (needPose?.seconds ?: 0f), magicIntensity(),
             reducedMotionEnabled, orbPosition.x, orbPosition.y, if (carried) 0f else controller.magicProgress,
         )
+        if (!carried && !reducedMotionEnabled && !bridge.needsQuiet) bridge.farewell?.let {
+            LumiMagicPainter.drawFarewell(canvas, (orbPosition.x - .5f) * halfSize * 2f,
+                (orbPosition.y - .5f) * halfSize * 2f, halfSize * 2f, it)
+        }
+        sparkStart?.let { start ->
+            val phase = magicSeconds - start
+            if (phase >= 1f || !bridge.waitingForGame || carried || reducedMotionEnabled) sparkStart = null
+            else LumiMagicPainter.drawMealGlow(canvas, (orbPosition.x - .5f) * halfSize * 2f,
+                (orbPosition.y - .5f) * halfSize * 2f, halfSize * 2f, phase)
+        }
         if (!carried && !reducedMotionEnabled && !bridge.needsQuiet && controller.mode == LumiMode.SOCIAL) {
             if (mealGlow) {
                 LumiMagicPainter.drawMealGlow(canvas, (orbPosition.x - .5f) * halfSize * 2f,
@@ -232,7 +266,8 @@ class LumiBehavior(
         LumiMode.IDLE, LumiMode.SOCIAL -> .75f
         else -> .65f
     }, bridge.petStatus.energy, bridge.petStatus.bond, bridge.needsQuiet || bridge.petStatus.mood == PetMood.SLEEPY) *
-        (if (reducedMotionEnabled || bridge.needsQuiet) 1f else reactions?.glow ?: 1f) * (needPose?.light ?: 1f)
+        (if (reducedMotionEnabled || bridge.needsQuiet) 1f else reactions?.glow ?: 1f) * (needPose?.light ?: 1f) *
+        CompanionRitual.farewellLight(bridge.farewell)
 
     private companion object {
         const val MAGIC_FIRST_DELAY_SECONDS: Float = 4.5f
