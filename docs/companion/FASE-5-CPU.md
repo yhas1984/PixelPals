@@ -1,5 +1,7 @@
 # Fase 5 · CPU de Inicio y escritorio
 
+**Seguimiento.** La [comparación de CPU durante el descanso](FASE-5-CPU-REPOSO.md) mide la cadencia adaptativa de Inicio y la actualización del sueño programado en el escritorio.
+
 [Volver al informe](FASE-5-VALIDACION.md) · [Mediciones aceleradas](../../artifacts/validacion-fase5/cpu/comparativa.csv) · [Muestras en pantalla](../../artifacts/validacion-fase5/cpu/pantalla.csv) · [Recargas nocturnas](../../artifacts/validacion-fase5/cpu/recargas.csv) · [Pruebas dirigidas](../../artifacts/validacion-fase5/cpu/pruebas.txt)
 
 ## Diagnóstico

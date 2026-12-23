@@ -33,6 +33,66 @@ class HomeDisplayProfileTest {
         return null
     }
 
+    @Test fun settledRestInRealWindow() {
+        val report = File(context.cacheDir, "display-rest.csv")
+        report.writeText("pet,hardware,draw_intervals,wall_ms,process_cpu_ms,scene_ms\n")
+        val motionField = HomeSceneView::class.java.getDeclaredField("motion").apply { isAccessible = true }
+        for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+            val intent = Intent(context, HomeMotionPreviewActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("pet", pet.name)
+            ActivityScenario.launch<HomeMotionPreviewActivity>(intent).use { scenario ->
+                val loaded = CountDownLatch(1)
+                val finished = CountDownLatch(1)
+                lateinit var room: HomeSceneView
+                lateinit var motion: CompanionMotion
+                var prepared = false
+                var draws = 0
+                var wall = 0L
+                var cpu = 0L
+                var elapsed = 0f
+                val listener = ViewTreeObserver.OnDrawListener {
+                    if (room.pet == pet && room.isPetLoaded && room.isShown) {
+                        if (loaded.count != 0L) loaded.countDown()
+                        else if (prepared && finished.count != 0L && motion.activity == CompanionActivity.REST && motion.elapsed >= 3f) {
+                            if (draws++ == 0) {
+                                wall = SystemClock.elapsedRealtime()
+                                cpu = Process.getElapsedCpuTime()
+                                elapsed = motion.elapsed
+                            } else if (SystemClock.elapsedRealtime() - wall >= 3000L) {
+                                wall = SystemClock.elapsedRealtime() - wall
+                                cpu = Process.getElapsedCpuTime() - cpu
+                                elapsed = motion.elapsed - elapsed
+                                finished.countDown()
+                            }
+                        }
+                    }
+                }
+                scenario.onActivity { activity ->
+                    room = requireNotNull(scene(activity.window.decorView))
+                    room.reviewHour = 14
+                    room.placements = emptyList()
+                    room.energy = 10
+                    room.viewTreeObserver.addOnDrawListener(listener)
+                    room.invalidate()
+                }
+                try {
+                    assertTrue("$pet loading", loaded.await(12, TimeUnit.SECONDS))
+                    scenario.onActivity {
+                        motion = motionField.get(room) as CompanionMotion
+                        motion.settleWithoutMovement(true)
+                        repeat(40) { room.advanceScene(100) }
+                        prepared = true
+                    }
+                    assertTrue("$pet stopped drawing", finished.await(12, TimeUnit.SECONDS))
+                    assertEquals("$pet sleep clock", wall.toFloat(), elapsed * 1000, 300f)
+                    report.appendText("$pet,${room.isHardwareAccelerated},${draws - 1},$wall,$cpu,${(elapsed * 1000).toInt()}\n")
+                } finally {
+                    scenario.onActivity { room.viewTreeObserver.removeOnDrawListener(listener) }
+                }
+            }
+        }
+    }
+
     @Test fun compareRoomLighting() {
         val file = File(context.cacheDir, "display-profile.csv")
         file.writeText("pet,hour,hardware,draw_intervals,wall_ms,process_cpu_ms\n")

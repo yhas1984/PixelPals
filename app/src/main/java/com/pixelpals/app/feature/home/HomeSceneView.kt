@@ -478,6 +478,7 @@ class HomeSceneView(context: Context) : View(context) {
     internal val expressionClip: String? get() = expressions?.clip
 
     internal fun onUserPresent(): Unit {
+        expediteQuietFrame()
         if (showPet && !isEditing && !isTravelling && !restPreview && !isMotionReduced &&
             returningPet == null && memory?.hasLongAbsence() != true) reactions?.unlocked(elapsedRealtime())
     }
@@ -511,6 +512,7 @@ class HomeSceneView(context: Context) : View(context) {
 
     internal fun onCareCompleted(petId: String, action: CareSceneAction): Unit {
         if (petId != pet.name.lowercase() || isTravelling || isEditing || restPreview || !showPet) return
+        expediteQuietFrame()
         if (routine != null) preferences.rememberSpot(pet, false, (motion.x - 140f) / 720f)
         if (pet == PetType.GINGER && action == CareSceneAction.PET)
             preferences.confirmGingerCorner(false, (motion.x - 140f) / 720f)
@@ -571,6 +573,7 @@ class HomeSceneView(context: Context) : View(context) {
         }
         acceptedToy = answered
         motion.approachToy()
+        expediteQuietFrame()
         invalidate(); schedule()
         return true
     }
@@ -587,6 +590,7 @@ class HomeSceneView(context: Context) : View(context) {
         expressions?.cancel()
         clearInvitation(acknowledge = true)
         treeVisit = GingerTreeVisit(motion.x, motion.y)
+        expediteQuietFrame()
         invalidate(); schedule()
     }
     private var motion: CompanionMotion = CompanionMotion()
@@ -607,10 +611,12 @@ class HomeSceneView(context: Context) : View(context) {
     private var describedDream: Boolean? = null
     private var lastFrame: Long = 0L
     private var running: Boolean = false
+    private var quietFramePending: Boolean = false
     private var isPaused: Boolean = false
     private val tick: Runnable = object : Runnable {
         override fun run(): Unit {
             running = false
+            quietFramePending = false
             if (isPaused || !isAttachedToWindow || !isShown) { lastFrame = 0; return }
             val now: Long = SystemClock.uptimeMillis()
             if (lastFrame > 0 && now - lastFrame < 16) { schedule(); return }
@@ -944,6 +950,9 @@ class HomeSceneView(context: Context) : View(context) {
             memory?.pet == pet && memory?.greetingDue == false && initiative?.presenting != true && reactions?.active == null &&
             requestedToy == null && !stroking && visibility == VISIBLE && canPlayInRoom() && (!isAttachedToWindow || hasWindowFocus() &&
                 getLocalVisibleRect(visibleArea) && visibleArea.top == 0)
+        if (pet == PetType.LUMI) daily.trackPosition(delta, (motion.x - 140f) / 720f,
+            motion.activity == CompanionActivity.REST || motion.activity == CompanionActivity.WAKE ||
+                motion.activity == CompanionActivity.APPROACH_BED || energy < 50 || !canPlayInRoom())
         daily.advance(delta, allowed, energy, personality)
         if (!daily.discovering && (indicated != null || discovery != null)) cancelDiscovery()
         if (!daily.ready || !gestures.canInvite(motion)) return
@@ -1473,6 +1482,7 @@ class HomeSceneView(context: Context) : View(context) {
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (restPreview) return false
         if (width == 0 || height == 0) return false
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) expediteQuietFrame()
         val x: Float = event.x / width * 1000
         val y: Float = event.y / height * 760
         when (event.actionMasked) {
@@ -1604,7 +1614,29 @@ class HomeSceneView(context: Context) : View(context) {
         }
         return true
     }
-    private fun cancelTick(): Unit { removeCallbacks(tick); running = false; lastFrame = 0 }
+    private fun cancelTick(): Unit {
+        removeCallbacks(tick)
+        running = false
+        quietFramePending = false
+        lastFrame = 0
+    }
+
+    // Keep the previous timestamp so a touch doesn't discard elapsed scene time.
+    private fun expediteQuietFrame() {
+        if (!quietFramePending) return
+        removeCallbacks(tick)
+        quietFramePending = false
+        postOnAnimation(tick)
+    }
+
+    internal fun quietFrameDelayMs(): Long {
+        if (!CompanionBond.supports(pet) || !isPetLoaded || loadingPet || restPreview ||
+            previewTimeScale != 1f || treeVisit != null || ballPlay != null || yarnPlay != null ||
+            requestedToy != null || starCaughtAt != null || stroking || returningPet != null ||
+            expressionClip != null || reactions?.canRespond == false || signals?.action != null ||
+            initiative?.presenting == true || memory?.active != null || routine?.blocksAmbient == true) return 0L
+        return motion.quietFrameDelayMs()
+    }
     fun pause(): Unit {
         stroking = false
         initiative?.handOff()
@@ -1632,7 +1664,11 @@ class HomeSceneView(context: Context) : View(context) {
         if (!showPet) postDelayed(tick, 60_000)
         else if (isMotionReduced || isTravelling || isEditing) postDelayed(tick, 1000)
         else if (pet == PetType.TELA) postDelayed(tick, TELA_HOME_FRAME_DELAY_MS)
-        else postOnAnimation(tick)
+        else {
+            val delay = quietFrameDelayMs()
+            quietFramePending = delay > 0L
+            if (quietFramePending) postOnAnimationDelayed(tick, delay) else postOnAnimation(tick)
+        }
     }
     override fun onAttachedToWindow(): Unit { super.onAttachedToWindow(); schedule() }
     override fun onWindowVisibilityChanged(visibility: Int): Unit {

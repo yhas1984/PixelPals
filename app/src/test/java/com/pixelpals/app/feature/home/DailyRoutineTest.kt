@@ -39,6 +39,53 @@ class DailyRoutineTest {
         }
     }
 
+    @Test fun lumiWalksInwardAfterAStationarySpellAndKeepsTheOriginalSchedule(): Unit {
+        for (stage in PetStage.entries) for (x in listOf(.02f, .98f)) {
+            val daily: DailyRoutine = DailyRoutine(PetType.LUMI, stage, SeededPetRandom(42))
+            daily.outing()
+            repeat(210) {
+                daily.trackPosition(.1f, x, resting = false)
+                daily.advance(.1f, true, 75, base)
+            }
+            assertTrue(daily.ready)
+            assertEquals(RoutineStep.WALK, daily.next(x, null))
+            val distance: Float = kotlin.math.abs(x - daily.destination)
+            assertTrue(daily.destination in .1f.. .9f)
+            assertTrue(if (stage == PetStage.BABY) distance in .15f.. .24f else distance in .23f.. .32f)
+            assertEquals(RoutineStep.CONNECT, daily.next(daily.destination, null))
+            assertFalse(daily.busy)
+            assertFalse(daily.ready)
+        }
+    }
+
+    @Test fun movementSleepQuietHabitsAndOtherSpeciesDoNotTriggerExtraWalks(): Unit {
+        for (pet in pets) for (reason in listOf("travel", "sleep", "quiet", "tired")) {
+            val daily: DailyRoutine = DailyRoutine(pet, PetStage.ADULT, SeededPetRandom(42))
+            daily.outing()
+            if (reason == "quiet") daily.sharedHabit = {
+                SharedHabit(com.pixelpals.app.core.care.scene.CareSceneAction.REST, 22, 4, 5)
+            }
+            repeat(210) { tick ->
+                daily.trackPosition(.1f, if (reason == "travel") tick / 250f else .5f, reason == "sleep")
+                daily.advance(.1f, true, if (reason == "tired") 45 else 75, base)
+            }
+            assertNull("$pet $reason", daily.next(.5f, null))
+        }
+    }
+
+    @Test fun lumiStopsAnExtraWalkIfEnergyDrops(): Unit {
+        val daily: DailyRoutine = DailyRoutine(PetType.LUMI, PetStage.ADULT, SeededPetRandom(42))
+        daily.outing()
+        repeat(210) {
+            daily.trackPosition(.1f, .5f, false)
+            daily.advance(.1f, true, 75, base)
+        }
+        assertEquals(RoutineStep.WALK, daily.next(.5f, null))
+        daily.advance(.05f, true, 49, base)
+        assertNull(daily.current)
+        assertFalse(daily.busy)
+    }
+
     @Test fun finalPoseProtectsOnlyAmbientGesturesAndYieldsToInputAndCare() {
         for (pet in pets) for (stage in PetStage.entries) {
             val daily = DailyRoutine(pet, stage, SeededPetRandom(12))

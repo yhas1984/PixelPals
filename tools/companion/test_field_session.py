@@ -13,6 +13,7 @@ BATTERY = """  AC powered: false
   temperature: 289
   mWakefulness=Awake
 brightness=4
+main_focused=0
 """
 APP = """com.pixelpals.app.debug     12362 00:03:23
            TOTAL PSS:   177127            TOTAL RSS:   312624       TOTAL SWAP PSS:    65892
@@ -24,11 +25,20 @@ Janky frames: 209 (0.45%)
 
 class SessionTest(unittest.TestCase):
     def test_reads_process_and_reference(self):
-        sample = parse(BATTERY + APP, "inicio")
+        sample = parse(BATTERY.replace("main_focused=0", "main_focused=1") + APP, "inicio")
         self.assertEqual((203, 177127, 209), (sample["cpu_s"], sample["pss_kib"], sample["janky"]))
         self.assertEqual(0, parse(BATTERY, "referencia")["pid"])
         with self.assertRaises(ValueError):
             parse(BATTERY, "escritorio")
+
+    def test_rejects_wrong_or_missing_focus_without_logging_other_apps(self):
+        self.assertEqual(0, parse(BATTERY + APP, "escritorio")["main_focused"])
+        with self.assertRaisesRegex(ValueError, "foco"):
+            parse(BATTERY + APP, "inicio")
+        with self.assertRaisesRegex(ValueError, "foco"):
+            parse(BATTERY.replace("main_focused=0", "main_focused=1") + APP, "referencia")
+        with self.assertRaisesRegex(ValueError, "main_focused"):
+            parse(BATTERY.replace("main_focused=0", "") + APP, "escritorio")
 
     def test_rejects_power_and_sleep_even_if_status_says_discharging(self):
         for bad in ("USB", "AC", "Wireless", "Dock"):
@@ -59,6 +69,12 @@ class SessionTest(unittest.TestCase):
                 session(rows)
         with self.assertRaises(ValueError):
             session(self.rows()[:-1])
+
+    def test_rejects_recalibration_even_when_final_charge_is_lower(self):
+        rows = self.rows()
+        rows[6]["charge_uah"] += 204_000
+        with self.assertRaisesRegex(ValueError, "contador de carga"):
+            session(rows)
 
 
 if __name__ == "__main__":

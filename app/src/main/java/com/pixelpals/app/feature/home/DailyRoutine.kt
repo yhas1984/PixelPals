@@ -20,6 +20,7 @@ internal class DailyRoutine(
     private val ritual: () -> BondMoment? = { null },
 ) {
     private enum class Outing(vararg val steps: RoutineStep) {
+        STROLL(RoutineStep.WALK, RoutineStep.CONNECT),
         DISCOVER(RoutineStep.WALK, RoutineStep.INSPECT, RoutineStep.CONNECT),
         GAME(RoutineStep.INSPECT, RoutineStep.PLAY, RoutineStep.SETTLE),
         TOGETHER(RoutineStep.CONNECT, RoutineStep.PLAY, RoutineStep.SETTLE),
@@ -42,6 +43,10 @@ internal class DailyRoutine(
     private var energy = 0
     private var personality = LearnedPersonality.initial
     private var enabled = false
+    private var anchor: Float = Float.NaN
+    private var stationarySeconds: Float = 0f
+    private val strollDue: Boolean get() = pet == PetType.LUMI && !blocksAmbient && !isQuietTime &&
+        energy >= 50 && stationarySeconds >= if (stage == PetStage.BABY) 16f else 20f
     internal var hasSurroundings: Boolean = false
     internal var sharedHabit: () -> SharedHabit? = { null }
     internal var growth: () -> EmotionalGrowth? = { null }
@@ -80,8 +85,10 @@ internal class DailyRoutine(
     }
 
     private fun start(choice: Outing): Unit {
-        penultimate = previous
-        previous = choice
+        if (choice != Outing.STROLL) {
+            penultimate = previous
+            previous = choice
+        }
         closingSeconds = 0f
         plan = choice
         if (choice == Outing.DISCOVER) firstDiscovery = false
@@ -96,7 +103,16 @@ internal class DailyRoutine(
     val busy: Boolean get() = plan != null
     /** The last step has been handed off, but its pose can still be on screen. */
     val blocksAmbient: Boolean get() = busy || closingSeconds > 0f || showingDiscovery
-    val ready: Boolean get() = enabled && (busy || wait <= 0f)
+    val ready: Boolean get() = enabled && (busy || wait <= 0f || strollDue)
+
+    /** Measure actual travel across the available width. Magic and idle frames can change in place. */
+    fun trackPosition(delta: Float, position: Float, resting: Boolean): Unit {
+        if (pet != PetType.LUMI) return
+        if (resting || !anchor.isFinite() || abs(position - anchor) >= .04f) {
+            anchor = position
+            stationarySeconds = 0f
+        } else stationarySeconds += delta.coerceIn(0f, .1f)
+    }
 
     /** Time comes exclusively from visible frames. No alarms, work requests or simulated care. */
     fun advance(delta: Float, allowed: Boolean, energy: Int, personality: LearnedPersonality) {
@@ -111,7 +127,8 @@ internal class DailyRoutine(
         if (discovering && current == RoutineStep.INSPECT || showingDiscovery) inspectionTime += dt
         if (busy) {
             age += dt
-            if (age >= 32f || (energy < 50 && plan?.steps?.contains(RoutineStep.PLAY) == true)) interrupt()
+            val energetic: Boolean = plan == Outing.STROLL || plan?.steps?.contains(RoutineStep.PLAY) == true
+            if (age >= 32f || energy < 50 && energetic) interrupt()
         } else {
             wait = (wait - dt).coerceAtLeast(0f)
             if (closingSeconds > 0f) {
@@ -138,6 +155,14 @@ internal class DailyRoutine(
     /** Normalized positions allow a learned spot to survive screen size changes. */
     fun next(position: Float, favorite: Float?): RoutineStep? {
         if (!enabled) return null
+        if (strollDue && wait > 0f) {
+            stationarySeconds = 0f
+            if (sharedHabit()?.action in QUIET_ACTIONS) return null
+            val reach: Float = if (stage == PetStage.BABY) .16f else .24f
+            val distance: Float = reach + random.nextFloat() * .08f
+            destination = (position + if (position < .5f) distance else -distance).coerceIn(.08f, .92f)
+            start(Outing.STROLL)
+        }
         if (plan == null) {
             if (wait > 0f) return null
             profile = growth()?.takeIf { it.stage == stage }
@@ -175,8 +200,10 @@ internal class DailyRoutine(
             plan = null
             // Corgi and Lumi settle for 3.2 s. Shorter looks and inspections finish sooner.
             closingSeconds = if (step == RoutineStep.SETTLE) 3.6f else 2.4f
-            wait = (24f + random.nextFloat() * 22f) * personality.invitationDelay() *
-                (profile?.outingSpacing ?: 1f)
+            if (outing != Outing.STROLL) {
+                wait = (24f + random.nextFloat() * 22f) * personality.invitationDelay() *
+                    (profile?.outingSpacing ?: 1f)
+            }
         }
         return step
     }
@@ -264,5 +291,9 @@ internal class DailyRoutine(
         val justPlayed: Boolean = previous?.steps?.contains(RoutineStep.PLAY) == true
         options.removeAll { it == previous || it == penultimate || (justPlayed && RoutineStep.PLAY in it.steps) }
         return options[random.nextInt(0, options.size)]
+    }
+
+    private companion object {
+        val QUIET_ACTIONS: Set<CareSceneAction> = setOf(CareSceneAction.REST, CareSceneAction.FEED)
     }
 }

@@ -1,5 +1,13 @@
 # Fase 5 · Validación prolongada
 
+**Seguimiento del 23 de diciembre.** El [informe de convivencia y autonomía](FASE-5-CONVIVENCIA.md) recoge la reproducción de las cinco incidencias, los cambios y las pruebas posteriores.
+
+El [ensayo de CPU durante el descanso](FASE-5-CPU-REPOSO.md) compara las dos superficies antes y después de ajustar el ritmo de dibujo y la simulación del sueño.
+
+La [validación en el lanzador real](FASE-5-ESCRITORIO.md) mide la continuidad de los recuerdos al alternar con Inicio y el ritmo de las invitaciones ignoradas en tres horarios simulados.
+
+El [refinamiento de naturalidad](FASE-5-NATURALIDAD.md) documenta el frenado de Corgi, la variación de las invitaciones y las nuevas pausas de Lumi en ambas vistas.
+
 [Plan de trabajo](PLAN-VIDA-PROPIA.md) · [Muestras por minuto](../../artifacts/validacion-fase5/duracion.csv) · [Recargas](../../artifacts/validacion-fase5/recargas.csv) · [Resultados de Android](../../artifacts/validacion-fase5/pruebas.txt)
 
 **Decisión provisional.** Mantener el piloto en Corgi, Ginger y Lumi. Las rutinas siguen avanzando en los dos lienzos y las vistas se liberan después de recargarlas. Faltan la comparación de autonomía, la convivencia y la revisión de las incidencias indicadas abajo antes de ampliar el catálogo.
@@ -56,7 +64,7 @@ Medianas de tres pasadas por tanda. CPU indica milisegundos de proceso para amba
 ## Cómo terminar la validación en campo
 
 1. **Sesiones sin cable.** Preparar la misma compilación debug en el mismo teléfono, con ADB inalámbrico ya autorizado y sin cargar. Alternar el orden de Inicio, escritorio y referencia a lo largo de tres tandas. En cada tanda usar la misma mascota y etapa, brillo y actividad similares, empezando a temperaturas parecidas. Por ejemplo, primera tanda con Corgi, segunda con Ginger y tercera con Lumi. Son nueve sesiones de 60 minutos. Así se compara el coste global de cada escenario. Para comparar especies por separado habría que repetir el diseño completo para cada una.
-2. **Control humano.** En Inicio mantener visible la habitación. En escritorio mantener la mascota activa sobre el lanzador. Para la referencia dejar el mismo lanzador sin mascota. Registrar manualmente hora, incidencias, actividad y si la mascota se ocultó. El [medidor](../../tools/companion/field_session.py) presupone el escenario y la mascota indicados. El programa solo lee datos. Hay que mantener visible el escenario elegido y la pantalla encendida.
+2. **Control humano.** En Inicio mantener visible la habitación. En escritorio mantener la mascota activa sobre el lanzador. Para la referencia dejar el mismo lanzador sin mascota. Registrar manualmente hora, incidencias, actividad y si la mascota se ocultó. El [medidor](../../tools/companion/field_session.py) comprueba el foco de la actividad principal en cada muestra y rechaza subidas del contador de carga al resumir. La pestaña, la identidad de la mascota y la presencia del overlay requieren comprobación visual. El programa solo lee datos. Hay que mantener visible el escenario elegido y la pantalla encendida.
 3. **Una captura por sesión.** Desde la raíz usar un nombre de CSV nuevo por sesión. Los comandos siguientes muestran el primer registro y el resumen posterior de los nueve.
 
 ```bash

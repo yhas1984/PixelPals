@@ -11,8 +11,14 @@ import com.pixelpals.app.PetView
 import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.feature.home.CompanionPreferences
 import com.pixelpals.app.feature.home.IsolatedHomeContext
+import com.pixelpals.app.feature.home.releaseReplay
+import com.pixelpals.app.feature.home.replayDesktop
+import com.pixelpals.app.status.CareAction
+import com.pixelpals.app.status.PetMood
+import com.pixelpals.app.status.PetStatusSnapshot
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
@@ -36,7 +42,7 @@ class LumiDesktopStarTest {
         fun field(name: String) = PetView::class.java.getDeclaredField(name).apply { isAccessible = true }
         val update = PetView::class.java.getDeclaredMethod("update", Float::class.javaPrimitiveType).apply { isAccessible = true }
         instrumentation.runOnMainSync {
-            pet = PetView(context, 1080, 2400, 288, PetType.LUMI)
+            pet = context.replayDesktop(PetType.LUMI, PetStage.ADULT)
             pet.layoutParams = WindowManager.LayoutParams().apply { width = side; height = side }
             pet.layout(0, 0, side, side)
             pet.onCareAffordance = { opened++ }
@@ -45,12 +51,14 @@ class LumiDesktopStarTest {
         }
         try {
             val loading = BaseBehavior::class.java.getDeclaredField("isLoading").apply { isAccessible = true }
+            val loaded = field("statusLoaded")
             for (attempt in 0 until 80) {
                 instrumentation.waitForIdleSync()
-                if (!loading.getBoolean(behavior)) break
+                if (!loading.getBoolean(behavior) && loaded.getBoolean(pet)) break
                 Thread.sleep(50)
             }
             assertFalse(loading.getBoolean(behavior))
+            assertTrue("Initial status not loaded", loaded.getBoolean(pet))
             instrumentation.runOnMainSync {
                 pet.resumeAnimation()
                 pet.hideBubble()
@@ -65,9 +73,20 @@ class LumiDesktopStarTest {
                     val event = MotionEvent.obtain(100, 145, action, x, y, 0)
                     try { assertTrue(pet.onTouchEvent(event)) } finally { event.recycle() }
                 }
+                val ready = PetStatusSnapshot("lumi", 91, 80, 74, 80, 35,
+                    PetMood.HAPPY, 1, 10, CareAction.PLAY, 1)
+                pet.petStatus = ready.copy(energy = 20)
+                behavior.onCompanionReturn()
+                advance(5)
+                pet.draw(Canvas(tile))
+                assertFalse("Quiet Lumi should rest", behavior.isCasting)
+                assertFalse(star.visible)
+                pet.petStatus = ready
+                behavior.reset()
                 behavior.onCompanionReturn()
                 advance(5)
                 draw(0)
+                assertTrue("A rested Lumi should cast on return", behavior.isCasting)
                 assertTrue("Autonomous magic should offer a star", star.visible)
                 assertTrue(star.x > side / 2f)
                 assertFalse(star.hits(side / 2f, side / 2f))
@@ -110,7 +129,7 @@ class LumiDesktopStarTest {
                 check(sheet.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         } finally {
-            instrumentation.runOnMainSync { pet.pauseAnimation(); behavior.destroy() }
+            instrumentation.runOnMainSync { pet.releaseReplay() }
             tile.recycle()
             sheet.recycle()
             context.clearPreferences()

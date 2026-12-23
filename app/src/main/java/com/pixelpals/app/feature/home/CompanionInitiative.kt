@@ -7,6 +7,8 @@ import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
+import com.pixelpals.app.core.motion.DefaultPetRandom
+import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.runtime.PetBondStage
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
@@ -36,14 +38,18 @@ internal enum class Invitation(val action: CareSceneAction, val moment: BondMome
 }
 
 /** Main-thread session memory. Changing surfaces must not make a pet ask again. */
-internal class InvitationMemory {
+internal class InvitationMemory(private val random: PetRandom = DefaultPetRandom()) {
     val stories = StorySessions()
-    private class History(var nextAt: Long = 0L, var turns: Int = 0, var unanswered: Boolean = false)
+    private class History {
+        var nextAt: Long = 0L
+        var last: Invitation? = null
+        var previous: Invitation? = null
+    }
     private val histories = EnumMap<PetType, History>(PetType::class.java)
 
     fun offer(pet: PetType, bond: Int, now: Long, preferred: Invitation,
               personality: LearnedPersonality = LearnedPersonality.initial,
-              growth: EmotionalGrowth? = null): Invitation? {
+              growth: EmotionalGrowth? = null, fixed: Boolean = false): Invitation? {
         val history = histories.getOrPut(pet) { History() }
         if (now < history.nextAt) return null
         val interval = when (PetBondStage.fromBond(bond)) {
@@ -54,17 +60,35 @@ internal class InvitationMemory {
         }
         val delay = (interval * personality.invitationDelay() * (growth?.invitationSpacing ?: 1f))
             .toLong().coerceAtLeast(150_000L)
-        history.nextAt = now + delay * if (history.unanswered) 2 else 1
-        history.unanswered = true
-        history.turns++
-        return if (history.turns % 3 != 0) preferred
-        else if (preferred == Invitation.GAME) Invitation.CUDDLE else Invitation.GAME
+        history.nextAt = now + delay * if (history.last != null) 2 else 1
+        val selected: Invitation = if (fixed) preferred else chooseOffer(pet, preferred, history)
+        history.previous = history.last
+        history.last = selected
+        return selected
+    }
+
+    /** Vary unanswered requests only. A changed preference immediately takes precedence. */
+    private fun chooseOffer(pet: PetType, preferred: Invitation, history: History): Invitation {
+        if (history.last != preferred) return preferred
+        val change: Boolean = when {
+            history.previous == preferred -> true
+            history.previous == null && pet == PetType.CORGI -> false
+            history.previous == null && pet == PetType.GINGER -> true
+            else -> random.nextFloat() < when (pet) {
+                PetType.CORGI -> .35f
+                PetType.GINGER -> .65f
+                else -> .5f
+            }
+        }
+        if (!change) return preferred
+        return if (preferred == Invitation.GAME) Invitation.CUDDLE else Invitation.GAME
     }
 
     fun acknowledge(pet: PetType, now: Long) {
         stories.discardPending(pet)
         val history = histories.getOrPut(pet) { History() }
-        history.unanswered = false
+        history.last = null
+        history.previous = null
         history.nextAt = maxOf(history.nextAt, now + 60_000L)
     }
 
@@ -287,7 +311,7 @@ internal class CompanionInitiative(
                 val offer = if (learned == CompanionRitual.GOODNIGHT) null else habit.invitation
                 val claimed = current.present(habit) {
                     if (offer == null) memory.reserveGesture(pet, now)
-                    else memory.offer(pet, status.bond, now, offer, personality, growth) != null
+                    else memory.offer(pet, status.bond, now, offer, personality, growth, fixed = true) != null
                 }
                 if (!claimed) return
                 ritual = learned
@@ -300,7 +324,7 @@ internal class CompanionInitiative(
             if (invitation == Invitation.GAME && status.energy < PLAY_ENERGY) return
             if (!current.canOfferHabit()) return
             // Keep the normal cooldown, but never substitute a different game for a learned invitation.
-            memory.offer(pet, status.bond, now, invitation, personality, growth) ?: return
+            memory.offer(pet, status.bond, now, invitation, personality, growth, fixed = true) ?: return
             current.markHabitOffered()
             isSharedRoutine = true
             beginOffer(invitation, now, surface, storyAvailable)
@@ -310,7 +334,7 @@ internal class CompanionInitiative(
         if (ritual == null && current != null) {
             if (special != null) {
                 if (special.kind == SpecialKind.REDISCOVER) {
-                    memory.offer(pet, status.bond, now, Invitation.GAME, personality, growth) ?: return
+                    memory.offer(pet, status.bond, now, Invitation.GAME, personality, growth, fixed = true) ?: return
                     isRediscovery = true
                     active = Invitation.GAME
                     expiresAt = now + RESPONSE_MS
@@ -330,9 +354,10 @@ internal class CompanionInitiative(
             BondMoment.PLAY -> Invitation.GAME
             else -> routine(hour())
         }
-        val offer = memory.offer(pet, status.bond, now, preferred, personality, growth)
-        if (offer == null) return
-        beginOffer(if (status.energy < PLAY_ENERGY) Invitation.CUDDLE else offer, now, surface, storyAvailable)
+        val tired: Boolean = status.energy < PLAY_ENERGY
+        val offer: Invitation = memory.offer(pet, status.bond, now, if (tired) Invitation.CUDDLE else preferred,
+            personality, growth, fixed = tired || ritual == BondMoment.PET || ritual == BondMoment.PLAY) ?: return
+        beginOffer(offer, now, surface, storyAvailable)
     }
 
     private fun beginOffer(offer: Invitation, now: Long, surface: CareSceneOrigin?, available: Boolean) {

@@ -157,6 +157,9 @@ class LumiBehavior(
         mealGlow = false
         syncControllerToWindow()
         controller.reset()
+        // The tired cue needs 1.5 s of quiet. After landing, allow it before rolling a long walk.
+        if (bridge.petStatus.energy in 29..49 && !bridge.needsQuiet && !scheduledRestRequested &&
+            bridge.petStatus.mood != PetMood.SLEEPY) controller.holdIdle(2.2f)
         magicFlourishCooldown = MAGIC_FIRST_DELAY_SECONDS
         super.reset()
     }

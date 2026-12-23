@@ -11,9 +11,9 @@ import com.pixelpals.app.PetView
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.PetRandom
+import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.core.stage.PetStage
-import com.pixelpals.app.core.stage.PetStageRegistry
-import com.pixelpals.app.core.stage.PetStageSource
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
 import com.pixelpals.app.feature.overlay.behavior.CorgiBehavior
@@ -39,26 +39,28 @@ class SpeciesIdentityRenderingTest {
     private enum class Scene { WELCOME, GAME, WAIT, CUDDLE, TIRED }
 
     @Test fun compareBothSurfaces(): Unit = runBlocking {
-        val original = PetStageRegistry.source
         try {
             CompanionPreferences(context).apply {
                 reducedMotion = false
                 restSchedule = restSchedule.copy(enabled = false, followDoNotDisturb = false)
             }
             for (stage in PetStage.entries) {
-                PetStageRegistry.source = PetStageSource { stage }
                 for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
                     withContext(Dispatchers.Main) { sample(pet, stage) }
                 }
             }
         } finally {
-            PetStageRegistry.source = original
             context.clearPreferences()
         }
     }
 
     private suspend fun sample(pet: PetType, stage: PetStage) {
-        val view = PetView(context, 1080, 2400, 288, pet)
+        // Give Lumi enough room for a long walk that used to preempt the tired gesture.
+        val random = if (pet == PetType.LUMI) object : PetRandom by SeededPetRandom(42) {
+            override fun nextFloat() = .75f
+            override fun nextBoolean() = true
+        } else SeededPetRandom(42)
+        val view = context.replayDesktop(pet, stage, random = random)
         val window = Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888)
         val recording = if (record) Bitmap.createBitmap(500, 600, Bitmap.Config.ARGB_8888) else null
         val sheet = Bitmap.createBitmap(1600, 1640, Bitmap.Config.ARGB_8888)
@@ -86,6 +88,7 @@ class SpeciesIdentityRenderingTest {
             assertEquals(stage, view.petStage)
             for (event in Scene.entries) {
                 val status = if (event == Scene.TIRED) snapshot.copy(energy = 42) else snapshot
+                // reviewSeed suppresses ambient cues, including TIRED, on the real home canvas.
                 val room = HomeSceneView(context).apply { reviewHour = 14 }
                 val accepted = mutableListOf<CareSceneAction>()
                 val suggested = mutableListOf<CareSceneAction?>()
@@ -100,6 +103,9 @@ class SpeciesIdentityRenderingTest {
                     room.invitationStatus = status
                     view.petStatus = status
                     view.state = PetState.IDLE
+                    if (event == Scene.TIRED && pet == PetType.LUMI) {
+                        (view.layoutParams as WindowManager.LayoutParams).x = 60
+                    }
                     view.hideBubble()
                     view.reactions?.leave()
                     view.routine?.interrupt()
@@ -107,6 +113,7 @@ class SpeciesIdentityRenderingTest {
                     if (behavior is CorgiBehavior) behavior.resumeAfterCare(false, false, true)
                     field("isAnimating").setBoolean(view, true)
                     field("ambientBubbleCooldown").setFloat(view, 100f)
+                    field("lastTimeGreetingCheckAt").setLong(view, System.currentTimeMillis())
                     field("activeSecondsAccumulator").setFloat(view, 0f)
                     field("contextMinute").setLong(view, System.currentTimeMillis() / 60_000L)
                     field("contextHour").setInt(view, 14)
@@ -220,9 +227,7 @@ class SpeciesIdentityRenderingTest {
                 check(sheet.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         } finally {
-            view.pauseAnimation()
-            (field("behaviorLazy").get(view) as? BaseBehavior)?.destroy()
-            (field("uiScope").get(view) as CoroutineScope).cancel()
+            view.releaseReplay()
             sheet.recycle()
             recording?.recycle()
             window.recycle()

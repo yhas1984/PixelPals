@@ -404,6 +404,14 @@ class CorgiBehavior(
 
     internal override val canSignal: Boolean get() = hasTurnArtwork && mode == Mode.ALERT && bodyLanguage != null
 
+    /** Brake normally and plant the paws. The view claims the encounter only once alert. */
+    internal fun prepareForResponse(): Unit {
+        if (mode != Mode.WALK || greetAfterWalk != null || bodyLanguage == null || !canInvite ||
+            reducedMotionEnabled || !canPlay() || routine?.blocksAmbient == true) return
+        greetAfterWalk = CorgiExpression.LOOK
+        modeDuration = minOf(modeDuration, modeTimer + .4f)
+    }
+
     override val canInvite: Boolean
         get() = hasTurnArtwork && (mode == Mode.WALK ||
             (mode == Mode.ALERT && (pendingAction == null || pendingAction == Mode.LOOK)))

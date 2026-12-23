@@ -17,6 +17,10 @@ QUERY = f"""
 dumpsys battery
 dumpsys power | grep 'mWakefulness='
 echo brightness=$(settings get system screen_brightness)
+case "$(dumpsys window | grep 'mCurrentFocus=')" in
+    *"{PACKAGE}/com.pixelpals.app.MainActivity"*) echo main_focused=1 ;;
+    *"mCurrentFocus=Window"*) echo main_focused=0 ;;
+esac
 ps -A -o NAME,PID,TIME | grep '^{PACKAGE.replace(".", "[.]")} '
 dumpsys meminfo -s {PACKAGE} | grep 'TOTAL PSS:'
 dumpsys gfxinfo {PACKAGE} | grep -E '^Stats since:|^Total frames rendered:|^Janky frames:'
@@ -38,13 +42,17 @@ def parse(data, scenario):
         raise ValueError("Se necesita un móvil sin alimentación y en descarga real")
     if "mWakefulness=Awake" not in data:
         raise ValueError("Pantalla inactiva")
+    # Keep only the focus bit. Never record the names of other apps.
+    main_focused = number("main_focused=")
+    if main_focused != int(scenario == "inicio"):
+        raise ValueError("El foco de la actividad de PixelPals no coincide con el escenario")
     process = re.search(r"^" + re.escape(PACKAGE) + r"\s+(\d+)\s+(\d+):(\d+):(\d+)", data, re.M)
     if not process and scenario != "referencia":
         raise ValueError("PixelPals debug no está activo")
     charge = number("Charge counter:")
     if not 0 < charge < 2**31 - 1:
         raise ValueError("Contador de carga no disponible")
-    return dict(charge_uah=charge, level=number("level:"), temp_c=number("temperature:") / 10,
+    return dict(main_focused=main_focused, charge_uah=charge, level=number("level:"), temp_c=number("temperature:") / 10,
                 brightness=number("brightness="), pid=int(process[1]) if process else 0,
                 cpu_s=(int(process[2])*3600 + int(process[3])*60 + int(process[4])) if process else 0,
                 pss_kib=number("TOTAL PSS:") if process else 0,
@@ -89,6 +97,8 @@ def session(rows):
         return all(r[key] not in ("", None) for r in rows) and all(
             int(b[key]) >= int(a[key]) for a, b in zip(rows, rows[1:]))
 
+    if any(int(b["charge_uah"]) > int(a["charge_uah"]) for a, b in zip(rows, rows[1:])):
+        raise ValueError("El contador de carga subió durante la descarga")
     if not continuous("cpu_s") or delta("charge_uah") >= 0:
         raise ValueError("Contadores reiniciados o descarga sin resolución suficiente")
     gfx = (first["since"] and all(r["since"] == first["since"] for r in rows)

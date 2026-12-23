@@ -58,7 +58,7 @@ class ContextRenderingTest {
     }
 
     private suspend fun desktop(pet: PetType, canvas: Canvas): PetView {
-        val view = PetView(context, 1080, 2400, 240, pet)
+        val view = context.replayDesktop(pet, PetStage.ADULT, size = 240, random = greetingRandom(pet))
         view.layoutParams = WindowManager.LayoutParams().apply {
             width = 300; height = 300; x = 340; y = view.bounds.floor
         }
@@ -180,7 +180,7 @@ class ContextRenderingTest {
                 desktops.forEach { it.onUserPresent() }
             }
             val snapshots = desktops.map { it.petStatus }
-            for (tick in 0 until if (capture) 100 else 60) {
+            for (tick in 0 until 100) {
                 clock = tick * 50L
                 sheet.eraseColor(0xff242333.toInt())
                 canvas.drawText(if (tick < 45) "Inicio   ·   Saludo" else "Inicio   ·   Caricias", 22f, 29f, label)
@@ -209,8 +209,8 @@ class ContextRenderingTest {
                             assertEquals("Home ${pets[i]}", ContextCue.CUDDLE, scene.reactions?.active)
                             assertEquals(PetState.DRAGGING, view.state)
                             assertTrue(requireNotNull(view.reactions).trailingLeft)
-                            assertTrue(requireNotNull(view.reactions).dragSeconds > 0f)
-                            assertNull(view.reactions?.active)
+                            assertTrue("${pets[i]} drag at tick $tick", requireNotNull(view.reactions).dragSeconds > 0f)
+                            assertNull(view.reactions.active)
                             assertSame(snapshots[i], view.petStatus)
                         }
                         if (tick == 78) assertFalse(requireNotNull(view.reactions).trailingLeft)
@@ -242,10 +242,7 @@ class ContextRenderingTest {
         } finally {
             withContext(Dispatchers.Main) {
                 rooms.forEach { it.releasePet() }
-                desktops.forEach {
-                    it.pauseAnimation()
-                    (field("behaviorLazy").get(it) as BaseBehavior).destroy()
-                }
+                desktops.forEach { it.releaseReplay() }
             }
             sheet.recycle()
             tile.recycle()

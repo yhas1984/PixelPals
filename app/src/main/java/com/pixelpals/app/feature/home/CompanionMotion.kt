@@ -60,6 +60,16 @@ class CompanionMotion(
     private var headingY: Float = 0f
     val isApproaching: Boolean get() = activity == CompanionActivity.APPROACH_TOY || activity == CompanionActivity.APPROACH_BED || activity == CompanionActivity.EXPLORE
     val isPreparing: Boolean get() = isApproaching && elapsed < ANTICIPATION_SECONDS
+
+    /** Delay before the next vsync. Keep headroom below the 100 ms simulation cap. */
+    internal fun quietFrameDelayMs(): Long {
+        if (isTurning || speed > 0f || gingerPostureTransition != null || gingerPostureEndpoint != null) return 0L
+        return when {
+            activity == CompanionActivity.REST && elapsed >= 2.5f -> 64L
+            activity == CompanionActivity.OBSERVE && elapsed >= .4f -> 25L
+            else -> 0L
+        }
+    }
     fun advance(delta: Float, toyX: Float, bedX: Float, tempo: Float, bond: Int, toyY: Float = 650f, bedY: Float = 650f, toyFacesLeft: Boolean? = null): Unit {
         val dt: Float = delta.coerceIn(0f, .1f)
         elapsed += dt

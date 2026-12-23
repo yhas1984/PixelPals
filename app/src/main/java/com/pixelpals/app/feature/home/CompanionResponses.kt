@@ -113,16 +113,20 @@ internal class CompanionResponses(
         return SharedFeeling(action, origin, store.getBoolean(prefix + "answered", false), time, store.getInt(seenKey, 0))
     }
 
-    /** Poll only while visible. Claims are rechecked synchronously, including after a surface change. */
-    fun advance(surface: CareSceneOrigin, ready: Boolean, actor: ContextReactions): ContextPose? {
-        val now: Long = clock()
+    /** A host may prepare its posture without claiming a response that has not been shown. */
+    fun hasPending(surface: CareSceneOrigin, now: Long = clock()): Boolean {
         if (now >= nextRead || nextRead - now > READ_INTERVAL) {
             recent = read(now)
             nextRead = now + READ_INTERVAL
             tempo = recent?.tempo(now) ?: 1f
         }
-        val feeling: SharedFeeling = recent ?: return null
-        if (!ready || !actor.canRespond || feeling.cue(surface, now) == null) return null
+        return recent?.cue(surface, now) != null
+    }
+
+    /** Poll only while visible. Claims are rechecked synchronously, including after a surface change. */
+    fun advance(surface: CareSceneOrigin, ready: Boolean, actor: ContextReactions): ContextPose? {
+        val now: Long = clock()
+        if (!hasPending(surface, now) || !ready || !actor.canRespond) return null
         val current: SharedFeeling = read(now) ?: return null
         val cue: ContextCue = current.cue(surface, now) ?: return null
         val seen: Int = current.markSeen(surface)

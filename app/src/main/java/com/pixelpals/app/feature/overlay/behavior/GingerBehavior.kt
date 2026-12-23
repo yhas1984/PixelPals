@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import com.pixelpals.app.core.visuals.GingerIdle
 import com.pixelpals.app.feature.home.ContextPose
+import com.pixelpals.app.feature.home.ContextCue
 import com.pixelpals.app.core.motion.BondMoment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -216,6 +217,9 @@ class GingerBehavior(
         bridge.animRotation = 0f
         if (modeTimer >= modeDuration) {
             if (bridge.waitingForGame || bridge.waitingInCorner || reactions?.awaitingFollowUp == true) return
+            // A short blink can finish before the greeting or celebration. Don't roll a nap mid-gesture.
+            if (!bridge.needsQuiet && (reactions?.active == ContextCue.WELCOME ||
+                    reactions?.active == ContextCue.SPECIAL)) return
             val corner: Float? = if ((gesture == "yawn" || gesture == "blink") && !reducedMotionEnabled && !bridge.needsQuiet)
                 reactions?.destination((bridge.getWindowParams()?.x ?: 0) / maxWindowX().coerceAtLeast(1).toFloat(), favoriteSpot)
             else null

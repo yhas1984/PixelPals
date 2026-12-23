@@ -10,8 +10,13 @@ import android.view.WindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.PetView
+import com.pixelpals.app.core.care.scene.CareSceneAction
+import com.pixelpals.app.core.care.scene.CareSceneOrigin
+import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.HomeDecorationEntity
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
@@ -63,7 +68,7 @@ class CompanionEnduranceTest {
         val pets = listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)
         val reverse = InstrumentationRegistry.getArguments().getString("reverse") == "true"
         for (pet in if (reverse) pets.reversed() else pets) {
-            withContext(Dispatchers.Main) { exercise(pet, ::measure) }
+            withContext(Dispatchers.Main) { exercise(pet, run = ::measure) }
         }
     }
 
@@ -117,10 +122,12 @@ class CompanionEnduranceTest {
 
     private suspend fun exercise(
         pet: PetType,
+        stage: PetStage? = null,
         run: suspend (PetType, HomeSceneView, PetView, Canvas) -> Unit,
     ) {
         val scene = HomeSceneView(context)
-        val view = PetView(context, 1080, 2400, 288, pet)
+        val view = if (stage == null) PetView(context, 1080, 2400, 288, pet)
+            else context.replayDesktop(pet, stage)
         val bitmap: Bitmap = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         try {
@@ -160,6 +167,222 @@ class CompanionEnduranceTest {
             (field("behaviorLazy").get(view) as? BaseBehavior)?.destroy()
             (field("uiScope").get(view) as CoroutineScope).cancel()
             bitmap.recycle()
+        }
+    }
+
+    @Test fun walkingCorgiPlantsBeforeClaimingTheRoomEncounter(): Unit = runBlocking {
+        val report = File(context.cacheDir, "braking.csv")
+        report.writeText("stage,visible_ms_after_cloud,travel_px\n")
+        for (stage in PetStage.entries) {
+            context.clearPreferences()
+            CompanionPreferences(context).apply {
+                reducedMotion = false
+                restSchedule = restSchedule.copy(enabled = false, followDoNotDisturb = false)
+            }
+            withContext(Dispatchers.Main) {
+                exercise(PetType.CORGI, stage) { _, _, view, canvas ->
+                    val actor: BaseBehavior = field("behaviorLazy").get(view) as BaseBehavior
+                    val responses: CompanionResponses = requireNotNull(view.responses)
+                    field("lastTimeGreetingCheckAt").setLong(view, System.currentTimeMillis())
+                    repeat(5) { update.invoke(view, .05f) }
+                    check(actor.canInvite && !actor.canSignal)
+                    view.isCareCloudOpen = { true }
+                    responses.remember(CareSceneOrigin.ROOM, CareSceneAction.PET, false)
+                    repeat(4) { update.invoke(view, .05f) }
+                    check(responses.hasPending(CareSceneOrigin.OVERLAY))
+                    view.isCareCloudOpen = { false }
+                    val startX: Int = view.windowX
+                    val ticks: Int = (1..40).first { _ ->
+                        update.invoke(view, .05f)
+                        view.reactions?.active == ContextCue.REMEMBER
+                    }
+                    check(ticks > 1 && startX != view.windowX && actor.canSignal)
+                    check(view.reactions?.response == CareSceneAction.PET)
+                    check(!responses.hasPending(CareSceneOrigin.OVERLAY))
+                    view.draw(canvas)
+                    report.appendText("$stage,${ticks * 50},${kotlin.math.abs(startX - view.windowX)}\n")
+                }
+            }
+        }
+    }
+
+    @Test fun lumiUsesTheWalkingClipOnBothSurfacesAfterAStillSpell(): Unit = runBlocking {
+        for (stage in PetStage.entries) {
+            context.clearPreferences()
+            CompanionPreferences(context).apply {
+                reducedMotion = false
+                restSchedule = restSchedule.copy(enabled = false, followDoNotDisturb = false)
+            }
+            withContext(Dispatchers.Main) {
+                exercise(PetType.LUMI, stage) { _, scene, view, canvas ->
+                    val home: DailyRoutine = requireNotNull(scene.routine)
+                    val desktop: DailyRoutine = requireNotNull(view.routine)
+                    val motion: CompanionMotion = HomeSceneView::class.java.getDeclaredField("motion").run {
+                        isAccessible = true
+                        get(scene) as CompanionMotion
+                    }
+                    field("lastTimeGreetingCheckAt").setLong(view, System.currentTimeMillis())
+                    val start: Float = motion.x
+                    // Simulate only the elapsed stationary time. The views must own the walk and its target.
+                    repeat(220) { home.trackPosition(.1f, (start - 140f) / 720f, false) }
+                    scene.advanceScene(50)
+                    check(home.current == RoutineStep.WALK && scene.activity == CompanionActivity.EXPLORE)
+                    repeat(36) { scene.advanceScene(50) }
+                    check(kotlin.math.abs(start - motion.x) > 5f)
+                    scene.draw(canvas)
+                    scene.pause()
+                    update.invoke(view, .05f)
+                    val x: Int = view.windowX
+                    repeat(220) { desktop.trackPosition(.1f, x.toFloat() / view.bounds.width, false) }
+                    update.invoke(view, .05f)
+                    check(desktop.current == RoutineStep.WALK)
+                    repeat(36) { update.invoke(view, .05f) }
+                    check(kotlin.math.abs(x - view.windowX) > 5)
+                    check(view.windowX in 0..view.bounds.width)
+                    view.draw(canvas)
+                }
+            }
+        }
+    }
+
+    /** One visible host at a time. No answers, artificial rewards or active-minute writes. */
+    @Test fun alternatingVisitsRespectUnansweredInvitations(): Unit = runBlocking {
+        val hour = roomHour ?: 17
+        val summary = File(context.cacheDir, "daily.csv")
+        val events = File(context.cacheDir, "offers.csv")
+        summary.writeText("pet,stage,desktop_s,room_s,switches,desktop_offers,room_offers,resumed,pauses," +
+            "median_pause_ms,longest_pause_ms,frame_changes_in_longest,sleep_ms_in_longest,hour\n")
+        events.writeText("pet,stage,host,elapsed_ms,invitation,story,resumed\n")
+        for (stage in PetStage.entries) for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+            context.clearPreferences()
+            val prefs = CompanionPreferences(context).apply {
+                reducedMotion = false
+                restSchedule = restSchedule.copy(enabled = false, followDoNotDisturb = false)
+            }
+            val start = System.currentTimeMillis()
+            check(PetGrowthStore(context).debugSetStage(pet, stage, start))
+            val trace = StringBuilder()
+            val result = withContext(Dispatchers.Main) {
+                var elapsed = 0L
+                val offers = mutableListOf<Long>()
+                val pauses = mutableListOf<Int>()
+                var longest = 0
+                var longestChanges = 0
+                var longestSleep = 0
+                var desktopOffers = 0
+                var transfers = 0
+                exercise(pet, stage) { _, scene, view, canvas ->
+                    val history = InvitationMemory(SeededPetRandom(hour * 10 + stage.ordinal))
+                    val desk = CompanionInitiative(pet, history, { elapsed }, { hour })
+                    val home = CompanionInitiative(pet, history, { elapsed }, { hour })
+                    scene.initiative = home
+                    scene.reviewHour = hour
+                    scene.placements = scene.placements + HomeDecorationEntity(view.petStatus.petId,
+                        if (pet == PetType.GINGER) "yarn" else "ball", 1, 2)
+                    scene.elapsedRealtime = { elapsed }
+                    scene.memory = CompanionMemory(pet, prefs) { start + elapsed }
+                    view.initiative = desk
+                    view.memory = CompanionMemory(pet, prefs) { start + elapsed }
+                    view.onCareAffordance = { error("Unsolicited care for $pet") }
+                    val status = view.petStatus
+                    val params = view.layoutParams as WindowManager.LayoutParams
+                    val animating = field("isAnimating")
+                    val actor = field("behaviorLazy").get(view) as BaseBehavior
+                    field("lastTimeGreetingCheckAt").setLong(view, start)
+                    val minuteField = field("contextMinute")
+                    val hourField = field("contextHour")
+                    var lastStory: StoryTicket? = null
+                    repeat(20) { visit ->
+                        val desktop = visit % 2 == 0
+                        val owner = if (desktop) desk else home
+                        if (desktop) {
+                            scene.pause()
+                            animating.setBoolean(view, true)
+                            actor.resume()
+                        } else {
+                            desk.handOff()
+                            view.pauseAnimation()
+                            scene.resume()
+                        }
+                        val hidden = if (desktop) home else desk
+                        var planted = 0
+                        var changes = 0
+                        var asleep = 0
+                        fun finishPause() {
+                            if (planted >= 1000) pauses.add(planted)
+                            if (planted > longest) {
+                                longest = planted
+                                longestChanges = changes
+                                longestSleep = asleep
+                            }
+                            planted = 0
+                            changes = 0
+                            asleep = 0
+                        }
+                        // Switch during the first offer and return the saved desktop time on visit 2.
+                        val seconds = when {
+                            visit == 0 -> 25
+                            visit == 2 -> 245
+                            desktop -> 135
+                            else -> 45
+                        }
+                        repeat(seconds * 20) { tick ->
+                            val wasActive = owner.active
+                            val x = params.x
+                            val y = params.y
+                            elapsed += 50L
+                            if (desktop) {
+                                if (tick % 200 == 0) {
+                                    activeSeconds.setFloat(view, 0f)
+                                    minuteField.setLong(view, System.currentTimeMillis() / 60_000L)
+                                    hourField.setInt(view, hour)
+                                }
+                                val frame = view.currentFrame
+                                update.invoke(view, .05f)
+                                if (params.x == x && params.y == y) {
+                                    planted += 50
+                                    if (view.currentFrame != frame) changes++
+                                    if (actor.isSleeping) asleep += 50
+                                } else finishPause()
+                            } else scene.advanceScene(50)
+                            if (tick % 100 == 0) {
+                                if (desktop) view.draw(canvas) else scene.draw(canvas)
+                                delay(1)
+                            }
+                            check(!hidden.presenting && hidden.story == null)
+                            check(view.petStatus === status && view.isCareCloudOpen?.invoke() != true)
+                            if (wasActive == null && owner.active != null) {
+                                val story = owner.story?.ticket
+                                val host = if (desktop) "desktop" else "room"
+                                trace.appendLine("$pet,$stage,$host,$elapsed,${owner.active},${story?.id ?: ""},${owner.resumedStory}")
+                                if (owner.resumedStory) {
+                                    val previous = requireNotNull(lastStory)
+                                    check(story != null && previous.id == story.id && previous.surface != story.surface)
+                                    check(previous.deadline == story.deadline && elapsed < story.deadline)
+                                    transfers++
+                                } else {
+                                    if (offers.isNotEmpty()) {
+                                        val floor = if (offers.size == 1) 150_000L else 300_000L
+                                        check(elapsed - offers.last() >= floor) { trace.toString() }
+                                    }
+                                    offers.add(elapsed)
+                                    if (desktop) desktopOffers++
+                                }
+                                lastStory = story
+                            }
+                        }
+                        finishPause()
+                    }
+                }
+                check(offers.any { it < 900_000L } && offers.any { it >= 900_000L } && desktopOffers > 0) { "$pet $stage $trace" }
+                check(elapsed == 1_800_000L && pauses.isNotEmpty()) { "$pet $stage elapsed=$elapsed pauses=$pauses" }
+                pauses.sort()
+                val median = (pauses[(pauses.size - 1) / 2] + pauses[pauses.size / 2]) / 2
+                listOf(pet, stage, 1350, 450, 19, desktopOffers, offers.size - desktopOffers, transfers,
+                    pauses.size, median, longest, longestChanges, longestSleep, hour).joinToString(",")
+            }
+            events.appendText(trace.toString())
+            summary.appendText("$result\n")
         }
     }
 

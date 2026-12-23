@@ -37,6 +37,8 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.motion.MotionEngine
+import com.pixelpals.app.core.motion.DefaultPetRandom
+import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.motion.CompanionAbsence
 import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.feature.home.CompanionBond
@@ -107,13 +109,14 @@ class PetView(
     override var screenHeight: Int,
     override val petSpriteSize: Int,
     override val petType: PetType,
+    override val petStage: PetStage = PetStageRegistry.stageOf(petType),
+    private val motionRandom: PetRandom = DefaultPetRandom(),
     private val onTelaSilkChanged: (com.pixelpals.app.feature.overlay.behavior.TelaSilkState?) -> Unit = {},
     private val onTelaCornerWebChanged: (com.pixelpals.app.feature.overlay.behavior.TelaCornerWebState?) -> Unit = {},
 ) : View(context), PetViewBridge {
     private val progress = PetProgress(context)
     private val repository: PixelPalsRepository = AppServices.repository(context)
     private val analytics: AnalyticsTracker = AppServices.analytics(context)
-    override val petStage: PetStage = PetStageRegistry.stageOf(petType)
     private val uiScope = CoroutineScope(Dispatchers.Main + Job())
     private val scheduledSleepDelegate: Lazy<com.pixelpals.app.feature.home.ScheduledPetSleep> = lazy {
         com.pixelpals.app.feature.home.ScheduledPetSleep(context, petType, uiScope)
@@ -367,7 +370,7 @@ class PetView(
     private val behavior: PetBehavior?
         get() {
             if (behaviorLazy == null) {
-                behaviorLazy = PetBehaviorFactory.create(petType, this)
+                behaviorLazy = PetBehaviorFactory.create(petType, this, motionRandom)
                 if (routine != null) (behaviorLazy as? BaseBehavior)?.let {
                     it.routine = routine
                     it.reactions = reactions
@@ -421,12 +424,31 @@ class PetView(
     // the previous position, but only the last position belongs on the screen.
     private var steppingFrame = false
     private var pendingMove = false
+    private var frameRestRequest: Boolean? = null
+
+    private fun wantsScheduledRest(): Boolean {
+        if (!steppingFrame || !CompanionBond.supports(petType)) return scheduledSleep.wantsRest()
+        return frameRestRequest ?: scheduledSleep.wantsRest().also { frameRestRequest = it }
+    }
 
     private fun advanceFrame(steps: Int, dt: Float) {
         steppingFrame = true
         try {
-            repeat(steps) { update(dt) }
+            if (steps <= 0) return
+            update(dt)
+            // All steps run synchronously on the main thread. A change of schedule or
+            // user input is handled by the first step, including the full wake path.
+            if (steps > 1 && frameRestRequest == true && scheduledSleep.settled) {
+                repeat(steps - 1) {
+                    if (isAnimating && statusLoaded) memory?.visit(dt)
+                    advanceTransientTimers(dt)
+                    scheduledSleep.advanceSettledStep(dt)
+                }
+            } else {
+                repeat(steps - 1) { update(dt) }
+            }
         } finally {
+            frameRestRequest = null
             steppingFrame = false
             if (pendingMove) applyWindowPosition()
         }
@@ -672,12 +694,20 @@ class PetView(
             !isTouchPending && !behaviorOwnsTouch && (welcoming || invitationText == null && memory?.greetingDue != true) &&
             initiative?.presenting != true && routine?.busy != true && routine?.showingDiscovery != true && treasureReactionTimer <= 0f &&
             lumiStar?.active != true && isCareCloudOpen?.invoke() != true && bubbleText == null
-        val pose: ContextPose = actor.advance(dt, android.os.SystemClock.elapsedRealtime(), contextHour, free,
+        val canRecall: Boolean = free && !welcoming && visibility == VISIBLE
+        val pose: ContextPose? = actor.advance(dt, android.os.SystemClock.elapsedRealtime(), contextHour, free,
             petStatus.energy, petStatus.bond, personality, routine?.blocksAmbient != true &&
                 statusLoaded && initiative?.canInvite(petStatus) == true)
-            ?: responses?.advance(CareSceneOrigin.OVERLAY, free && !welcoming && visibility == VISIBLE &&
+            ?: responses?.advance(CareSceneOrigin.OVERLAY, canRecall &&
                 (behavior as? BaseBehavior)?.canSignal == true, actor)
-            ?: return
+        if (pose == null) {
+            val corgi: CorgiBehavior? = behavior as? CorgiBehavior
+            if (corgi != null && canRecall && actor.canRespond &&
+                responses?.hasPending(CareSceneOrigin.OVERLAY) == true && signals?.need(petStatus) == null) {
+                corgi.prepareForResponse()
+            }
+            return
+        }
         (behavior as? BaseBehavior)?.onContextPose(pose)
         ambientBubbleCooldown = maxOf(ambientBubbleCooldown, 5f)
     }
@@ -1238,7 +1268,7 @@ class PetView(
         // burbuja no expiraría nunca y el bucle seguiría a 60 fps toda la noche (B3).
         advanceTransientTimers(dt)
         val canRest: Boolean = state == PetState.IDLE && desktopCare?.isActive != true && !isTouchPending
-        val wantsRest = canRest && scheduledSleep.wantsRest()
+        val wantsRest = canRest && wantsScheduledRest()
         val reducedMotion: Boolean = companionPreferences.reducedMotion
         behavior?.onScheduledRestRequested(wantsRest)
         behavior?.advanceScheduledRestTransition(dt, reducedMotion)
@@ -1280,13 +1310,16 @@ class PetView(
         routine?.let { daily ->
             val allowed = isAnimating && statusLoaded && visibility == VISIBLE &&
                 (memory?.greetingDue == false || daily.answeringToy && memory == null) && reactions?.active == null &&
-                !wantsRest && (canRest || !scheduledSleep.wantsRest()) && !isTouchPending && !behaviorOwnsTouch &&
+                !wantsRest && (canRest || !wantsScheduledRest()) && !isTouchPending && !behaviorOwnsTouch &&
                 !fallbackCareActive && keyboardHeightPx <= 0 && isCareCloudOpen?.invoke() != true &&
                 !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled() &&
                 (state == PetState.IDLE || (petType == PetType.LUMI && daily.blocksAmbient &&
                     state == PetState.INTERACTING)) &&
                 behavior?.isSleeping != true && treasureReactionTimer <= 0f && invitationText == null && initiative?.presenting != true &&
                 bubbleText == null && initiative?.canInvite(petStatus) == true && signals?.need(petStatus) == null
+            if (petType == PetType.LUMI) daily.trackPosition(dt, windowX.toFloat() / (screenWidth - petSpriteSize).coerceAtLeast(1),
+                wantsRest || reducedMotion || behavior?.isSleeping == true || petStatus.energy < 50 ||
+                    state == PetState.DRAGGING || state == PetState.FALLING)
             daily.advance(dt, allowed, petStatus.energy, personality)
         }
         ambientBubbleCooldown -= dt * companionTraits.initiative

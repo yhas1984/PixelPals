@@ -123,8 +123,9 @@ class MemoryRenderingTest {
                         assertEquals(View.GONE, room.getChildAt(2).visibility)
                     } finally { scene.releasePet() }
                     // A second isolated household opens the overlay first after the same evolution.
-                    PetGrowthStore(desktop).restore(store.snapshot())
-                    val view = PetView(desktop, 1080, 2400, 288, pet)
+                    val restored = PetGrowthStore(desktop).apply { restore(store.snapshot()) }
+                    assertEquals("$pet restored stage", PetStage.ADULT, restored.stageOf(pet))
+                    val view = desktop.replayDesktop(pet, restored.stageOf(pet))
                     try {
                         view.layoutParams = WindowManager.LayoutParams().apply {
                             width = 360; height = 360; x = 340; y = view.bounds.floor
@@ -156,8 +157,7 @@ class MemoryRenderingTest {
                         view.pauseAnimation()
                         assertNull(view.memory?.active)
                     } finally {
-                        view.pauseAnimation()
-                        (field("behaviorLazy").get(view) as? BaseBehavior)?.destroy()
+                        view.releaseReplay()
                     }
                 }
             }
@@ -207,7 +207,7 @@ class MemoryRenderingTest {
                     assertEquals("$pet home", SpecialKind.ANNIVERSARY, scene.memory?.active?.special?.kind)
                     assertNull(scene.pendingInvitation())
                     assertNull(CompanionMemory(pet, prefs) { now }.chooseSpecial(home, snapshot))
-                    val view = PetView(context, 1080, 2400, 288, pet)
+                    val view = context.replayDesktop(pet, PetStage.ADULT, random = greetingRandom(pet))
                     desktops.add(view)
                     view.layoutParams = WindowManager.LayoutParams().apply {
                         width = 360; height = 360; x = 340; y = view.bounds.floor
@@ -297,10 +297,7 @@ class MemoryRenderingTest {
         } finally {
             withContext(Dispatchers.Main) {
                 scenes.forEach { it.releasePet() }
-                desktops.forEach {
-                    it.pauseAnimation()
-                    (field("behaviorLazy").get(it) as? BaseBehavior)?.destroy()
-                }
+                desktops.forEach { it.releaseReplay() }
             }
             tile.recycle()
             window.recycle()
@@ -426,7 +423,7 @@ class MemoryRenderingTest {
         try {
             withContext(Dispatchers.Main) {
                 for ((index, pet) in pets.withIndex()) {
-                    val view = PetView(context, 1080, 2400, 288, pet)
+                    val view = context.replayDesktop(pet, PetStage.ADULT)
                     view.layoutParams = WindowManager.LayoutParams().apply { width = 360; height = 360; y = view.bounds.floor }
                     view.render(window)
                     val behavior = behaviorField.get(view) as BaseBehavior
@@ -453,7 +450,7 @@ class MemoryRenderingTest {
                             view.pauseAnimation()
                             assertNull(view.memory?.active)
                         }
-                    } finally { view.pauseAnimation(); behavior.destroy() }
+                    } finally { view.releaseReplay() }
                 }
             }
             sheet.save("memory-desktop.png")

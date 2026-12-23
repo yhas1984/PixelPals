@@ -49,6 +49,14 @@ class ScheduledPetSleep(private val context: Context, private val pet: PetType, 
     var active: Boolean = false
         private set
 
+    internal val settled: Boolean
+        get() = active && motion.activity == CompanionActivity.REST && motion.elapsed >= 2.5f
+
+    /** The first step of this frame already checked eligibility, art, bed and wake requests. */
+    internal fun advanceSettledStep(delta: Float) {
+        motion.advanceScheduledRest(true, delta)
+    }
+
     fun wakeForInteraction(): Int? {
         val nativeFrame: Int? = if (active) art?.restFrameForHandoff(motion, preferences.reducedMotion, restStartsSeated) else null
         awakeUntil = SystemClock.elapsedRealtime() + 60_000L

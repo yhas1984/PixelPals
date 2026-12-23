@@ -68,6 +68,40 @@ class SharedHabitsTest {
         return controller
     }
 
+    @Test fun weekOfAlternatingHostsCountsOnlyCompletedRituals(): Unit {
+        for ((pet, hour, action) in listOf(Triple(PetType.CORGI, 17, CareSceneAction.PLAY),
+            Triple(PetType.GINGER, 13, CareSceneAction.PET), Triple(PetType.LUMI, 22, CareSceneAction.REST))) {
+            val habits = prefs.habits(pet)
+            for (day in 1..3) encounter(pet, action, time(7 - day, hour), day)
+            var lastAnswer = 0L
+            var completedDays = 3
+            for (day in 4..7) {
+                now = time(7 - day, hour) + day * 60_000L
+                val first = if (day % 2 == 0) CareSceneOrigin.ROOM else CareSceneOrigin.OVERLAY
+                val second = if (first == CareSceneOrigin.ROOM) CareSceneOrigin.OVERLAY else CareSceneOrigin.ROOM
+                fun reopen(origin: CareSceneOrigin): CompanionInitiative {
+                    val visit = CompanionMemory(pet, CompanionPreferences(context)) { now }
+                    return CompanionInitiative(pet, InvitationMemory(), { now }, { hour }).apply {
+                        repeat(205) { advance(.1f, status(pet), null, true, visit, origin, true) }
+                    }
+                }
+                val label = "$pet day $day $first"
+                val expected = requireNotNull(habits.description(now, prefs.restSchedule)) { label }
+                assertEquals(label, expected, reopen(first).ritual)
+                now += 5_000L
+                assertNull(label, reopen(second).ritual)
+                // Accept across surfaces, ignore, cancel, then accept across surfaces again.
+                if (day != 5) encounter(pet, action, now, day + 1, cancelled = day == 6)
+                if (day == 4 || day == 7) {
+                    lastAnswer = now
+                    completedDays++
+                }
+                assertEquals(label, lastAnswer, habits.lastResponse())
+                assertEquals(label, completedDays, habits.current(now)?.days)
+            }
+        }
+    }
+
     @Test fun exclusiveRitualsUseOneLocalDateAcrossHostsAndOnlyRealAnswersTeach(): Unit {
         for ((pet, hour, action) in listOf(Triple(PetType.CORGI, 17, CareSceneAction.PLAY),
             Triple(PetType.GINGER, 13, CareSceneAction.PET), Triple(PetType.LUMI, 22, CareSceneAction.REST))) {
