@@ -1,1 +1,1 @@
-Prueba interna: Corgi, Ginger y Lumi ya tienen identidad propia, emociones persistentes, historias de juego, rituales y recuerdos de infancia. Inicio y escritorio comparten la misma intención y el descanso consume mucho menos. La validación de convivencia en dispositivo continúa; no es la versión final.
+Prueba interna: Moki, Taro y Patito estrenan sus primeros instintos, emociones, historias y rituales propios en Inicio y escritorio. También llegan correcciones de arte y movimiento para las tres mascotas. Seguimos validando la convivencia antes de llevarlo a producción.
