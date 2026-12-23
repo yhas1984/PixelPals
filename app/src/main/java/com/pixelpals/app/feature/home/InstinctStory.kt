@@ -2,13 +2,14 @@ package com.pixelpals.app.feature.home
 
 import android.content.SharedPreferences
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.FlightGesture
 import com.pixelpals.app.core.motion.InstinctChapter
 import com.pixelpals.app.core.motion.InstinctClock
 
 /** Only completed actions cross hosts. Positions, animation time and incomplete attempts stay local. */
 internal class InstinctStory(
     private val store: SharedPreferences,
-    pet: PetType,
+    private val pet: PetType,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val key: String = keyFor(pet)
@@ -18,10 +19,14 @@ internal class InstinctStory(
     private var encouraged: Boolean = false
 
     init {
-        require(InstinctClock.supports(pet))
+        require(InstinctClock.supportsContinuity(pet))
     }
 
-    fun begin(afterPlay: Boolean): InstinctChapter? = synchronized(store) {
+    fun begin(afterPlay: Boolean, energy: Int = 100): InstinctChapter? = synchronized(store) {
+        if (FlightGesture.supports(pet) && energy < FlightGesture.GENTLE_ENERGY) {
+            cancel()
+            return null
+        }
         previous = store.getString(key, null)
         encouraged = afterPlay
         chapter = next(previous, clock(), afterPlay)

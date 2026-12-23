@@ -13,7 +13,7 @@ enum class CompanionEmotion(val minutes: Int) {
     SERENE(30), EXCITED(30), CURIOUS(15), CLOSE(60);
 
     companion object {
-        internal fun supports(pet: PetType): Boolean = CompanionBond.supports(pet) || InstinctClock.supports(pet)
+        internal fun supports(pet: PetType): Boolean = CompanionBond.supports(pet) || InstinctClock.supportsContinuity(pet)
 
         internal fun after(action: CareSceneAction): CompanionEmotion? = when (action) {
             CareSceneAction.PLAY -> EXCITED

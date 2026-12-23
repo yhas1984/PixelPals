@@ -6,7 +6,7 @@ import com.pixelpals.app.core.rest.PetRestSchedule
 
 /** Only a winning, recent pattern can become a ritual. Times always follow the local schedule. */
 internal enum class CompanionRitual {
-    BALL, CORNER, GOODNIGHT, LOOKOUT, PINWHEEL, ROUND_TRIP;
+    BALL, CORNER, GOODNIGHT, LOOKOUT, PINWHEEL, ROUND_TRIP, HEART_BUBBLE, STAR_ARCH, FIREWORK;
 
     companion object {
         const val MIN_SCORE = 27
@@ -23,6 +23,9 @@ internal enum class CompanionRitual {
                 PetType.MOKI -> LOOKOUT.takeIf { habit.action == CareSceneAction.PLAY }
                 PetType.TARO -> PINWHEEL.takeIf { habit.action == CareSceneAction.PLAY }
                 PetType.PATITO -> ROUND_TRIP.takeIf { habit.action == CareSceneAction.PLAY }
+                PetType.BLOOP -> HEART_BUBBLE.takeIf { habit.action == CareSceneAction.PLAY }
+                PetType.ANGEL -> STAR_ARCH.takeIf { habit.action == CareSceneAction.PLAY }
+                PetType.DIABLILLO -> FIREWORK.takeIf { habit.action == CareSceneAction.PLAY }
                 PetType.LUMI -> GOODNIGHT.takeIf {
                     rest.enabled && rest.startMinute != rest.endMinute &&
                         (habit.action == CareSceneAction.REST || habit.action == CareSceneAction.PET) &&

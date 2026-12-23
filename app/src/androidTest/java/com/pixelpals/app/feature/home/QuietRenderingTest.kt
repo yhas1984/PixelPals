@@ -42,6 +42,9 @@ class QuietRenderingTest {
     @Test fun secondGroupKeepsRestAndWakeTiming(): Unit =
         verifyRest(listOf(PetType.MOKI, PetType.TARO, PetType.PATITO))
 
+    @Test fun flyersKeepRestAndWakeTiming(): Unit =
+        verifyRest(listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO))
+
     private fun verifyRest(pets: List<PetType>): Unit = runBlocking {
         val report = File(context.cacheDir, "quiet.csv")
         if (profile) report.writeText("pet,stage,room_draws,room_cpu_ns,desktop_frames,desktop_cpu_ns\n")

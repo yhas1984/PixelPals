@@ -21,6 +21,10 @@ object PetArtworkScale {
         PetType.MOKI -> .72f
         PetType.TARO -> .74f
         PetType.PATITO -> .78f
+        // Bloop's round baby silhouette fills 2.4 times the adult's area at 1:1.
+        PetType.BLOOP -> .55f
+        PetType.ANGEL -> .73f
+        PetType.DIABLILLO -> .72f
         else -> 1f
     }
     /** Care atlases have their own source camera, independent of the desktop bank. */
@@ -34,9 +38,14 @@ object PetArtworkScale {
     fun forPet(petType: PetType, stage: PetStage = PetStage.ADULT): Float =
         forPetAdult(petType) * speciesSize(petType, stage) * stageArtworkScale(petType, stage)
 
-    /** Normalize Patito's source occupancy (213 px vs 175 px) before applying [growthScale]. */
+    /** Normalize the source camera before applying [growthScale]. */
     fun stageArtworkScale(petType: PetType, stage: PetStage): Float =
-        if (petType == PetType.PATITO && stage == PetStage.BABY) PATITO_BABY_ARTWORK_SCALE else 1f
+        if (stage == PetStage.ADULT) 1f else when (petType) {
+            PetType.PATITO -> PATITO_BABY_ARTWORK_SCALE
+            // The desktop atlas includes a 16px guard on each side of the original 384px camera.
+            PetType.DIABLILLO -> 416f / 384f
+            else -> 1f
+        }
 
     private fun forPetAdult(petType: PetType): Float = when (petType) {
         PetType.MOKI -> 1.000f          // referencia: idle perch 0.802

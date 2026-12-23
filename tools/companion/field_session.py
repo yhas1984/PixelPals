@@ -11,7 +11,7 @@ import time
 
 PACKAGE = "com.pixelpals.app.debug"
 SCENARIOS = ("inicio", "escritorio", "referencia")
-PETS = ("corgi", "ginger", "lumi", "moki", "taro", "patito")
+PETS = ("corgi", "ginger", "lumi", "moki", "taro", "patito", "bloop", "angel", "diablillo")
 # Restrict process queries to the debug app. Never clear system counters.
 QUERY = f"""
 dumpsys battery

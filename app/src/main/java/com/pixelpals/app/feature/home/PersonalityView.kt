@@ -64,7 +64,7 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
         if (owner != pet) expand(false)
         owner = pet
         sharedDays = personality.days
-        if (InstinctClock.supports(pet)) {
+        if (InstinctClock.supportsContinuity(pet)) {
             visibility = VISIBLE
             title = context.getString(R.string.habit_title)
             toggle.text = title
@@ -93,7 +93,7 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
     }
 
     private fun expand(show: Boolean) {
-        val routinesOnly = owner?.let(InstinctClock::supports) == true
+        val routinesOnly = owner?.let(InstinctClock::supportsContinuity) == true
         details.visibility = if (show && !routinesOnly) VISIBLE else GONE
         routineTitle.visibility = details.visibility
         routines.visibility = if (show) VISIBLE else GONE
@@ -132,7 +132,7 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
         val now = System.currentTimeMillis()
         val habits: List<SharedHabit> = history.highlights(now)
         if (habits.isEmpty()) return context.getString(
-            if (InstinctClock.supports(pet)) R.string.habit_play_learning else R.string.habit_learning, HabitSchedule.MIN_DAYS)
+            if (InstinctClock.supportsContinuity(pet)) R.string.habit_play_learning else R.string.habit_learning, HabitSchedule.MIN_DAYS)
         val pattern: String = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
         val formatter: DateTimeFormatter = DateTimeFormatter.ofPattern(pattern, resources.configuration.locales[0])
         val entries: String = habits.joinToString("\n") { habit ->
@@ -144,8 +144,8 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
                 else -> when (pet) {
                     PetType.CORGI -> R.string.habit_ball
                     PetType.GINGER -> R.string.habit_yarn
-                    PetType.MOKI, PetType.TARO, PetType.PATITO -> R.string.habit_play
-                    else -> R.string.habit_star
+                    PetType.LUMI -> R.string.habit_star
+                    else -> R.string.habit_play
                 }
             }
             context.getString(R.string.habit_entry, formatter.format(time), context.getString(label), habit.days)
@@ -157,6 +157,9 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
             CompanionRitual.LOOKOUT -> R.string.ritual_detail_lookout
             CompanionRitual.PINWHEEL -> R.string.ritual_detail_pinwheel
             CompanionRitual.ROUND_TRIP -> R.string.ritual_detail_round_trip
+            CompanionRitual.HEART_BUBBLE -> R.string.ritual_detail_heart_bubble
+            CompanionRitual.STAR_ARCH -> R.string.ritual_detail_star_arch
+            CompanionRitual.FIREWORK -> R.string.ritual_detail_firework
             null -> R.string.habit_summary
         }
         return entries + "\n\n" + context.getString(explanation)

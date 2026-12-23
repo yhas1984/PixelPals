@@ -40,11 +40,28 @@ El primer gesto autónomo compatible puede utilizar la emoción tras 45 segundos
 
 Para comprobar ambas direcciones, [InstinctEmotionRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/InstinctEmotionRenderingTest.kt) utiliza las vistas de Android con estados de prueba y genera `emotions.png` y `reverse.png`. [InstinctExpressionTest](../../app/src/test/java/com/pixelpals/app/feature/home/InstinctExpressionTest.kt) comprueba las secuencias, las interrupciones y el paso del entusiasmo al reposo. Para comprobar el reinicio, ejecutar `CompanionEmotionsTest#processHandoff` tres veces con el argumento `emotionPhase` en orden `write`, `read` y `verify`.
 
+## Tercera tanda · Bloop, Angel y Diablillo
+
+Las dos edades y las dos vistas usan el mismo registro por mascota. El juego, la caricia, la comida, la limpieza y el descanso generan una emoción cuando termina el cuidado. La curiosidad nace al llegar a una planta o lámpara señalada en Inicio. Allí la mascota reacciona inmediatamente con un gesto suave. El recuerdo queda disponible para una pausa posterior en cualquiera de las vistas.
+
+| Estado | Bloop | Angel | Diablillo |
+| --- | --- | --- | --- |
+| Serenidad | La cría se retrae y el adulto pone una mirada tierna. | Recoge las alas en oración. El adulto mantiene la pose. | La cría aquieta las alas. El adulto añade una sonrisa. |
+| Cercanía | La cría pasa de tímida a tierna. El adulto termina riendo. | La cría extiende la mano y el adulto ofrece una bendición. | La cría sonríe dos veces y el adulto sostiene la sonrisa. |
+| Curiosidad | La cría se asoma dos veces con timidez. El adulto ensaya un susto. | La cría trata de alcanzar el halo y el adulto despliega las alas. | La cría infla dos veces las mejillas y el adulto termina sonriendo. |
+| Entusiasmo | La cría se ríe y vuelve a asomarse. El adulto sorprende y ríe. | La cría da un doble aleteo y el adulto muestra el halo. | La cría ensaya el soplido y sonríe. El adulto prepara el soplido. |
+
+La primera pausa compatible puede usar la emoción a partir de 45 segundos en la otra vista o de tres minutos en la original. El gesto usa la etapa actual, incluso si la mascota creció tras el encuentro. Al comenzar se consume el registro en ambas vistas. Abrir la nube, descansar, activar movimiento reducido o atender una necesidad prioritaria bloquea el inicio. La espera cuenta dentro de la vigencia.
+
+Con entusiasmo de al menos 0,4 se enlaza el gesto de juego de la fase 2 incluso si tocaba alternar a uno suave. Con 45–59 de energía el vuelo posterior siempre es suave. Por debajo de 45 se espera. El entusiasmo más tenue se convierte en una pausa serena. La acción autónoma no vuelve a generar entusiasmo.
+
+[FlightEmotionTest](../../app/src/test/java/com/pixelpals/app/feature/home/FlightEmotionTest.kt) comprueba las 24 secuencias de poses, la elección de vuelo y la continuidad con un reloj controlado y preferencias en memoria. [InstinctEmotionRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/InstinctEmotionRenderingTest.kt) añade las dos direcciones de cambio de vista para las seis combinaciones de etapa y especie. Al ejecutarse en Android genera `flight-emotions.png` y `flight-reverse.png`. Para comprobar el reinicio real se usa el mismo procedimiento de tres procesos de la segunda tanda.
+
 ## Persistencia y restauración
 
 [CompanionEmotions](../../app/src/main/java/com/pixelpals/app/feature/home/CompanionEmotions.kt) guarda por especie un único registro en las preferencias locales del compañero. Incluye la emoción, la intensidad inicial, el origen, el instante y el identificador del evento. Las comprobaciones y la escritura se coordinan entre las dos vistas. Una repetición del último identificador no vuelve a crear un estado ni vuelve a sumar la preferencia. La etapa no forma parte de la clave.
 
-[CompanionResponses](../../app/src/main/java/com/pixelpals/app/feature/home/CompanionResponses.kt) conserva la memoria breve y registra los cuidados confirmados. [DailyRoutine](../../app/src/main/java/com/pixelpals/app/feature/home/DailyRoutine.kt) decide cuándo utilizar la experiencia. [Inicio](../../app/src/main/java/com/pixelpals/app/feature/home/HomeSceneView.kt) y [escritorio](../../app/src/main/java/com/pixelpals/app/PetView.kt) comparten el mismo registro.
+[CompanionResponses](../../app/src/main/java/com/pixelpals/app/feature/home/CompanionResponses.kt) conserva la memoria breve y registra los cuidados confirmados. Para las tres primeras mascotas, [DailyRoutine](../../app/src/main/java/com/pixelpals/app/feature/home/DailyRoutine.kt) decide cuándo utilizar la experiencia. Las otras seis esperan una pausa de [HomeInstinct](../../app/src/main/java/com/pixelpals/app/feature/home/HomeInstinct.kt) o de `PetView`. [Inicio](../../app/src/main/java/com/pixelpals/app/feature/home/HomeSceneView.kt) y [escritorio](../../app/src/main/java/com/pixelpals/app/PetView.kt) comparten el mismo registro.
 
 El [formato de progreso v3](../../app/src/main/java/com/pixelpals/app/data/backup/ProgressBackup.kt) admite un bloque opcional de estados pendientes. Se conserva el instante original. El [restaurador](../../app/src/main/java/com/pixelpals/app/data/backup/ProgressBackupManager.kt) descarta estados vencidos, futuros o ya consumidos en ese dispositivo. Las copias antiguas sin ese bloque arrancan en neutro. Los agradecimientos breves no se exportan y se retira la referencia al encuentro local anterior al restaurar.
 

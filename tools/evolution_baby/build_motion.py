@@ -123,8 +123,43 @@ def build_diablillo() -> None:
     out_dir = ASSETS / 'diablillo' / 'baby'
     out_dir.mkdir(parents=True, exist_ok=True)
     out_png = out_dir / 'diablillo_frames.png'
-    sheet.save(out_png, optimize=True)
-    subprocess.run([sys.executable, str(ROOT / 'tools/clean_diablillo_baby.py'), str(out_png)], check=True)
+    # Matte cleanup uses the original 384px coordinate system. Repartition only
+    # after cleanup: both tips of the wings belong to 1, the flame belongs to 8.
+    cuts = ((0, 368, 783, 1152, 1536, 1920), (0, 384, 768, 1136, 1536, 1920))
+    pad = 16
+    packed = cell + 2 * pad
+    with tempfile.TemporaryDirectory() as scratch:
+        source = Path(scratch) / out_png.name
+        sheet.save(source)
+        subprocess.run([sys.executable, str(ROOT / 'tools/clean_diablillo_baby.py'), source], check=True)
+        args = ['magick', '-size', f'{cols*packed}x{rows*packed}', 'xc:none']
+        for row, boundaries in enumerate(cuts):
+            for col, (start, end) in enumerate(zip(boundaries, boundaries[1:])):
+                # All original pivots receive the same translation, with no resampling.
+                dx = col * packed + pad + start - col * cell
+                dy = row * packed + pad
+                args.extend(['(', source, '-crop', f'{end-start}x{cell}+{start}+{row*cell}',
+                             '+repage', ')', '-geometry', f'+{dx}+{dy}', '-composite'])
+        result = Path(scratch) / 'packed.png'
+        subprocess.run([*args, '-strip', '-depth', '8', f'PNG32:{result}'], check=True)
+        # Re-read the packed PNG. A changed input or a bad seam must fail the build
+        # before the shipped atlas is replaced.
+        import numpy as np
+        original = np.asarray(Image.open(source))
+        output = np.asarray(Image.open(result))
+        for row, boundaries in enumerate(cuts):
+            for col, (start, end) in enumerate(zip(boundaries, boundaries[1:])):
+                frame = output[row*packed:(row+1)*packed, col*packed:(col+1)*packed]
+                offset = pad + start - col * cell
+                before = original[row*cell:(row+1)*cell, start:end]
+                after = frame[pad:pad+cell, offset:offset+end-start]
+                if not np.array_equal(before, after):
+                    raise ValueError(f"Diablillo row {row} col {col}: pixels changed during packing")
+                y, x = np.where(frame[:, :, 3] > 16)
+                if not x.size or min(x.min(), y.min(), packed-1-x.max(), packed-1-y.max()) < 8:
+                    raise ValueError(f"Diablillo row {row} col {col}: review source boundaries")
+        out_png.write_bytes(result.read_bytes())
+    cell = packed
     hints = json.loads((ASSETS / 'moki/moki_sheet_v1.json').read_text()).get('renderHints', {})
     clips = [
         {'id': 'idle', 'frames': [0, 1], 'loop': True, 'frameDurationMs': 500},

@@ -2,6 +2,7 @@ package com.pixelpals.app.feature.home
 
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.DuckHop
+import com.pixelpals.app.core.motion.FlightGesture
 import com.pixelpals.app.core.motion.InstinctChapter
 import com.pixelpals.app.core.motion.InstinctClock
 import com.pixelpals.app.core.motion.MokiHunt
@@ -34,6 +35,9 @@ internal class HomeInstinct(
     var hunt: MokiHunt? = null
         private set
     val insect = if (pet == PetType.MOKI) MokiInsect(stage) else null
+    private var gentleNext: Boolean = false
+    var flight: FlightGesture? = null
+        private set
     var hop: DuckHop? = null
         private set
     var expression: InstinctExpression? = null
@@ -45,16 +49,22 @@ internal class HomeInstinct(
         private set
     var indicated: HomeDecorationEntity? = null
         private set
-    val active: Boolean get() = hunt != null || hop != null || visit != null || expression != null || indicated != null
-    val frame: Int? get() = expression?.frame ?: hunt?.frame ?: hop?.frame ?: if (visit == Visit.WATCH)
+    val active: Boolean get() = flight != null || hunt != null || hop != null || visit != null || expression != null || indicated != null
+    val frame: Int? get() = flight?.frame ?: expression?.frame ?: hunt?.frame ?: hop?.frame ?: if (visit == Visit.WATCH)
         36 + (watch / TaroPinwheel.STEP).toInt().coerceIn(0, 3) else null
     val watching: Boolean get() = visit == Visit.WATCH
+
+    fun onHostHidden(): Unit {
+        clock.onHostHidden()
+        cancel()
+    }
 
     fun cancel() {
         story?.cancel()
         ritual = null
         if (!active) return
         motion.finishExcursion(hop?.leftward ?: motion.isFacingLeft, hop?.x ?: motion.x, motion.y)
+        flight = null
         hunt = null
         hop = null
         wheel = null
@@ -92,7 +102,7 @@ internal class HomeInstinct(
             .firstOrNull { x -> nearby.none { abs(x - HomeGrid.centerX(it.column)) < clearance } } ?: motion.x
     }
 
-    fun advance(dt: Float, allowed: Boolean, items: List<HomeDecorationEntity>, tempo: Float): Boolean {
+    fun advance(dt: Float, allowed: Boolean, items: List<HomeDecorationEntity>, tempo: Float, energy: Int = 100): Boolean {
         wheelTurn = 0f
         if (!allowed || (wheel ?: indicated)?.let { it !in items } == true) {
             cancel()
@@ -104,7 +114,8 @@ internal class HomeInstinct(
             if (motion.activity == CompanionActivity.OBSERVE) {
                 indicated = null
                 onReached()
-                expression = InstinctExpression(pet, stage, EmotionalEffect(CompanionEmotion.CURIOUS, .85f))
+                if (FlightGesture.supports(pet)) flight = FlightGesture(pet, stage, gentle = true)
+                else expression = InstinctExpression(pet, stage, EmotionalEffect(CompanionEmotion.CURIOUS, .85f))
                 clock.started()
             }
             return true
@@ -115,6 +126,15 @@ internal class HomeInstinct(
                 motion.activity != CompanionActivity.OBSERVE || motion.isTurning) return false
             clock.started()
             expression = claimEmotion()?.let { InstinctExpression(pet, stage, it) }
+        }
+        flight?.let { gesture ->
+            if ((gesture.ritual || gesture.chapter != null) && (!canTellStory() || energy < FlightGesture.GENTLE_ENERGY)) {
+                cancel()
+            } else if (!gesture.advance(dt)) {
+                gentleNext = !gesture.gentle
+                finishOuting()
+            }
+            return true
         }
         val afterPlay: Boolean = expression?.continuesToPlay == true
         expression?.let {
@@ -128,7 +148,12 @@ internal class HomeInstinct(
         if (!active) {
             if (canTellStory()) {
                 if (!afterPlay) ritual = claimRitual()
-                if (ritual == null) story?.begin(afterPlay)
+                if (ritual == null) story?.begin(afterPlay, energy)
+            }
+            if (FlightGesture.supports(pet)) {
+                flight = if (ritual != null) FlightGesture.ritual(pet, stage)
+                    else FlightGesture.spontaneous(pet, stage, energy, gentleNext, afterPlay, chapter)
+                return true
             }
             val size = 290f * PetArtworkScale.speciesSize(pet, stage)
             when (pet) {

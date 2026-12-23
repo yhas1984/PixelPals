@@ -2,14 +2,14 @@
   "version": 2,
   "petId": "diablillo",
   "atlasPath": "pets/diablillo/baby/diablillo_frames.png",
-  "frameWidth": 384,
-  "frameHeight": 384,
+  "frameWidth": 416,
+  "frameHeight": 416,
   "columns": 5,
   "rows": 2,
   "frameCount": 10,
   "pivot": {
-    "x": 192,
-    "y": 192
+    "x": 208,
+    "y": 208
   },
   "renderHints": {
     "innerTransparentPaddingPx": 8,

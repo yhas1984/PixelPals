@@ -196,9 +196,61 @@ Moki, Taro y Patito aprenden la hora de jugar en Inicio y escritorio. [Los ritua
 
 Moki, Taro y Patito en ambas etapas completaron el [recorrido sobre el lanzador del OnePlus](FASE-6-CONVIVENCIA-MOKI-TARO-PATITO.md). Se comprobó el paso de emociones entre vistas, el cierre de la nube y la recuperación de historias interrumpidas. Quedan pendientes el [diario de siete días](CONVIVENCIA-FASE-6.csv) y la autonomía sin cable.
 
-### Seis mascotas restantes
+### Tercera tanda · Fases 1 y 1.1 de auditoría y corrección visual
 
-Incorporar después a **Bloop, Angel, Diablillo, Yuki, Menta y Tela**. Definir su identidad con el arte y la locomoción que ya poseen. Cada incorporación seguirá el mismo recorrido.
+La [auditoría de Bloop, Angel y Diablillo](FASE-1-RECURSOS-BLOOP-ANGEL-DIABLILLO.md) cubre bebé y adulto en Inicio y escritorio. La fase 1.1 recupera las alas y la llama de Diablillo bebé, ocho objetos y el apoyo en las camas. Las crías ya se ven más pequeñas en las dos vistas. Las pruebas de dibujo del OnePlus sirven de referencia para diseñar los gestos de cada especie.
+
+### Tercera tanda · Fase 2 de diferenciación
+
+[Previsualización local de los seis gestos](../../artifacts/tercera-tanda/fase-2/gestos.mp4). Usa el arte original y [muestras a 60 Hz](../../artifacts/tercera-tanda/fase-2/samples.csv) de la secuencia de Kotlin. La primera mitad muestra la versión enérgica y la segunda la tranquila. La simulación omite el fondo de Inicio, la trayectoria previa del vuelo y las preferencias del teléfono.
+
+| Mascota | Bebé | Adulto | Variante tranquila |
+| --- | --- | --- | --- |
+| Bloop | Se asoma, se retrae con timidez, se hace translúcido y vuelve con una risa y una mirada tierna. | Se difumina más, reaparece con un susto y acaba riéndose. | Se asoma y se acerca con ternura. Mantiene la opacidad. |
+| Angel | Hace un segundo aleteo, recoge las manos y busca una luz. | Se recoge más tiempo y abre las alas para repartir tres luces. | Ofrece una sola luz durante menos tiempo. |
+| Diablillo | Prueba el soplido, duda y retrocede al lanzar una llama de 0,27 s. | Mantiene el soplido 0,56 s, con menos retroceso, y sonríe. | Infla las mejillas y deja escapar una chispa sin llamarada. |
+
+[FlightGesture](../../app/src/main/java/com/pixelpals/app/core/motion/FlightGesture.kt) define los tiempos base y las poses para ambas vistas. [FlightFrames](../../app/src/main/java/com/pixelpals/app/core/visuals/FlightFrames.kt) mantiene el mismo orden de imágenes de Bloop y Diablillo adulto. La cría de Diablillo usa su atlas corregido. [FlightGesturePainter](../../app/src/main/java/com/pixelpals/app/core/visuals/FlightGesturePainter.kt) añade burbujas, luces y brasas en el lienzo de la mascota.
+
+- [Inicio](../../app/src/main/java/com/pixelpals/app/feature/home/HomeInstinct.kt) espera a que la mascota se detenga a observar. Al señalar una planta o lámpara válida en la habitación, la mascota se acerca antes de ejecutar la variante tranquila. Si el objeto desaparece durante el recorrido, se cancela la visita.
+- [Escritorio](../../app/src/main/java/com/pixelpals/app/feature/overlay/behavior/FlyingBehavior.kt) espera a que Bloop flote fuera de su travesura, Angel se mantenga en el aire o Diablillo esté en vuelo normal. Al terminar libera el control y restaura la pose previa y su orientación. Durante el gesto la ventana permanece quieta.
+- El primer intento llega tras 8–14 s disponibles, los siguientes tras 32–56 s. Se alternan las versiones al terminar. Entre 45 y 59 de energía solo aparece la tranquila. El sueño, las necesidades prioritarias, el movimiento reducido y la energía inferior a 45 bloquean estos gestos. Los tiempos dependen del ritmo de animación y de encontrar una pausa adecuada. Los controles de cuidados conservan prioridad.
+- La alternancia es local a la vista. La fase 3 añade el recuerdo compartido. La fase 4 añade historias. Los rituales de estas tres especies quedan para la fase 5. No se asignan premios ni se modifica la partida por ejecutar una animación.
+
+**Verificación de la fase 2.** Se compilaron las fuentes Kotlin de debug y release con Kotlin 2.3.21 y las dependencias y clases generadas disponibles localmente. JUnitCore ejecutó [652 pruebas debug](../../artifacts/tercera-tanda/fase-2/jvm-debug.txt) y [641 release](../../artifacts/tercera-tanda/fase-2/jvm-release.txt). [FlightGestureTest](../../app/src/test/java/com/pixelpals/app/feature/home/FlightGestureTest.kt) cubre el orden, la diferencia de edad, la alternancia, la energía, la cancelación y las visitas. La [comprobación geométrica](../../artifacts/tercera-tanda/fase-2/geometry.txt) proyectó 1.855 muestras de los cuerpos sobre sus ventanas de escritorio con sprite de 192 px. El margen mínimo estimado fue de 19,65 px. Se usaron los recuadros de las siluetas de la fase 1.1. La medición excluye las partículas y los cosméticos.
+
+**Validación posterior en el OnePlus.** En la fase 4 se ejecutó [SpeciesInstinctRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/SpeciesInstinctRenderingTest.kt) para la nube de cuidados y las seis combinaciones de etapa y especie. [Lámina de gestos](../../artifacts/tercera-tanda/fase-4/flight-gestures.png).
+
+### Tercera tanda · Fase 3 de estados emocionales persistentes
+
+Bloop, Angel y Diablillo ya conservan una experiencia reciente entre Inicio y escritorio y al pasar de bebé a adulto. La [tabla de gestos por especie y etapa](FASE-2-ESTADOS-EMOCIONALES.md#tercera-tanda--bloop-angel-y-diablillo) cubre serenidad, cercanía, curiosidad y entusiasmo. Una sola vista puede utilizar cada experiencia. La copia de progreso v3 admite los estados de las nueve mascotas sin cambiar de formato.
+
+**Verificación local.** Se compilaron las fuentes Kotlin de debug y release con Kotlin 2.3.21, dependencias locales y clases generadas disponibles. JUnitCore ejecutó [656 pruebas debug](../../artifacts/tercera-tanda/fase-3/jvm-debug.txt) y [645 release](../../artifacts/tercera-tanda/fase-3/jvm-release.txt). [FlightEmotionTest](../../app/src/test/java/com/pixelpals/app/feature/home/FlightEmotionTest.kt) cubre las diferencias entre etapas, los cuidados, la llegada a la decoración, el cambio de vista y el consumo único con preferencias en memoria.
+
+**Validación posterior en el OnePlus.** Durante la fase 4 se ejecutaron [InstinctEmotionRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/InstinctEmotionRenderingTest.kt) y [CompanionEmotionsTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/CompanionEmotionsTest.kt). Las [poses emocionales](../../artifacts/tercera-tanda/fase-4/flight-emotions.png) y la [prueba en sentido inverso](../../artifacts/tercera-tanda/fase-4/flight-reverse.png) cubren ambas vistas. Se probó el reinicio en tres procesos distintos.
+
+### Tercera tanda · Fase 4 de historias emergentes
+
+Bloop ensaya cómo desaparecer y volver. Angel aprende a compartir su luz. Diablillo aprende a sostener una llama. La [guía de historias](FASE-3-HISTORIAS.md#tercera-tanda--bloop-angel-y-diablillo) describe las diferencias de edad, las dos variantes de práctica y cómo continuar en otra vista. Las historias se guardan por mascota, solo al concluir cada capítulo.
+
+- [Historia iniciada en la habitación](../../artifacts/tercera-tanda/fase-4/flight-room-story.png) y [en el escritorio](../../artifacts/tercera-tanda/fase-4/flight-desktop-story.png). Las dos columnas centrales muestran alternativas a partir del mismo descubrimiento.
+- [Compilación en la copia aislada](../../artifacts/tercera-tanda/fase-4/build.txt), [JVM debug](../../artifacts/tercera-tanda/fase-4/jvm-debug.csv), [JVM release](../../artifacts/tercera-tanda/fase-4/jvm-release.csv) y [pruebas Android](../../artifacts/tercera-tanda/fase-4/device.txt).
+- En el OnePlus las pruebas dibujan las vistas Android sobre lienzos con dimensiones controladas. Queda para convivencia diaria observar el movimiento en el lanzador real, los intervalos y la frecuencia de interrupciones.
+
+### Tercera tanda · Fase 5 de rituales exclusivos
+
+Bloop une dos burbujas en un corazón, Angel acerca una estrella a la mano y Diablillo sopla una brasa que estalla en chispas. Cada mascota aprende su hora de juego al completar **Jugar** en días distintos. La [guía de rituales](FASE-4-RITUALES.md#tercera-tanda--bloop-angel-y-diablillo) explica cómo probarlos y qué cambia al crecer.
+
+- [Inicio y escritorio durante y después del ritual](../../artifacts/tercera-tanda/fase-5/flight-rituals.png) y [seis momentos de cada gesto en el escritorio](../../artifacts/tercera-tanda/fase-5/flight-sequence.png).
+- [Compilación](../../artifacts/tercera-tanda/fase-5/build.txt), [JVM debug](../../artifacts/tercera-tanda/fase-5/jvm-debug.csv) y [JVM release](../../artifacts/tercera-tanda/fase-5/jvm-release.csv).
+
+### Tercera tanda · Fase 6 de consolidación y convivencia
+
+Bloop, Angel y Diablillo, bebés y adultos, completaron el [recorrido instrumentado sobre el lanzador del OnePlus](FASE-6-CONVIVENCIA-BLOOP-ANGEL-DIABLILLO.md). Tras corregir los gestos que se adelantaban al regresar a una vista, los 114 cambios simulados respetaron al menos cinco segundos de pausa. Queda repetir las esperas de Bloop y Angel adultos al volver a Inicio, completar el [diario de convivencia](CONVIVENCIA-FASE-6-BLOOP-ANGEL-DIABLILLO.csv) y medir la autonomía en un dispositivo con batería fiable.
+
+### Tres mascotas restantes
+
+Incorporar después a **Yuki, Menta y Tela**. Definir su identidad con el arte y la locomoción que ya poseen. Cada incorporación seguirá el mismo recorrido.
 
 1. Inventariar las poses bebé y adulto, juguetes, cuidados, necesidades y limitaciones de movimiento.
 2. Diseñar una reacción distintiva, una historia y un ritual que tengan sentido para esa especie.

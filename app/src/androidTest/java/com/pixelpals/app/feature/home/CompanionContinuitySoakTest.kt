@@ -38,7 +38,8 @@ class CompanionContinuitySoakTest {
             for ((pet, hour, action) in listOf(Triple(PetType.CORGI, 17, CareSceneAction.PLAY),
                 Triple(PetType.GINGER, 13, CareSceneAction.PET), Triple(PetType.LUMI, 22, CareSceneAction.REST),
                 Triple(PetType.MOKI, 11, CareSceneAction.PLAY), Triple(PetType.TARO, 9, CareSceneAction.PLAY),
-                Triple(PetType.PATITO, 16, CareSceneAction.PLAY))) {
+                Triple(PetType.PATITO, 16, CareSceneAction.PLAY), Triple(PetType.BLOOP, 12, CareSceneAction.PLAY),
+                Triple(PetType.ANGEL, 10, CareSceneAction.PLAY), Triple(PetType.DIABLILLO, 18, CareSceneAction.PLAY))) {
                 val now = day.atTime(hour, 10).toInstant(ZoneOffset.UTC).toEpochMilli()
                 fun habits() = SharedHabits(store, pet) { ZoneOffset.UTC }
                 if (mode != "read") {
@@ -69,7 +70,12 @@ class CompanionContinuitySoakTest {
     }
 
     /** Alternate the two rendering paths. Use a separate tile so desktop clipping is real. */
-    @Test fun alternatingRestDoesNotBlockWaking(): Unit = runBlocking {
+    @Test fun alternatingRestDoesNotBlockWaking(): Unit = verifyRestCycles(pets, "companion-rest.png")
+
+    @Test fun flyingCompanionsWakeAfterRepeatedRest(): Unit = verifyRestCycles(
+        listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO), "flyer-rest.png")
+
+    private fun verifyRestCycles(group: List<PetType>, outputName: String): Unit = runBlocking {
         val sheet = Bitmap.createBitmap(1280, 960, Bitmap.Config.ARGB_8888)
         val tile = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
         val output = Canvas(sheet)
@@ -77,7 +83,7 @@ class CompanionContinuitySoakTest {
         try {
             val prefs = CompanionPreferences(context)
             for ((stageIndex, stage) in PetStage.entries.withIndex()) {
-                for ((petIndex, pet) in pets.withIndex()) {
+                for ((petIndex, pet) in group.withIndex()) {
                     val home = withContext(Dispatchers.Main) { HomeSceneView(context) }
                     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
                     val desktop = ScheduledPetSleep(context, pet, scope)
@@ -138,7 +144,7 @@ class CompanionContinuitySoakTest {
                     }
                 }
             }
-            File(context.cacheDir, "companion-rest.png").outputStream().use {
+            File(context.cacheDir, outputName).outputStream().use {
                 check(sheet.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         } finally {

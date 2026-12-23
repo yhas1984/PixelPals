@@ -113,7 +113,13 @@ class LauncherContinuityTest {
         out.appendText("$label,$host,$elapsed,$cpu,${Debug.getPss()},${Debug.getNativeHeapAllocatedSize() / 1024}\n")
     }
 
-    @Test fun instinctsOnLauncher(): Unit = runBlocking {
+    @Test fun instinctsOnLauncher(): Unit =
+        verifyLauncher(listOf(PetType.MOKI, PetType.TARO, PetType.PATITO))
+
+    @Test fun flyersOnLauncher(): Unit =
+        verifyLauncher(listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO))
+
+    private fun verifyLauncher(group: List<PetType>): Unit = runBlocking {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue(context.packageName == args.getString("disposablePackage"))
         check(context.packageName.startsWith("com.pixelpals.app.backupqa") && !PetService.isRunning)
@@ -124,10 +130,14 @@ class LauncherContinuityTest {
         val store = context.getSharedPreferences("pixelpals_companion", Context.MODE_PRIVATE)
         val out = File(context.cacheDir, "instinct-launcher.csv")
         out.writeText("pet,stage,host,latency_ms,cpu_ms,pss_kib,native_kib\n")
-        val group = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
+        val onlyCase: String? = args.getString("onlyCase")
+        require(onlyCase == null || group.any { pet -> PetStage.entries.any { "$pet,$it" == onlyCase } })
         for (stage in PetStage.entries) for (pet in group) {
             val label = "$pet,$stage"
-            if (args.getString("onlyCase")?.let { it != label } == true) continue
+            if (onlyCase != null && onlyCase != label) continue
+            // Start each age with the same completed chapter, even when retrying a single case.
+            val key: String = InstinctStory.keyFor(pet)
+            store.edit().putString(key, "DISCOVERY:${System.currentTimeMillis() - 3_600_000L}").apply()
             check(PetGrowthStore(context).debugSetStage(pet, stage))
             lateinit var desktop: PetView
             fun seed(origin: CareSceneOrigin, action: CareSceneAction) {
@@ -170,8 +180,11 @@ class LauncherContinuityTest {
                                     assertNull(desktop.instinctExpression)
                                     assertNull(prefs.emotions(pet).snapshot(System.currentTimeMillis()))
                                     await("$label play") { scene.instinct?.chapter != null }
+                                    assertEquals(label, com.pixelpals.app.core.motion.InstinctChapter.SHARED_PRACTICE,
+                                        scene.instinct?.chapter)
                                     assertEquals(0L, scene.quietFrameDelayMs())
                                     await("$label finish", 45_000L) { scene.instinct?.active == false }
+                                    assertEquals(label, "SHARED_PRACTICE", store.getString(key, null)?.substringBefore(':'))
                                 }
                             } finally {
                                 scene.pause()

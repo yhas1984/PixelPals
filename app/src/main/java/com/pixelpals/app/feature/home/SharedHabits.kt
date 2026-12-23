@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.home
 import android.content.SharedPreferences
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.FlightGesture
 import com.pixelpals.app.core.motion.InstinctClock
 import com.pixelpals.app.core.rest.PetRestSchedule
 import java.time.Instant
@@ -18,7 +19,7 @@ internal class SharedHabits(private val store: SharedPreferences, private val pe
     private val ritualTime = "ritual_time_${pet.name}"
     private val ritualAction = "ritual_action_${pet.name}"
     private val responseTime = "ritual_response_${pet.name}"
-    private val isInstinct: Boolean = InstinctClock.supports(pet)
+    private val isInstinct: Boolean = InstinctClock.supportsContinuity(pet)
     private val supported: Boolean = isInstinct || CompanionBond.supports(pet)
     private val encounterKey: String = if (isInstinct) "habit_encounter_${pet.name}" else CompanionResponses.encounterKey(pet)
 
@@ -70,7 +71,8 @@ internal class SharedHabits(private val store: SharedPreferences, private val pe
 
     /** Called at a planted pause. Failed starts leave today's ritual available to either host. */
     fun startInstinct(now: Long, rest: PetRestSchedule, energy: Int, start: () -> Boolean): CompanionRitual? {
-        if (!isInstinct || energy < 50 || !canOffer(now)) return null
+        val minimum = if (FlightGesture.supports(pet)) FlightGesture.GENTLE_ENERGY else 50
+        if (!isInstinct || energy < minimum || !canOffer(now)) return null
         val habit: SharedHabit = current(now) ?: return null
         val learned: CompanionRitual = ritual(habit, now, rest) ?: return null
         return learned.takeIf { present(habit, now, start) }

@@ -1,6 +1,8 @@
 package com.pixelpals.app.feature.overlay.behavior
 
 import com.pixelpals.app.core.domain.PetState
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.FlightGesture
 import com.pixelpals.app.core.motion.PetRandom
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -10,7 +12,7 @@ import kotlin.math.sin
 class AngelBehavior(
     bridge: PetViewBridge,
     override val random: PetRandom,
-) : BaseBehavior(bridge, random) {
+) : FlyingBehavior(bridge, random, PetType.ANGEL) {
     private val restFade = com.pixelpals.app.core.rest.RestFadeTransition()
     private var scheduledRestRequested: Boolean = false
     override fun onScheduledRestRequested(requested: Boolean) {
@@ -84,7 +86,10 @@ class AngelBehavior(
         loadSpriteSheetAssetAsync(ATLAS_SPEC_PATH)
     }
 
-    override fun updateIdle(dt: Float) {
+    override fun canPauseFlight(): Boolean =
+        !scheduledRestRequested && mode == Mode.HOVER && !restFade.active && modeTimer > .25f
+
+    override fun updateFlight(dt: Float) {
         if (isLoading || spriteSheetBitmap == null || spriteFrameRects.isEmpty()) return
         initializePosition()
         val step = dt.coerceIn(0f, 1f / 30f)
@@ -108,7 +113,7 @@ class AngelBehavior(
         flightTargetY = flightTargetY.coerceIn(preferredTop(), preferredBottom())
         if (scheduledRestRequested) settleForRest(dt)
         else steer(dt, accelerationRatio = 0.34f, damping = 3.6f, maxSpeedRatio = 0.22f)
-        bridge.currentFrame = FRAME_HOVER_START + ((time / HOVER_FRAME_SECONDS).toInt() % 4)
+        bridge.currentFrame = FlightGesture.angelHoverFrame(bridge.petStage, (time / HOVER_FRAME_SECONDS).toInt() % 4)
         applyUprightAttitude(maxTilt = 3.5f)
         bridge.animOffsetY = sin(time * 1.7f) * 4f
         if (!scheduledRestRequested && modeTimer >= modeDuration) startCruise()
@@ -392,7 +397,6 @@ class AngelBehavior(
 
     private companion object {
         const val ATLAS_SPEC_PATH = "pets/angel/angel_sheet_v4.json"
-        const val FRAME_HOVER_START = 0
         const val FRAME_FLIGHT_START = 4
         const val FRAME_GLIDE_START = 6
         const val FRAME_GRACE_START = 8

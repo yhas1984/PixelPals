@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.motion.FlightGesture
 import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.HomeDecorationEntity
@@ -31,6 +32,7 @@ import org.junit.runner.RunWith
 class SpeciesInstinctRenderingTest {
     private val context = IsolatedHomeContext(InstrumentationRegistry.getInstrumentation().targetContext)
     private val pets = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
+    private val flyers = listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)
     private val poses = mapOf(PetType.MOKI to listOf(13, 14), PetType.TARO to listOf(36, 38),
         PetType.PATITO to listOf(9, 6))
 
@@ -38,29 +40,26 @@ class SpeciesInstinctRenderingTest {
         fun field(name: String) = PetView::class.java.getDeclaredField(name).apply { isAccessible = true }
         val update = PetView::class.java.getDeclaredMethod("update", Float::class.javaPrimitiveType)
             .apply { isAccessible = true }
-        val bitmap = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(266, 266, Bitmap.Config.ARGB_8888)
         try {
             CompanionPreferences(context).apply {
                 reducedMotion = false
                 restSchedule = restSchedule.copy(enabled = false, followDoNotDisturb = false)
             }
             withContext(Dispatchers.Main) {
-                for (pet in pets) for (stage in PetStage.entries) {
+                for (pet in pets + flyers) for (stage in PetStage.entries) {
+                    val side = PetArtworkScale.overlayWindowSize(pet, 192, stage)
                     val view = context.replayDesktop(pet, stage, 192, SeededPetRandom(12))
                     try {
                         view.layoutParams = WindowManager.LayoutParams().apply {
-                            width = 240
-                            height = 240
+                            width = side
+                            height = side
                             x = 340
-                            y = view.bounds.floor - 24
+                            y = if (pet in flyers) 550 else view.bounds.floor - 24
                         }
-                        view.layout(0, 0, 240, 240)
+                        view.layout(0, 0, side, side)
                         view.draw(Canvas(bitmap))
-                        val actor = field("behaviorLazy").get(view) as BaseBehavior
-                        val loading = BaseBehavior::class.java.getDeclaredField("isLoading").apply { isAccessible = true }
-                        withTimeout(10_000) {
-                            while (loading.getBoolean(actor) || !field("statusLoaded").getBoolean(view)) delay(25)
-                        }
+                        val actor = view.awaitInstinctActor()
                         view.petStatus = TestPetBridge(context, pet).petStatus
                         view.hideBubble()
                         field("isAnimating").setBoolean(view, true)
@@ -84,6 +83,14 @@ class SpeciesInstinctRenderingTest {
                         cloud = true
                         update.invoke(view, .032f)
                         assertFalse(actor.instinctActive)
+                        if (pet in flyers) {
+                            assertNull(requireNotNull(view.instinctStory).chapter)
+                            assertEquals(com.pixelpals.app.core.motion.InstinctChapter.DISCOVERY,
+                                CompanionPreferences(context).story(pet).begin(false))
+                            assertNull(view.instinctRitual)
+                            assertNull(view.instinctExpression)
+                            assertEquals(1f, view.animAlpha, .001f)
+                        }
                         repeat(40) { update.invoke(view, .032f) }
                         if (pet == PetType.PATITO) assertEquals(view.groundY, view.windowY)
                     } finally {
@@ -124,17 +131,33 @@ class SpeciesInstinctRenderingTest {
     }
 
     @Test fun bothAgesCanFinishTheirOwnOutingOnBothSurfaces() = runBlocking {
-        val sheet = Bitmap.createBitmap(1200, 1812, Bitmap.Config.ARGB_8888)
+        renderOutings(pets, "instincts.png")
+    }
+
+    @Test fun bothAgesShareTheirFlightGesturesAcrossSurfaces() = runBlocking {
+        renderOutings(flyers, "flight-gestures.png")
+    }
+
+    private fun sampleFrames(pet: PetType, stage: PetStage): List<Int> = when (pet) {
+        PetType.BLOOP -> if (stage == PetStage.BABY) listOf(4, 5) else listOf(6, 2)
+        PetType.ANGEL -> listOf(10, if (stage == PetStage.BABY) 12 else 9)
+        PetType.DIABLILLO -> listOf(7, 8)
+        else -> poses.getValue(pet)
+    }
+
+    private suspend fun renderOutings(group: List<PetType>, name: String) {
+        val sheet = Bitmap.createBitmap(1250, 1812, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)
         canvas.drawColor(Color.rgb(38, 37, 58))
         val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 19f }
         try {
             withContext(Dispatchers.Main) {
+                CompanionPreferences(context).reducedMotion = false
                 val scene = HomeSceneView(context).apply { reviewSeed = 42 }
                 scene.measure(View.MeasureSpec.makeMeasureSpec(350, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(266, View.MeasureSpec.EXACTLY))
                 scene.layout(0, 0, 350, 266)
-                for ((i, pet) in pets.withIndex()) for ((j, stage) in PetStage.entries.withIndex()) {
+                for ((i, pet) in group.withIndex()) for ((j, stage) in PetStage.entries.withIndex()) {
                     canvas.save()
                     canvas.translate(0f, (2 * i + j) * 302f)
                     val age = if (stage == PetStage.BABY) "Bebé" else "Adulto"
@@ -145,10 +168,11 @@ class SpeciesInstinctRenderingTest {
                         listOf(HomeDecorationEntity("taro", "pinwheel", 4, 2)) else emptyList()
                     scene.loadPet(pet, stage)
                     val action = requireNotNull(scene.instinct)
+                    val expected = sampleFrames(pet, stage)
                     var slot = 0
                     for (tick in 1..6000) {
                         scene.advanceScene(32)
-                        if (slot < 2 && action.frame == poses.getValue(pet)[slot]) {
+                        if (slot < 2 && action.frame == expected[slot] && (action.flight?.phase ?: 1f) >= .5f) {
                             canvas.save()
                             canvas.translate(slot * 354f, 0f)
                             canvas.clipRect(0, 0, 350, 266)
@@ -165,7 +189,7 @@ class SpeciesInstinctRenderingTest {
                 }
                 scene.releasePet()
             }
-            File(context.cacheDir, "instincts.png").outputStream().use {
+            File(context.cacheDir, name).outputStream().use {
                 check(sheet.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         } finally {
@@ -176,11 +200,15 @@ class SpeciesInstinctRenderingTest {
 
     private suspend fun desktop(canvas: Canvas, pet: PetType, stage: PetStage) {
         val bridge = TestPetBridge(context, pet, 192, PetArtworkScale.forPet(pet, stage), pet, stage)
-        bridge.layout(0, 0, 240, 240)
+        val side = PetArtworkScale.overlayWindowSize(pet, 192, stage)
+        val expected = sampleFrames(pet, stage)
+        bridge.layout(0, 0, side, side)
         val actor = PetBehaviorFactory.create(pet, bridge, SeededPetRandom(12)) as BaseBehavior
         try {
-            val field = BaseBehavior::class.java.getDeclaredField("spriteSheetSpec").apply { isAccessible = true }
-            withTimeout(10_000) { while (field.get(actor) == null) delay(25) }
+            val field = BaseBehavior::class.java.getDeclaredField("isLoading").apply { isAccessible = true }
+            withTimeout(10_000) {
+                while (field.getBoolean(actor) || pet in flyers && actor.resourceIds.isNotEmpty() && !actor.readyForInstinct) delay(25)
+            }
             var started = false
             for (tick in 1..800) {
                 actor.updateIdle(.032f)
@@ -198,16 +226,19 @@ class SpeciesInstinctRenderingTest {
                 if (pet == PetType.MOKI && actor.instinctActive && bridge.currentFrame == 13 && tick % 4 == 0)
                     checkInsect(bridge, actor)
                 if (bridge.windowY < bridge.groundY - 5) lifted = true
-                if (slot < 2 && bridge.currentFrame == poses.getValue(pet)[slot]) {
+                val gesture: FlightGesture? = (actor as? com.pixelpals.app.feature.overlay.behavior.FlyingBehavior)?.gesture
+                if (slot < 2 && bridge.currentFrame == expected[slot] && (gesture?.phase ?: 1f) >= .5f) {
                     canvas.save()
-                    canvas.translate(710f + slot * 244f, 13f)
-                    canvas.clipRect(0, 0, 240, 240)
-                    actor.onDraw(canvas, 120f, 120f)
+                    canvas.translate(710f + slot * 270f, (266 - side) / 2f)
+                    canvas.clipRect(0, 0, side, side)
+                    actor.onDraw(canvas, side / 2f, side / 2f)
                     canvas.restore()
                     slot++
                 }
-                assertEquals(1f, kotlin.math.abs(bridge.animScaleX), .001f)
-                assertEquals(1f, bridge.animScaleY, .001f)
+                if (actor.instinctActive) {
+                    assertEquals(1f, kotlin.math.abs(bridge.animScaleX), .001f)
+                    assertEquals(1f, bridge.animScaleY, .001f)
+                }
                 if (slot == 2 && !actor.instinctActive) break
             }
             assertEquals("$pet $stage desktop poses", 2, slot)

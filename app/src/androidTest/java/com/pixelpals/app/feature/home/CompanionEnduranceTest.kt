@@ -79,6 +79,10 @@ class CompanionEnduranceTest {
 
     private val second = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
 
+    private val flyers: List<PetType> = listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)
+
+    @Test fun flyersReleaseBothAges(): Unit = verifyRelease(flyers, true)
+
     @Test fun secondGroupReleasesBothAges(): Unit = verifyRelease(second, true)
 
     private fun verifyRelease(pets: List<PetType>, bothAges: Boolean): Unit = runBlocking {
@@ -143,8 +147,10 @@ class CompanionEnduranceTest {
             val home = CompanionHomeEntity(status.petId, desktopObject = "fern")
             scene.layout(0, 0, 1000, 760)
             scene.reviewHour = roomHour
+            if (pet in flyers) scene.reviewSeed = 42
             scene.onInvitation = {}
             scene.loadPet(pet, view.petStage)
+            scene.reviewSeed = null
             scene.home = home
             scene.placements = listOf(HomeDecorationEntity(status.petId, "fern", 4, 2))
             scene.invitationStatus = status
@@ -157,7 +163,7 @@ class CompanionEnduranceTest {
             }
             view.layout(0, 0, 360, 360)
             view.draw(canvas)
-            val behavior = field("behaviorLazy").get(view) as BaseBehavior
+            val behavior = if (pet in flyers) view.awaitInstinctActor() else field("behaviorLazy").get(view) as BaseBehavior
             view.setCompanionHome(home, emptyList())
             val loading = BaseBehavior::class.java.getDeclaredField("isLoading").apply { isAccessible = true }
             withTimeout(12_000) {
@@ -256,12 +262,16 @@ class CompanionEnduranceTest {
     }
 
     /** Alternate visible time for half an hour per pet and age. Keep wall time for storage. */
-    @Test fun secondGroupDailyVisits(): Unit = runBlocking {
+    @Test fun secondGroupDailyVisits(): Unit = verifyDailyVisits(second)
+
+    @Test fun flyerDailyVisits(): Unit = verifyDailyVisits(flyers)
+
+    private fun verifyDailyVisits(group: List<PetType>): Unit = runBlocking {
         val daily = File(context.cacheDir, "instinct-daily.csv")
         val log = File(context.cacheDir, "instinct-events.csv")
         daily.writeText("pet,stage,desk_s,room_s,switches,desktop,room,cut,peak_still_ms,quiet_samples,pss_kib\n")
         log.writeText("pet,stage,elapsed_ms,host,action\n")
-        for (stage in PetStage.entries) for (pet in second) {
+        for (stage in PetStage.entries) for (pet in group) {
             context.clearPreferences()
             val prefs = CompanionPreferences(context)
             prefs.reducedMotion = false
@@ -317,10 +327,13 @@ class CompanionEnduranceTest {
                                 }
                             }
                             val started = if (desktop) actor.instinctActive else action.hunt != null ||
-                                action.hop != null || action.wheel != null
+                                action.hop != null || action.wheel != null || action.flight != null
                             if (!active && started) {
                                 val chapter = if (desktop) view.instinctStory?.chapter else action.chapter
                                 val host = if (desktop) "desktop" else "room"
+                                if (pet in flyers) check((tick + 1) * 50 >= 5000) {
+                                    "$pet $stage $host started on tick $tick after switching"
+                                }
                                 if (desktop) desk++ else room++
                                 trace.appendLine("$pet,$stage,$elapsed,$host,${chapter?.name ?: "outing"}")
                                 if (chapter != null) chapters.add(chapter)
@@ -338,6 +351,9 @@ class CompanionEnduranceTest {
                     check(elapsed == 1_800_000 && desk > 0 && room > 0) { label }
                     check(chapters.distinct() == listOf(InstinctChapter.DISCOVERY, InstinctChapter.PRACTICE,
                         InstinctChapter.CONFIDENCE)) { label }
+                    val progress = context.getSharedPreferences("pixelpals_companion", android.content.Context.MODE_PRIVATE)
+                    check(progress.getString(InstinctStory.keyFor(pet), null)?.substringBefore(':') ==
+                        InstinctChapter.CONFIDENCE.name) { label }
                     check(prefs.habits(pet).highlights(System.currentTimeMillis()).isEmpty())
                     check(prefs.emotions(pet).snapshot(System.currentTimeMillis()) == null)
                     daily.appendText("$pet,$stage,1350,450,19,$desk,$room,$cuts,$longest,$quiet,${Debug.getPss()}\n")

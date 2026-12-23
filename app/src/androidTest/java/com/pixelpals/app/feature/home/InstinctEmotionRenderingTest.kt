@@ -15,10 +15,10 @@ import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.care.scene.CareSceneRequest
 import com.pixelpals.app.core.care.scene.CareSceneResult
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.HomeDecorationEntity
-import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
 import com.pixelpals.app.feature.overlay.behavior.TestPetBridge
 import java.io.File
 import kotlinx.coroutines.*
@@ -31,7 +31,8 @@ class InstinctEmotionRenderingTest {
     private val context = IsolatedHomeContext(InstrumentationRegistry.getInstrumentation().targetContext)
     private val preferences = CompanionPreferences(context)
     private val store = context.getSharedPreferences("pixelpals_companion", Context.MODE_PRIVATE)
-    private val group = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
+    private val flyers = listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)
+    private val original = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
     private fun field(name: String) = PetView::class.java.getDeclaredField(name).apply { isAccessible = true }
     private val update = PetView::class.java.getDeclaredMethod("update", Float::class.javaPrimitiveType)
         .apply { isAccessible = true }
@@ -50,15 +51,18 @@ class InstinctEmotionRenderingTest {
     @Test fun bothHostsConsumeOnlyTheNextVisibleDecision() = render(false)
     @Test fun reverseHandoffUsesTheSamePosesAndPlayContinues() = render(true)
 
-    private fun render(reverse: Boolean) = runBlocking {
-        val sheet = Bitmap.createBitmap(1200, 1840, Bitmap.Config.ARGB_8888)
+    @Test fun flyersConsumeInBothHosts() = render(false, flyers)
+    @Test fun flyersReverseHandoffContinuesIntoFlight() = render(true, flyers)
+
+    private fun render(reverse: Boolean, group: List<PetType> = original) = runBlocking {
+        val sheet = Bitmap.createBitmap(1250, 1840, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)
         val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 18f }
         canvas.drawColor(Color.rgb(38, 37, 58))
         canvas.drawText(if (reverse) "Inicio · Cercanía" else "Inicio · Curiosidad", 8f, 27f, label)
         canvas.drawText(if (reverse) "Inicio · Serenidad" else "Inicio · Entusiasmo", 362f, 27f, label)
         canvas.drawText(if (reverse) "Escritorio · Curiosidad" else "Escritorio · Cercanía", 718f, 27f, label)
-        canvas.drawText(if (reverse) "Escritorio · Entusiasmo" else "Escritorio · Serenidad", 961f, 27f, label)
+        canvas.drawText(if (reverse) "Escritorio · Entusiasmo" else "Escritorio · Serenidad", 980f, 27f, label)
         try {
             preferences.apply {
                 reducedMotion = false
@@ -75,16 +79,18 @@ class InstinctEmotionRenderingTest {
                         roomAfterCare(canvas, pet, stage, CareSceneAction.PET, 0f)
                         roomAfterCare(canvas, pet, stage, CareSceneAction.FEED, 354f)
                         desktop(canvas, pet, stage, null, 710f)
-                        desktop(canvas, pet, stage, CareSceneAction.PLAY, 956f)
+                        desktop(canvas, pet, stage, CareSceneAction.PLAY, 980f)
                     } else {
                         room(canvas, pet, stage)
                         desktop(canvas, pet, stage, CareSceneAction.PET, 710f)
-                        desktop(canvas, pet, stage, CareSceneAction.FEED, 956f)
+                        desktop(canvas, pet, stage, CareSceneAction.FEED, 980f)
                     }
                     canvas.restore()
                 }
             }
-            File(context.cacheDir, if (reverse) "reverse.png" else "emotions.png").outputStream().use {
+            val prefix = if (group == flyers) "flight-" else ""
+            val name = if (reverse) "reverse.png" else "emotions.png"
+            File(context.cacheDir, prefix + name).outputStream().use {
                 check(sheet.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         } finally {
@@ -109,7 +115,7 @@ class InstinctEmotionRenderingTest {
             assertNull(pending(pet))
             for (tick in 1..900) {
                 scene.advanceScene(32)
-                if (scene.instinct?.expression != null) break
+                if (scene.instinct?.expression != null || scene.instinct?.flight != null) break
             }
             assertEquals(CompanionEmotion.CURIOUS, pending(pet))
             repeat(24) { scene.advanceScene(32) }
@@ -188,21 +194,18 @@ class InstinctEmotionRenderingTest {
 
     private suspend fun desktop(canvas: Canvas, pet: PetType, stage: PetStage, action: CareSceneAction?, x: Float) {
         val view = context.replayDesktop(pet, stage, 192, SeededPetRandom(12))
-        val window = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888)
+        val side = PetArtworkScale.overlayWindowSize(pet, 192, stage)
+        val window = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
         try {
             view.layoutParams = WindowManager.LayoutParams().apply {
-                width = 240
-                height = 240
+                width = side
+                height = side
                 this.x = 340
-                y = view.bounds.floor - 24
+                y = if (pet in flyers) 550 else view.bounds.floor - 24
             }
-            view.layout(0, 0, 240, 240)
+            view.layout(0, 0, side, side)
             view.draw(Canvas(window))
-            val actor = field("behaviorLazy").get(view) as BaseBehavior
-            val loading = BaseBehavior::class.java.getDeclaredField("isLoading").apply { isAccessible = true }
-            withTimeout(10_000) {
-                while (loading.getBoolean(actor) || !field("statusLoaded").getBoolean(view)) delay(25)
-            }
+            val actor = view.awaitInstinctActor()
             val status = TestPetBridge(context, pet).petStatus
             view.petStatus = status
             view.hideBubble()
@@ -228,7 +231,7 @@ class InstinctEmotionRenderingTest {
             assertEquals(view.instinctExpression?.frame, view.currentFrame)
             window.eraseColor(Color.TRANSPARENT)
             view.draw(Canvas(window))
-            canvas.drawBitmap(window, x, 12f, null)
+            canvas.drawBitmap(window, x, (266 - side) / 2f, null)
             if (action == CareSceneAction.PLAY) {
                 repeat(24) { update.invoke(view, .032f) }
                 assertNull(view.instinctExpression)

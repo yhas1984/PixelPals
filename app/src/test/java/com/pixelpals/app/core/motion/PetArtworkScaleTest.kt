@@ -35,10 +35,19 @@ class PetArtworkScaleTest {
     }
 
     @Test
-    fun `growth only scales the three reviewed baby packs`() {
+    fun `imp packing guard preserves the desktop camera before growth`() {
+        val adult = PetArtworkScale.forPet(PetType.DIABLILLO)
+        val baby = PetArtworkScale.forPet(PetType.DIABLILLO, PetStage.BABY)
+        assertEquals(adult * .72f, baby * 384f / 416f, .0001f)
+    }
+
+    @Test
+    fun `growth only scales the reviewed baby packs`() {
         for (pet in PetType.entries) {
             val ratio = PetArtworkScale.speciesSize(pet, PetStage.BABY) / PetArtworkScale.speciesSize(pet)
-            if (pet in setOf(PetType.MOKI, PetType.TARO, PetType.PATITO)) {
+            if (pet == PetType.BLOOP) {
+                assertTrue(2.41f * ratio * ratio in 0.65f..0.80f)
+            } else if (pet in setOf(PetType.MOKI, PetType.TARO, PetType.PATITO, PetType.ANGEL, PetType.DIABLILLO)) {
                 assertTrue(ratio in 0.70f..0.80f)
             } else assertEquals(1f, ratio, .001f)
         }
