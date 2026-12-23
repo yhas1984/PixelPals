@@ -15,6 +15,8 @@ import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.care.scene.CareSceneRequest
 import com.pixelpals.app.core.care.scene.CareSceneResult
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.InstinctClock
+import com.pixelpals.app.core.motion.PauseAccent
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.core.stage.PetStage
@@ -53,6 +55,60 @@ class InstinctEmotionRenderingTest {
 
     @Test fun flyersConsumeInBothHosts() = render(false, flyers)
     @Test fun flyersReverseHandoffContinuesIntoFlight() = render(true, flyers)
+
+    /** Real room actors with a repeatable first decision and no forced motion state. */
+    @Test fun freshRoomAcknowledgesDesktopPlayBeforeWandering(): Unit = runBlocking {
+        val report = File(context.cacheDir, "room-return.csv")
+        report.writeText("pet,stage,seed,response_ms,rest_ms,travel_ms\n")
+        preferences.reducedMotion = false
+        preferences.restSchedule = preferences.restSchedule.copy(enabled = false, followDoNotDisturb = false)
+        val motionField = HomeSceneView::class.java.getDeclaredField("motion").apply { isAccessible = true }
+        try {
+            withContext(Dispatchers.Main) {
+                for (pet in PetType.entries.filter(InstinctClock::supportsContinuity)) {
+                    for (stage in PetStage.entries) for (seed in listOf(4, 19, 42)) {
+                        val scene = HomeSceneView(context)
+                        try {
+                            scene.reviewSeed = seed
+                            scene.temperatureReader = { 34f }
+                            scene.layout(0, 0, 1000, 760)
+                            scene.onInvitation = { fail("Unexpected invitation") }
+                            scene.loadPet(pet, stage)
+                            scene.reviewSeed = null
+                            scene.invitationStatus = TestPetBridge(context, pet).petStatus
+                            val motion = motionField.get(scene) as CompanionMotion
+                            val actor = requireNotNull(scene.instinct)
+                            CompanionResponses(store, pet) { System.currentTimeMillis() - 65_000L }
+                                .remember(CareSceneOrigin.OVERLAY, CareSceneAction.PLAY, false)
+                            var rest = 0
+                            var travel = 0
+                            val tick = (1..600).firstOrNull { index ->
+                                scene.advanceScene(50)
+                                if (motion.activity == CompanionActivity.REST) rest++
+                                if (motion.isApproaching) travel++
+                                if (index == 99) check(pending(pet) == CompanionEmotion.EXCITED)
+                                actor.expression?.effect?.emotion == CompanionEmotion.EXCITED ||
+                                    actor.gesture?.accent?.kind == PauseAccent.Kind.PLAY
+                            } ?: error("$pet $stage seed=$seed failed to respond in 30 s, rest=$rest travel=$travel")
+                            report.appendText("$pet,$stage,$seed,${tick * 50},${rest * 50},${travel * 50}\n")
+                            // Tela waits for a junction. The others have an idle pose on entry.
+                            if (pet != PetType.TELA) {
+                                assertTrue("$pet $stage seed=$seed tick=$tick", tick in 100..142)
+                                assertEquals(0, rest + travel)
+                            }
+                            assertNull(pending(pet))
+                            assertFalse(motion.isTurning)
+                            assertEquals(0f, motion.speed, 0f)
+                        } finally {
+                            scene.releasePet()
+                        }
+                    }
+                }
+            }
+        } finally {
+            context.clearPreferences()
+        }
+    }
 
     private fun render(reverse: Boolean, group: List<PetType> = original) = runBlocking {
         val sheet = Bitmap.createBitmap(1250, 1840, Bitmap.Config.ARGB_8888)

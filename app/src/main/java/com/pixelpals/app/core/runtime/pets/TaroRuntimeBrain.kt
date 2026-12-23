@@ -1,5 +1,6 @@
 package com.pixelpals.app.core.runtime.pets
 
+import com.pixelpals.app.core.motion.GroundGait
 import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.motion.TaroPinwheel
 import com.pixelpals.app.core.runtime.PetActionCandidate
@@ -268,7 +269,7 @@ class TaroRuntimeBrain(
             }
         }
         val nextFacing = if (targetX >= startX) PetFacing.RIGHT else PetFacing.LEFT
-        val walkDuration = (abs(targetX - startX) / TaroRuntimeDefinition.WALK_SPEED_PIXELS_PER_SECOND)
+        val walkDuration = (abs(targetX - startX) / TaroRuntimeDefinition.WALK_SPEED_PIXELS_PER_SECOND + RAMP_SECONDS)
             .coerceAtLeast(MINIMUM_WALK_DURATION_SECONDS)
         val next = state.copy(
             mode = if (nextFacing == state.facing) TaroRuntimeMode.WALK else TaroRuntimeMode.TURN,
@@ -285,7 +286,7 @@ class TaroRuntimeBrain(
         state: TaroRuntimeState,
         context: PetBrainContext,
     ): PetBrainResult<TaroRuntimeState> {
-        val progress = (state.elapsedSeconds / state.walkDurationSeconds).coerceIn(0f, 1f)
+        val progress = GroundGait.cruiseProgress(state.elapsedSeconds, state.walkDurationSeconds, RAMP_SECONDS)
         val x = state.walkStartX + (state.walkTargetX - state.walkStartX) * progress
         val position = PetVector(x, context.environment.bounds.floor.toFloat())
         return if (progress >= 1f && state.pinwheelOrigin != null && !state.returning) {
@@ -417,6 +418,7 @@ class TaroRuntimeBrain(
 
     private companion object {
         const val MINIMUM_WALK_DISTANCE_PIXELS: Float = 24f
+        const val RAMP_SECONDS = .28f
         const val MINIMUM_WALK_DURATION_SECONDS: Float = 0.75f
         const val INTERACTION_PLAYFUL_MINIMUM_ENERGY: Int = 40
         const val AUTONOMOUS_PLAYFUL_MINIMUM_ENERGY: Int = 55

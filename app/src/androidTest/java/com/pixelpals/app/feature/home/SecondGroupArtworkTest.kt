@@ -217,6 +217,18 @@ class SecondGroupArtworkTest {
         strikeCanvas.drawText("$host · $caption · $index", x + 12, y + side + 16, paint)
     }
 
+    // Skia can round filtered samples one level apart after an integer translation.
+    // Compare the stored premultiplied channels before getPixels' alpha expansion.
+    private fun sameSample(a: Int, b: Int): Boolean {
+        if (a == b) return true
+        val alpha = Color.alpha(a)
+        val other = Color.alpha(b)
+        if ((alpha > 16) != (other > 16) || kotlin.math.abs(alpha - other) > 1) return false
+        fun close(x: Int, y: Int) = kotlin.math.abs((x * alpha + 127) / 255 - (y * other + 127) / 255) <= 1
+        return close(Color.red(a), Color.red(b)) && close(Color.green(a), Color.green(b)) &&
+            close(Color.blue(a), Color.blue(b))
+    }
+
     // Keep the laid-out view and pivot unchanged. Only the diagnostic canvas has extra space.
     private fun inspectWindow(actor: BaseBehavior, index: Int) {
         val bitmap = Bitmap.createBitmap(padded, padded, Bitmap.Config.ARGB_8888)
@@ -227,8 +239,14 @@ class SecondGroupArtworkTest {
             val extra = IntArray(padded * padded)
             bitmap.getPixels(extra, 0, padded, 0, 0, padded, padded)
             tile.getPixels(pixels, 0, side, 0, 0, side, side)
-            check(pixels.indices.all { pixels[it] == extra[(it / side + margin) * padded + it % side + margin] })
-            val lost = (0 until padded * margin).count { Color.alpha(extra[it]) > 16 }
+            for (i in pixels.indices) {
+                val reference = extra[(i / side + margin) * padded + i % side + margin]
+                check(sameSample(pixels[i], reference)) { "Moki $index changed at ${i % side},${i / side}" }
+            }
+            val lost = extra.indices.count {
+                Color.alpha(extra[it]) > 16 && (it / padded !in margin until margin + side ||
+                    it % padded !in margin until margin + side)
+            }
             assertEquals("Moki frame $index at 90 degrees", 0, lost)
             val out = Canvas(clipping)
             out.translate(padded.toFloat() * listOf(13, 14, 17, 19).indexOf(index), 0f)

@@ -173,11 +173,12 @@ class DuckBehavior(
                 bridge.updateWindowLayout(params)
 
                 val distance = abs(x - swimStartX)
-                val gait = if (hasWalkingArtwork) DuckGait.phaseAt(distance, bridge.petSpriteSize.toFloat())
+                val gaitSize = bridge.petSpriteSize * PetArtworkScale.speciesSize(PetType.PATITO, bridge.petStage)
+                val gait = if (hasWalkingArtwork) DuckGait.phaseAt(distance, gaitSize)
                     else distance / (bridge.petSpriteSize * .22f)
                 val movement = sin(t * PI.toFloat())
                 bridge.currentFrame = if (hasWalkingArtwork) {
-                    if (t <= .025f || t >= .975f) 8 else 10 + DuckGait.cycleIndexAt(distance, bridge.petSpriteSize.toFloat())
+                    if (t <= .025f || t >= .975f) 8 else 10 + DuckGait.cycleIndexAt(distance, gaitSize)
                 } else when (gait.toInt() % 4) {
                     0 -> 0
                     1 -> 1

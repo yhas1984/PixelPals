@@ -39,6 +39,7 @@ internal class MokiMotionController(
     private val density: Float,
     /** Clearance superior ADICIONAL (dp) para UIs con header (solo preview debug). */
     private val topClearanceDp: Float = 0f,
+    private val growth: Float = 1f,
 ) {
     private var restRequested: Boolean = false
     private var restBrakingTime: Float = 0f
@@ -66,6 +67,7 @@ internal class MokiMotionController(
         private set
     private var frameIndex: Int = 0
     private var stateTime: Float = 0f
+    private var crawlDistance = 0f
     private var edgeProgress: Float = 0.16f
     private var completedEdges: Int = 0
     private var hasRestedOnCurrentEdge: Boolean = false
@@ -176,13 +178,16 @@ internal class MokiMotionController(
         val braking: Boolean = restRequested && surface == MokiSurface.BOTTOM
         restBrakingTime = if (braking) restBrakingTime + dt else 0f
         val speed: Float = CRAWL_SPEED_DP * density * kotlin.math.exp(-6f * restBrakingTime)
+        val previous = edgeProgress
         edgeProgress += speed * dt / edgeLength.coerceAtLeast(1f)
+        crawlDistance += (edgeProgress.coerceAtMost(1f) - previous) * edgeLength
         if (braking && speed <= density && edgeProgress < 1f) {
             setAnchoredPosition()
             changeMode(MokiMode.PERCH)
             return
         }
-        frameIndex = 4 + ((stateTime / CRAWL_FRAME_SECONDS).toInt() % 4)
+        val stride = CRAWL_SPEED_DP * density * CRAWL_FRAME_SECONDS * 4f * growth
+        frameIndex = 4 + (GroundGait.phase(crawlDistance, stride) * 4f).toInt() % 4
         val shouldRest: Boolean = completedEdges > 0 && completedEdges % REST_EDGE_INTERVAL == 0
         if (shouldRest && !hasRestedOnCurrentEdge && edgeProgress >= REST_EDGE_PROGRESS) {
             hasRestedOnCurrentEdge = true
@@ -318,6 +323,7 @@ internal class MokiMotionController(
     }
 
     private fun changeMode(nextMode: MokiMode): Unit {
+        if (nextMode == MokiMode.CRAWL) crawlDistance = 0f
         mode = nextMode
         stateTime = 0f
     }

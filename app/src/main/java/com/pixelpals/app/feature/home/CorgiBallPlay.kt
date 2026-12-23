@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.CorgiGait
 import com.pixelpals.app.core.motion.CorgiTurnMotion
 import com.pixelpals.app.core.motion.GroundGait
@@ -10,7 +12,7 @@ import kotlin.math.min
 /** The toy rebounds past the dog in the foreground. He runs around it and rolls it back to its slot. */
 internal class CorgiBallPlay(val slotX: Float, val slotY: Float, stage: PetStage) {
     private val inward: Float = if (slotX < 500f) 1f else -1f
-    private val startX: Float = standX(slotX)
+    private val startX: Float = standX(slotX, stage)
     private val wallX: Float = if (inward > 0f) BALL_RADIUS else 1000f - BALL_RADIUS
     private val outwardSeconds: Float = abs(wallX - slotX) / 760f
     private val chase: Float = min(if (stage == PetStage.BABY) 220f else 300f,
@@ -87,6 +89,10 @@ internal class CorgiBallPlay(val slotX: Float, val slotY: Float, stage: PetStage
         const val BALL_RADIUS: Float = 64f
         const val FLOOR_OFFSET: Float = 58f
         private const val CONTACT_GAP: Float = 152f
-        fun standX(slotX: Float): Float = slotX + if (slotX < 500f) CONTACT_GAP else -CONTACT_GAP
+        fun standX(slotX: Float, stage: PetStage): Float {
+            // The ball is furniture. Only the distance from the dog's centre to its nose changes.
+            val gap = BALL_RADIUS + (CONTACT_GAP - BALL_RADIUS) * PetArtworkScale.growthScale(PetType.CORGI, stage)
+            return slotX + if (slotX < 500f) gap else -gap
+        }
     }
 }

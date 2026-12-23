@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
@@ -26,6 +28,8 @@ class CorgiBehavior(
     bridge: PetViewBridge,
     override val random: PetRandom,
 ) : BaseBehavior(bridge, random) {
+    private val gaitSize = bridge.petSpriteSize * PetArtworkScale.growthScale(PetType.CORGI, bridge.petStage)
+
     override fun getFrameCameraScale(index: Int): Float = com.pixelpals.app.core.motion.CorgiArtworkScale.originalFrame(index)
     override val frameGround: Float = com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_GROUND
     override val preloadAllFrames: Boolean = true
@@ -208,7 +212,7 @@ class CorgiBehavior(
             return
         }
         bridge.currentFrame = if (edgeTurnRemaining > 0f) FRAME_ALERT
-            else CorgiGait.frameAt(gaitDistance, bridge.petSpriteSize.toFloat())
+            else CorgiGait.frameAt(gaitDistance, gaitSize)
         bridge.animScaleX = if (walkDirection >= 0f) 1f else -1f
         bridge.animScaleY = 1f
         bridge.animOffsetX = 0f
@@ -664,7 +668,7 @@ class CorgiBehavior(
         gaitDistance += abs(params.x - previousX)
 
         bridge.currentFrame = if (zoomStartX == zoomEndX) FRAME_ALERT
-            else CorgiGait.frameAt(gaitDistance, bridge.petSpriteSize.toFloat(), running = true)
+            else CorgiGait.frameAt(gaitDistance, gaitSize, running = true)
         bridge.animScaleX = if (walkDirection >= 0f) 1f else -1f
         bridge.animScaleY = 1f
         bridge.animOffsetY = 0f

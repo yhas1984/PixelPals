@@ -7,10 +7,10 @@ import org.junit.Test
 
 class RoomToyPlayTest {
     @Test fun firstPounceHeadsTowardTheYarnFromEveryColumn() {
-        for (column in 0..4) for (seed in 1..16) {
+        for (stage in PetStage.entries) for (column in 0..4) for (seed in 1..16) {
             val slot = 137.5f + 175f * column
-            val start = GingerYarnPlay.standX(slot)
-            val play = GingerYarnPlay(start, 650f, slot, Random(seed))
+            val start = GingerYarnPlay.standX(slot, stage)
+            val play = GingerYarnPlay(start, 650f, slot, Random(seed), roomStage = stage)
             repeat(60) {
                 play.advance(.02f)
                 if (play.phase == GingerYarnPlay.Phase.POUNCE) {

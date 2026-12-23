@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.PetArtworkScale
 import android.graphics.Canvas
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
@@ -50,6 +51,8 @@ abstract class FlyingBehavior(
             else FlightGesture.spontaneous(species, bridge.petStage, bridge.petStatus.energy, gentleNext, afterPlay, chapter)
         return true
     }
+
+    protected val flightScale = PetArtworkScale.growthScale(species, bridge.petStage)
 
     final override fun updateIdle(dt: Float): Unit {
         val action: FlightGesture = gesture ?: return updateFlight(dt)

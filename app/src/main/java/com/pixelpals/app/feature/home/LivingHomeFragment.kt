@@ -363,7 +363,7 @@ open class LivingHomeFragment : Fragment() {
             it.visibility = View.GONE
             it.onResult = { result, action ->
                 if (result is CareSceneResult.Completed) {
-                    scene?.onCareCompleted(result.after.petId, action)
+                    if (!result.didWake) scene?.onCareCompleted(result.after.petId, action)
                     recordCompletedCare()
                     CompanionPreferences(requireContext()).completeFirstHomeCare((careModel?.pet ?: model.pet.value).name.lowercase())
                     renderFirstHomeGuide(lastWorld.home, scene?.isTravelling == true)
@@ -906,8 +906,7 @@ open class LivingHomeFragment : Fragment() {
         webFeeding?.cancel()
         pendingCareObject = objectId
         isCareOpen = true
-        scene?.clearInvitation(acknowledge = true)
-        scene?.stopToyPlay()
+        scene?.beginCarePresentation()
         scene?.visibility = View.GONE
         panel?.visibility = View.VISIBLE
         panel?.resumePresentation()

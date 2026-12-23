@@ -15,21 +15,26 @@ internal class PetDreamPainter(private val use3d: Boolean = false) {
     private val bitmapPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val cloudBounds: RectF = RectF(-72f, -92f, 72f, 52f)
     private val path: Path = Path()
-    fun draw(canvas: Canvas, x: Float, floor: Float, size: Float, seconds: Float, reduced: Boolean,
-             cloudScale: Float = 1f): Unit {
-        val center: Float = (x + size * .26f).coerceIn(100f, 900f)
+    fun draw(canvas: Canvas, x: Float, floor: Float, size: Float, seconds: Float, reduced: Boolean): Unit {
+        val center: Float = (x + size * CLOUD_OFFSET).coerceIn(100f, 900f)
         val top: Float = (floor - size * .82f).coerceAtLeast(80f)
-        drawCloud(canvas, center, top, cloudScale, seconds, reduced)
+        drawCloud(canvas, center, top, size / REFERENCE_SIZE, seconds, reduced)
     }
     fun drawDesktop(canvas: Canvas, x: Float, floor: Float, size: Float, seconds: Float, reduced: Boolean): Unit {
         // Keep pixel padding as well as room for the cloud's animated vertical drift.
-        val scale: Float = (size / 290f).coerceAtMost(minOf(canvas.width / 140f, (canvas.height - 4f) / 132f))
+        val scale: Float = (size / REFERENCE_SIZE).coerceAtMost(minOf(canvas.width / 140f, (canvas.height - 4f) / 132f))
         if (scale <= 0f) return
         val margin: Float = 70f * scale
-        val center: Float = (x + size * .26f).coerceIn(margin, canvas.width - margin)
+        val center: Float = (x + size * CLOUD_OFFSET).coerceIn(margin, canvas.width - margin)
         val top: Float = (floor - size * .82f).coerceIn(82f * scale + 2f, canvas.height - 50f * scale - 2f)
         drawCloud(canvas, center, top, scale, seconds, reduced)
     }
+    private companion object {
+        const val REFERENCE_SIZE: Float = com.pixelpals.app.feature.home.CompanionRestPreview.HOME_ACTOR_SIZE
+        // Keep the trailing dots to the side of ears, horns and halos.
+        const val CLOUD_OFFSET: Float = .34f
+    }
+
     private fun drawCloud(canvas: Canvas, center: Float, top: Float, scale: Float, seconds: Float, reduced: Boolean): Unit {
         val drift: Float = if (reduced) 0f else sin(seconds * .9f) * 3f
         val opacity: Int = if (reduced) 255 else ((seconds - 1.4f) / .6f * 255).toInt().coerceIn(0, 255)

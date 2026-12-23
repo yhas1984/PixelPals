@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.motion.PetArtworkScale
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -23,7 +24,7 @@ class GingerYarnPlayRenderingTest {
         val x: Float,
         val y: Float,
         val ballX: Float,
-        val ballLift: Float,
+        val ballY: Float,
         val rotation: Float,
         val facingLeft: Boolean,
         val clip: String,
@@ -32,7 +33,7 @@ class GingerYarnPlayRenderingTest {
     )
 
     private fun snap(play: GingerYarnPlay) = Snapshot(
-        play.phase, play.x, play.y, play.ballX, play.ballLift, play.ballRotation,
+        play.phase, play.x, play.y, play.ballX, play.ballCenterY(505.5f), play.ballRotation,
         play.facingLeft, play.clip, play.clipSeconds, play.isAirborne,
     )
 
@@ -44,7 +45,8 @@ class GingerYarnPlayRenderingTest {
         assertNotNull("Ginger starter yarn ball", yarn)
         for (stage in listOf(PetStage.BABY, PetStage.ADULT)) {
             val art = HomeLocomotion.load(context, PetType.GINGER, stage)
-            val play = GingerYarnPlay(startX = 587.5f, startY = 548f, ballStartX = 487.5f, random = Random(11))
+            val play = GingerYarnPlay(startX = GingerYarnPlay.standX(487.5f, stage), startY = 575.5f,
+                ballStartX = 487.5f, random = Random(11), roomStage = stage)
             val snapshots = mutableListOf<Snapshot>()
             snapshots += snap(play)
             var step = 0
@@ -80,6 +82,7 @@ class GingerYarnPlayRenderingTest {
     ): Bitmap {
         val ballBounds = RectF(415f, 433f, 560f, 578f)
         val motion = CompanionMotion()
+        val size = CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(PetType.GINGER, stage)
         val columns = 4
         val rows = (snapshots.size + columns - 1) / columns
         val sheet = Bitmap.createBitmap(1600, rows * 334, Bitmap.Config.ARGB_8888)
@@ -93,16 +96,16 @@ class GingerYarnPlayRenderingTest {
             canvas.save(); canvas.clipRect(0f, 0f, 400f, 304f); canvas.scale(.4f, .4f)
             canvas.drawBitmap(sceneArt.backdrop!!, null, RectF(0f, 0f, 1000f, 760f), bitmapPaint)
             val dest = RectF(ballBounds)
-            dest.offset(shot.ballX - ballBounds.centerX(), -shot.ballLift)
+            dest.offset(shot.ballX - ballBounds.centerX(), shot.ballY - ballBounds.centerY())
             canvas.save(); canvas.rotate(shot.rotation, dest.centerX(), dest.centerY())
             canvas.drawBitmap(yarn, null, fitted(yarn, dest), bitmapPaint)
             canvas.restore()
             if (!shot.airborne) {
                 paint.color = 0x25736954
-                canvas.drawOval(shot.x - 60f, shot.y - 21f, shot.x + 60f, shot.y - 7f, paint)
+                canvas.drawOval(shot.x - size * .21f, shot.y - 21f, shot.x + size * .21f, shot.y - 7f, paint)
                 paint.color = Color.WHITE
             }
-            val target = RectF(shot.x - 145f, shot.y - 290f, shot.x + 145f, shot.y)
+            val target = RectF(shot.x - size / 2, shot.y - size, shot.x + size / 2, shot.y)
             canvas.save()
             if (shot.facingLeft) canvas.scale(-1f, 1f, shot.x, shot.y)
             art.draw(canvas, paint, target, motion, false, shot.clip, shot.clipSeconds)

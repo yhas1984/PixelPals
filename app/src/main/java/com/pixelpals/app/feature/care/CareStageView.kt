@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.motion.PetArtworkScale
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -11,7 +13,6 @@ import android.view.MotionEvent
 import android.view.View
 import com.pixelpals.app.core.care.scene.*
 import com.pixelpals.app.core.domain.PetType
-import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.thermal.YukiThermalMemory
 import com.pixelpals.app.core.thermal.YukiThermalSignal
 import com.pixelpals.app.feature.home.YukiHomeHeat
@@ -141,15 +142,17 @@ class CareStageView(context: Context) : View(context) {
     }
 
     private fun newYarnPlay(): GingerYarnPlay =
-        GingerYarnPlay(startX = YARN_PET_START_X, startY = YARN_FLOOR_Y, ballStartX = YARN_BALL_START_X)
+        GingerYarnPlay(startX = YARN_PET_START_X, startY = YARN_FLOOR_Y, ballStartX = YARN_BALL_START_X,
+            kitten = yarnArt?.stage == PetStage.BABY)
 
     private fun beginYarnLoad(): Unit {
         if (yarnLoading) return
+        val stage = pack?.stage ?: return
         yarnLoading = true
         val generation: Int = ++yarnGeneration
         Thread {
             val loaded: GingerYarnArt? = runBlocking {
-                runCatching { GingerYarnArt.load(context, PetStageRegistry.stageOf(PetType.GINGER)) }.getOrNull()
+                runCatching { GingerYarnArt.load(context, stage) }.getOrNull()
             }
             post {
                 if (generation != yarnGeneration || controller == null || !yarnActive) return@post
@@ -258,14 +261,15 @@ class CareStageView(context: Context) : View(context) {
     }
 
     private fun drawYarnStage(canvas: Canvas, art: GingerYarnArt, play: GingerYarnPlay): Unit {
-        val margin: Float = width * .10f
-        val scale: Float = (width - margin * 2f) / (GingerYarnPlay.WORLD_MAX_X - GingerYarnPlay.WORLD_MIN_X)
+        val fieldWidth = width * .8f * PetArtworkScale.growthScale(PetType.GINGER, art.stage)
+        val margin = (width - fieldWidth) / 2f
+        val scale = fieldWidth / (GingerYarnPlay.WORLD_MAX_X - GingerYarnPlay.WORLD_MIN_X)
         val groundY: Float = height * .88f
-        val petHeight: Float = GingerYarnPlay.PET_HEIGHT * scale
+        val petHeight = GingerYarnPlay.PET_HEIGHT * scale
         val petCenterX: Float = margin + (play.x - GingerYarnPlay.WORLD_MIN_X) * scale
         val petBottomY: Float = groundY - (YARN_FLOOR_Y - play.y) * scale
         val ballCenterX: Float = margin + (play.ballX - GingerYarnPlay.WORLD_MIN_X) * scale
-        val ballSize: Float = 145f * scale
+        val ballSize = 145f * scale
         // At her side, slightly below her visual center; never beneath her paws.
         val ballCenterY: Float = groundY - petHeight * GingerYarnPlay.BALL_SIDE_HEIGHT - play.ballLift * scale
         val ballBottomY: Float = ballCenterY + ballSize / 2f

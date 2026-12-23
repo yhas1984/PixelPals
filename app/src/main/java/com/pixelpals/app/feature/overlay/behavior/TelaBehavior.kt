@@ -226,10 +226,13 @@ class TelaBehavior(
         bridge.currentFrame = animationPlayer.update(dt)
     }
 
+    private fun travelCycles(distance: Float) = GroundGait.phase(
+        distance, bridge.petSpriteSize * bridge.spriteScale * spriteAtlasDrawScale * .9f
+    )
+
     private fun advanceTravelClip(distance: Float): Unit {
         val clip = activeClipId?.let { spriteSheetSpec?.clip(it) } ?: return
-        val stride = bridge.petSpriteSize * bridge.spriteScale * spriteAtlasDrawScale * .9f
-        val cycles = GroundGait.phase(distance, stride)
+        val cycles = travelCycles(distance)
         animationPlayer.seek(cycles * clip.frames.size * clip.frameDurationMs / 1000f)
         bridge.currentFrame = animationPlayer.currentFrame()
     }
@@ -399,8 +402,8 @@ class TelaBehavior(
         bridge.animScaleX = if (facingRight) -1f else 1f
         bridge.animScaleY = 1f
         // Pitch follows the planted gait and fades at each end of the trip.
-        bridge.animRotation = sin((x - fromX) / (bridge.petSpriteSize * bridge.spriteScale).coerceAtLeast(1f) * 2f * PI.toFloat()) *
-            2f * sin(t * PI.toFloat())
+        bridge.animRotation = sin(travelCycles(x - fromX) * 2f * PI.toFloat()) *
+            (if (facingRight) 2f else -2f) * sin(t * PI.toFloat())
         bridge.animOffsetY = 0f
 
         if (t >= 1f) {
@@ -709,7 +712,11 @@ class TelaBehavior(
         bridge.animScaleY = 1f
     }
 
-    override fun reset() {
+    override fun reset(): Unit = resetPosture(reply = false)
+
+    internal override fun resetForCareReply(): Unit = resetPosture(reply = true)
+
+    private fun resetPosture(reply: Boolean) {
         super.reset()
         pendingTouchAfterWake = false
         bridge.updateTelaSilk(null)
@@ -718,7 +725,13 @@ class TelaBehavior(
         modeTimer = 0f
         animationPlayer.reset()
         activeClipId = null
-        decideNext()
+        val params = if (reply) bridge.getWindowParams() else null
+        if (params == null) decideNext()
+        else {
+            val x: Float = params.x.toFloat()
+            val y: Float = params.y.toFloat()
+            startMode(Mode.HANG, .45f, x, y, x, y)
+        }
     }
 
     override fun pause(): Unit {

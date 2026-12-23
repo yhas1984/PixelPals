@@ -688,7 +688,8 @@ class PetService : Service() {
         // La ventana táctil envuelve al sprite dibujado con un margen pequeño de
         // animación. Como todo su rectángulo pertenece a la mascota, el margen
         // transparente ya no se traga toques destinados a la app de debajo.
-        val viewSize = PetArtworkScale.overlayWindowSize(currentPetType, petSize, PetStageRegistry.stageOf(currentPetType))
+        val stage = PetStageRegistry.stageOf(currentPetType)
+        val viewSize = PetArtworkScale.overlayWindowSize(currentPetType, petSize, stage)
         val maxViewSize = (metrics.widthPixels * MAX_VIEW_SIZE_RATIO).toInt()
         val safeViewSize = minOf(viewSize, maxViewSize).coerceAtLeast(petSize)
 
@@ -709,6 +710,7 @@ class PetService : Service() {
             metrics.heightPixels,
             petSize,
             currentPetType,
+            petStage = stage,
             onTelaSilkChanged = ::onTelaSilkChanged,
             onTelaCornerWebChanged = ::onTelaCornerWebChanged,
         )
@@ -731,15 +733,16 @@ class PetService : Service() {
             assetsAvailable = CarePoseLoader.isAvailable(assets, currentPetType),
         )
         if (carePresentation == CarePresentation.SCENE) {
+            val bodySize = (petSize * PetArtworkScale.growthScale(currentPetType, stage)).toInt()
             when (currentPetType) {
                 PetType.CORGI -> {
-                    fetchBall = CorgiFetchBallOverlay(this, windowManager!!, petSize)
+                    fetchBall = CorgiFetchBallOverlay(this, windowManager!!, bodySize)
                     petView?.onFetchBallChanged = { frame ->
                         if (fetchBall?.render(frame) == false) petView?.cancelDesktopCare()
                     }
                 }
                 PetType.GINGER -> {
-                    yarnBall = GingerYarnBallOverlay(this, windowManager!!, petSize)
+                    yarnBall = GingerYarnBallOverlay(this, windowManager!!, bodySize)
                     petView?.onYarnBallChanged = { frame ->
                         if (yarnBall?.render(frame) == false) petView?.cancelDesktopCare()
                     }

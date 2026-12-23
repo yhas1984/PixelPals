@@ -115,7 +115,7 @@ class AngelBehavior(
         else steer(dt, accelerationRatio = 0.34f, damping = 3.6f, maxSpeedRatio = 0.22f)
         bridge.currentFrame = FlightGesture.angelHoverFrame(bridge.petStage, (time / HOVER_FRAME_SECONDS).toInt() % 4)
         applyUprightAttitude(maxTilt = 3.5f)
-        bridge.animOffsetY = sin(time * 1.7f) * 4f
+        bridge.animOffsetY = sin(time * 1.7f) * 4f * flightScale
         if (!scheduledRestRequested && modeTimer >= modeDuration) startCruise()
     }
 
@@ -129,7 +129,7 @@ class AngelBehavior(
         steer(dt, accelerationRatio = 0.78f, damping = 1.55f, maxSpeedRatio = 0.52f)
         bridge.currentFrame = FRAME_FLIGHT_START + ((time / FLIGHT_FRAME_SECONDS).toInt() % 2)
         applyUprightAttitude(maxTilt = 8f)
-        bridge.animOffsetY = sin(time * 4.5f) * 1.5f
+        bridge.animOffsetY = sin(time * 4.5f) * 1.5f * flightScale
         if (distanceToTarget() <= bridge.petSpriteSize * 0.34f || modeTimer >= modeDuration) {
             changeMode(Mode.GLIDE, 1.0f + random.nextFloat() * 0.8f)
         }
@@ -141,7 +141,7 @@ class AngelBehavior(
         steer(dt, accelerationRatio = 0.24f, damping = 1.15f, maxSpeedRatio = 0.40f)
         bridge.currentFrame = FRAME_GLIDE_START + ((time / GLIDE_FRAME_SECONDS).toInt() % 2)
         applyUprightAttitude(maxTilt = 6f)
-        bridge.animOffsetY = sin(time * 2.2f) * 2f
+        bridge.animOffsetY = sin(time * 2.2f) * 2f * flightScale
         if (modeTimer >= modeDuration) {
             when (random.nextInt(0, 4)) {
                 0 -> changeMode(Mode.GRACE, 1.05f)
@@ -164,7 +164,7 @@ class AngelBehavior(
         if (scheduledRestRequested) settleForRest(dt) else dampInPlace(dt, 4.8f)
         bridge.currentFrame = FRAME_PRAYER_START + ((modeTimer / PRAYER_FRAME_SECONDS).toInt() % 2)
         applyUprightAttitude(maxTilt = 1.5f)
-        bridge.animOffsetY = sin(time * 1.25f) * 3f
+        bridge.animOffsetY = sin(time * 1.25f) * 3f * flightScale
         if (modeTimer >= modeDuration) startHover()
     }
 
@@ -387,6 +387,15 @@ class AngelBehavior(
 
     override fun updateJumping(dt: Float) {
         updateIdle(dt)
+    }
+
+    internal override fun resetForCareReply() {
+        super.reset()
+        positionInitialized = false
+        initializePosition()
+        velocityX = 0f
+        velocityY = 0f
+        startHover()
     }
 
     override fun reset() {

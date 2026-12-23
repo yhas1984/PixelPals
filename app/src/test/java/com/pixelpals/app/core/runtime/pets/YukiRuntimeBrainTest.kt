@@ -177,12 +177,29 @@ class YukiRuntimeBrainTest {
         assertEquals(YukiRuntimeDefinition.value.requiredClips, reached)
     }
 
+    @Test fun measuredStrideHoldsTheFirstFootDuringAcceleration() {
+        for (scale in listOf(.74f, 1f)) {
+            val runtime = runtime(YukiSequenceRandom(.1f, .9f), initialX = 100f, gaitScale = scale)
+            assertEquals("walk", runtime.dispatch(PetEvent.Tick(3.1f)).clipId)
+            val poses = mutableSetOf<Int>()
+            repeat(240) {
+                val output = runtime.dispatch(PetEvent.Tick(1f / 60f))
+                val steps = (output.position.x - 100f) / (70f * .22f * scale)
+                assertEquals(steps.toInt() % 2, output.frame)
+                poses += output.frame
+            }
+            assertEquals(setOf(0, 1), poses)
+        }
+    }
+
     private fun runtime(
         random: PetRandom,
         temperatureCelsius: Float = 24f,
         initialX: Float = 200f,
+        gaitScale: Float = 1f,
     ): PetRuntime<YukiRuntimeState> = PetRuntime(
         definition = YukiRuntimeDefinition.value,
+        gaitScale = gaitScale,
         brain = YukiRuntimeBrain(random),
         clips = clips(),
         initialStatus = PetRuntimeStatus(PetMood.HAPPY, 90, 80, 75, 85, 40),

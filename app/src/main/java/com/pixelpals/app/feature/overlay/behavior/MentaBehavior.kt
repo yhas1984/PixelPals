@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.motion.GroundGait
@@ -23,9 +25,11 @@ class MentaBehavior(
     private companion object {
         // Una fase corporal por esta distancia real. Con velocidad de 38 px/s,
         // la onda y la ventana avanzan físicamente al mismo ritmo.
+        const val RAMP_SECONDS = .8f
         const val WAVE_DISTANCE_PX = 42f
     }
 
+    private val waveDistance = WAVE_DISTANCE_PX * PetArtworkScale.growthScale(PetType.MENTA, bridge.petStage)
     private var travelPace = 1f
     private val travelling get() = mode == Mode.SLITHER || mode == Mode.CLIMB
     private val coiled get() = mode == Mode.COIL || (travelling && travelPace == 0f)
@@ -137,7 +141,7 @@ class MentaBehavior(
         val dx = cruiseTargetX - startX
         val dy = cruiseTargetY - startY
         val dist = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
-        modeDuration = GroundGait.duration(dist, getBaseSpeed(), 2.5f)
+        modeDuration = (dist / getBaseSpeed() + RAMP_SECONDS).coerceAtLeast(2.5f)
     }
 
     /** Deslizamiento horizontal: lento, ondulando el cuerpo, de frente. */
@@ -155,7 +159,7 @@ class MentaBehavior(
             if (pauseRoutine?.waiting == true || random.nextFloat() < 0.20f) coil() else pickTarget()
             return
         }
-        val eased = GroundGait.progress(modeTimer, modeDuration)
+        val eased = GroundGait.cruiseProgress(modeTimer, modeDuration, RAMP_SECONDS)
         val x = startX + (cruiseTargetX - startX) * eased
         val y = startY + (cruiseTargetY - startY) * eased
         params.x = x.roundToInt()
@@ -171,10 +175,10 @@ class MentaBehavior(
         val travelled = distance * eased
         // Cuatro fases corporales distintas por dirección, repetidas según
         // los píxeles recorridos. right = 4-7; left = 8-11.
-        val wave = (travelled / WAVE_DISTANCE_PX).toInt() % 4
+        val wave = (travelled / waveDistance).toInt() % 4
         val poseBase = if (facingRight) 4 else 8
         bridge.currentFrame = poseBase + wave
-        val bodyPhase = (travelled / WAVE_DISTANCE_PX) * kotlin.math.PI.toFloat()
+        val bodyPhase = (travelled / waveDistance) * kotlin.math.PI.toFloat()
         val motionEnvelope: Float = travelPace * sin(t * kotlin.math.PI.toFloat())
         bridge.animOffsetX = sin(bodyPhase) * 3f * motionEnvelope
         bridge.animOffsetY = sin(bodyPhase * 0.5f) * 1.5f * motionEnvelope
@@ -204,7 +208,7 @@ class MentaBehavior(
             if (pauseRoutine?.waiting == true || random.nextFloat() < 0.15f) coil() else pickTarget()
             return
         }
-        val eased = GroundGait.progress(modeTimer, modeDuration)
+        val eased = GroundGait.cruiseProgress(modeTimer, modeDuration, RAMP_SECONDS)
         val x = startX + (cruiseTargetX - startX) * eased
         val y = startY + (cruiseTargetY - startY) * eased
         params.x = x.roundToInt()
@@ -218,11 +222,11 @@ class MentaBehavior(
         val movingDown = cruiseTargetY > startY
         val distance = kotlin.math.abs(cruiseTargetY - startY)
         val travelled = distance * eased
-        val wave = (travelled / WAVE_DISTANCE_PX).toInt() and 1
+        val wave = (travelled / waveDistance).toInt() and 1
         // El atlas tiene dos fases verticales: up = 12-13, down = 14-15.
         // No se voltea la imagen: cada pose conserva la cara y la cabeza líder.
         bridge.currentFrame = (if (movingDown) 14 else 12) + wave
-        val bodyPhase = (travelled / WAVE_DISTANCE_PX) * kotlin.math.PI.toFloat()
+        val bodyPhase = (travelled / waveDistance) * kotlin.math.PI.toFloat()
         val motionEnvelope: Float = travelPace * sin(t * kotlin.math.PI.toFloat())
         bridge.animRotation = 0f
         bridge.animScaleX = 1f
@@ -322,6 +326,12 @@ class MentaBehavior(
         bridge.animScaleX = 1f
         bridge.animScaleY = 1f
         bridge.animRotation = 0f
+    }
+
+    internal override fun resetForCareReply() {
+        super.reset()
+        animClock = 0f
+        coil()
     }
 
     override fun reset() {

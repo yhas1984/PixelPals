@@ -33,8 +33,8 @@ class SpeciesInstinctTest {
         repeat(300) { assertFalse(timer.due(.1f, true)) }
     }
 
-    @Test fun hiddenFlightHostsDeferReadyGesturesWithoutShorteningLongerWaits(): Unit {
-        for (pet in listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)) {
+    @Test fun hiddenHostsDeferReadyGesturesWithoutShorteningLongerWaits(): Unit {
+        for (pet in PetType.entries.filter(InstinctClock::supportsContinuity)) {
             val timer: InstinctClock = clock(pet)
             repeat(150) { timer.due(.1f, true) }
             assertTrue(timer.due(0f, true))
@@ -44,7 +44,65 @@ class SpeciesInstinctTest {
             assertTrue(timer.due(.1f, true))
             timer.started()
             timer.onHostHidden()
+            assertEquals(0f, timer.prepareFirstReply(), 0f)
             repeat(310) { assertFalse(timer.due(.1f, true)) }
+        }
+    }
+
+    @Test fun pendingReplyOnlyBorrowsTheOpeningPause(): Unit {
+        for (pet in PetType.entries.filter(InstinctClock::supportsContinuity) - PetType.TELA) {
+            for (stage in PetStage.entries) for (pending in listOf(true, false)) {
+                val motion = CompanionMotion()
+                var reads = 0
+                var claims = 0
+                val actor = HomeInstinct(pet, stage, motion, clock(pet), claimEmotion = {
+                    claims++
+                    EmotionalEffect(CompanionEmotion.CLOSE, .8f)
+                }, hasDesktopReply = { reads++; pending })
+                repeat(100) { actor.advance(.05f, false, emptyList(), 1f) }
+                assertEquals(0, reads)
+                repeat(146) { tick ->
+                    if (!actor.advance(.05f, true, emptyList(), 1f))
+                        motion.advance(.05f, 500f, 500f, 1f, 100)
+                    if (tick < 99) assertEquals(0, claims)
+                }
+                assertEquals(1, reads)
+                assertEquals("$pet $stage", if (pending) 1 else 0, claims)
+                if (pending) assertEquals(0f, motion.distanceTravelled, 0f)
+            }
+        }
+    }
+
+    @Test fun hidingNearTheFirstReplyKeepsTheEventAndRestartsTheVisiblePause(): Unit {
+        for (stage in PetStage.entries) {
+            val motion = CompanionMotion()
+            var claims = 0
+            val actor = HomeInstinct(PetType.MENTA, stage, motion, clock(PetType.MENTA), claimEmotion = {
+                claims++
+                EmotionalEffect(CompanionEmotion.CLOSE, .8f)
+            }, hasDesktopReply = { true })
+            fun advanceVisibleFrame() {
+                if (!actor.advance(.05f, true, emptyList(), .6f)) motion.advance(.05f, 500f, 500f, .6f, 60)
+            }
+            repeat(95) { advanceVisibleFrame() }
+            actor.onHostHidden()
+            repeat(99) { advanceVisibleFrame() }
+            assertEquals(0, claims)
+            repeat(4) { advanceVisibleFrame() }
+            assertEquals(1, claims)
+            assertEquals(0f, motion.distanceTravelled, 0f)
+        }
+    }
+
+    @Test fun bedtimeAndExplicitPlayTakePriorityOverAPendingReply(): Unit {
+        for (bedtime in listOf(true, false)) {
+            val motion = CompanionMotion()
+            val actor = HomeInstinct(PetType.MENTA, PetStage.BABY, motion, clock(PetType.MENTA),
+                claimEmotion = { error("Premature claim") }, hasDesktopReply = { true })
+            assertFalse(actor.advance(.05f, true, emptyList(), 1f))
+            if (bedtime) motion.advanceScheduledRest(true, .05f) else motion.approachToy()
+            repeat(180) { assertFalse(actor.advance(.05f, false, emptyList(), 1f)) }
+            assertEquals(if (bedtime) CompanionActivity.REST else CompanionActivity.APPROACH_TOY, motion.activity)
         }
     }
 

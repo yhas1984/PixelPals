@@ -3,15 +3,19 @@ package com.pixelpals.app.feature.home
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.FlightGesture
+import com.pixelpals.app.core.motion.IdleActivity
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.status.CareAction
 import com.pixelpals.app.status.PetMood
 import com.pixelpals.app.status.PetStatusSnapshot
 
 /** A short, planted response from the species' own motion atlas. Both views use the same poses. */
-internal class InstinctExpression(private val pet: PetType, stage: PetStage, val effect: EmotionalEffect) {
-    val continuesToPlay = effect.emotion == CompanionEmotion.EXCITED && effect.strength >= .4f
-    private val cue = if (effect.emotion == CompanionEmotion.EXCITED && !continuesToPlay)
+internal class InstinctExpression(
+    private val pet: PetType, stage: PetStage, val effect: EmotionalEffect, reply: Boolean = false,
+) {
+    private val excited: Boolean = effect.emotion == CompanionEmotion.EXCITED && effect.strength >= .4f
+    val continuesToPlay: Boolean = excited && !reply
+    private val cue = if (effect.emotion == CompanionEmotion.EXCITED && !excited)
         CompanionEmotion.SERENE else effect.emotion
 
     private val baby = stage == PetStage.BABY
@@ -35,8 +39,9 @@ internal class InstinctExpression(private val pet: PetType, stage: PetStage, val
             CompanionEmotion.EXCITED -> intArrayOf(8, 6, 8)
         }
         PetType.BLOOP -> when (cue) {
-            CompanionEmotion.SERENE -> if (baby) intArrayOf(0, 4, 0) else intArrayOf(0, 5, 0)
-            CompanionEmotion.CLOSE -> if (baby) intArrayOf(4, 5, 5, 0) else intArrayOf(0, 5, 5, 3, 0)
+            // Baby frame 4 is the downcast peek. Keep it for exploration, away from thanks.
+            CompanionEmotion.SERENE -> if (baby) intArrayOf(0, 1, 0) else intArrayOf(0, 5, 0)
+            CompanionEmotion.CLOSE -> if (baby) intArrayOf(0, 5, 5, 0) else intArrayOf(0, 5, 5, 3, 0)
             CompanionEmotion.CURIOUS -> if (baby) intArrayOf(0, 1, 4, 1, 0) else intArrayOf(1, 0, 1, 2, 0)
             CompanionEmotion.EXCITED -> if (baby) intArrayOf(1, 3, 1) else intArrayOf(1, 2, 3)
         }
@@ -72,6 +77,14 @@ internal class InstinctExpression(private val pet: PetType, stage: PetStage, val
     }
 
     companion object {
+        /** Borrow native poses without writing an encounter or triggering another game. */
+        fun idleEffect(activity: IdleActivity): EmotionalEffect? = when (activity) {
+            IdleActivity.OUTING -> null
+            IdleActivity.LOOK -> EmotionalEffect(CompanionEmotion.CURIOUS, .65f)
+            IdleActivity.RELAX -> EmotionalEffect(CompanionEmotion.SERENE, .65f)
+            IdleActivity.CONNECT -> EmotionalEffect(CompanionEmotion.CLOSE, .65f)
+        }
+
         fun eligible(pet: PetType, status: PetStatusSnapshot): Boolean =
             status.petId.equals(pet.name, ignoreCase = true) && status.condition == PetCondition.HEALTHY &&
                 status.energy >= 45 && status.hunger >= 35 && status.hygiene >= 40 &&

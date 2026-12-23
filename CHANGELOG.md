@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.22] — 2026-12-24
+
+Consolidación global de las 12 mascotas en Inicio y escritorio.
+
+### Added
+- **Regreso y autonomía:** la primera respuesta al volver a Inicio llega en una mediana de 5,5 s en las ocho mascotas ajustadas (antes 26,75 s, con casos de hasta 107 s); al ocultar una vista se reservan al menos 5 s antes de retomar iniciativas. Las actividades libres evitan repetir las dos últimas y recuperan variedad.
+- **Movimiento y respuestas:** pasos e inclinación ligados a la distancia, frenadas y giros más naturales en las 12 especies; nueva respuesta local a caricias y cuidados completados con poses propias y sin abrir el panel; la nube de sueño se adapta al tamaño de cada mascota.
+- **Play Store:** ficha corregida a 12 personalidades y capturas de móvil/tablet actualizadas en ES/EN; validador actualizado y en verde.
+- **Validación:** revisión global documentada (autonomía, movimiento, respuestas, transiciones y visual) y nuevas pruebas de roster.
+
+### Verificación
+- 695 tests JVM debug y 684 release, sin fallos. Selección instrumentada dirigida de 26 clases: 84/84 con las animaciones del sistema activas donde la prueba lo requiere; se corrigió la dependencia horaria de `RosterInteractionTest`. No se ejecutó la batería instrumentada completa ni la convivencia real de siete días. Release 2.7.22/57 verificada.
+
 ## [2.7.21] — 2026-12-23
 
 Última tanda: Yuki, Menta y Tela completan la identidad de las 12 mascotas.

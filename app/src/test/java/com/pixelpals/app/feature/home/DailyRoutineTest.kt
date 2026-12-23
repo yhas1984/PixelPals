@@ -58,6 +58,26 @@ class DailyRoutineTest {
         }
     }
 
+    @Test fun lumiLeavesTwoRegularPlansBetweenExtraWalks() {
+        for (stage in PetStage.entries) {
+            val daily = DailyRoutine(PetType.LUMI, stage, SeededPetRandom(42), { 14 })
+            fun standStill() = repeat(210) {
+                daily.trackPosition(.1f, .5f, resting = false)
+                daily.advance(.1f, true, 75, base)
+            }
+            daily.outing()
+            standStill()
+            assertEquals(RoutineStep.WALK, daily.next(.5f, null))
+            assertEquals(RoutineStep.CONNECT, daily.next(.5f, null))
+            daily.outing()
+            standStill()
+            assertFalse(daily.ready)
+            daily.outing()
+            standStill()
+            assertTrue(daily.ready)
+        }
+    }
+
     @Test fun movementSleepQuietHabitsAndOtherSpeciesDoNotTriggerExtraWalks(): Unit {
         for (pet in pets) for (reason in listOf("travel", "sleep", "quiet", "tired")) {
             val daily: DailyRoutine = DailyRoutine(pet, PetStage.ADULT, SeededPetRandom(42))
@@ -182,8 +202,9 @@ class DailyRoutineTest {
     @Test fun gingerLandsBesideTheRoomToyBeforeGrooming() {
         for (slot in listOf(137.5f, 312.5f, 487.5f, 662.5f, 837.5f)) {
             for (seed in 0..50) {
-                val play = GingerYarnPlay(GingerYarnPlay.standX(slot), 610f, slot, kotlin.random.Random(seed),
-                    kitten = seed % 2 == 0, clearLanding = true)
+                val stage = if (seed % 2 == 0) PetStage.BABY else PetStage.ADULT
+                val play = GingerYarnPlay(GingerYarnPlay.standX(slot, stage), 610f, slot, kotlin.random.Random(seed),
+                    roomStage = stage)
                 repeat(400) { play.advance(.05f) }
                 assertEquals(GingerYarnPlay.Phase.DONE, play.phase)
                 assertEquals(slot, play.ballX, .01f)

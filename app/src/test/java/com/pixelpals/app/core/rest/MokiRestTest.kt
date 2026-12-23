@@ -7,6 +7,27 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MokiRestTest {
+    @Test fun slowingDownForSleepDoesNotCycleTheFeetInPlace() {
+        for (scale in listOf(.72f, 1f)) {
+            val actor = MokiMotionController(1f, growth = scale)
+            actor.updateViewport(1200, 1800, 160f)
+            for (tick in 1..600) {
+                if (actor.update(1f / 60).mode == MokiMode.CRAWL) break
+            }
+            val start = actor.getPose().x
+            actor.requestRest(true)
+            var moving = 0
+            repeat(60) {
+                val pose = actor.update(1f / 60)
+                if (pose.mode == MokiMode.CRAWL) {
+                    assertEquals(4 + ((pose.x - start) / (92f * .15f * scale)).toInt() % 4, pose.frameIndex)
+                    moving++
+                }
+            }
+            assertTrue(moving > 30 && actor.readyForRest)
+        }
+    }
+
     @Test fun restRequestFromEverySurfaceReachesBottomPerchAndHolds() {
         for (surface: MokiSurface in MokiSurface.entries) {
             val controller: MokiMotionController = MokiMotionController(1f)

@@ -30,6 +30,7 @@ internal class DailyRoutine(
         POUNCE(RoutineStep.PLAY, RoutineStep.CONNECT, RoutineStep.SETTLE),
         VISIT(RoutineStep.WALK, RoutineStep.CONNECT, RoutineStep.SETTLE),
         QUIET(RoutineStep.WALK, RoutineStep.INSPECT, RoutineStep.SETTLE),
+        FOLLOW(RoutineStep.CONNECT, RoutineStep.WALK, RoutineStep.INSPECT),
         LIGHTS(RoutineStep.WALK, RoutineStep.PLAY, RoutineStep.INSPECT)
     }
 
@@ -45,7 +46,8 @@ internal class DailyRoutine(
     private var enabled = false
     private var anchor: Float = Float.NaN
     private var stationarySeconds: Float = 0f
-    private val strollDue: Boolean get() = pet == PetType.LUMI && !blocksAmbient && !isQuietTime &&
+    private var plansUntilStroll = 0
+    private val strollDue: Boolean get() = pet == PetType.LUMI && plansUntilStroll == 0 && !blocksAmbient && !isQuietTime &&
         energy >= 50 && stationarySeconds >= if (stage == PetStage.BABY) 16f else 20f
     internal var hasSurroundings: Boolean = false
     internal var sharedHabit: () -> SharedHabit? = { null }
@@ -85,7 +87,10 @@ internal class DailyRoutine(
     }
 
     private fun start(choice: Outing): Unit {
-        if (choice != Outing.STROLL) {
+        if (choice == Outing.STROLL) {
+            plansUntilStroll = 2
+        } else {
+            if (plansUntilStroll > 0) plansUntilStroll--
             penultimate = previous
             previous = choice
         }
@@ -213,7 +218,10 @@ internal class DailyRoutine(
         val first: Boolean = action != lastHabit
         lastHabit = action
         if (energy < 50 || isQuietTime) {
-            return if (previous == Outing.QUIET) Outing.VISIT else Outing.QUIET
+            if (previous == null) return Outing.QUIET
+            val calm = listOf(Outing.QUIET, Outing.VISIT, Outing.COMPANY, Outing.RETURN)
+                .filter { it != previous && it != penultimate }
+            return calm[random.nextInt(0, calm.size)]
         }
         if (first && action == CareSceneAction.PLAY && previous != Outing.GAME && previous != Outing.TOGETHER) {
             return if (profile?.stage == PetStage.BABY) Outing.TOGETHER else Outing.GAME
@@ -257,6 +265,13 @@ internal class DailyRoutine(
         val evening = time >= 20 || time < 6
         val options = mutableListOf(Outing.DISCOVER, Outing.VISIT, Outing.QUIET, Outing.GAME)
         if (hasSurroundings) repeat(3) { options.add(Outing.DISCOVER) }
+        // A dog follows a scent back, a cat watches nearby, a fox leads the way.
+        val signature: Outing = when (pet) {
+            PetType.CORGI -> Outing.RETURN
+            PetType.GINGER -> Outing.COMPANY
+            else -> Outing.FOLLOW
+        }
+        repeat(if (stage == PetStage.BABY) 2 else 3) { options.add(signature) }
         when {
             evening && pet == PetType.LUMI -> repeat(4) { options.add(Outing.LIGHTS) }
             evening -> repeat(3) { options.add(Outing.QUIET) }

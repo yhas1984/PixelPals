@@ -4,12 +4,35 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.feature.home.CompanionRestPreview
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PetDreamRenderingTest {
+    @Test fun roomAndDesktopUseTheSameDreamSizeForEveryStage(): Unit {
+        val painter = PetDreamPainter(use3d = true)
+        val room = Bitmap.createBitmap(420, 420, Bitmap.Config.ARGB_8888)
+        val desktop = Bitmap.createBitmap(420, 420, Bitmap.Config.ARGB_8888)
+        try {
+            for (pet in PetType.entries) for (stage in PetStage.entries) {
+                val size: Float = CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(pet, stage)
+                room.eraseColor(Color.TRANSPARENT)
+                desktop.eraseColor(Color.TRANSPARENT)
+                painter.draw(Canvas(room), 210f, 360f, size, 3f, false)
+                painter.drawDesktop(Canvas(desktop), 210f, 360f, size, 3f, false)
+                assertTrue("$pet $stage", room.sameAs(desktop))
+            }
+        } finally {
+            room.recycle()
+            desktop.recycle()
+        }
+    }
+
     @Test fun desktopDreamsStayInsideSmallWindowsAndRespectReducedMotion(): Unit {
         val painter: PetDreamPainter = PetDreamPainter()
         for (width: Int in listOf(64, 160, 320)) {

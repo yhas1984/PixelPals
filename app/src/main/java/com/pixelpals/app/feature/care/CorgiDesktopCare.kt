@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.core.stage.PetStage
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.ColorFilter
@@ -20,6 +22,7 @@ class CorgiDesktopCare(
     private val scope: CoroutineScope,
     private val onFetchFrame: (CorgiFetchFrame?) -> Unit,
     private val coordinator: CareSceneCoordinator = AppServices.careScenes(context),
+    private val stage: PetStage = PetStageRegistry.stageOf(PetType.CORGI),
     private val onFinished: (CareSceneAction, CareSceneResult?) -> Unit,
 ) : DesktopCarePlayback {
     private var selectedToy: String? = null
@@ -67,7 +70,7 @@ class CorgiDesktopCare(
                     finish(initial.result)
                     return@launch
                 }
-                val loaded: CarePosePack = CarePoseLoader.load(context.assets, PetType.CORGI)
+                val loaded: CarePosePack = CarePoseLoader.load(context.assets, PetType.CORGI, stage)
                 if (PetCare3dPreview.enabled(PetType.CORGI)) {
                     renderer.preview3d = PetCare3dPreview.load(context, PetType.CORGI)
                 }

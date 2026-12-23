@@ -26,7 +26,10 @@ internal class HomeInstinct(
     private val story: InstinctStory? = null,
     private val canTellStory: () -> Boolean = { true },
     private val claimRitual: () -> CompanionRitual? = { null },
+    private val hasDesktopReply: () -> Boolean = { false },
 ) {
+    val reply: InteractionReply = InteractionReply()
+    private var checkedGreeting: Boolean = false
     private val pause: PauseRoutine? = if (PauseGesture.supports(pet)) {
         PauseRoutine(pet, stage, clock, story, canTellStory, claimRitual = { claimRitual() != null }) {
             claimEmotion()?.pauseAccent()
@@ -70,6 +73,8 @@ internal class HomeInstinct(
     }
 
     fun cancel() {
+        reply.clear()
+        checkedGreeting = false
         pause?.cancel()
         webDestination = null
         story?.cancel()
@@ -129,6 +134,22 @@ internal class HomeInstinct(
         if (pause == null) clock.started()
     }
 
+    fun answerIfReady(now: Long, allowed: Boolean, stopped: Boolean) {
+        if (!reply.pending) return
+        val awake: Boolean = motion.activity == CompanionActivity.OBSERVE || motion.activity == CompanionActivity.GREET
+        if (!allowed || !awake || active) {
+            reply.clear()
+            return
+        }
+        val effect: EmotionalEffect = reply.take(now, stopped && !motion.isTurning && motion.speed <= 0f) ?: return
+        motion.reserveOpeningPause(.5f)
+        if (pause != null) pause.respond(effect.pauseAccent())
+        else {
+            clock.started()
+            expression = InstinctExpression(pet, stage, effect, reply = true)
+        }
+    }
+
     fun advanceOnWeb(dt: Float, allowed: Boolean, web: TelaHomeWeb, items: List<HomeDecorationEntity>,
                      energy: Int): Boolean {
         if (!allowed || indicated?.let { it !in items } == true) {
@@ -154,6 +175,12 @@ internal class HomeInstinct(
             motion.advance(dt, 500f, 500f, tempo, 0)
             if (motion.activity == CompanionActivity.OBSERVE && !motion.isTurning) inspectAtDestination()
             return true
+        }
+        // Check storage once on entry. Only the normal planted gesture may consume the event.
+        if (!checkedGreeting && !clock.hasStarted && !motion.isTurning &&
+            (motion.activity == CompanionActivity.GREET || motion.activity == CompanionActivity.OBSERVE) && canTellStory()) {
+            checkedGreeting = true
+            if (hasDesktopReply()) motion.reserveOpeningPause(clock.prepareFirstReply())
         }
         pause?.let {
             val awake = motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE &&
@@ -181,6 +208,7 @@ internal class HomeInstinct(
             if (it.advance(dt)) return true
             if (!it.continuesToPlay) {
                 cancel()
+                motion.reserveOpeningPause(.55f)
                 return true
             }
             expression = null
@@ -189,6 +217,14 @@ internal class HomeInstinct(
             if (canTellStory()) {
                 if (!afterPlay) ritual = claimRitual()
                 if (ritual == null) story?.begin(afterPlay, energy)
+                if (!afterPlay && ritual == null && story != null && chapter == null && clock.idle.canVary(energy)) {
+                    val choice = clock.idle.choose(stage, energy)
+                    clock.idle.started(choice)
+                    InstinctExpression.idleEffect(choice)?.let {
+                        expression = InstinctExpression(pet, stage, it)
+                        return true
+                    }
+                }
             }
             if (FlightGesture.supports(pet)) {
                 flight = if (ritual != null) FlightGesture.ritual(pet, stage)

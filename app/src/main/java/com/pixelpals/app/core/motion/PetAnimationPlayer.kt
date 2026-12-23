@@ -55,6 +55,12 @@ class PetAnimationPlayer(
         return frameFor(clip, elapsedSeconds)
     }
 
+    /** Advance by the fraction of a stride covered in this update. */
+    fun advanceCycles(cycles: Float) {
+        val clip = activeClip ?: return
+        update(cycles * clip.durationSeconds)
+    }
+
     /** Select a pose along a reversible animation without changing its clip. */
     fun seek(seconds: Float) {
         require(seconds.isFinite() && seconds >= 0f)

@@ -32,15 +32,24 @@ internal object TaroPinwheel {
 
 /** Time spent awake and available, never wall time. Wait for a planted pose before starting. */
 internal class InstinctClock private constructor(private val pet: PetType, private val random: PetRandom) {
-    private var remaining = 8f + 6f * random.nextFloat()
+    val idle: IdleActivities = IdleActivities(pet, random)
+    private val initialVariation: Float = random.nextFloat()
+    private var remaining: Float = 8f + 6f * initialVariation
+    var hasStarted: Boolean = false
+        private set
 
-    // A hidden surface stops ticking, so it cannot report its unavailability via due().
-    fun onHostHidden(): Unit {
-        if (FlightGesture.supports(pet) || PauseGesture.supports(pet)) deferUntilSettled()
+    /** A ready reply can use the opening pause, never a later outing's cooldown. */
+    fun prepareFirstReply(): Float {
+        if (hasStarted) return 0f
+        remaining = minOf(remaining, SETTLE_SECONDS + 2f * initialVariation)
+        return remaining.coerceAtLeast(0f)
     }
 
+    // A hidden surface stops ticking, so it cannot report its unavailability via due().
+    fun onHostHidden(): Unit = deferUntilSettled()
+
     private fun deferUntilSettled(): Unit {
-        remaining = maxOf(remaining, 5f)
+        remaining = maxOf(remaining, SETTLE_SECONDS)
     }
 
     fun due(dt: Float, available: Boolean): Boolean {
@@ -53,10 +62,12 @@ internal class InstinctClock private constructor(private val pet: PetType, priva
     }
 
     fun started() {
+        hasStarted = true
         remaining = (if (pet == PetType.TARO) 50f else 32f) + random.nextFloat() * 24f
     }
 
     companion object {
+        private const val SETTLE_SECONDS: Float = 5f
         fun supportsContinuity(pet: PetType): Boolean =
             pet == PetType.MOKI || pet == PetType.TARO || pet == PetType.PATITO ||
                 FlightGesture.supports(pet) || PauseGesture.supports(pet)

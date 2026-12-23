@@ -19,6 +19,7 @@ class CompanionMotion(
     private var destinationY: Float = 650f
     private var inspectLeft: Boolean? = null
     private var pauseDuration: Float = 3f
+    private var replyPauseUntil: Float = 0f
     private var pendingIntent: CompanionIntent? = null
     var x: Float = 500f
         private set
@@ -110,9 +111,17 @@ class CompanionMotion(
                 if (left == null || !updateTurn(if (left) -100f else 100f, dt, tempo))
                     transition(CompanionActivity.OBSERVE)
             }
-            CompanionActivity.OBSERVE -> if (elapsed >= pauseDuration) chooseNext()
+            CompanionActivity.OBSERVE -> if (elapsed >= maxOf(pauseDuration, replyPauseUntil)) chooseNext()
         }
     }
+    /** GREET and OBSERVE share the idle clip. Keep its phase until the reply can start. */
+    internal fun reserveOpeningPause(seconds: Float): Unit {
+        if (seconds <= 0f || isTurning || activity != CompanionActivity.GREET && activity != CompanionActivity.OBSERVE) return
+        activity = CompanionActivity.OBSERVE
+        // The instinct clock is checked before motion advances by up to one more frame.
+        replyPauseUntil = elapsed + seconds + .1f
+    }
+
     fun settleWithoutMovement(shouldRest: Boolean, reduced: Boolean = false): Unit {
         val target: CompanionActivity = if (shouldRest) CompanionActivity.REST else CompanionActivity.OBSERVE
         if (activity != target) transition(target)
@@ -236,6 +245,7 @@ class CompanionMotion(
         })
     }
     private fun transition(next: CompanionActivity): Unit {
+        replyPauseUntil = 0f
         inspectLeft = null
         val previous: CompanionActivity = activity
         if (previous == CompanionActivity.REST && next == CompanionActivity.WAKE)
@@ -246,7 +256,7 @@ class CompanionMotion(
         isTurning = false
         if (!gingerPostures) return
         gingerPostureEndpoint = null
-        if (gingerRestArtwork && next == CompanionActivity.REST) gingerRestStartsSeated = gingerSeated
+        if (next == CompanionActivity.REST) gingerRestStartsSeated = gingerSeated
         if (gingerRestArtwork && next == CompanionActivity.WAKE) gingerSeated = false
         gingerPostureTransition = when {
             gingerRestArtwork && (next == CompanionActivity.REST || next == CompanionActivity.WAKE) -> null
@@ -297,6 +307,7 @@ class CompanionMotion(
         val dy: Float = targetY.coerceIn(430f, 680f) - y
         val distance: Float = hypot(dx, dy)
         if (distance <= .35f) {
+            distanceTravelled += distance
             x = target.coerceIn(140f, 860f)
             y = targetY.coerceIn(430f, 680f)
             speed = 0f
@@ -304,7 +315,9 @@ class CompanionMotion(
         }
         if (updateTurn(dx, dt, tempo) || isPreparing) return false
         val acceleration: Float = 130f * tempo.coerceIn(.3f, 2f)
-        val desiredSpeed: Float = minOf(85f * tempo, sqrt(2f * acceleration * distance))
+        // Leave enough distance to brake after this update, even on a slow frame.
+        val dv = acceleration * dt
+        val desiredSpeed = minOf(85f * tempo, sqrt(dv * dv + 2f * acceleration * distance) - dv)
         speed += (desiredSpeed - speed).coerceIn(-acceleration * dt, acceleration * dt)
         val step: Float = minOf(distance, speed.coerceAtLeast(0f) * dt)
         headingX = dx / distance

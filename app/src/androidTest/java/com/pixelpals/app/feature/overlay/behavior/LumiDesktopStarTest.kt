@@ -27,6 +27,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LumiDesktopStarTest {
     @Test fun catchingRepeatedStarsDoesNotOpenCareOrPreventDragging() {
+        for (stage in PetStage.entries) verifyStar(stage)
+    }
+
+    private fun verifyStar(stage: PetStage) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = IsolatedHomeContext(instrumentation.targetContext)
         val prefs = CompanionPreferences(context)
@@ -42,7 +46,7 @@ class LumiDesktopStarTest {
         fun field(name: String) = PetView::class.java.getDeclaredField(name).apply { isAccessible = true }
         val update = PetView::class.java.getDeclaredMethod("update", Float::class.javaPrimitiveType).apply { isAccessible = true }
         instrumentation.runOnMainSync {
-            pet = context.replayDesktop(PetType.LUMI, PetStage.ADULT)
+            pet = context.replayDesktop(PetType.LUMI, stage)
             pet.layoutParams = WindowManager.LayoutParams().apply { width = side; height = side }
             pet.layout(0, 0, side, side)
             pet.onCareAffordance = { opened++ }
@@ -125,7 +129,7 @@ class LumiDesktopStarTest {
                 pet.performClick()
                 assertEquals(1, opened)
             }
-            File(context.cacheDir, "lumi-desktop-star.png").outputStream().use {
+            File(context.cacheDir, if (stage == PetStage.BABY) "lumi-desktop-star-baby.png" else "lumi-desktop-star.png").outputStream().use {
                 check(sheet.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         } finally {

@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
@@ -32,6 +34,8 @@ class GingerBehavior(
     bridge: PetViewBridge,
     override val random: PetRandom,
 ) : BaseBehavior(bridge, random) {
+    private val gaitSize = bridge.petSpriteSize * PetArtworkScale.growthScale(PetType.GINGER, bridge.petStage)
+
     override val isSleeping: Boolean get() = mode == Mode.SLEEP
 
     override val resourceIds: List<Int> = emptyList()
@@ -228,6 +232,16 @@ class GingerBehavior(
     }
 
     override fun drawAtlasCell(canvas: Canvas, atlas: Bitmap, source: Rect, cell: RectF, index: Int) {
+        val padded = index >= 4 && bridge.petStage == PetStage.BABY && spriteFrameRects.size == POSTURE_FRAME_COUNT
+        if (padded) {
+            canvas.save()
+            GingerIdle.clipKittenPadding(canvas, cell)
+        }
+        drawGingerCell(canvas, atlas, source, cell, index)
+        if (padded) canvas.restore()
+    }
+
+    private fun drawGingerCell(canvas: Canvas, atlas: Bitmap, source: Rect, cell: RectF, index: Int) {
         if (index == FRAME_GROOM && bridge.petStage == PetStage.BABY &&
             spriteFrameRects.size == POSTURE_FRAME_COUNT && source.width() == 384) {
             // The 19-frame kitten atlas has a faint strip at x=369..383. Keep the camera and
@@ -333,7 +347,7 @@ class GingerBehavior(
         params.y = groundY().roundToInt()
         bridge.updateWindowLayout(params)
 
-        val gait: Float = abs(params.x - moveStartX) / (bridge.petSpriteSize * .22f)
+        val gait: Float = abs(params.x - moveStartX) / (gaitSize * .22f)
         val moving: Float = 4f * progress * (1f - progress)
         bridge.currentFrame = FRAME_WALK_START + (gait.toInt() % 4)
         applyFacing()
@@ -353,7 +367,7 @@ class GingerBehavior(
         bridge.updateWindowLayout(params)
 
         val travelled = abs(params.x - moveStartX)
-        bridge.currentFrame = FRAME_STALK_START + (travelled / (bridge.petSpriteSize * .18f)).toInt() % 3
+        bridge.currentFrame = FRAME_STALK_START + (travelled / (gaitSize * .18f)).toInt() % 3
         applyFacing()
         bridge.animScaleY = 1f
         bridge.animOffsetY = 0f
@@ -822,8 +836,13 @@ class GingerBehavior(
         bridge.showBubble(localizedString(R.string.bubble_ginger_mrrp, "mrrp"))
     }
 
-    override fun reset() {
+    override fun reset(): Unit = resetPose(null)
+
+    internal fun resumeAfterCare(left: Boolean): Unit = resetPose(left)
+
+    private fun resetPose(left: Boolean?) {
         cancelPosture()
+        if (left != null) facingDirection = if (left) -1f else 1f
         pendingTouchAfterWake = false
         super.reset()
         val params = bridge.getWindowParams()

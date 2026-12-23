@@ -1,5 +1,8 @@
 package com.pixelpals.app.core.care.scene
 
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetBounds
 import com.pixelpals.app.core.motion.CorgiGait
 import com.pixelpals.app.core.motion.GroundGait
@@ -15,7 +18,11 @@ data class CorgiFetchPlan(
     val direction: Float,
     val catchMs: Long,
     val reducedMotion: Boolean,
+    // Window positions use the logical sprite. Paw and mouth offsets use the visible body.
+    val bodySize: Float,
+    val groundInWindow: Float,
 ) {
+    val rollingCenterY: Float get() = groundInWindow - bodySize * .10f
     val timing: CareSceneTiming = CareSceneTiming(catchMs + if (reducedMotion) 900L else 1_300L, catchMs)
 }
 
@@ -41,7 +48,8 @@ object CorgiFetchMotion {
     private const val MAX_DISTANCE_SPRITES: Float = 2.6f
 
     fun createPlan(start: CarePoint, bounds: PetBounds, spriteSize: Int,
-                   facingLeft: Boolean, reducedMotion: Boolean): CorgiFetchPlan {
+                   facingLeft: Boolean, reducedMotion: Boolean,
+                   stage: PetStage = PetStage.ADULT, groundInWindow: Float = spriteSize * .96f): CorgiFetchPlan {
         require(spriteSize > 0 && bounds.right >= bounds.left)
         val size: Float = spriteSize.toFloat()
         val x: Float = start.x.coerceIn(bounds.left.toFloat(), bounds.right.toFloat())
@@ -55,7 +63,8 @@ object CorgiFetchMotion {
         val distance: Float = if (reducedMotion) 0f else minOf(size * MAX_DISTANCE_SPRITES, available * .90f)
         val runMs: Long = (GroundGait.duration(distance, size * MAX_RUN_SPEED_SPRITES_PER_SECOND, .65f) * 1_000f).toLong()
         return CorgiFetchPlan(x, start.y, x + direction * distance, bounds.floor.toFloat(), size,
-            direction, if (reducedMotion) 360L else REACTION_MS + runMs + LOWER_HEAD_MS, reducedMotion)
+            direction, if (reducedMotion) 360L else REACTION_MS + runMs + LOWER_HEAD_MS, reducedMotion,
+            size * PetArtworkScale.growthScale(PetType.CORGI, stage), groundInWindow)
     }
 
     fun getPose(plan: CorgiFetchPlan, elapsedMs: Long): CorgiFetchPose {
@@ -69,7 +78,7 @@ object CorgiFetchMotion {
         val regularFrame: Int? = when {
             plan.reducedMotion -> null
             elapsed < REACTION_MS -> 0
-            elapsed < plan.catchMs - LOWER_HEAD_MS -> CorgiGait.frameAt(petX - plan.startX, plan.spriteSize, running = true)
+            elapsed < plan.catchMs - LOWER_HEAD_MS -> CorgiGait.frameAt(petX - plan.startX, plan.bodySize, running = true)
             else -> null
         }
         val careFrame: Int = when {
@@ -78,15 +87,15 @@ object CorgiFetchMotion {
             elapsed < plan.catchMs + 240L -> 1
             else -> 2
         }
-        val initialBall: Float = plan.startX + plan.spriteSize * .5f + plan.direction * plan.spriteSize * .44f
-        val targetBall: Float = plan.endX + plan.spriteSize * .5f + plan.direction * plan.spriteSize * .25f
+        val initialBall: Float = plan.startX + plan.spriteSize * .5f + plan.direction * plan.bodySize * .44f
+        val targetBall: Float = plan.endX + plan.spriteSize * .5f + plan.direction * plan.bodySize * .25f
         val roll: Float = (elapsed.toFloat() / plan.catchMs).coerceIn(0f, 1f)
         val ballX: Float = initialBall + (targetBall - initialBall) * (1f - (1f - roll) * (1f - roll))
         val bounce: Float = if (plan.reducedMotion) 0f else abs(sin(elapsed / 75f)) *
-            (1f - elapsed / 450f).coerceAtLeast(0f) * plan.spriteSize * .06f
+            (1f - elapsed / 450f).coerceAtLeast(0f) * plan.bodySize * .06f
         return CorgiFetchPose(petX, petY, regularFrame, careFrame, ballX,
-            plan.floorY + plan.spriteSize * .86f - bounce,
-            (ballX - initialBall) / (plan.spriteSize * .10f) * 57.29578f, elapsed >= plan.catchMs,
+            plan.floorY + plan.rollingCenterY - bounce,
+            (ballX - initialBall) / (plan.bodySize * .10f) * 57.29578f, elapsed >= plan.catchMs,
             GroundGait.progress((elapsed - plan.catchMs + LOWER_HEAD_MS).toFloat(), LOWER_HEAD_MS.toFloat()),
             if (plan.reducedMotion) -1f else (elapsed - plan.catchMs - CorgiBallRelease.HOLD_MS) / 1_000f,
             1f - GroundGait.progress((elapsed - plan.timing.durationMs + 250L).toFloat(), 250f))

@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.motion.GingerArtworkScale
 import android.content.Context
 import android.graphics.*
 import com.pixelpals.app.core.domain.PetType
@@ -28,6 +29,7 @@ import org.json.JSONObject
 
 /** A coherent actor bank: idle, gait, turn, play and sleep share the same source artwork and scale. */
 class HomeLocomotion private constructor(
+    private val pet: PetType,
     frames: List<Pair<Bitmap, Rect>>,
     private val clips: Map<String, PetClipSpec>,
     private val nativeFacesLeft: Boolean,
@@ -35,14 +37,13 @@ class HomeLocomotion private constructor(
     private val restArtwork: HomeRestArtwork? = null,
     private val cellScale: Float? = null,
     private val frameScales: List<Float>? = null,
-    private val usesCorgiGait: Boolean = false,
     private val usesCorgiPostures: Boolean = false,
     private val usesCorgiTurns: Boolean = false,
+    private val usesKittenBank: Boolean = false,
     private val usesGingerPostures: Boolean = false,
     private val usesGingerRest: Boolean = false,
     private val usesGingerTurnPack: Boolean = false,
     private val usesTelaGait: Boolean = false,
-    private val usesDuckGait: Boolean = false,
     private val lumiStage: PetStage? = null,
     private val corgiIdle: CorgiIdle? = null,
     private val gingerIdle: GingerIdle? = null,
@@ -74,10 +75,16 @@ class HomeLocomotion private constructor(
     }
 
     private val orbPoint = PointF()
+    private var orbMirrored = false
+
+    private fun orientFox(canvas: Canvas, target: RectF, frame: Int) {
+        orbMirrored = LumiOrb.mirrored(frame)
+        if (orbMirrored) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
+    }
 
     /** Read after drawing, including the current atlas frame and articulated tail. */
     internal fun placeStoryStar(out: PointF, actor: RectF, mirrored: Boolean, progress: Float) {
-        val x = if (mirrored) 2f * actor.centerX() - orbPoint.x else orbPoint.x
+        val x = if (mirrored xor orbMirrored) 2f * actor.centerX() - orbPoint.x else orbPoint.x
         val side = if (x < actor.centerX()) -1f else 1f
         out.set((x + side * (55f + 25f * kotlin.math.sin(progress * 14f))).coerceIn(65f, 935f),
             (orbPoint.y - 78f - 22f * kotlin.math.sin(progress * 9f)).coerceIn(65f, 695f))
@@ -149,6 +156,7 @@ class HomeLocomotion private constructor(
         if (nativeFacesLeft) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
         val glow: Float = LumiMagicPainter.intensity(.65f, energy, bond, false) * signal.light * light
         if (lumiStage != null) {
+            orientFox(canvas, target, frame)
             val orb = LumiOrb.at(lumiStage, frame)
             if (articulated) requireNotNull(body).mapPoint(orb.u, orb.v, sourceOrb)
             else sourceOrb.set(orb.u, orb.v)
@@ -205,7 +213,8 @@ class HomeLocomotion private constructor(
                 drawCorgiRest(canvas, paint, target, motion, reduced, restStartsSeated)
                 return
             }
-            restArtwork.draw(canvas, paint, target, motion.elapsed, motion.activity == CompanionActivity.WAKE, reduced)
+            restArtwork.draw(canvas, paint, target, motion.elapsed, motion.activity == CompanionActivity.WAKE,
+                reduced, motion.restElapsedBeforeWake)
             return
         }
         val name: String = when {
@@ -224,7 +233,6 @@ class HomeLocomotion private constructor(
         val phase: Long = when {
             poseClip != null -> (poseSeconds * 1000f).toLong()
             reduced -> if (name == "sleep") clip.frames.lastIndex * clip.frameDurationMs.toLong() else 0L
-            name == "walk" -> (motion.distanceTravelled / 105f * clip.frames.size * clip.frameDurationMs).toLong()
             name == "wake" -> (motion.elapsed / CompanionMotion.WAKE_SECONDS * clip.frames.size * clip.frameDurationMs).toLong()
             name == "turn" -> (motion.turnElapsed / motion.turnDurationSeconds * clip.frames.size * clip.frameDurationMs).toLong()
             else -> (motion.elapsed * 1000).toLong()
@@ -234,10 +242,11 @@ class HomeLocomotion private constructor(
             BodyMotion.lumiIdleFrame(if (poseClip == null) motion.elapsed else poseSeconds)
         } else if (timedFox && (name == "front_social" || name == "meal_glow")) {
             BodyMotion.lumiGreetingFrame(poseSeconds)
-        } else if (usesCorgiGait && name == "walk" && !reduced) {
-            com.pixelpals.app.core.motion.CorgiGait.cycleIndexAt(motion.distanceTravelled, target.width())
-        } else if (usesDuckGait && name == "walk" && !reduced && poseClip == null) {
-            com.pixelpals.app.core.motion.DuckGait.cycleIndexAt(motion.distanceTravelled, target.width() * requireNotNull(cellScale))
+        } else if (name == "walk" && !reduced && !HomeGait.forPet(pet).isFloating &&
+            (poseClip == null || pet == PetType.CORGI)) {
+            // Corgi's explicit walk also uses the current foot contact during handoff.
+            val cycle = HomeGait.cycles(pet, motion.distanceTravelled, target.width()) % 1f
+            (cycle * clip.frames.size).toInt().coerceAtMost(clip.frames.lastIndex)
         } else (phase / clip.frameDurationMs).toInt().let { if (clip.loop) it % clip.frames.size else it.coerceAtMost(clip.frames.lastIndex) }
         canvas.save()
         if (nativeFacesLeft || (usesTelaGait && name == "walk")) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
@@ -246,8 +255,10 @@ class HomeLocomotion private constructor(
             if (pose.mirrored) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
             sprites.draw(canvas, paint, target, pose.frame)
         } else {
-            val frame: Int = if (usesTelaGait && name == "wake" && poseClip == null)
-                restFrameForHandoff(motion, reduced) ?: clip.frames[index] else clip.frames[index]
+            val frame: Int = if (name == "wake" && poseClip == null && !reduced)
+                wakeFrame(motion, clip, index) else clip.frames[index]
+            if (usesKittenBank && frame >= 4) clipKittenPadding(canvas, target, frame)
+            if (lumiStage != null) orientFox(canvas, target, frame)
             if (lumiStage != null && effectSeconds != null) {
                 val orb = LumiOrb.at(lumiStage, frame)
                 val expressive: Boolean = planted && (name == "idle" || name == "front_social" || name == "meal_glow") &&
@@ -305,6 +316,19 @@ class HomeLocomotion private constructor(
         canvas.restore()
     }
 
+    private val reverseWake = clips["sleep"]?.frames?.asReversed() == clips["wake"]?.frames
+
+    // A generated reverse clip must never show a deeper sleep pose than the one reached.
+    // Keep independently authored wake clips on their own timeline.
+    private fun wakeFrame(motion: CompanionMotion, wake: PetClipSpec, index: Int): Int {
+        val sleep: PetClipSpec = clips["sleep"] ?: return wake.frames[index]
+        if (!reverseWake) return wake.frames[index]
+        val reached: Int = (motion.restElapsedBeforeWake * 1000f / sleep.frameDurationMs)
+            .toInt().coerceIn(0, sleep.frames.lastIndex)
+        val step: Int = (motion.elapsed / CompanionMotion.WAKE_SECONDS * (reached + 1)).toInt()
+        return sleep.frames[(reached - step).coerceAtLeast(0)]
+    }
+
     internal fun restElapsedForFrame(frame: Int, startsSeated: Boolean): Float? {
         val frames: List<Int> = if (usesGingerRest) {
             val rest = com.pixelpals.app.core.motion.GingerRestMotion
@@ -334,13 +358,7 @@ class HomeLocomotion private constructor(
             else (motion.elapsed * 1000f / sleep.frameDurationMs).toInt().coerceIn(0, sleep.frames.lastIndex)]
         if (motion.activity != CompanionActivity.WAKE) return null
         if (reduced) return null
-        // Reverse only the poses already reached when a schedule ends early.
-        val wake: PetClipSpec = requireNotNull(clips["wake"])
-        val reached: Int = (motion.restElapsedBeforeWake * 1000f / sleep.frameDurationMs)
-            .toInt().coerceIn(0, sleep.frames.lastIndex)
-        val start: Int = wake.frames.lastIndex - reached
-        val step: Int = (motion.elapsed / CompanionMotion.WAKE_SECONDS * (reached + 1)).toInt()
-        return wake.frames[(start + step).coerceIn(start, wake.frames.lastIndex)]
+        return wakeFrame(motion, requireNotNull(clips["wake"]), 0)
     }
 
     private fun drawGingerState(canvas: Canvas, paint: Paint, target: RectF,
@@ -364,7 +382,11 @@ class HomeLocomotion private constructor(
             }
             motion.activity == CompanionActivity.WAKE -> {
                 val unfold = CompanionMotion.WAKE_SECONDS - timeline.DURATION_SECONDS
-                if (motion.elapsed < unfold) when {
+                val seated = if (motion.gingerPosturesEnabled) motion.gingerRestStartsSeated else restStartsSeated
+                if (!seated && motion.restElapsedBeforeWake < timeline.DURATION_SECONDS)
+                    timeline.poseAt(com.pixelpals.app.core.motion.GingerPostureMotion.Transition.SIT_DOWN,
+                        motion.restElapsedBeforeWake - motion.elapsed).frame
+                else if (motion.elapsed < unfold) when {
                     motion.elapsed < unfold / 3f -> 2
                     motion.elapsed < unfold * 2f / 3f -> 3
                     else -> 0
@@ -391,10 +413,16 @@ class HomeLocomotion private constructor(
         return true
     }
 
+    private fun clipKittenPadding(canvas: Canvas, target: RectF, frame: Int) {
+        sprites.cellBounds(target, frame, standingCell)
+        GingerIdle.clipKittenPadding(canvas, standingCell)
+    }
+
     private fun drawGingerFrame(canvas: Canvas, paint: Paint, target: RectF, frame: Int, relativeMirror: Boolean = false) {
         canvas.save()
         if (nativeFacesLeft) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
         if (relativeMirror) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
+        if (usesKittenBank && frame >= 4) clipKittenPadding(canvas, target, frame)
         sprites.draw(canvas, paint, target, frame)
         canvas.restore()
     }
@@ -410,8 +438,14 @@ class HomeLocomotion private constructor(
             // Within the shared wake duration, unfold first, then put weight on
             // the forepaws and raise the hips before any walking can resume.
             val unfoldSeconds = CompanionMotion.WAKE_SECONDS - transition.DURATION_SECONDS
-            if (seconds < unfoldSeconds) {
-                requireNotNull(restArtwork).draw(canvas, paint, target, seconds / unfoldSeconds * 1.6f, true, false)
+            val seatedAt: Float = if (startsSeated) 0f else transition.DURATION_SECONDS
+            if (motion.restElapsedBeforeWake < seatedAt) {
+                val pose = transition.poseAt(com.pixelpals.app.core.motion.CorgiPostureMotion.Transition.SIT_DOWN,
+                    motion.restElapsedBeforeWake - seconds)
+                sprites.draw(canvas, paint, target, pose.frame)
+            } else if (seconds < unfoldSeconds) {
+                requireNotNull(restArtwork).draw(canvas, paint, target, seconds / unfoldSeconds * 1.6f,
+                    true, false, motion.restElapsedBeforeWake - seatedAt)
             } else {
                 sprites.draw(canvas, paint, target, transition.poseAt(
                     com.pixelpals.app.core.motion.CorgiPostureMotion.Transition.STAND_UP, seconds - unfoldSeconds).frame)
@@ -507,21 +541,22 @@ class HomeLocomotion private constructor(
                 spec.pivot?.let { PointF(it.x * width.toFloat() / spec.frameWidth, it.y * height.toFloat() / spec.frameHeight) } else null
             if (pet == PetType.CORGI) {
                 require(spec.frameCount == 20 || spec.frameCount == 23) { "Unsupported Corgi posture pack" }
-                return@withContext HomeLocomotion((0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
+                return@withContext HomeLocomotion(pet, (0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                     (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, false,
                     anchor = PointF(width / 2f, height * com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_GROUND),
                     restArtwork = HomeRestArtwork.load(context, pet, stage),
                     cellScale = com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_CELL,
                     frameScales = List(spec.frameCount) { com.pixelpals.app.core.motion.CorgiArtworkScale.originalFrame(it) },
-                    usesCorgiGait = true, usesCorgiPostures = true, usesCorgiTurns = spec.frameCount == 23,
+                    usesCorgiPostures = true, usesCorgiTurns = spec.frameCount == 23,
                     corgiIdle = CorgiIdle(stage), body = BodyLanguage.load(pet, stage, spec, bitmap))
             }
             if (pet == PetType.GINGER && spec.frameCount in setOf(19, 22, 24)) {
-                return@withContext HomeLocomotion((0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
+                return@withContext HomeLocomotion(pet, (0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                     (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, true,
                     anchor = PointF(width / 2f, height * 368f / 384f), cellScale = .875f,
-                    frameScales = List(spec.frameCount) { com.pixelpals.app.core.motion.GingerArtworkScale.frame(it) },
+                    frameScales = List(spec.frameCount) { GingerArtworkScale.frame(it) },
                     gingerIdle = GingerIdle.load(context, folder, stage), body = BodyLanguage.load(pet, stage, spec, bitmap),
+                    usesKittenBank = stage == PetStage.BABY && spec.frameCount == 19,
                     usesGingerPostures = true, usesGingerRest = spec.frameCount in setOf(22, 24),
                     usesGingerTurnPack = spec.frameCount == 24)
             }
@@ -529,13 +564,13 @@ class HomeLocomotion private constructor(
                 // The walking board and legacy flight poses use the same fixed cell
                 // camera on both surfaces; wings must not resize the fitted body.
                 val pivotShift: Float = (anchor?.y ?: height / 2f) - height / 2f
-                return@withContext HomeLocomotion((0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
+                return@withContext HomeLocomotion(pet, (0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                     (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) },
                     withWake, false, anchor = PointF(width / 2f, height * .92f + pivotShift),
                     restArtwork = HomeRestArtwork.load(context, pet, stage),
-                    cellScale = .94f * PetArtworkScale.stageArtworkScale(PetType.PATITO, stage), usesDuckGait = true)
+                    cellScale = .94f * PetArtworkScale.stageArtworkScale(PetType.PATITO, stage))
             }
-            HomeLocomotion((0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
+            HomeLocomotion(pet, (0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                 (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, pet == PetType.GINGER, anchor = anchor, restArtwork = HomeRestArtwork.load(context, pet, stage),
                 frameScales = if (pet == PetType.TELA && spec.frameCount in setOf(40, 43))
                     List(spec.frameCount) { com.pixelpals.app.core.motion.TelaArtworkScale.frame(it) } else null,
@@ -563,16 +598,15 @@ class HomeLocomotion private constructor(
             }
             if (pet == PetType.CORGI) {
                 val size: Float = frames.first().second.width().toFloat()
-                return HomeLocomotion(frames, bank.clips, false,
+                return HomeLocomotion(pet, frames, bank.clips, false,
                     anchor = PointF(size / 2f, size * com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_GROUND),
                     restArtwork = HomeRestArtwork.load(context, pet, stage),
                     cellScale = com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_CELL,
-                    frameScales = listOf(0, 2, 6, 7, 10, 11, 12, 13).map { com.pixelpals.app.core.motion.CorgiArtworkScale.originalFrame(it) },
-                    usesCorgiGait = true)
+                    frameScales = listOf(0, 2, 6, 7, 10, 11, 12, 13).map { com.pixelpals.app.core.motion.CorgiArtworkScale.originalFrame(it) })
             }
             // The new shy and tender poses are taller. Keep the original adult float camera.
             val cellScale: Float? = if (pet == PetType.BLOOP && stage == PetStage.ADULT) .8f * 768f / 496f else null
-            return HomeLocomotion(frames, bank.clips, false, restArtwork = HomeRestArtwork.load(context, pet, stage),
+            return HomeLocomotion(pet, frames, bank.clips, false, restArtwork = HomeRestArtwork.load(context, pet, stage),
                 cellScale = cellScale)
         }
     }

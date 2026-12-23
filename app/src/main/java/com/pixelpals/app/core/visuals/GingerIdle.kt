@@ -139,6 +139,13 @@ internal class GingerIdle private constructor(
     }
 
     companion object {
+        // Rows below the first one can sample opaque toes from the preceding row.
+        // Frames 4..18 have at least 40 px above the silhouette in the kitten bank.
+        fun clipKittenPadding(canvas: Canvas, cell: RectF) {
+            val top = cell.top + cell.height() * (16f / 384f)
+            canvas.clipRect(cell.left, top, cell.right, cell.bottom)
+        }
+
         /** The tail has its own mask. A full-body pose would also move the face and chest. */
         fun usesBodyMotion(clip: String?): Boolean = clip == null || clip == "ear" || clip == "curious"
 

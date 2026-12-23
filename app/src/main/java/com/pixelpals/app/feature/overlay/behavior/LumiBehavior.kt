@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import android.graphics.Canvas
 import android.graphics.Bitmap
 import android.graphics.PointF
@@ -54,13 +56,15 @@ class LumiBehavior(
 
     override val resourceIds: List<Int> = emptyList()
 
-    private val controller = LumiMotionController(random)
+    private val controller = LumiMotionController(random, PetArtworkScale.growthScale(PetType.LUMI, bridge.petStage))
     private var configured = false
     private var grounded = false
     private var magicSeconds: Float = 0f
     private val orbPosition: PointF = PointF()
     private var sparkStart: Float? = null
-    internal val orbOnLeft: Boolean get() = (orbPosition.x < .5f) xor facingLeft
+    private var orbMirrored = false
+    internal val orbOnLeft: Boolean get() = (orbPosition.x < .5f) xor facingLeft xor orbMirrored
+    override fun isFrameMirrored(index: Int): Boolean = LumiOrb.mirrored(index)
     private var articulated: Boolean = false
     private var mealGlow: Boolean = false
     private var magicFlourishCooldown: Float = MAGIC_FIRST_DELAY_SECONDS
@@ -212,6 +216,7 @@ class LumiBehavior(
     }
 
     override fun drawAtlasUnderlay(canvas: Canvas, halfSize: Float, frameIndex: Int) {
+        orbMirrored = isFrameMirrored(frameIndex)
         val orb = LumiOrb.at(bridge.petStage, frameIndex)
         val body = bodyLanguage
         val signal = needPose
