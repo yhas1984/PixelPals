@@ -57,11 +57,34 @@ Con entusiasmo de al menos 0,4 se enlaza el gesto de juego de la fase 2 incluso 
 
 [FlightEmotionTest](../../app/src/test/java/com/pixelpals/app/feature/home/FlightEmotionTest.kt) comprueba las 24 secuencias de poses, la elección de vuelo y la continuidad con un reloj controlado y preferencias en memoria. [InstinctEmotionRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/InstinctEmotionRenderingTest.kt) añade las dos direcciones de cambio de vista para las seis combinaciones de etapa y especie. Al ejecutarse en Android genera `flight-emotions.png` y `flight-reverse.png`. Para comprobar el reinicio real se usa el mismo procedimiento de tres procesos de la segunda tanda.
 
+## Cuarta tanda · Yuki, Menta y Tela
+
+La fase 3 de estas especies usa una sola experiencia pendiente por mascota. El cuidado completado en Inicio puede influir en el escritorio y viceversa. Si la mascota crece durante la espera, se interpreta la emoción con el cuerpo adulto y la antigüedad original. El formato de progreso v3 admite las doce mascotas.
+
+| Estado | Yuki | Menta | Tela |
+|---|---|---|---|
+| Serenidad | Se inclina y sonríe con los ojos cerrados. | Se recoge y mantiene una inclinación leve. | Hace una pausa sobre el hilo. |
+| Cercanía | El bebé levanta las dos ramas y el adulto saluda con una. | Se inclina hacia un corazón mientras mantiene la base enroscada. | Cambia de postura sobre el mismo hilo. El corazón conserva su orientación incluso si la araña cuelga boca abajo. |
+| Curiosidad | Observa el copo a la altura de su gorro. | Sigue una hoja suspendida con la cabeza. | Examina una gota sobre una hebra. |
+| Entusiasmo | Abre los brazos y devuelve el copo. | Se prepara y sigue la caída de la hoja. | Se prepara y teje dos hebras de bebé o tres de adulta. |
+
+En Inicio, señala una planta o lámpara colocada. Yuki y Menta se acercan al objeto. Tela sigue los hilos hasta el nudo más próximo y una caza puede interrumpirla. La curiosidad queda guardada únicamente al llegar. Cancelar la visita o retirar la decoración antes de llegar conserva el estado anterior.
+
+La respuesta de [PauseGesture](../../app/src/main/java/com/pixelpals/app/core/motion/PauseGesture.kt) empieza en una parada segura. La intensidad determina su duración. Con entusiasmo de al menos 0,4 le sigue el juego propio de la mascota, suave si la energía está entre 45 y 59. Por debajo de 0,4 responde con serenidad. La vista previa, el calor de Yuki, las necesidades urgentes, la nube de cuidados, el movimiento reducido y el descanso dejan pendiente la decisión mientras siga vigente. Si Menta está atravesando la pantalla esperará a enroscarse.
+
+### Validación de la cuarta tanda
+
+Pasaron 670 pruebas JVM en debug y 659 en release. En una copia temporal aislada del OnePlus pasaron las tres pruebas de dibujo y exploración, las 59 de regresión seleccionadas y la secuencia de escritura, lectura y comprobación en tres procesos. Queda para la fase 6 observar los tiempos en el lanzador real durante el uso cotidiano.
+
+[Inicio](../../artifacts/cuarta-tanda/fase-3/emotion-Inicio.png) · [Escritorio](../../artifacts/cuarta-tanda/fase-3/emotion-Escritorio.png) · [Pruebas de dibujo](../../artifacts/cuarta-tanda/fase-3/oneplus.txt) · [Reinicio](../../artifacts/cuarta-tanda/fase-3/reinicio.txt) · [JVM](../../artifacts/cuarta-tanda/fase-3/build.txt) · [Regresión](../../artifacts/cuarta-tanda/fase-3/regresion.txt)
+
+[PauseEmotionTest](../../app/src/test/java/com/pixelpals/app/feature/home/PauseEmotionTest.kt) compara las 24 secuencias por especie, etapa y estado. [PauseEmotionRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/PauseEmotionRenderingTest.kt) ejercita las 48 combinaciones de esas secuencias y las dos vistas Android. La quinta columna muestra la continuación del entusiasmo. Las pruebas usan encuentros con fecha simulada y dibujan las vistas en memoria en el OnePlus. La exploración real de una planta se comprueba por separado en Inicio. [CompanionEmotionsTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/CompanionEmotionsTest.kt) comprueba crecimiento y restauración. En tres procesos distintos también se verificó que el primer proceso pudiera guardar la emoción, el segundo utilizarla y el tercero encontrarla ya consumida.
+
 ## Persistencia y restauración
 
 [CompanionEmotions](../../app/src/main/java/com/pixelpals/app/feature/home/CompanionEmotions.kt) guarda por especie un único registro en las preferencias locales del compañero. Incluye la emoción, la intensidad inicial, el origen, el instante y el identificador del evento. Las comprobaciones y la escritura se coordinan entre las dos vistas. Una repetición del último identificador no vuelve a crear un estado ni vuelve a sumar la preferencia. La etapa no forma parte de la clave.
 
-[CompanionResponses](../../app/src/main/java/com/pixelpals/app/feature/home/CompanionResponses.kt) conserva la memoria breve y registra los cuidados confirmados. Para las tres primeras mascotas, [DailyRoutine](../../app/src/main/java/com/pixelpals/app/feature/home/DailyRoutine.kt) decide cuándo utilizar la experiencia. Las otras seis esperan una pausa de [HomeInstinct](../../app/src/main/java/com/pixelpals/app/feature/home/HomeInstinct.kt) o de `PetView`. [Inicio](../../app/src/main/java/com/pixelpals/app/feature/home/HomeSceneView.kt) y [escritorio](../../app/src/main/java/com/pixelpals/app/PetView.kt) comparten el mismo registro.
+[CompanionResponses](../../app/src/main/java/com/pixelpals/app/feature/home/CompanionResponses.kt) conserva la memoria breve y registra los cuidados confirmados. Para las tres primeras mascotas, [DailyRoutine](../../app/src/main/java/com/pixelpals/app/feature/home/DailyRoutine.kt) decide cuándo utilizar la experiencia. Las otras nueve esperan una pausa de [HomeInstinct](../../app/src/main/java/com/pixelpals/app/feature/home/HomeInstinct.kt) o de `PetView`. [Inicio](../../app/src/main/java/com/pixelpals/app/feature/home/HomeSceneView.kt) y [escritorio](../../app/src/main/java/com/pixelpals/app/PetView.kt) comparten el mismo registro.
 
 El [formato de progreso v3](../../app/src/main/java/com/pixelpals/app/data/backup/ProgressBackup.kt) admite un bloque opcional de estados pendientes. Se conserva el instante original. El [restaurador](../../app/src/main/java/com/pixelpals/app/data/backup/ProgressBackupManager.kt) descarta estados vencidos, futuros o ya consumidos en ese dispositivo. Las copias antiguas sin ese bloque arrancan en neutro. Los agradecimientos breves no se exportan y se retira la referencia al encuentro local anterior al restaurar.
 

@@ -248,14 +248,15 @@ Bloop une dos burbujas en un corazón, Angel acerca una estrella a la mano y Dia
 
 Bloop, Angel y Diablillo, bebés y adultos, completaron el [recorrido instrumentado sobre el lanzador del OnePlus](FASE-6-CONVIVENCIA-BLOOP-ANGEL-DIABLILLO.md). Tras corregir los gestos que se adelantaban al regresar a una vista, los 114 cambios simulados respetaron al menos cinco segundos de pausa. Queda repetir las esperas de Bloop y Angel adultos al volver a Inicio, completar el [diario de convivencia](CONVIVENCIA-FASE-6-BLOOP-ANGEL-DIABLILLO.csv) y medir la autonomía en un dispositivo con batería fiable.
 
-### Tres mascotas restantes
+### Cuarta tanda · Yuki, Menta y Tela
 
-Incorporar después a **Yuki, Menta y Tela**. Definir su identidad con el arte y la locomoción que ya poseen. Cada incorporación seguirá el mismo recorrido.
+La [fase 1 de auditoría de recursos](FASE-1-RECURSOS-YUKI-MENTA-TELA.md) cubre bebé y adulto en Inicio y escritorio. La [fase 1.1 de correcciones visuales](FASE-1.1-YUKI-MENTA-TELA.md) ajustó el tamaño al crecer, la identidad de Yuki con calor, los dibujos, los objetos y los cuidados. Las 9.072 muestras quedaron dentro de sus ventanas en el OnePlus.
 
-1. Inventariar las poses bebé y adulto, juguetes, cuidados, necesidades y limitaciones de movimiento.
-2. Diseñar una reacción distintiva, una historia y un ritual que tengan sentido para esa especie.
-3. Activar capacidades de forma independiente. Si una pose falta, usar una alternativa segura de la propia mascota.
-4. Repetir las pruebas de las dos vistas y los cambios de etapa. Confirmar que la incorporación respeta el comportamiento de las mascotas ya validadas.
+1. La [fase 2 de personalidad](FASE-2-PERSONALIDAD-YUKI-MENTA-TELA.md) incorpora el copo de Yuki, la hoja de Menta y las hebras de Tela en las dos etapas y vistas.
+2. La [fase 3 de estados emocionales persistentes](FASE-2-ESTADOS-EMOCIONALES.md#cuarta-tanda--yuki-menta-y-tela) conserva la última experiencia entre ambas vistas y al crecer. Una sola vista puede mostrar la respuesta pendiente.
+3. La [fase 4 de historias emergentes](FASE-3-HISTORIAS.md#cuarta-tanda--yuki-menta-y-tela) enlaza descubrimiento, práctica y dominio entre etapas y vistas.
+4. La [fase 5 de rituales exclusivos](FASE-4-RITUALES.md#cuarta-tanda--yuki-menta-y-tela) añade un muñeco de nieve para Yuki, una flor para Menta y una estrella de seda para Tela a la hora habitual de jugar.
+5. La [fase 6 de convivencia](FASE-6-CONVIVENCIA-YUKI-MENTA-TELA.md) comprueba los cambios de vista, la respuesta emocional, la nube de cuidados y el descanso en ambas etapas.
 
 ## Lista de trabajo para empezar
 

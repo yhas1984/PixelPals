@@ -13,6 +13,9 @@
     <string name="ritual_detail_heart_bubble">A vuestra hora de jugar, Bloop junta dos burbujas y te regala un corazón.</string>
     <string name="ritual_detail_star_arch">Angel recuerda vuestra hora de jugar. Enciende un arco de estrellas y te acerca una con la mano.</string>
     <string name="ritual_detail_firework">Cuando llega vuestra hora de jugar, Diablillo sopla una brasa que estalla en chispas de colores.</string>
+    <string name="ritual_detail_snow_friend">Cuando llega vuestra hora de jugar, Yuki hace un pequeño muñeco de nieve que te saluda.</string>
+    <string name="ritual_detail_mint_bloom">Cuando llega vuestra hora de jugar, Menta se balancea y hace florecer una ramita de menta.</string>
+    <string name="ritual_detail_silk_star">Cuando llega vuestra hora de jugar, Tela teje una estrella de seda y la balancea para ti.</string>
     <string name="ritual_detail_round_trip">Patito recuerda vuestra hora de jugar. Despega, aterriza un momento y vuelve volando a tu lado.</string>
     <string name="habit_learning">Si compartís una actividad a una hora parecida en %1$d días distintos, aparecerá aquí. Cuentan las últimas dos semanas en Inicio y en el escritorio.</string>
     <string name="habit_summary">Horarios aproximados de las últimas dos semanas. Se adaptan a vuestro ritmo.</string>

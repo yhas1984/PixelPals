@@ -14,4 +14,11 @@ class YukiRuntimeBehavior(
     random = random,
     definition = YukiRuntimeDefinition.value,
     brain = YukiRuntimeBrain(random),
-)
+) {
+    override val frameGround: Float get() = pauseRoutine?.gesture?.ground ?: super.frameGround
+    override fun getFrameCameraScale(index: Int): Float =
+        pauseRoutine?.gesture?.takeIf { it.frame == index }?.cameraScale ?: 1f
+
+    internal override val readyForInstinct: Boolean
+        get() = !isLoading && spriteSheetBitmap != null && coolAndIdle
+}

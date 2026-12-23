@@ -6,6 +6,8 @@ import com.pixelpals.app.core.motion.FlightGesture
 import com.pixelpals.app.core.motion.InstinctChapter
 import com.pixelpals.app.core.motion.InstinctClock
 import com.pixelpals.app.core.motion.MokiHunt
+import com.pixelpals.app.core.motion.PauseGesture
+import com.pixelpals.app.core.motion.PauseRoutine
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.TaroPinwheel
 import com.pixelpals.app.core.stage.PetStage
@@ -25,6 +27,14 @@ internal class HomeInstinct(
     private val canTellStory: () -> Boolean = { true },
     private val claimRitual: () -> CompanionRitual? = { null },
 ) {
+    private val pause: PauseRoutine? = if (PauseGesture.supports(pet)) {
+        PauseRoutine(pet, stage, clock, story, canTellStory, claimRitual = { claimRitual() != null }) {
+            claimEmotion()?.pauseAccent()
+        }
+    } else null
+    var webDestination: Int? = null
+        private set
+    val gesture: PauseGesture? get() = pause?.gesture
     private enum class Visit { OUT, WATCH, BACK }
     private var visit: Visit? = null
     private var originX = 0f
@@ -49,8 +59,8 @@ internal class HomeInstinct(
         private set
     var indicated: HomeDecorationEntity? = null
         private set
-    val active: Boolean get() = flight != null || hunt != null || hop != null || visit != null || expression != null || indicated != null
-    val frame: Int? get() = flight?.frame ?: expression?.frame ?: hunt?.frame ?: hop?.frame ?: if (visit == Visit.WATCH)
+    val active: Boolean get() = gesture != null || flight != null || hunt != null || hop != null || visit != null || expression != null || indicated != null
+    val frame: Int? get() = gesture?.frame ?: flight?.frame ?: expression?.frame ?: hunt?.frame ?: hop?.frame ?: if (visit == Visit.WATCH)
         36 + (watch / TaroPinwheel.STEP).toInt().coerceIn(0, 3) else null
     val watching: Boolean get() = visit == Visit.WATCH
 
@@ -60,10 +70,13 @@ internal class HomeInstinct(
     }
 
     fun cancel() {
+        pause?.cancel()
+        webDestination = null
         story?.cancel()
         ritual = null
         if (!active) return
-        motion.finishExcursion(hop?.leftward ?: motion.isFacingLeft, hop?.x ?: motion.x, motion.y)
+        // The web owns Tela's position. Cancelling an inspection must preserve scheduled sleep.
+        if (pet != PetType.TELA) motion.finishExcursion(hop?.leftward ?: motion.isFacingLeft, hop?.x ?: motion.x, motion.y)
         flight = null
         hunt = null
         hop = null
@@ -86,7 +99,9 @@ internal class HomeInstinct(
     fun inspect(item: HomeDecorationEntity, items: List<HomeDecorationEntity>) {
         cancel()
         indicated = item
-        motion.inspect(RoomDiscovery.beside(item, items, motion.x, stage))
+        if (pet == PetType.TELA) {
+            webDestination = TelaHomeWeb.nearestNode(HomeGrid.centerX(item.column), HomeGrid.centerY(item.row))
+        } else motion.inspect(RoomDiscovery.beside(item, items, motion.x, stage))
     }
 
     /** A foreground toy can cover the waving paw if the visit began directly behind it. */
@@ -102,6 +117,32 @@ internal class HomeInstinct(
             .firstOrNull { x -> nearby.none { abs(x - HomeGrid.centerX(it.column)) < clearance } } ?: motion.x
     }
 
+    private fun inspectAtDestination() {
+        indicated = null
+        webDestination = null
+        onReached()
+        when {
+            pause != null -> pause.inspect()
+            FlightGesture.supports(pet) -> flight = FlightGesture(pet, stage, gentle = true)
+            else -> expression = InstinctExpression(pet, stage, EmotionalEffect(CompanionEmotion.CURIOUS, .85f))
+        }
+        if (pause == null) clock.started()
+    }
+
+    fun advanceOnWeb(dt: Float, allowed: Boolean, web: TelaHomeWeb, items: List<HomeDecorationEntity>,
+                     energy: Int): Boolean {
+        if (!allowed || indicated?.let { it !in items } == true) {
+            cancel()
+            return false
+        }
+        if (webDestination != null) {
+            if (!web.atRestingNode || web.currentNodeIndex != webDestination) return false
+            inspectAtDestination()
+            return true
+        }
+        return pause?.advance(dt, true, web.atRestingNode, energy) == true
+    }
+
     fun advance(dt: Float, allowed: Boolean, items: List<HomeDecorationEntity>, tempo: Float, energy: Int = 100): Boolean {
         wheelTurn = 0f
         if (!allowed || (wheel ?: indicated)?.let { it !in items } == true) {
@@ -111,14 +152,13 @@ internal class HomeInstinct(
         }
         if (indicated != null) {
             motion.advance(dt, 500f, 500f, tempo, 0)
-            if (motion.activity == CompanionActivity.OBSERVE) {
-                indicated = null
-                onReached()
-                if (FlightGesture.supports(pet)) flight = FlightGesture(pet, stage, gentle = true)
-                else expression = InstinctExpression(pet, stage, EmotionalEffect(CompanionEmotion.CURIOUS, .85f))
-                clock.started()
-            }
+            if (motion.activity == CompanionActivity.OBSERVE && !motion.isTurning) inspectAtDestination()
             return true
+        }
+        pause?.let {
+            val awake = motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE &&
+                motion.activity != CompanionActivity.APPROACH_BED
+            return it.advance(dt, awake, motion.activity == CompanionActivity.OBSERVE && !motion.isTurning, energy)
         }
         if (!active) {
             if (!clock.due(dt, motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE &&

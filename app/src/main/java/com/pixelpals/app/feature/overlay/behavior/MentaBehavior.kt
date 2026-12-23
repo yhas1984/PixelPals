@@ -10,10 +10,10 @@ import kotlin.math.sin
  * MentaBehavior — Serpientita de menta.
  * Se desliza por TODA la pantalla como una serpiente real:
  *  - Cruza horizontalmente de lado a lado (frames de slither 4-7),
- *  - Sube y baja verticalmente estirándose (frames de stretch 8-11),
+ *  - Sube y baja con poses verticales (12-13 y 14-15),
  *  - SIEMPRE de frente a su dirección (nunca mira hacia un lado raro),
  *  - Deslizamiento lento y continuo: sin golpeteos de cabeza ni tirones.
- * IA atlas: idle (0-3), slither (4-7), stretch (8-11), touch (12-14), sleep (15).
+ * Atlas: reposo (0-2), parpadeo (3), derecha (4-7), izquierda (8-11), subida (12-13), bajada (14-15).
  */
 class MentaBehavior(
     bridge: PetViewBridge,
@@ -26,12 +26,25 @@ class MentaBehavior(
         const val WAVE_DISTANCE_PX = 42f
     }
 
+    private var travelPace = 1f
+    private val travelling get() = mode == Mode.SLITHER || mode == Mode.CLIMB
+    private val coiled get() = mode == Mode.COIL || (travelling && travelPace == 0f)
+
+    internal override val readyForInstinct: Boolean
+        get() = coiled && !isLoading && spriteSheetBitmap != null
+
     override val isSleeping: Boolean get() = mode == Mode.SLEEP
 
     override val resourceIds: List<Int> = emptyList()
 
+    private var scheduledRestRequested = false
+
+    override fun onScheduledRestRequested(requested: Boolean) {
+        scheduledRestRequested = requested
+    }
+
     override fun canStartScheduledSleep(reducedMotion: Boolean): Boolean =
-        mode == Mode.COIL || mode == Mode.SLEEP || (reducedMotion && mode == Mode.SLITHER)
+        coiled || mode == Mode.SLEEP || (reducedMotion && mode != Mode.TOUCH)
 
     private enum class Mode { SLITHER, CLIMB, COIL, HAPPY, TOUCH, SLEEP }
 
@@ -56,8 +69,20 @@ class MentaBehavior(
         if (isLoading || spriteSheetBitmap == null || spriteFrameRects.isEmpty()) return
         val step = dt.coerceIn(0f, 1f / 30f)
         time += step
-        modeTimer += step
         animClock += step
+        // Ease the route clock to a stop. Keep the original curve, distance phase and
+        // destination while coiled so waking or finishing a gesture resumes in place.
+        if (travelling) {
+            val stop = scheduledRestRequested || pauseRoutine?.waiting == true
+            travelPace = (travelPace + (if (stop) -step else step) / .8f).coerceIn(0f, 1f)
+            if (travelPace == 0f) {
+                bridge.currentFrame = 0
+                bridge.animOffsetX = 0f
+                bridge.animOffsetY = 0f
+                return
+            }
+            modeTimer += step * travelPace
+        } else modeTimer += step
 
         when (mode) {
             Mode.SLITHER -> updateSlither(step)
@@ -75,6 +100,12 @@ class MentaBehavior(
      * vertical (35%). Siempre recorre TODA la pantalla.
      */
     private fun pickTarget() {
+        travelPace = 1f
+        // A trip may finish before bed. Never start a second one while waiting for sleep art.
+        if (scheduledRestRequested) {
+            coil()
+            return
+        }
         val params = bridge.getWindowParams() ?: return
         startX = params.x.toFloat()
         startY = params.y.toFloat()
@@ -121,12 +152,7 @@ class MentaBehavior(
             bridge.animOffsetY = 0f
             bridge.animScaleY = 1f
             modeTimer = 0f
-            if (random.nextFloat() < 0.20f) {
-                mode = Mode.COIL
-                modeDuration = 2.5f + random.nextFloat() * 2.5f
-            } else {
-                pickTarget()
-            }
+            if (pauseRoutine?.waiting == true || random.nextFloat() < 0.20f) coil() else pickTarget()
             return
         }
         val eased = GroundGait.progress(modeTimer, modeDuration)
@@ -149,14 +175,14 @@ class MentaBehavior(
         val poseBase = if (facingRight) 4 else 8
         bridge.currentFrame = poseBase + wave
         val bodyPhase = (travelled / WAVE_DISTANCE_PX) * kotlin.math.PI.toFloat()
-        val motionEnvelope: Float = sin(t * kotlin.math.PI.toFloat())
+        val motionEnvelope: Float = travelPace * sin(t * kotlin.math.PI.toFloat())
         bridge.animOffsetX = sin(bodyPhase) * 3f * motionEnvelope
         bridge.animOffsetY = sin(bodyPhase * 0.5f) * 1.5f * motionEnvelope
         bridge.animRotation = 0f   // siempre de frente, sin golpeteos de cabeza
         bridge.animScaleX = 1f
         bridge.animScaleY = 1f
 
-        if (random.nextFloat() < 0.00025f) {
+        if (travelPace == 1f && random.nextFloat() < 0.00025f) {
             mode = Mode.HAPPY
             modeTimer = 0f
             modeDuration = 1.2f + random.nextFloat() * 1.0f
@@ -175,12 +201,7 @@ class MentaBehavior(
             bridge.animOffsetY = 0f
             bridge.animScaleY = 1f
             modeTimer = 0f
-            if (random.nextFloat() < 0.15f) {
-                mode = Mode.COIL
-                modeDuration = 2.5f + random.nextFloat() * 2.5f
-            } else {
-                pickTarget()
-            }
+            if (pauseRoutine?.waiting == true || random.nextFloat() < 0.15f) coil() else pickTarget()
             return
         }
         val eased = GroundGait.progress(modeTimer, modeDuration)
@@ -202,12 +223,19 @@ class MentaBehavior(
         // No se voltea la imagen: cada pose conserva la cara y la cabeza líder.
         bridge.currentFrame = (if (movingDown) 14 else 12) + wave
         val bodyPhase = (travelled / WAVE_DISTANCE_PX) * kotlin.math.PI.toFloat()
-        val motionEnvelope: Float = sin(t * kotlin.math.PI.toFloat())
+        val motionEnvelope: Float = travelPace * sin(t * kotlin.math.PI.toFloat())
         bridge.animRotation = 0f
         bridge.animScaleX = 1f
         bridge.animScaleY = 1f
         bridge.animOffsetX = sin(bodyPhase) * 2f * motionEnvelope
         bridge.animOffsetY = sin(bodyPhase * 0.5f) * 1.5f * motionEnvelope
+    }
+
+    private fun coil() {
+        mode = Mode.COIL
+        modeTimer = 0f
+        bridge.currentFrame = 0
+        modeDuration = 2.5f + random.nextFloat() * 2.5f
     }
 
     private fun updateCoil(dt: Float) {
@@ -220,7 +248,7 @@ class MentaBehavior(
         bridge.animRotation = 0f
         bridge.animScaleX = 1f
         bridge.animScaleY = 1f
-        if (modeTimer >= modeDuration) {
+        if (!scheduledRestRequested && modeTimer >= modeDuration) {
             modeTimer = 0f
             pickTarget()
         }

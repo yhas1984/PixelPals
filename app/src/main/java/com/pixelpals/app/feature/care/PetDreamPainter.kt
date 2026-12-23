@@ -15,10 +15,11 @@ internal class PetDreamPainter(private val use3d: Boolean = false) {
     private val bitmapPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val cloudBounds: RectF = RectF(-72f, -92f, 72f, 52f)
     private val path: Path = Path()
-    fun draw(canvas: Canvas, x: Float, floor: Float, size: Float, seconds: Float, reduced: Boolean): Unit {
+    fun draw(canvas: Canvas, x: Float, floor: Float, size: Float, seconds: Float, reduced: Boolean,
+             cloudScale: Float = 1f): Unit {
         val center: Float = (x + size * .26f).coerceIn(100f, 900f)
         val top: Float = (floor - size * .82f).coerceAtLeast(80f)
-        drawCloud(canvas, center, top, 1f, seconds, reduced)
+        drawCloud(canvas, center, top, cloudScale, seconds, reduced)
     }
     fun drawDesktop(canvas: Canvas, x: Float, floor: Float, size: Float, seconds: Float, reduced: Boolean): Unit {
         // Keep pixel padding as well as room for the cloud's animated vertical drift.

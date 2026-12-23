@@ -18,7 +18,10 @@ class CompanionRitualTest {
         Triple(PetType.PATITO, CareSceneAction.PLAY, 20),
         Triple(PetType.BLOOP, CareSceneAction.PLAY, 24),
         Triple(PetType.ANGEL, CareSceneAction.PLAY, 30),
-        Triple(PetType.DIABLILLO, CareSceneAction.PLAY, 36)
+        Triple(PetType.DIABLILLO, CareSceneAction.PLAY, 36),
+        Triple(PetType.YUKI, CareSceneAction.PLAY, 21),
+        Triple(PetType.MENTA, CareSceneAction.PLAY, 28),
+        Triple(PetType.TELA, CareSceneAction.PLAY, 38)
     )
 
     @Test fun oneBusyDateDoesNotQualifyAndEachSpeciesForgetsAnAbandonedRitual() {
@@ -33,7 +36,7 @@ class CompanionRitualTest {
             assertEquals(0, scores.last())
             val habit = requireNotNull(HabitSchedule(history, today).current(slot))
             assertNotNull(CompanionRitual.match(pet, habit, slot * 30, rest))
-            assertNull(CompanionRitual.match(PetType.YUKI, habit, slot * 30, rest))
+            assertNull(CompanionRitual.match(pet, habit.copy(action = CareSceneAction.FEED), slot * 30, rest))
         }
     }
 

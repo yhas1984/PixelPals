@@ -25,6 +25,10 @@ object PetArtworkScale {
         PetType.BLOOP -> .55f
         PetType.ANGEL -> .73f
         PetType.DIABLILLO -> .72f
+        PetType.YUKI -> .74f
+        PetType.MENTA -> .76f
+        // Baby Tela fills 1.67x the adult silhouette area at the same camera.
+        PetType.TELA -> .61f
         else -> 1f
     }
     /** Care atlases have their own source camera, independent of the desktop bank. */

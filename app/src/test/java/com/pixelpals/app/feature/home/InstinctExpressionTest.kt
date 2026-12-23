@@ -17,11 +17,10 @@ class InstinctExpressionTest {
 
     private val flyers = listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)
 
-    @Test fun onlyNinePetsRetainEmotionAndTheOriginalSocialGateStaysSeparate() {
+    @Test fun everyPetRetainsEmotionAndTheOriginalSocialGateStaysSeparate() {
         for (pet in PetType.entries) {
-            assertEquals(pet in group + flyers || pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI),
-                CompanionEmotion.supports(pet))
-            if (pet in group + flyers) assertFalse(CompanionBond.supports(pet))
+            assertTrue(CompanionEmotion.supports(pet))
+            assertEquals(pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI), CompanionBond.supports(pet))
         }
     }
 

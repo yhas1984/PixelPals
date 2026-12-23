@@ -3,12 +3,16 @@ package com.pixelpals.app.feature.care
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.runtime.pets.YukiRuntimeDefinition
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import org.json.JSONObject
 
 /** Runtime Yuki melt frames reused by the care room while the device is hot. */
 data class YukiMeltArt(
+    val stage: PetStage,
     val bitmap: Bitmap,
     val frameWidth: Int,
     val frameHeight: Int,
@@ -25,15 +29,15 @@ data class YukiMeltArt(
 internal object YukiMeltArtLoader {
     private const val SPEC_PATH = "pets/yuki/yuki_sheet_v1.json"
 
-    fun load(assets: AssetManager): YukiMeltArt? {
+    fun load(assets: AssetManager, stage: PetStage): YukiMeltArt? {
         return try {
-            val json: String = assets.open(SPEC_PATH).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val json: String = assets.open(PetStageVisuals.stageAssetPath(PetType.YUKI, stage, SPEC_PATH)).bufferedReader(Charsets.UTF_8).use { it.readText() }
             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(JSONObject(json))
             val clip = spec.clip("melt") ?: return null
-            val bitmap: Bitmap = assets.open(spec.atlasPath).use { input ->
+            val bitmap: Bitmap = assets.open(PetStageVisuals.stageAssetPath(PetType.YUKI, stage, spec.atlasPath)).use { input ->
                 BitmapFactory.decodeStream(input) ?: return null
             }
-            YukiMeltArt(bitmap, spec.frameWidth, spec.frameHeight, spec.columns, clip.frames)
+            YukiMeltArt(stage, bitmap, spec.frameWidth, spec.frameHeight, spec.columns, clip.frames)
         } catch (exception: Exception) {
             android.util.Log.w("YukiMeltArt", "load failed", exception)
             null

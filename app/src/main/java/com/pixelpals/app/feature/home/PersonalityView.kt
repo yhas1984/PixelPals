@@ -64,7 +64,7 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
         if (owner != pet) expand(false)
         owner = pet
         sharedDays = personality.days
-        if (InstinctClock.supportsContinuity(pet)) {
+        if (InstinctClock.supportsRituals(pet)) {
             visibility = VISIBLE
             title = context.getString(R.string.habit_title)
             toggle.text = title
@@ -93,7 +93,7 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
     }
 
     private fun expand(show: Boolean) {
-        val routinesOnly = owner?.let(InstinctClock::supportsContinuity) == true
+        val routinesOnly = owner?.let(InstinctClock::supportsRituals) == true
         details.visibility = if (show && !routinesOnly) VISIBLE else GONE
         routineTitle.visibility = details.visibility
         routines.visibility = if (show) VISIBLE else GONE
@@ -132,7 +132,7 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
         val now = System.currentTimeMillis()
         val habits: List<SharedHabit> = history.highlights(now)
         if (habits.isEmpty()) return context.getString(
-            if (InstinctClock.supportsContinuity(pet)) R.string.habit_play_learning else R.string.habit_learning, HabitSchedule.MIN_DAYS)
+            if (InstinctClock.supportsRituals(pet)) R.string.habit_play_learning else R.string.habit_learning, HabitSchedule.MIN_DAYS)
         val pattern: String = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
         val formatter: DateTimeFormatter = DateTimeFormatter.ofPattern(pattern, resources.configuration.locales[0])
         val entries: String = habits.joinToString("\n") { habit ->
@@ -160,6 +160,9 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
             CompanionRitual.HEART_BUBBLE -> R.string.ritual_detail_heart_bubble
             CompanionRitual.STAR_ARCH -> R.string.ritual_detail_star_arch
             CompanionRitual.FIREWORK -> R.string.ritual_detail_firework
+            CompanionRitual.SNOW_FRIEND -> R.string.ritual_detail_snow_friend
+            CompanionRitual.MINT_BLOOM -> R.string.ritual_detail_mint_bloom
+            CompanionRitual.SILK_STAR -> R.string.ritual_detail_silk_star
             null -> R.string.habit_summary
         }
         return entries + "\n\n" + context.getString(explanation)

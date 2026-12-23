@@ -43,6 +43,8 @@ import com.pixelpals.app.core.motion.CompanionAbsence
 import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.feature.home.CompanionBond
 import com.pixelpals.app.core.motion.InstinctClock
+import com.pixelpals.app.core.motion.PauseGesture
+import com.pixelpals.app.core.motion.PauseRoutine
 import com.pixelpals.app.feature.home.InstinctExpression
 import com.pixelpals.app.feature.home.EmotionalEffect
 import com.pixelpals.app.feature.home.CompanionEmotion
@@ -312,9 +314,12 @@ class PetView(
     private var treasureEffectRotation = 0f
     override val renderScaleX: Float get() = (if (instinctExpression?.facesLeft == true) -animScaleX else animScaleX) * treasureEffectScaleX
     override val renderScaleY: Float get() = animScaleY * treasureEffectScaleY
-    override val renderOffsetX: Float get() = animOffsetX + treasureEffectOffsetX
+    private val pauseTilt: Float get() = (pauseRoutine?.gesture?.tilt ?: 0f) * animScaleX
+    // Compensate for rotating around the cell centre instead of the coil's base.
+    override val renderOffsetX: Float get() = animOffsetX + treasureEffectOffsetX +
+        if (pauseTilt == 0f) 0f else sin(pauseTilt * PI.toFloat() / 180f) * petSpriteSize * spriteScale * .4f
     override val renderOffsetY: Float get() = animOffsetY + treasureEffectOffsetY
-    override val renderRotation: Float get() = animRotation + treasureEffectRotation
+    override val renderRotation: Float get() = animRotation + treasureEffectRotation + pauseTilt
     override var velocityX = 0f
     override var velocityY = 0f
     override var windowX: Int = 0
@@ -373,9 +378,17 @@ class PetView(
 
     private var behaviorLazy: PetBehavior? = null
     private val instinctClock = InstinctClock.create(petType, motionRandom)
-    private val instinctEmotions = instinctClock?.let { companionPreferences.emotions(petType) }
     internal val instinctStory = instinctClock?.let { companionPreferences.story(petType) }
-    private val instinctHabits = instinctClock?.let { companionPreferences.habits(petType) }
+    private val instinctEmotions = instinctClock?.let { companionPreferences.emotions(petType) }
+    private val instinctHabits = if (InstinctClock.supportsRituals(petType)) companionPreferences.habits(petType) else null
+    private val pauseRoutine = instinctClock?.takeIf { PauseGesture.supports(petType) }?.let { clock ->
+        PauseRoutine(petType, petStage, clock, instinctStory, claimRitual = {
+            instinctHabits?.startInstinct(System.currentTimeMillis(), companionPreferences.restSchedule,
+                petStatus.energy) { true } != null
+        }) {
+            instinctEmotions?.claim(CareSceneOrigin.OVERLAY, allowPlay = true)?.pauseAccent()
+        }
+    }
     internal var instinctRitual: CompanionRitual? = null
         private set
     internal var instinctExpression: InstinctExpression? = null
@@ -426,6 +439,13 @@ class PetView(
             clock.due(dt, false)
             return
         }
+        pauseRoutine?.let {
+            // An ambient bubble can outlast the end of a long traverse. Wait for it to clear
+            // without discarding the stop Menta or Tela has already reached.
+            it.advance(dt, layoutParams is WindowManager.LayoutParams,
+                actor.readyForInstinct && bubbleText == null, petStatus.energy)
+            return
+        }
         instinctExpression?.let {
             if (it.advance(dt)) currentFrame = it.frame
             else {
@@ -447,6 +467,7 @@ class PetView(
         get() {
             if (behaviorLazy == null) {
                 behaviorLazy = PetBehaviorFactory.create(petType, this, motionRandom)
+                (behaviorLazy as? BaseBehavior)?.pauseRoutine = pauseRoutine
                 if (routine != null) (behaviorLazy as? BaseBehavior)?.let {
                     it.routine = routine
                     it.reactions = reactions
@@ -549,6 +570,7 @@ class PetView(
             hasAnimatedCosmetic = hasAnimatedCosmetic(),
             isCalmTela = petType == PetType.TELA,
             hasUserTouch = isTouchPending,
+            hasPauseGesture = pauseRoutine?.gesture != null,
         )
     )
 
@@ -1420,7 +1442,7 @@ class PetView(
         // preserves the exact grab point and prevents a jump when drag starts.
         if (!isTouchPending) {
             when (state) {
-                PetState.IDLE -> if (!reducedMotion && instinctExpression == null) {
+                PetState.IDLE -> if (!reducedMotion && instinctExpression == null && pauseRoutine?.gesture == null) {
                     val pace: Float = if (!needsQuiet && !wantsRest && behavior?.isSleeping != true &&
                         reactions?.active == null && routine?.busy != true) responses?.tempo ?: 1f else 1f
                     behavior?.updateIdle(dt * companionTraits.tempo * pace)

@@ -33,10 +33,10 @@ class CareStageView(context: Context) : View(context) {
             yarnCompleted = false
             yarnPlay = null
             yarnArt = null
+            yukiMelt = null
             yukiHeat = YukiHomeHeat()
             nextYukiTemperatureRead = 0L
             if (value != null) {
-                if (value.spec.atlas.petId.equals("yuki", ignoreCase = true)) loadYukiMelt(value)
                 scheduleFrame(); loadPreviewArt(value)
             }
             else { artGeneration++; previewLoading = false; bloop3d = null; renderer.bloop3d = null }
@@ -66,7 +66,6 @@ class CareStageView(context: Context) : View(context) {
     var environment: com.pixelpals.app.feature.home.HomeEnvironment? = null
     private val backgroundPainter = com.pixelpals.app.feature.home.HomeScenePainter()
     private var yukiMelt: YukiMeltArt? = null
-    private var yukiMeltLoading: Boolean = false
     private var yukiHeat = YukiHomeHeat()
     private val yukiThermalMemory = YukiThermalMemory(context)
     private var nextYukiTemperatureRead: Long = 0L
@@ -176,27 +175,16 @@ class CareStageView(context: Context) : View(context) {
         previewLoading = true
         invalidate()
         Thread {
+            val melt: YukiMeltArt? = if (petType == PetType.YUKI) YukiMeltArtLoader.load(context.assets, poses.stage) else null
             val loaded: PetCare3dPreview.Art? = runBlocking { PetCare3dPreview.load(context, petType) }
             post {
                 if (generation == artGeneration && pack === poses) {
                     previewLoading = false
+                    yukiMelt = melt
                     bloop3d = loaded
                     renderer.bloop3d = loaded
                     invalidate()
                 }
-            }
-        }.start()
-    }
-
-    private fun loadYukiMelt(poses: CarePosePack): Unit {
-        if (yukiMelt != null || yukiMeltLoading) return
-        yukiMeltLoading = true
-        Thread {
-            val loaded: YukiMeltArt? = YukiMeltArtLoader.load(context.assets)
-            post {
-                if (loaded != null) yukiMelt = loaded
-                if (pack === poses) invalidate()
-                yukiMeltLoading = false
             }
         }.start()
     }

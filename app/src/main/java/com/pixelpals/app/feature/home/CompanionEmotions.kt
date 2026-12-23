@@ -5,6 +5,7 @@ import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.InstinctClock
+import com.pixelpals.app.core.motion.PauseAccent
 import org.json.JSONObject
 import java.util.UUID
 
@@ -13,7 +14,8 @@ enum class CompanionEmotion(val minutes: Int) {
     SERENE(30), EXCITED(30), CURIOUS(15), CLOSE(60);
 
     companion object {
-        internal fun supports(pet: PetType): Boolean = CompanionBond.supports(pet) || InstinctClock.supportsContinuity(pet)
+        internal fun supports(pet: PetType): Boolean = CompanionBond.supports(pet) ||
+            InstinctClock.supportsContinuity(pet)
 
         internal fun after(action: CareSceneAction): CompanionEmotion? = when (action) {
             CareSceneAction.PLAY -> EXCITED
@@ -24,7 +26,14 @@ enum class CompanionEmotion(val minutes: Int) {
     }
 }
 
-internal data class EmotionalEffect(val emotion: CompanionEmotion, val strength: Float)
+internal data class EmotionalEffect(val emotion: CompanionEmotion, val strength: Float) {
+    fun pauseAccent(): PauseAccent = PauseAccent(when (emotion) {
+        CompanionEmotion.SERENE -> PauseAccent.Kind.SETTLE
+        CompanionEmotion.CLOSE -> PauseAccent.Kind.NESTLE
+        CompanionEmotion.CURIOUS -> PauseAccent.Kind.INSPECT
+        CompanionEmotion.EXCITED -> if (strength >= .4f) PauseAccent.Kind.PLAY else PauseAccent.Kind.SETTLE
+    }, strength)
+}
 
 /** An immutable event, shared by both views and both growth stages. */
 data class EmotionalState(

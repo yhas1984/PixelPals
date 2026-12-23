@@ -31,6 +31,7 @@ object PetFramePacingPolicy {
         val hasAnimatedCosmetic: Boolean,
         val isCalmTela: Boolean = false,
         val hasUserTouch: Boolean = false,
+        val hasPauseGesture: Boolean = false,
     )
 
     fun nextFrameDelayMs(input: Input): Long {
@@ -57,7 +58,7 @@ object PetFramePacingPolicy {
         ) {
             return ACTIVE_INTERVAL_MS
         }
-        if (input.hasAnimatedCosmetic) return COSMETIC_INTERVAL_MS
+        if (input.hasAnimatedCosmetic || input.hasPauseGesture) return COSMETIC_INTERVAL_MS
         return IDLE_INTERVAL_MS
     }
 }

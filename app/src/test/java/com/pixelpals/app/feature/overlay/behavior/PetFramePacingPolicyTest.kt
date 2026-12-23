@@ -31,6 +31,14 @@ class PetFramePacingPolicyTest {
     }
 
     @Test
+    fun gesturesAnimateAtThirtyFpsUntilSleepOrReducedMotion() {
+        val active = input().copy(hasPauseGesture = true)
+        assertEquals(33L, PetFramePacingPolicy.nextFrameDelayMs(active))
+        assertEquals(100L, PetFramePacingPolicy.nextFrameDelayMs(active.copy(isReducedMotion = true)))
+        assertEquals(100L, PetFramePacingPolicy.nextFrameDelayMs(active.copy(isScheduledSleeping = true)))
+    }
+
+    @Test
     fun visibleActivityRunsAtSixtyFps() {
         val activeInputs: List<PetFramePacingPolicy.Input> = listOf(
             input().copy(isDesktopCareActive = true),

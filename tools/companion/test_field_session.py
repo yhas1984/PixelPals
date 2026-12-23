@@ -77,7 +77,7 @@ class SessionTest(unittest.TestCase):
             session(rows)
 
     def test_separates_species_ages_and_unlabelled_sessions(self):
-        pets = ("moki", "taro", "patito", "bloop", "angel", "diablillo")
+        pets = ("moki", "taro", "patito", "bloop", "angel", "diablillo", "yuki", "menta", "tela")
         self.assertTrue(set(pets).issubset(PETS))
         rows = self.rows()
         groups = {series(dict(rows[0], pet=pet, stage=age))

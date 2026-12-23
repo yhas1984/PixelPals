@@ -31,6 +31,7 @@ class CareCloudWindowTest {
         PetType.CORGI, PetType.GINGER, PetType.LUMI,
         PetType.MOKI, PetType.TARO, PetType.PATITO,
         PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO,
+        PetType.YUKI, PetType.MENTA, PetType.TELA,
     )
 
     // Exercise real WindowManager traversal without requesting system overlay permission.

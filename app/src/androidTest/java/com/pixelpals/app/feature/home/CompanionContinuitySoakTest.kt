@@ -39,7 +39,9 @@ class CompanionContinuitySoakTest {
                 Triple(PetType.GINGER, 13, CareSceneAction.PET), Triple(PetType.LUMI, 22, CareSceneAction.REST),
                 Triple(PetType.MOKI, 11, CareSceneAction.PLAY), Triple(PetType.TARO, 9, CareSceneAction.PLAY),
                 Triple(PetType.PATITO, 16, CareSceneAction.PLAY), Triple(PetType.BLOOP, 12, CareSceneAction.PLAY),
-                Triple(PetType.ANGEL, 10, CareSceneAction.PLAY), Triple(PetType.DIABLILLO, 18, CareSceneAction.PLAY))) {
+                Triple(PetType.ANGEL, 10, CareSceneAction.PLAY), Triple(PetType.DIABLILLO, 18, CareSceneAction.PLAY),
+                Triple(PetType.YUKI, 8, CareSceneAction.PLAY), Triple(PetType.MENTA, 14, CareSceneAction.PLAY),
+                Triple(PetType.TELA, 16, CareSceneAction.PLAY))) {
                 val now = day.atTime(hour, 10).toInstant(ZoneOffset.UTC).toEpochMilli()
                 fun habits() = SharedHabits(store, pet) { ZoneOffset.UTC }
                 if (mode != "read") {
@@ -75,6 +77,9 @@ class CompanionContinuitySoakTest {
     @Test fun flyingCompanionsWakeAfterRepeatedRest(): Unit = verifyRestCycles(
         listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO), "flyer-rest.png")
 
+    @Test fun fourthGroupWakesAfterRepeatedRest(): Unit = verifyRestCycles(
+        listOf(PetType.YUKI, PetType.MENTA, PetType.TELA), "fourth-rest.png")
+
     private fun verifyRestCycles(group: List<PetType>, outputName: String): Unit = runBlocking {
         val sheet = Bitmap.createBitmap(1280, 960, Bitmap.Config.ARGB_8888)
         val tile = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
@@ -86,7 +91,7 @@ class CompanionContinuitySoakTest {
                 for ((petIndex, pet) in group.withIndex()) {
                     val home = withContext(Dispatchers.Main) { HomeSceneView(context) }
                     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-                    val desktop = ScheduledPetSleep(context, pet, scope)
+                    val desktop = ScheduledPetSleep(context, pet, scope, stage)
                     try {
                         withContext(Dispatchers.Main) {
                             home.enterRestPreview()
@@ -126,6 +131,17 @@ class CompanionContinuitySoakTest {
                                     canvas.translate((160 - size) / 2f, (160 - size) / 2f)
                                     home.draw(canvas)
                                     canvas.restore()
+                                    // A REST state alone cannot catch an off-screen preview.
+                                    if (pet == PetType.TELA) {
+                                        val background = tile.getPixel(0, 0)
+                                        assertTrue("$pet $stage cycle $cycle clipped dream",
+                                            (0 until tile.width).all { tile.getPixel(it, 0) == background })
+                                        var body = 0
+                                        for (y in 80 until 150) for (x in 40 until 120) {
+                                            if (tile.getPixel(x, y) != background) body++
+                                        }
+                                        assertTrue("$pet $stage cycle $cycle missing body", body > 120)
+                                    }
                                 }
                                 home.pause()
                                 repeat(120) { desktop.update(.05f, true, restRequested = true) }

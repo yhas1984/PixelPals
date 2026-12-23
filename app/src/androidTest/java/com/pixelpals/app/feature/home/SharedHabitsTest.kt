@@ -102,10 +102,11 @@ class SharedHabitsTest {
         }
     }
 
-    @Test fun flyersRememberAcceptedPlayAcrossAWeekAndForgetAnAbandonedHour(): Unit {
+    @Test fun flyingAndStationaryPetsRememberAcceptedPlayAcrossAWeekAndForgetAnAbandonedHour(): Unit {
         val rest = prefs.restSchedule.copy(enabled = false)
         for ((pet, expected) in listOf(PetType.BLOOP to CompanionRitual.HEART_BUBBLE,
-            PetType.ANGEL to CompanionRitual.STAR_ARCH, PetType.DIABLILLO to CompanionRitual.FIREWORK)) {
+            PetType.ANGEL to CompanionRitual.STAR_ARCH, PetType.DIABLILLO to CompanionRitual.FIREWORK, PetType.YUKI to CompanionRitual.SNOW_FRIEND,
+            PetType.MENTA to CompanionRitual.MINT_BLOOM, PetType.TELA to CompanionRitual.SILK_STAR)) {
             for (day in 1..3) encounter(pet, CareSceneAction.PLAY, time(7 - day, 12), day)
             var lastAnswer = 0L
             var playedDays = 3
@@ -346,7 +347,8 @@ class SharedHabitsTest {
         for ((pet, ritual) in listOf(PetType.MOKI to CompanionRitual.LOOKOUT,
             PetType.TARO to CompanionRitual.PINWHEEL, PetType.PATITO to CompanionRitual.ROUND_TRIP,
             PetType.BLOOP to CompanionRitual.HEART_BUBBLE, PetType.ANGEL to CompanionRitual.STAR_ARCH,
-            PetType.DIABLILLO to CompanionRitual.FIREWORK)) {
+            PetType.DIABLILLO to CompanionRitual.FIREWORK, PetType.YUKI to CompanionRitual.SNOW_FRIEND,
+            PetType.MENTA to CompanionRitual.MINT_BLOOM, PetType.TELA to CompanionRitual.SILK_STAR)) {
             val habits = prefs.habits(pet)
             for (day in 3 downTo 1) {
                 encounter(pet, CareSceneAction.PLAY, time(day, 9), day, cancelled = true)
@@ -362,7 +364,8 @@ class SharedHabitsTest {
             encounter(pet, CareSceneAction.FEED, now - 80 * 60_000L, 0)
             assertNull(habits.startInstinct(now, rest, 75) { error("Recent encounter") })
             val start = now + 10 * 60_000L
-            val minimum = if (pet in listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)) 60 else 50
+            val minimum = if (pet in listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO,
+                PetType.YUKI, PetType.MENTA, PetType.TELA)) 60 else 50
             assertNull(habits.startInstinct(start, rest, minimum - 1) { error("Too tired") })
             assertNull(habits.startInstinct(start, rest.copy(enabled = true, endMinute = 660), 75) { error("Rest") })
             assertNull(habits.startInstinct(start, rest, 75) { false })
@@ -378,7 +381,8 @@ class SharedHabitsTest {
             assertEquals(ritual, reopened.startInstinct(time(-1, 9), rest, 75) { true })
         }
         prefs.restoreEmotions(emptyList(), now)
-        for (pet in listOf(PetType.MOKI, PetType.TARO, PetType.PATITO, PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)) {
+        for (pet in listOf(PetType.MOKI, PetType.TARO, PetType.PATITO, PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO,
+                PetType.YUKI, PetType.MENTA, PetType.TELA)) {
             assertNull(prefs.habits(pet).current(now))
             assertEquals(0L, prefs.habits(pet).lastResponse())
         }
@@ -398,7 +402,9 @@ class SharedHabitsTest {
                     for ((pet, detail) in listOf(PetType.MOKI to R.string.ritual_detail_lookout,
                         PetType.TARO to R.string.ritual_detail_pinwheel, PetType.PATITO to R.string.ritual_detail_round_trip,
                         PetType.BLOOP to R.string.ritual_detail_heart_bubble, PetType.ANGEL to R.string.ritual_detail_star_arch,
-                        PetType.DIABLILLO to R.string.ritual_detail_firework)) {
+                        PetType.DIABLILLO to R.string.ritual_detail_firework,
+                        PetType.YUKI to R.string.ritual_detail_snow_friend, PetType.MENTA to R.string.ritual_detail_mint_bloom,
+                        PetType.TELA to R.string.ritual_detail_silk_star)) {
                         panel.render(pet, LearnedPersonality.initial)
                         assertEquals(View.VISIBLE, panel.visibility)
                         assertEquals(View.GONE, text.visibility)
@@ -412,7 +418,8 @@ class SharedHabitsTest {
                         assertTrue(text.text.contains(local.getString(detail)))
                         assertTrue(text.text.contains(local.getString(R.string.habit_play)))
                         assertTrue(text.text.contains(if (language == "es") "3 días" else "3 days"))
-                        if (pet in listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)) {
+                        if (pet in listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO,
+                            PetType.YUKI, PetType.MENTA, PetType.TELA)) {
                             val width = (320 * local.resources.displayMetrics.density).toInt()
                             panel.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
@@ -429,8 +436,10 @@ class SharedHabitsTest {
                         toggle.performClick()
                         assertEquals(View.GONE, text.visibility)
                     }
-                    panel.render(PetType.YUKI, LearnedPersonality.initial)
-                    assertEquals(View.GONE, panel.visibility)
+                    panel.render(PetType.CORGI, LearnedPersonality.initial)
+                    assertEquals(View.VISIBLE, panel.visibility)
+                    assertEquals(View.GONE, text.visibility)
+                    assertNotEquals(local.getString(R.string.habit_title), toggle.text.toString())
                 } finally { local.clearPreferences() }
             }
         }

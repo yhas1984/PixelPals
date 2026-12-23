@@ -5,13 +5,16 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.FlightGesture
 import com.pixelpals.app.core.motion.InstinctChapter
 import com.pixelpals.app.core.motion.InstinctClock
+import com.pixelpals.app.core.motion.PauseAccent
+import com.pixelpals.app.core.motion.PauseChapters
+import com.pixelpals.app.core.motion.PauseGesture
 
 /** Only completed actions cross hosts. Positions, animation time and incomplete attempts stay local. */
 internal class InstinctStory(
     private val store: SharedPreferences,
     private val pet: PetType,
     private val clock: () -> Long = System::currentTimeMillis,
-) {
+) : PauseChapters {
     private val key: String = keyFor(pet)
     private var previous: String? = null
     var chapter: InstinctChapter? = null
@@ -22,8 +25,9 @@ internal class InstinctStory(
         require(InstinctClock.supportsContinuity(pet))
     }
 
-    fun begin(afterPlay: Boolean, energy: Int = 100): InstinctChapter? = synchronized(store) {
-        if (FlightGesture.supports(pet) && energy < FlightGesture.GENTLE_ENERGY) {
+    override fun begin(afterPlay: Boolean, energy: Int): InstinctChapter? = synchronized(store) {
+        if ((FlightGesture.supports(pet) && energy < FlightGesture.GENTLE_ENERGY) ||
+            (PauseGesture.supports(pet) && energy < PauseGesture.STORY_ENERGY)) {
             cancel()
             return null
         }
@@ -33,7 +37,9 @@ internal class InstinctStory(
         chapter
     }
 
-    fun cancel(): Unit {
+    override fun finishPause(): PauseAccent? = finish()?.pauseAccent()
+
+    override fun cancel(): Unit {
         chapter = null
         previous = null
         encouraged = false

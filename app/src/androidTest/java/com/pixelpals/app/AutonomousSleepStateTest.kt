@@ -30,7 +30,8 @@ class AutonomousSleepStateTest {
                         val name: String = (value as Enum<*>).name
                         assertEquals("$pet $name handoff", name in safe, behavior.canStartScheduledSleep(false))
                         val staticTravel: Boolean = name in setOf("WALK", "WADDLE", "SLITHER") ||
-                            (pet == PetType.GINGER && name == "STALK")
+                            (pet == PetType.GINGER && name == "STALK") ||
+                            (pet == PetType.MENTA && name in setOf("CLIMB", "HAPPY"))
                         assertEquals("$pet $name reduced handoff", name in safe || staticTravel,
                             behavior.canStartScheduledSleep(true))
                     }

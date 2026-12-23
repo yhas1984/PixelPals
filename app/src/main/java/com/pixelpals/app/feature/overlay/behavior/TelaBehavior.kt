@@ -59,6 +59,9 @@ class TelaBehavior(
         !restFade.active && (mode == Mode.SLEEP || (reducedMotion && mode == Mode.WALK)) &&
             abs((bridge.getWindowParams()?.y ?: Int.MIN_VALUE).toFloat() - maxY()) <= 1f
 
+    internal override val readyForInstinct: Boolean
+        get() = mode == Mode.HANG && !scheduledRestRequested && !isLoading && spriteSheetBitmap != null
+
     override val isSleeping: Boolean get() = mode == Mode.SLEEP
     override val scheduledRestFrame: Int? get() = if (hasRestAtlas && isSleeping) bridge.currentFrame else null
 
@@ -247,6 +250,10 @@ class TelaBehavior(
         val rightX = maxX()
         val atTop = y <= minY() + edge
         val atBottom = y >= maxY() - edge
+        if (atBottom && pauseRoutine?.waiting == true) {
+            startMode(Mode.HANG, .35f, x, y, x, y)
+            return
+        }
         val atLeft = x <= leftX + edge
         val atRight = x >= rightX - edge
         val roll = random.nextFloat()

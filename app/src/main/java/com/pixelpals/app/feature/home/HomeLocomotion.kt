@@ -9,6 +9,7 @@ import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.FlightGesture
 import com.pixelpals.app.core.visuals.FlightFrames
 import com.pixelpals.app.core.visuals.FlightGesturePainter
+import com.pixelpals.app.core.visuals.PauseGesturePainter
 import com.pixelpals.app.core.motion.MOKI_TONGUE_AIM
 import com.pixelpals.app.core.motion.CorgiExpression
 import com.pixelpals.app.core.visuals.PetStageVisuals
@@ -84,7 +85,24 @@ class HomeLocomotion private constructor(
     private val sourceOrb: PointF = PointF()
     private val standingCell = RectF()
 
-    internal fun drawInstinct(canvas: Canvas, paint: Paint, target: RectF, action: HomeInstinct) {
+    internal fun drawInstinct(canvas: Canvas, paint: Paint, target: RectF, action: HomeInstinct, webAngle: Float) {
+        action.gesture?.let { gesture ->
+            sprites.cellBounds(target, gesture.frame, standingCell)
+            canvas.save()
+            val support = standingCell.top + standingCell.height() * gesture.ground
+            canvas.rotate(gesture.tilt, standingCell.centerX(), support)
+            val camera = gesture.cameraScale
+            if (camera != 1f) {
+                canvas.save()
+                canvas.scale(camera, camera, standingCell.centerX(), support)
+            }
+            sprites.draw(canvas, paint, target, gesture.frame)
+            if (camera != 1f) canvas.restore()
+            canvas.translate(standingCell.centerX(), standingCell.centerY())
+            PauseGesturePainter.draw(canvas, gesture, standingCell.width(), webAngle)
+            canvas.restore()
+            return
+        }
         action.flight?.let { return drawFlight(canvas, paint, target, it) }
         if (action.expression?.facesLeft == true) {
             canvas.save()
@@ -439,8 +457,11 @@ class HomeLocomotion private constructor(
             val json: JSONObject = context.assets.open(path).bufferedReader().use { JSONObject(it.readText()) }
             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(json)
             val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
-            // Patito's small cells lose the adult feather and face detail at half resolution.
-            val sample: Int = if (pet == PetType.CORGI || pet == PetType.PATITO) 1 else 2
+            // Avoid enlarging 128px decodes of small cells on the adult home camera.
+            val sample: Int = when (pet) {
+                PetType.CORGI, PetType.PATITO, PetType.YUKI, PetType.MENTA -> 1
+                else -> 2
+            }
             val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
             val width: Int = bitmap.width / spec.columns
             val height: Int = bitmap.height / spec.rows

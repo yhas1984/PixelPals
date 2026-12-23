@@ -24,6 +24,8 @@ import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.motion.PauseAccent
+import com.pixelpals.app.core.motion.PauseGesture
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
 import java.io.File
@@ -119,6 +121,12 @@ class LauncherContinuityTest {
     @Test fun flyersOnLauncher(): Unit =
         verifyLauncher(listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO))
 
+    @Test fun fourthGroupOnLauncher(): Unit =
+        verifyLauncher(listOf(PetType.YUKI, PetType.MENTA, PetType.TELA))
+
+    private fun PetView.pauseGesture(): PauseGesture? =
+        (behavior.get(this) as? BaseBehavior)?.pauseRoutine?.gesture
+
     private fun verifyLauncher(group: List<PetType>): Unit = runBlocking {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue(context.packageName == args.getString("disposablePackage"))
@@ -174,10 +182,14 @@ class LauncherContinuityTest {
                                 if (pass == 1) seed(CareSceneOrigin.ROOM, CareSceneAction.PET)
                                 else {
                                     observe(out, label, "room") {
-                                        scene.instinct?.expression?.effect?.emotion == CompanionEmotion.EXCITED
+                                        if (PauseGesture.supports(pet)) {
+                                            val gesture = scene.instinct?.gesture
+                                            gesture?.responding == true && gesture.accent?.kind == PauseAccent.Kind.PLAY
+                                        } else scene.instinct?.expression?.effect?.emotion == CompanionEmotion.EXCITED
                                     }
                                     assertFalse(desktop.isShown)
                                     assertNull(desktop.instinctExpression)
+                                    assertNull(desktop.pauseGesture())
                                     assertNull(prefs.emotions(pet).snapshot(System.currentTimeMillis()))
                                     await("$label play") { scene.instinct?.chapter != null }
                                     assertEquals(label, com.pixelpals.app.core.motion.InstinctChapter.SHARED_PRACTICE,
@@ -202,17 +214,22 @@ class LauncherContinuityTest {
                         if (pass == 1) {
                             out.appendText("$label,visible,$shown,,,\n")
                             observe(out, label, "desktop") {
-                                desktop.instinctExpression?.effect?.emotion == CompanionEmotion.CLOSE
+                                if (PauseGesture.supports(pet)) {
+                                    val gesture = desktop.pauseGesture()
+                                    gesture?.responding == true && gesture.accent?.kind == PauseAccent.Kind.NESTLE
+                                } else desktop.instinctExpression?.effect?.emotion == CompanionEmotion.CLOSE
                             }
                             assertNull(prefs.emotions(pet).snapshot(System.currentTimeMillis()))
                             delay(650)
                             exerciseCloud(desktop)
+                            assertNull(desktop.pauseGesture())
                             seed(CareSceneOrigin.OVERLAY, CareSceneAction.PLAY)
                         } else {
                             repeat(24) {
                                 delay(100)
                                 assertTrue(desktop.isShown && clouds().isEmpty())
                                 assertNull(desktop.instinctExpression)
+                                assertNull(desktop.pauseGesture())
                             }
                             assertTrue(desktop.performClick())
                             await("$label stop with cloud") { clouds().singleOrNull()?.isShown == true }

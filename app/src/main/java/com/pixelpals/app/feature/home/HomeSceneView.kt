@@ -539,7 +539,7 @@ class HomeSceneView(context: Context) : View(context) {
         if (pet != PetType.TELA || isEditing || isTravelling || !showPet || isPaused) return false
         val selected: Int = if (index < 0) web.flies.indices.firstOrNull(web::isFlyVisible) ?: return false else index
         val started: Boolean = web.hunt(selected)
-        if (started) { invalidate(); schedule() }
+        if (started) { instinct?.cancel(); expediteQuietFrame(); invalidate(); schedule() }
         return started
     }
     fun cancelWebHunt(): Unit { web.cancelHunt(); invalidate() }
@@ -765,6 +765,7 @@ class HomeSceneView(context: Context) : View(context) {
             val wasHot: Boolean = yukiHeat.active
             yukiHeat.advance(delta / 1000f, isMotionReduced)
             if (yukiHeat.active) {
+                instinct?.cancel()
                 motion.settleWithoutMovement(false)
                 return
             }
@@ -774,8 +775,12 @@ class HomeSceneView(context: Context) : View(context) {
             val resting: Boolean = reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule)
             val sleeping: Boolean = motion.advanceScheduledRest((resting || energy <= 25 || isUnwell) && !web.isHunting, delta / 1000f)
             val waking: Boolean = motion.advanceScheduledWake(delta / 1000f)
-            if (web.advance(delta / 1000f, isMotionReduced, sleeping || waking,
-                    profile.tempo * traits.tempo, traits.initiative)) onWebMealReady?.invoke()
+            val weaving = instinct?.advanceOnWeb(delta / 1000f,
+                !sleeping && !waking && !web.isHunting && canStartInstinct(resting), web, placements,
+                minOf(energy, invitationStatus?.energy ?: 100)) == true
+            // Freeze the route at a junction, but keep the fly respawn timers running.
+            if (web.advance(delta / 1000f, isMotionReduced, sleeping || waking || weaving,
+                    profile.tempo * traits.tempo, traits.initiative, instinct?.webDestination)) onWebMealReady?.invoke()
             return
         }
         treeVisit?.let { visit ->
@@ -790,10 +795,7 @@ class HomeSceneView(context: Context) : View(context) {
             deviceRest.shouldRest(preferences.restSchedule)
         if (bedtime && acceptedToy) stopToyPlay()
         instinct?.let { action ->
-            val allowed = !bedtime && energy >= 45 && canPlayInRoom() && requestedToy == null &&
-                visibility == VISIBLE && (invitationStatus?.let { InstinctExpression.eligible(pet, it) } ?: true) &&
-                (!isAttachedToWindow || isShown && hasWindowFocus() && getLocalVisibleRect(visibleArea) &&
-                    visibleArea.top == 0 && visibleArea.bottom >= height * .9f)
+            val allowed = canStartInstinct(bedtime)
             val availableEnergy: Int = minOf(energy, invitationStatus?.energy ?: 100)
             if (action.advance(step / 1000f, allowed, placements, profile.tempo * traits.tempo, availableEnergy)) {
                 if (action.wheelTurn != 0f) {
@@ -922,6 +924,12 @@ class HomeSceneView(context: Context) : View(context) {
     private var lastDiscovery: String? = null
     private var indicated: HomeDecorationEntity? = null
 
+    private fun canStartInstinct(bedtime: Boolean): Boolean =
+        !bedtime && !isDrawingPostcard && energy >= 45 && canPlayInRoom() && requestedToy == null &&
+                visibility == VISIBLE && (invitationStatus?.let { InstinctExpression.eligible(pet, it) } ?: true) &&
+                (!isAttachedToWindow || isShown && hasWindowFocus() && getLocalVisibleRect(visibleArea) &&
+                    visibleArea.top == 0 && visibleArea.bottom >= height * .9f)
+
     private fun canPointTo(item: HomeDecorationEntity): Boolean {
         val kind: DecorationKind = DecorationCatalog.find(item.decorationId)?.kind ?: return false
         if (kind != DecorationKind.PLANT && kind != DecorationKind.LAMP) return false
@@ -930,8 +938,9 @@ class HomeSceneView(context: Context) : View(context) {
     }
 
     private fun canPointForInstinct(): Boolean = instinct != null && onInvitation != null &&
-        reviewSeed == null && canPlayInRoom() && visibility == VISIBLE && !deviceRest.shouldRest(preferences.restSchedule) &&
-        invitationStatus?.let { InstinctExpression.eligible(pet, it) } == true &&
+        reviewSeed == null && canStartInstinct(deviceRest.shouldRest(preferences.restSchedule)) &&
+        invitationStatus != null && (pet != PetType.YUKI || !yukiHeat.active) &&
+        (pet != PetType.TELA || !web.isHunting && !web.isEating) &&
         (motion.activity == CompanionActivity.OBSERVE || motion.activity == CompanionActivity.GREET ||
             motion.activity == CompanionActivity.EXPLORE)
 
@@ -1075,7 +1084,7 @@ class HomeSceneView(context: Context) : View(context) {
             val random = DefaultPetRandom(reviewSeed?.let { kotlin.random.Random(it) } ?: kotlin.random.Random.Default)
             instinct = InstinctClock.create(type, random)?.let { clock ->
                 val emotions = preferences.emotions(type)
-                val habits = preferences.habits(type)
+                val habits = if (InstinctClock.supportsRituals(type)) preferences.habits(type) else null
                 fun liveRoom(): Boolean = onInvitation != null && reviewSeed == null &&
                     !isDrawingPostcard && invitationStatus != null
                 HomeInstinct(type, stage, motion, clock, claimEmotion = {
@@ -1085,7 +1094,7 @@ class HomeSceneView(context: Context) : View(context) {
                 }, story = preferences.story(type),
                     canTellStory = ::liveRoom,
                     claimRitual = {
-                        habits.startInstinct(System.currentTimeMillis(), preferences.restSchedule,
+                        habits?.startInstinct(System.currentTimeMillis(), preferences.restSchedule,
                             minOf(energy, invitationStatus?.energy ?: 0)) { true }
                     })
             }
@@ -1398,7 +1407,8 @@ class HomeSceneView(context: Context) : View(context) {
         val action = instinct?.takeIf { !reduced && it.frame != null }
         val hop = action?.hop
         val size: Float = 290f * com.pixelpals.app.core.motion.PetArtworkScale.speciesSize(pet, currentStage)
-        val onWeb: Boolean = pet == PetType.TELA
+        // The standalone rest preview centres on motion.x/y and has no web.
+        val onWeb: Boolean = pet == PetType.TELA && !restPreview
         val webRadians: Float = web.angleDegrees * PI.toFloat() / 180f
         val x: Float = if (onWeb) web.x - cos(webRadians) * size * .24f else hop?.x ?: chase?.x ?: visit?.x ?: yarn?.x ?: motion.x
         val actorY: Float = if (onWeb) web.y - sin(webRadians) * size * .24f + size * .4f else chase?.y ?: visit?.y ?: yarn?.y ?: motion.y
@@ -1437,7 +1447,7 @@ class HomeSceneView(context: Context) : View(context) {
         if (need != null) sprites.drawNeed(canvas, paint, actor, need, energy, bond, reactions?.glow ?: 1f)
         else if (chase != null) sprites.drawBallPlay(canvas, paint, actor, chase)
         else if (action != null) {
-            sprites.drawInstinct(canvas, paint, actor, action)
+            sprites.drawInstinct(canvas, paint, actor, action, if (onWeb) web.angleDegrees else 0f)
             if (action.watching && action.wheel == null) {
                 travelWheel.toyRotation = toyAngles["pinwheel"] ?: 0f
                 travelWheel.draw(canvas, CareSceneAction.PLAY, x + size * .47f, actorY - size * .14f,
@@ -1465,7 +1475,8 @@ class HomeSceneView(context: Context) : View(context) {
         cosmetics.draw(canvas, cosmeticEffect, actor, if (reduced) 0f else activeTime / 1000f)
         canvas.restore()
         if (visit == null && motion.activity == CompanionActivity.REST && !isEditing && (reduced || motion.elapsed >= 1.4f))
-            dreamPainter.draw(canvas, x, actorY, size, motion.elapsed, reduced)
+            dreamPainter.draw(canvas, x, actorY, size, motion.elapsed, reduced,
+                cloudScale = if (pet == PetType.TELA) size / CompanionRestPreview.HOME_ACTOR_SIZE else 1f)
     }
 
     private fun drawGrid(canvas: Canvas): Unit {
@@ -1562,7 +1573,7 @@ class HomeSceneView(context: Context) : View(context) {
                 if (memory?.active?.special != null) clearInvitation()
                 reactions?.interrupt()
                 routine?.interrupt()
-                if (instinct?.flight != null || instinct?.expression != null) instinct?.cancel()
+                if (instinct?.gesture != null || instinct?.flight != null || instinct?.expression != null) instinct?.cancel()
                 downX = x; downY = y; didMove = false
                 pressedStory = null
                 pressedSignal = currentSignal()?.takeIf { initiative?.story == null && signalPainter?.contains(x, y, signals) == true }
@@ -1703,6 +1714,9 @@ class HomeSceneView(context: Context) : View(context) {
     }
 
     internal fun quietFrameDelayMs(): Long {
+        if (yukiHeat.active) return 0L
+        // The web owns active movement. Only a settled nap can use the slower rest cadence.
+        if (pet == PetType.TELA && (motion.activity != CompanionActivity.REST || web.isHunting)) return 0L
         if ((!CompanionBond.supports(pet) && instinct == null) || instinct?.active == true ||
             !isPetLoaded || loadingPet || restPreview ||
             previewTimeScale != 1f || treeVisit != null || ballPlay != null || yarnPlay != null ||
@@ -1738,11 +1752,14 @@ class HomeSceneView(context: Context) : View(context) {
         running = true
         if (!showPet) postDelayed(tick, 60_000)
         else if (isMotionReduced || isTravelling || isEditing) postDelayed(tick, 1000)
-        else if (pet == PetType.TELA) postDelayed(tick, TELA_HOME_FRAME_DELAY_MS)
         else {
             val delay = quietFrameDelayMs()
             quietFramePending = delay > 0L
-            if (quietFramePending) postOnAnimationDelayed(tick, delay) else postOnAnimation(tick)
+            when {
+                quietFramePending -> postOnAnimationDelayed(tick, delay)
+                pet == PetType.TELA -> postDelayed(tick, TELA_HOME_FRAME_DELAY_MS)
+                else -> postOnAnimation(tick)
+            }
         }
     }
     override fun onAttachedToWindow(): Unit { super.onAttachedToWindow(); schedule() }
