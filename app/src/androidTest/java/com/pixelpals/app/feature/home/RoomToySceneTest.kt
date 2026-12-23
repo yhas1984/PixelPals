@@ -36,7 +36,9 @@ class RoomToySceneTest {
     @Test fun starterToyPlaysInPlaceOfFavoriteAtBothStages(): Unit = runBlocking {
         CompanionPreferences(context).reducedMotion = false
         val sheet = Bitmap.createBitmap(1500, 760, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(sheet)
+        val mainCanvas = Canvas(sheet)
+        val contact = Bitmap.createBitmap(sheet.width, sheet.height, Bitmap.Config.ARGB_8888)
+        val contactCanvas = Canvas(contact)
         try {
             withContext(Dispatchers.Main) {
                 for ((column, pet) in pets.withIndex()) for ((row, stage) in PetStage.entries.withIndex()) {
@@ -56,16 +58,25 @@ class RoomToySceneTest {
                         var guard = 300
                         while (scene.activity != CompanionActivity.PLAY && guard-- > 0) scene.advanceScene(50)
                         assertEquals("$pet $stage", CompanionActivity.PLAY, scene.activity)
-                        repeat(16) { scene.advanceScene(50) }
-                        fun draw() {
+                        fun draw(canvas: Canvas = mainCanvas) {
                             canvas.save()
                             canvas.translate(column * 500f, row * 380f)
                             canvas.scale(.5f, .5f)
                             scene.draw(canvas)
                             canvas.restore()
                         }
+                        var captured = false
+                        repeat(16) {
+                            scene.advanceScene(50)
+                            if (!captured && (scene.ballPlay?.seconds?.let { it >= .30f } == true ||
+                                    scene.yarnPlayPhase == GingerYarnPlay.Phase.LAND_HIT)) {
+                                draw(contactCanvas)
+                                captured = true
+                            }
+                        }
                         when (pet) {
                             PetType.CORGI -> {
+                                assertTrue("No ball contact for $stage", captured)
                                 val play = requireNotNull(scene.ballPlay)
                                 assertEquals(312.5f, play.slotX)
                                 scene.tap(play.ballX, play.ballY)
@@ -74,10 +85,17 @@ class RoomToySceneTest {
                                 assertTrue(play.ballY < play.slotY - 40f)
                             }
                             PetType.GINGER -> {
+                                if (!captured) {
+                                    var remaining = 20
+                                    while (scene.yarnPlayPhase != GingerYarnPlay.Phase.LAND_HIT && remaining-- > 0) scene.advanceScene(25)
+                                    assertEquals(GingerYarnPlay.Phase.LAND_HIT, scene.yarnPlayPhase)
+                                    draw(contactCanvas)
+                                }
                                 assertEquals("ball", scene.playingYarnId)
                                 assertNotNull(scene.yarnPlayPhase)
                             }
                             PetType.LUMI -> {
+                                draw(contactCanvas)
                                 draw()
                                 val spark = requireNotNull(scene.star)
                                 assertTrue(spark.x < 600f)
@@ -104,10 +122,13 @@ class RoomToySceneTest {
                     } finally { scene.releasePet() }
                 }
             }
+            File(context.cacheDir, "room-contact.png").outputStream().use {
+                check(contact.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
             File(context.cacheDir, "room-toys.png").outputStream().use {
                 check(sheet.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
-        } finally { sheet.recycle() }
+        } finally { sheet.recycle(); contact.recycle() }
     }
 
     @Test fun interruptionsReleaseTheTargetAndKeepOtherCareActionsAvailable(): Unit = runBlocking {

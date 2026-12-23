@@ -14,9 +14,11 @@ import org.json.JSONObject
 internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private val sequence: List<Int>, private val wingWrap: Boolean) {
     private val body: RectF = RectF()
     private val wings = com.pixelpals.app.feature.care.ImpWingPainter()
-    fun draw(canvas: Canvas, paint: Paint, target: RectF, seconds: Float, waking: Boolean, reduced: Boolean) {
+    fun draw(canvas: Canvas, paint: Paint, target: RectF, seconds: Float, waking: Boolean, reduced: Boolean,
+             reachedSeconds: Float = Float.POSITIVE_INFINITY) {
         val step: Int = if (reduced) sequence.lastIndex else (seconds / .4f).toInt().coerceIn(0, sequence.lastIndex)
-        val frame: Int = sequence[if (waking) sequence.lastIndex - step else step]
+        val reached: Int = (reachedSeconds / .4f).toInt().coerceIn(0, sequence.lastIndex)
+        val frame: Int = sequence[if (waking) (reached - step).coerceAtLeast(0) else step]
         if (!wingWrap) {
             sprites.draw(canvas, paint, target, frame)
             return
@@ -24,7 +26,7 @@ internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private va
         sprites.bounds(target, frame, body)
         val center = com.pixelpals.app.core.care.scene.CarePoint(body.centerX(), body.top + body.height() * .65f)
         val progress: Float = if (reduced) 1f else (seconds / .8f).coerceIn(0f, 1f)
-        val fold: Float = if (waking) 1f - progress else progress
+        val fold: Float = if (waking) ((reachedSeconds / .8f).coerceIn(0f, 1f) - progress).coerceAtLeast(0f) else progress
         wings.draw(canvas, center, body.height(), fold, false)
         sprites.draw(canvas, paint, target, frame)
         wings.draw(canvas, center, body.height(), fold, true)

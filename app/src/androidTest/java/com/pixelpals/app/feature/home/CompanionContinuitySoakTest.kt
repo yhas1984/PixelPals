@@ -74,6 +74,9 @@ class CompanionContinuitySoakTest {
     /** Alternate the two rendering paths. Use a separate tile so desktop clipping is real. */
     @Test fun alternatingRestDoesNotBlockWaking(): Unit = verifyRestCycles(pets, "companion-rest.png")
 
+    @Test fun secondGroupWakesAfterRepeatedRest(): Unit = verifyRestCycles(
+        listOf(PetType.MOKI, PetType.TARO, PetType.PATITO), "second-rest.png")
+
     @Test fun flyingCompanionsWakeAfterRepeatedRest(): Unit = verifyRestCycles(
         listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO), "flyer-rest.png")
 
@@ -132,16 +135,15 @@ class CompanionContinuitySoakTest {
                                     home.draw(canvas)
                                     canvas.restore()
                                     // A REST state alone cannot catch an off-screen preview.
-                                    if (pet == PetType.TELA) {
-                                        val background = tile.getPixel(0, 0)
-                                        assertTrue("$pet $stage cycle $cycle clipped dream",
-                                            (0 until tile.width).all { tile.getPixel(it, 0) == background })
-                                        var body = 0
-                                        for (y in 80 until 150) for (x in 40 until 120) {
-                                            if (tile.getPixel(x, y) != background) body++
-                                        }
-                                        assertTrue("$pet $stage cycle $cycle missing body", body > 120)
+                                    val background = tile.getPixel(0, 0)
+                                    val edge = (tile.width - size) / 2
+                                    assertTrue("$pet $stage cycle $cycle clipped dream",
+                                        (edge until edge + size).all { tile.getPixel(it, edge) == background })
+                                    var body = 0
+                                    for (y in 80 until 150) for (x in 40 until 120) {
+                                        if (tile.getPixel(x, y) != background) body++
                                     }
+                                    assertTrue("$pet $stage cycle $cycle missing body", body > 120)
                                 }
                                 home.pause()
                                 repeat(120) { desktop.update(.05f, true, restRequested = true) }

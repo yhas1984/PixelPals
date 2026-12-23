@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.SubpixelTravel
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.visuals.FlightFrames
@@ -75,6 +76,8 @@ class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : Flyin
 
     private enum class ImpState { FLYING, CLIMBING, DASHING }
     private var impState = ImpState.FLYING
+    private val travel = SubpixelTravel()
+    private var climbed = 0f
     private var climbTimer = 0f
     private var climbDuration = 1.8f
     private var isClimbingRight = false 
@@ -97,7 +100,7 @@ class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : Flyin
         time += dt
         val params = bridge.getWindowParams() ?: return
         val dashSpeed = 560f
-        params.x = (params.x + ((if (isClimbingRight) dashSpeed else -dashSpeed) * dt).toInt())
+        params.x = (params.x + travel.advance((if (isClimbingRight) dashSpeed else -dashSpeed) * dt))
             .coerceIn(0, safeMaxX())
         params.y = params.y.coerceIn(safeMinY(), safeMaxY())
         bridge.currentFrame = if ((time * 14f).toInt() % 2 == 0) 2 else 3
@@ -127,7 +130,7 @@ class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : Flyin
             bridge.currentFrame = if ((time * 5f).toInt() % 2 == 0) 0 else 1
             bridge.animScaleX = 1f
         }
-        bridge.animOffsetY = sin(time * 3f) * 10f
+        bridge.animOffsetY = sin(time * 3f) * 10f * flightScale
 
         val params = bridge.getWindowParams() ?: return
         if (params.x <= 0 || params.x >= bridge.screenWidth - bridge.petSpriteSize) {
@@ -154,6 +157,8 @@ class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : Flyin
     private fun startClimbing(isRight: Boolean) {
         impState = ImpState.CLIMBING
         climbTimer = 0f
+        climbed = 0f
+        travel.reset()
         climbDuration = 1.2f + random.nextFloat() * 1.6f
         isClimbingRight = isRight
         velX = 0f
@@ -167,17 +172,13 @@ class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : Flyin
         climbTimer += dt
         time += dt
         val params = bridge.getWindowParams() ?: return
-        params.y += (velY * dt).toInt()
+        val previous = params.y
+        params.y = (previous + travel.advance(velY * dt)).coerceIn(safeMinY(), safeMaxY())
+        climbed += kotlin.math.abs(params.y - previous)
         params.x = if (isClimbingRight) bridge.screenWidth - bridge.petSpriteSize else 0
         
-        val cycle = (time * 6f).toInt() % 3
-        bridge.currentFrame = when(cycle) { 0 -> 4; 1 -> 5; else -> 6 }
-
-        if (params.y < safeMinY()) params.y = safeMinY()
-        if (params.y > safeMaxY()) {
-            params.y = safeMaxY()
-        }
-        if (climbTimer > climbDuration) {
+        bridge.currentFrame = 4 + (climbed / (20f * flightScale)).toInt() % 3
+        if (climbTimer > climbDuration || params.y == safeMinY()) {
             impState = ImpState.FLYING
             velX = if (isClimbingRight) -200f else 200f
             velY = if (params.y < bridge.screenHeight * 0.4f) 120f else -120f
@@ -213,6 +214,7 @@ class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : Flyin
         super.onInteract()
         bridge.state = PetState.IDLE
         isClimbingRight = velocityX >= 0f
+        travel.reset()
         impState = ImpState.DASHING
         time = 0f
         bridge.showBubble("💨")

@@ -10,6 +10,20 @@ object GroundGait {
         return t * t * t * (t * (t * 6f - 15f) + 10f)
     }
 
+    /** Constant cruising speed between two short, symmetric acceleration ramps. */
+    fun cruiseProgress(elapsed: Float, duration: Float, rampSeconds: Float): Float {
+        if (elapsed >= duration) return 1f
+        if (elapsed <= 0f) return 0f
+        val ramp = minOf(rampSeconds, duration / 2f)
+        val remaining = duration - elapsed
+        val travel = duration - ramp
+        return when {
+            elapsed < ramp -> elapsed * elapsed / (2f * ramp * travel)
+            remaining < ramp -> 1f - remaining * remaining / (2f * ramp * travel)
+            else -> (elapsed - ramp / 2f) / travel
+        }
+    }
+
     fun duration(distance: Float, maximumSpeed: Float, minimumDuration: Float): Float =
         max(minimumDuration, abs(distance) * 1.875f / maximumSpeed.coerceAtLeast(1f))
 

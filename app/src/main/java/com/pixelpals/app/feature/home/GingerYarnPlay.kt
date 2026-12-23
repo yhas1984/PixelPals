@@ -1,5 +1,8 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.GroundGait
 import kotlin.math.abs
 import kotlin.random.Random
@@ -22,9 +25,12 @@ internal class GingerYarnPlay(
     random: Random = Random.Default,
     private val ballMinX: Float = 100f,
     private val ballMaxX: Float = 900f,
-    private val kitten: Boolean = false,
-    private val clearLanding: Boolean = false,
+    roomStage: PetStage? = null,
+    private val kitten: Boolean = roomStage == PetStage.BABY,
 ) {
+    private val hitGap = hitGap(roomStage)
+    private val clearLanding = roomStage != null
+
     enum class Phase { CROUCH, POUNCE, LAND_HIT, CHASE, HOP, HOP_LAND, DONE }
 
     val hitCount: Int = 2 + random.nextInt(2)
@@ -204,7 +210,7 @@ internal class GingerYarnPlay(
             ballToX = randomBallTarget(away)
             hitDir = direction(ballFromX, ballToX)
         }
-        landX = (ballFromX - hitDir * HIT_GAP).coerceIn(petMinX, petMaxX)
+        landX = (ballFromX - hitDir * hitGap).coerceIn(petMinX, petMaxX)
         chaseX = (ballToX - hitDir * CHASE_GAP).coerceIn(petMinX, petMaxX)
         hopLandX = randomHop(chaseX)
         // The room toy returns to its furniture slot before the seated grooming pose.
@@ -287,16 +293,21 @@ internal class GingerYarnPlay(
         const val WORLD_MAX_X = 900f
         const val FLOOR_Y = 548f
         const val PET_HEIGHT = 290f
-        /** The ball rests beside Ginger at this fraction of her height above her feet. */
-        const val BALL_SIDE_HEIGHT = .40f
+        /** Radius of the desktop yarn plus the small ground inset in the locomotion cell. */
+        const val BALL_SIDE_HEIGHT = .22f
         /** Horizontal center-to-center gap that keeps the ball at her side, not underneath. */
         const val BALL_SIDE_OFFSET = 170f
+        private const val CARE_HIT_GAP = 126f
         private const val HIT_GAP = 140f
         // The 145-unit room tile has a different scale from the care panel and desktop.
         private const val ROOM_YARN_RADIUS = 70f
         private const val POUNCE_DISTANCE = 80f
-        fun standX(slotX: Float): Float {
-            val gap = HIT_GAP + POUNCE_DISTANCE
+        // Care scales the entire game. In the room the yarn retains its furniture size.
+        private fun hitGap(stage: PetStage?): Float = if (stage == null) CARE_HIT_GAP else
+            ROOM_YARN_RADIUS + (HIT_GAP - ROOM_YARN_RADIUS) * PetArtworkScale.growthScale(PetType.GINGER, stage)
+
+        fun standX(slotX: Float, stage: PetStage): Float {
+            val gap = hitGap(stage) + POUNCE_DISTANCE
             return if (slotX < 500f) slotX + gap else slotX - gap
         }
         private const val CHASE_GAP = BALL_SIDE_OFFSET

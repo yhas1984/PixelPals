@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.motion.PetAnimationClip
 import com.pixelpals.app.core.motion.PetRandom
@@ -80,6 +81,7 @@ open class RuntimePetBehavior<S : PetBrainState>(
                 initialEnvironment = lastEnvironment,
                 initialPosition = attachment.position,
                 simulationSpeedMultiplier = simulationSpeedMultiplier,
+                gaitScale = bridge.petType?.let { PetArtworkScale.growthScale(it, bridge.petStage) } ?: 1f,
             ).also { created ->
                 applyOutput(created.dispatch(PetEvent.Resumed))
             }

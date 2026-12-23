@@ -1,5 +1,7 @@
 package com.pixelpals.app
 
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.stage.PetStage
 import android.graphics.*
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -207,11 +209,16 @@ class CorgiScaleRenderingTest {
     }
 
     @Test fun actionTransitionPlantsBeforeActivatingAndCanBeCancelled(): Unit = runBlocking {
+        for (stage in PetStage.entries) checkTransition(stage)
+    }
+
+    private suspend fun checkTransition(stage: PetStage) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         lateinit var bridge: TestPetBridge
         lateinit var behavior: CorgiBehavior
         instrumentation.runOnMainSync {
-            bridge = TestPetBridge(instrumentation.targetContext, PetType.CORGI)
+            bridge = TestPetBridge(instrumentation.targetContext, PetType.CORGI, 192,
+                PetArtworkScale.forPet(PetType.CORGI, stage), PetType.CORGI, stage)
             behavior = CorgiBehavior(bridge, SeededPetRandom(8))
         }
         try {
@@ -219,7 +226,7 @@ class CorgiScaleRenderingTest {
             repeat(100) { if (loading.getBoolean(behavior)) delay(50) }
             assertFalse(loading.getBoolean(behavior))
             val modeClass = CorgiBehavior::class.java.declaredClasses.first { it.simpleName == "Mode" }
-            val playBow = modeClass.enumConstants.first { (it as Enum<*>).name == "PLAY_BOW" }
+            val playBow = requireNotNull(modeClass.enumConstants).first { (it as Enum<*>).name == "PLAY_BOW" }
             val begin = CorgiBehavior::class.java.getDeclaredMethod(
                 "beginActionAfterPlant", modeClass, Float::class.javaPrimitiveType
             ).apply { isAccessible = true }
@@ -238,7 +245,10 @@ class CorgiScaleRenderingTest {
                 behavior.updateIdle(.02f)
                 assertEquals("The transition tick itself remains planted", 0, bridge.currentFrame)
                 behavior.updateIdle(.01f)
-                assertEquals("Pending action activates after planting", 2, bridge.currentFrame)
+                assertNull(pending.get(behavior))
+                assertTrue("Pending action activates after planting", behavior.isBowing)
+                // Frame 2 is a bow for the puppy and a running pose for the adult.
+                assertEquals("$stage planted bow", if (stage == PetStage.BABY) 2 else 0, bridge.currentFrame)
                 assertEquals(500, bridge.getWindowParams().x)
                 begin.invoke(behavior, playBow, 1.05f)
                 behavior.onInteract()

@@ -1,5 +1,7 @@
 package com.pixelpals.app.core.motion
 
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.LumiOrb
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -148,8 +150,39 @@ class LumiMotionControllerTest {
         repeat(steps) { controller.update(delta, shouldSleep = controller.mode != LumiMode.WAKE) }
     }
 
-    private fun controller(): LumiMotionController {
-        val controller = LumiMotionController(FixedRandom(0.7f))
+    @Test fun idleAndWalkKeepTheOrbOnTheSameSideUntilTheTurnCommits() {
+        for (stage in PetStage.entries) {
+            for (frame in 0..15) {
+                val onLeft = (LumiOrb.at(stage, frame).u < .5f) xor LumiOrb.mirrored(frame)
+                assertEquals("$stage frame $frame", frame < 14, onLeft)
+            }
+        }
+    }
+
+    @Test fun walkMatchesDisplacementAndStopsExactlyAtTheRequestedSpot() {
+        for (rate in listOf(30, 60, 120)) for (scale in listOf(.76f, 1f)) {
+            val actor = controller(scale)
+            actor.setPosition(300f, 500f)
+            actor.visitSpot(.5f)
+            var travelled = 0f
+            var maxStep = 0f
+            var lastStep = 0f
+            for (tick in 1..rate * 4) {
+                val pose = actor.update(1f / rate, false)
+                lastStep = pose.x - 300f - travelled
+                travelled = pose.x - 300f
+                maxStep = maxOf(maxStep, lastStep)
+                if (pose.mode != LumiMode.WALK) break
+                assertEquals(2 + (travelled / (56f * scale) * 2f).toInt() % 2, pose.frameIndex)
+            }
+            assertEquals(240f, travelled, .01f)
+            assertTrue(lastStep < maxStep * .4f)
+            assertEquals(LumiMode.IDLE, actor.mode)
+        }
+    }
+
+    private fun controller(scale: Float = 1f): LumiMotionController {
+        val controller = LumiMotionController(FixedRandom(0.7f), scale)
         controller.setSpec(
             LumiMotionSpec(
                 clips = listOf(

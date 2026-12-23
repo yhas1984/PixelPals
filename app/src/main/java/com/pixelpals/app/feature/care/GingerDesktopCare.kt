@@ -38,7 +38,7 @@ class GingerDesktopCare(
     private val coordinator: CareSceneCoordinator = AppServices.careScenes(context),
     private val onFinished: (CareSceneAction, CareSceneResult?) -> Unit,
 ) : DesktopCarePlayback {
-    private val species = SpeciesDesktopCare(context, scope, PetType.GINGER, coordinator, onFinished = onFinished)
+    private val species = SpeciesDesktopCare(context, scope, PetType.GINGER, coordinator, stage = stage, onFinished = onFinished)
     private val preferences = CompanionPreferences(context)
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val motion: CompanionMotion = CompanionMotion()
@@ -149,7 +149,7 @@ class GingerDesktopCare(
         val loaded: GingerYarnArt = art ?: return false
         val routine: GingerYarnPlay = play ?: return false
         val centerX: Float = canvas.width / 2f
-        val height: Float = spriteSize * PetArtworkScale.speciesSize(PetType.GINGER)
+        val height: Float = spriteSize * PetArtworkScale.speciesSize(PetType.GINGER, stage)
         val baseline: Float = canvas.height / 2f + baselineOffsetY
         loaded.drawPet(canvas, motion, centerX, baseline, height, routine, paint, colorFilter)
         return true

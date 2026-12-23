@@ -75,7 +75,7 @@ class CompanionEnduranceTest {
 
     /** Reverse the load order to separate cold process costs from species-specific costs. */
     @Test fun repeatedLoadsReleaseBothViews(): Unit =
-        verifyRelease(listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI), false)
+        verifyRelease(listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI))
 
     private val second = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
 
@@ -83,13 +83,13 @@ class CompanionEnduranceTest {
 
     private val fourth = listOf(PetType.YUKI, PetType.MENTA, PetType.TELA)
 
-    @Test fun fourthGroupReleasesBothAges(): Unit = verifyRelease(fourth, true)
+    @Test fun fourthGroupReleasesBothAges(): Unit = verifyRelease(fourth)
 
-    @Test fun flyersReleaseBothAges(): Unit = verifyRelease(flyers, true)
+    @Test fun flyersReleaseBothAges(): Unit = verifyRelease(flyers)
 
-    @Test fun secondGroupReleasesBothAges(): Unit = verifyRelease(second, true)
+    @Test fun secondGroupReleasesBothAges(): Unit = verifyRelease(second)
 
-    private fun verifyRelease(pets: List<PetType>, bothAges: Boolean): Unit = runBlocking {
+    private fun verifyRelease(pets: List<PetType>): Unit = runBlocking {
         CompanionPreferences(context).apply {
             reducedMotion = false
             restSchedule = restSchedule.copy(enabled = false, followDoNotDisturb = false)
@@ -97,12 +97,12 @@ class CompanionEnduranceTest {
         val rooms = mutableListOf<WeakReference<HomeSceneView>>()
         val overlays = mutableListOf<WeakReference<PetView>>()
         val file = File(context.cacheDir, "companion-reloads.csv")
-        file.writeText("round,pet,loaded_pss_kib,released_pss_kib,java_kib,native_kib,rooms_alive,overlays_alive\n")
+        file.writeText("round,pet,loaded_pss_kib,released_pss_kib,java_kib,native_kib,rooms_alive,overlays_alive,stage\n")
         repeat(8) { round ->
+            val age: PetStage = PetStage.entries[round % PetStage.entries.size]
             for (pet in if (round % 2 == 0) pets else pets.reversed()) {
                 var loaded = 0L
                 withContext(Dispatchers.Main) {
-                    val age = if (bothAges) PetStage.entries[round % 2] else null
                     exercise(pet, age) { _, scene, view, canvas ->
                         rooms.add(WeakReference(scene))
                         overlays.add(WeakReference(view))
@@ -124,7 +124,7 @@ class CompanionEnduranceTest {
                 file.appendText(listOf(round + 1, pet, loaded, Debug.getPss(),
                     (runtime.totalMemory() - runtime.freeMemory()) / 1024,
                     Debug.getNativeHeapAllocatedSize() / 1024, rooms.count { it.get() != null },
-                    overlays.count { it.get() != null }).joinToString(",") + "\n")
+                    overlays.count { it.get() != null }, age).joinToString(",") + "\n")
             }
         }
         // A single GC request is advisory. Retry before reporting retained views.
@@ -339,7 +339,7 @@ class CompanionEnduranceTest {
                             if (!active && started) {
                                 val chapter = if (desktop) view.instinctStory?.chapter else action.chapter
                                 val host = if (desktop) "desktop" else "room"
-                                if (pet in flyers || pet in fourth) check((tick + 1) * 50 >= 5000) {
+                                check((tick + 1) * 50 >= 5000) {
                                     "$pet $stage $host started on tick $tick after switching"
                                 }
                                 if (desktop) desk++ else room++

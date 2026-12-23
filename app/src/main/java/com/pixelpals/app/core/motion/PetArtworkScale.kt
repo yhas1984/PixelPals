@@ -18,6 +18,10 @@ object PetArtworkScale {
 
     /** Relative body size after compensating for how much of a cell the artwork fills. */
     fun growthScale(petType: PetType, stage: PetStage): Float = if (stage == PetStage.ADULT) 1f else when (petType) {
+        // At the adult camera these three babies cover up to 128% of adult pixels.
+        PetType.CORGI -> .73f
+        PetType.GINGER -> .70f
+        PetType.LUMI -> .76f
         PetType.MOKI -> .72f
         PetType.TARO -> .74f
         PetType.PATITO -> .78f
@@ -29,7 +33,6 @@ object PetArtworkScale {
         PetType.MENTA -> .76f
         // Baby Tela fills 1.67x the adult silhouette area at the same camera.
         PetType.TELA -> .61f
-        else -> 1f
     }
     /** Care atlases have their own source camera, independent of the desktop bank. */
     fun desktopCare(petType: PetType): Float = when (petType) {

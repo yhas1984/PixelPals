@@ -16,19 +16,27 @@ data class CompanionIntentContext(
 
 enum class CompanionIntent { PLAY, REST, EXPLORE, OBSERVE }
 
-/** Weighted choices with a repetition penalty, rather than a fixed toy/bed loop. */
+/** Exclude the last voluntary choice and discourage returning to the same pair. */
 class CompanionIntentSelector(private val random: Random = Random.Default) {
     private var previous: CompanionIntent? = null
+    private var penultimate: CompanionIntent? = null
     fun choose(context: CompanionIntentContext): CompanionIntent {
         if (context.energy <= 25 || context.isUnwell) return CompanionIntent.REST.also { previous = it }
         val weights: Map<CompanionIntent, Float> = mapOf(
-            CompanionIntent.PLAY to if (context.hasToy) .5f + context.playPreference.coerceIn(0f, 1f) * 2f else 0f,
+            CompanionIntent.PLAY to if (context.hasToy && context.energy >= 45) .5f + context.playPreference.coerceIn(0f, 1f) * 2f else 0f,
             CompanionIntent.REST to (if (context.shortOutings) .75f else .3f) + (100 - context.energy.coerceIn(0, 100)) * .025f,
             CompanionIntent.EXPLORE to .4f + context.curiosity.coerceIn(0f, 1f) * context.confidence.coerceIn(0f, 1f) * 2f,
             CompanionIntent.OBSERVE to .6f + (1f - context.confidence.coerceIn(0f, 1f)),
-        ).mapValues { (intent, weight) -> if (intent == previous) weight * .12f else weight }
+        ).mapValues { (intent, weight) ->
+            when (intent) {
+                previous -> 0f
+                penultimate -> weight * .4f
+                else -> weight
+            }
+        }
         var ticket: Float = random.nextFloat() * weights.values.sum()
         val selected: CompanionIntent = weights.entries.firstOrNull { ticket -= it.value; ticket < 0f }?.key ?: CompanionIntent.OBSERVE
+        penultimate = previous
         previous = selected
         return selected
     }

@@ -39,16 +39,19 @@ internal data class LumiPose(
 )
 
 /**
- * Pure runtime state machine for Lumi. Animation timing comes from the atlas
- * JSON; this class only decides when a clip starts and where the pet moves.
+ * Walk poses follow ground travel. Other clips keep their authored timings.
  */
 internal class LumiMotionController(
     private val random: PetRandom,
+    private val growth: Float = 1f,
 ) {
     private var spec = LumiMotionSpec(emptyMap())
     private var activeClipId = "idle"
     private var stateTime = 0f
     private var decisionTime = 2.2f
+    private var stride = 1f
+    private var walkAfterTurn = false
+    private var walkDistance = 0f
     private var walkTime = 0f
     private var walkDuration = 0f
     private var directionX = 1f
@@ -93,6 +96,7 @@ internal class LumiMotionController(
         bottomSystemInset: Int = 0,
     ) {
         val halfSize = drawSize.coerceAtLeast(1f) * 0.5f
+        stride = drawSize * .7f * growth
         minX = halfSize
         maxX = (width.toFloat() - halfSize).coerceAtLeast(minX)
         minY = topSystemInset.toFloat() + halfSize
@@ -175,6 +179,7 @@ internal class LumiMotionController(
         wakeFrameCursor = 0
         wakeFrameTime = 0f
         decisionTime = 1.2f
+        walkDistance = 0f
         walkTime = 0f
         positionX = positionX.coerceIn(minX, maxX)
         positionY = positionY.coerceIn(minY, maxY)
@@ -226,6 +231,7 @@ internal class LumiMotionController(
     private fun beginVisit() {
         val target = destination ?: return
         directionX = if (target > positionX) 1f else -1f
+        walkDistance = 0f
         walkTime = 0f
         walkDuration = 10f
         beginClip("walk", LumiMode.WALK)
@@ -234,9 +240,17 @@ internal class LumiMotionController(
     private fun updateWalk(dt: Float) {
         stateTime += dt
         walkTime += dt
-        positionX += directionX * walkSpeed() * dt
         val target = destination?.coerceIn(minX, maxX)
-        if (target != null && (target - positionX) * directionX <= 0f) {
+        val end = target ?: if (directionX > 0f) maxX else minX
+        val remaining = (end - positionX) * directionX
+        val speed = walkSpeed()
+        val ramp = .2f
+        val pace = minOf(walkTime, walkDuration - walkTime + dt, ramp).coerceAtLeast(0f) / ramp
+        val braking = kotlin.math.sqrt(2f * speed * remaining.coerceAtLeast(0f) / ramp)
+        val step = minOf(remaining.coerceAtLeast(0f), minOf(speed * pace, braking) * dt)
+        positionX += directionX * step
+        walkDistance += step
+        if (target != null && remaining <= step) {
             positionX = target
             destination = null
             beginClip("idle", LumiMode.IDLE)
@@ -308,6 +322,10 @@ internal class LumiMotionController(
             LumiMode.TURN -> {
                 directionX *= -1f
                 if (destination != null) return beginVisit()
+                if (walkAfterTurn) {
+                    beginClip("walk", LumiMode.WALK)
+                    return
+                }
                 beginClip("idle", LumiMode.IDLE)
                 decisionTime = randomRange(1.2f, 2.8f)
             }
@@ -323,15 +341,21 @@ internal class LumiMotionController(
     }
 
     private fun startWalk() {
-        directionX = if (random.nextBoolean()) 1f else -1f
+        val heading = if (random.nextBoolean()) 1f else -1f
+        walkDistance = 0f
         walkTime = 0f
         walkDuration = randomRange(2.2f, 5.2f)
-        stateTime = 0f
-        activeClipId = "walk"
-        mode = LumiMode.WALK
+        if (heading != directionX && spec.clip("turn") != null) {
+            beginClip("turn", LumiMode.TURN)
+            walkAfterTurn = true
+        } else {
+            directionX = heading
+            beginClip("walk", LumiMode.WALK)
+        }
     }
 
     private fun beginClip(clipId: String, nextMode: LumiMode) {
+        walkAfterTurn = false
         if (spec.clip(clipId) == null) {
             activeClipId = "idle"
             mode = LumiMode.IDLE
@@ -351,7 +375,9 @@ internal class LumiMotionController(
             if (mode == LumiMode.IDLE) return clip.frames[BodyMotion.lumiIdleFrame(stateTime)]
             if (mode == LumiMode.SOCIAL) return clip.frames[BodyMotion.lumiGreetingFrame(stateTime)]
         }
-        val frame = (stateTime / clip.frameDurationSeconds).toInt()
+        val frame = if (mode == LumiMode.WALK)
+            (GroundGait.phase(walkDistance, stride) * clip.frames.size).toInt()
+        else (stateTime / clip.frameDurationSeconds).toInt()
         return clip.frames[if (clip.loop) frame % clip.frames.size else frame.coerceAtMost(clip.frames.lastIndex)]
     }
 

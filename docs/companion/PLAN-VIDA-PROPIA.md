@@ -1,8 +1,8 @@
 # PixelPals · Plan de identidad y vida propia
 
-**Objetivo** — Que el usuario pueda reconocer a Corgi, Ginger y Lumi por sus decisiones y percibir que cada uno recuerda cómo han pasado el tiempo juntos. La experiencia debe mantener esa continuidad al pasar de Inicio al escritorio y al crecer de bebé a adulto.
+**Objetivo** — Que el usuario pueda reconocer a cada una de las doce mascotas por sus decisiones y percibir que recuerda cómo han pasado el tiempo juntos. La experiencia debe mantener esa continuidad al pasar de Inicio al escritorio y al crecer de bebé a adulto.
 
-**En curso** — [Fase 5 y validación prolongada](FASE-5-VALIDACION.md). Las pruebas de convivencia y autonomía siguen abiertas. Se evalúan [las tres identidades](FASE-1-IDENTIDAD.md), [los estados emocionales](FASE-2-ESTADOS-EMOCIONALES.md), [las historias emergentes](FASE-3-HISTORIAS.md) y [los rituales exclusivos](FASE-4-RITUALES.md).
+**En curso** — [Consolidación global](CONSOLIDACION-GLOBAL.md). La primera revisión conjunta cubre el regreso a Inicio, las pausas del escritorio y el sueño de las doce mascotas en ambas edades. La [revisión visual y proporcional](CONSOLIDACION-VISUAL.md) compara ambas etapas en Inicio y escritorio. La [revisión de movimiento](CONSOLIDACION-MOVIMIENTO.md) compara marcha, giro, vuelo, trepa y frenada con vídeos por grupo. La [revisión de transiciones](CONSOLIDACION-TRANSICIONES.md) cubre el sueño interrumpido, los gestos al ocultar una vista y el regreso de los cuidados. La [revisión de interacciones y respuestas emocionales](CONSOLIDACION-RESPUESTAS.md) comprueba las caricias y cómo reacciona cada mascota al terminar los cuidados. La [revisión de autonomía e iniciativa](CONSOLIDACION-AUTONOMIA.md) compara seis decisiones espontáneas por especie, edad y vista tras cerrar la historia del día. Siguen abiertas las pruebas de [convivencia y autonomía prolongadas](FASE-5-VALIDACION.md).
 
 | Orden | Fase propuesta | Resultado que debería percibirse |
 | --- | --- | --- |
@@ -11,7 +11,8 @@
 | 3 | Historias emergentes | Las acciones forman pequeñas escenas que pueden resolverse solas o con el usuario. |
 | 4 | Rituales exclusivos | Un hábito compartido acaba teniendo una expresión propia de esa mascota. |
 | 5 | Validación prolongada | La compañía resulta natural durante días y su coste se mide en condiciones reales. |
-| Después | Ampliación del catálogo | Moki, Taro y Patito abren la segunda tanda. Después se incorporan las seis mascotas restantes. |
+| Ampliación | Tres tandas adicionales | Las nueve mascotas incorporadas conservan sus propios gestos, historias y rituales. |
+| Consolidación global | Las doce mascotas | Cada edad conserva su identidad al cambiar de vista. El descanso y los cuidados mantienen la prioridad. |
 
 Las cinco fases son propuestas de trabajo. Las casillas pendientes sirven para seguir su implementación. Los ejemplos y umbrales nuevos son decisiones de diseño que se deben contrastar en el móvil.
 

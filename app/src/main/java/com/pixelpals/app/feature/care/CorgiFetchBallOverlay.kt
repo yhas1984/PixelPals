@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.motion.CorgiArtworkScale
 import android.content.Context
 import android.graphics.Canvas
 import android.view.View
@@ -23,18 +24,23 @@ data class CorgiFetchFrame(
     companion object {
         fun fromPose(plan: CorgiFetchPlan, pose: CorgiFetchPose, anchors: CarePoseAnchors): CorgiFetchFrame {
             val held: Boolean = pose.isCaught || plan.reducedMotion
+            val cell = plan.bodySize * CorgiArtworkScale.CARE_CELL
             val mouth: CarePoint = CarePoint(
-                pose.petX + plan.spriteSize * .5f + plan.direction * (anchors.mouth.x - .5f) * plan.spriteSize * com.pixelpals.app.core.motion.CorgiArtworkScale.CARE_CELL,
-                pose.petY + plan.spriteSize * .96f + (anchors.mouth.y - anchors.ground.y) * plan.spriteSize * com.pixelpals.app.core.motion.CorgiArtworkScale.CARE_CELL,
+                pose.petX + plan.spriteSize * .5f + plan.direction * (anchors.mouth.x - .5f) * cell,
+                pose.petY + plan.groundInWindow + (anchors.mouth.y - anchors.ground.y) * cell,
             )
-            // Arrive at the actual scaled mouth before changing ownership to a held prop.
-            // A fixed rolling endpoint otherwise teleports when the care camera changes.
+            // The mouth grips the upper rim. As the head lifts, let the centre hang
+            // below and ahead of the muzzle without letting the ball sink into the floor.
+            val floor = pose.petY + plan.rollingCenterY
+            val lift = (floor - mouth.y).coerceAtLeast(0f)
+            val gripX = mouth.x + plan.direction * lift * .24f
+            val gripY = floor - lift * .65f
             val pickup: Float = if (held) 1f else pose.pickupProgress
             val ball: CarePoint = CarePoint(
-                pose.ballX + (mouth.x - pose.ballX) * pickup,
+                pose.ballX + (gripX - pose.ballX) * pickup,
                 if (pose.releaseSeconds >= 0f) com.pixelpals.app.core.care.scene.CorgiBallRelease.height(
-                    mouth.y, pose.petY + plan.spriteSize * .86f, pose.releaseSeconds)
-                else pose.ballY + (mouth.y - pose.ballY) * pickup,
+                    gripY, floor, pose.releaseSeconds)
+                else pose.ballY + (gripY - pose.ballY) * pickup,
             )
             val bounceScale = when {
                 plan.reducedMotion || pose.ballAlpha < 1f -> 0f

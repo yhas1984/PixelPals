@@ -42,16 +42,15 @@ class PetArtworkScaleTest {
     }
 
     @Test
-    fun `growth only scales the reviewed baby packs`() {
+    fun `all babies are smaller after accounting for the atlas camera`() {
         for (pet in PetType.entries) {
             val ratio = PetArtworkScale.speciesSize(pet, PetStage.BABY) / PetArtworkScale.speciesSize(pet)
             if (pet == PetType.BLOOP) {
                 assertTrue(2.41f * ratio * ratio in 0.65f..0.80f)
             } else if (pet == PetType.TELA) {
                 assertTrue(1.67f * ratio * ratio in .58f.. .70f)
-            } else if (pet in setOf(PetType.YUKI, PetType.MENTA, PetType.MOKI, PetType.TARO, PetType.PATITO, PetType.ANGEL, PetType.DIABLILLO)) {
-                assertTrue(ratio in 0.70f..0.80f)
-            } else assertEquals(1f, ratio, .001f)
+            } else assertTrue("$pet ratio=$ratio", ratio in .70f.. .80f)
+            assertEquals(1f, PetArtworkScale.growthScale(pet, PetStage.ADULT), 0f)
         }
     }
 }

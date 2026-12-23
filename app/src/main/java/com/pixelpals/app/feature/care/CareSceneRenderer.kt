@@ -1,5 +1,9 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.motion.CorgiArtworkScale
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import android.graphics.Canvas
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -46,9 +50,10 @@ class CareSceneRenderer {
         actor.offset(offset, 0f)
     }
 
-    fun getActorBounds(width: Float, height: Float, action: CareSceneAction = CareSceneAction.PET): RectF {
+    fun getActorBounds(width: Float, height: Float, action: CareSceneAction = CareSceneAction.PET,
+                       stage: PetStage = PetStage.ADULT): RectF {
         val size: Float = minOf(height * .90f, width * .70f) *
-            com.pixelpals.app.core.motion.CorgiArtworkScale.careCell(action) / com.pixelpals.app.core.motion.CorgiArtworkScale.SEATED_CARE_CELL
+            PetArtworkScale.growthScale(PetType.CORGI, stage) * CorgiArtworkScale.careCell(action) / CorgiArtworkScale.SEATED_CARE_CELL
         val baseline: Float = height * .90f
         actor.set((width - size) / 2f, baseline - size * .93f, (width + size) / 2f, baseline + size * .07f)
         return actor
@@ -65,7 +70,7 @@ class CareSceneRenderer {
             CareSceneAction.CLEAN -> anchors.body
             CareSceneAction.REST -> anchors.ground
         }
-        val rect: RectF = getActorBounds(width, height, scene.action)
+        val rect: RectF = getActorBounds(width, height, scene.action, pack.stage)
         if (!stationary) moveActor(pack, scene, width)
         val x: Float = if (!stationary && isPlayMirrored(pack, scene)) 1f - point.x else point.x
         return CarePoint((rect.left + x * rect.width()) / width, (rect.top + point.y * rect.height()) / height)
@@ -81,7 +86,7 @@ class CareSceneRenderer {
         val width: Float = canvas.width.toFloat()
         val height: Float = canvas.height.toFloat()
         val action: CareSceneAction = scene?.action ?: CareSceneAction.PET
-        val rect: RectF = getActorBounds(width, height, action)
+        val rect: RectF = getActorBounds(width, height, action, pack.stage)
         val elapsed: Long = when {
             reducedMotion -> if (scene?.isComplete == true) scene.timing.durationMs else 0L
             scene != null -> scene.animationMs
@@ -91,7 +96,7 @@ class CareSceneRenderer {
         val frame: Int = pack.spec.getFrame(action, elapsed)
         val target: CarePoint? = scene?.let { getTarget(pack, it, width, height, elapsed, reducedMotion) }
         val progress: Float = scene?.progress ?: 0f
-        if (scene != null && target != null && action == CareSceneAction.REST) drawProp(canvas, scene, target, reducedMotion)
+        if (scene != null && target != null && action == CareSceneAction.REST) drawProp(canvas, scene, target, reducedMotion, pack.stage)
         val spec: com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec = pack.spec.atlas
         source.set((frame % spec.columns) * spec.frameWidth, (frame / spec.columns) * spec.frameHeight,
             (frame % spec.columns + 1) * spec.frameWidth, (frame / spec.columns + 1) * spec.frameHeight)
@@ -104,10 +109,10 @@ class CareSceneRenderer {
         if (scene != null && target != null && action == CareSceneAction.CLEAN && scene.hasContact) {
             foam.draw(canvas, CarePoint(target.x * width, target.y * height), rect.width(), CareWashMotion.sample(progress, reducedMotion))
         }
-        if (scene != null && target != null && action != CareSceneAction.REST) drawProp(canvas, scene, target, reducedMotion)
+        if (scene != null && target != null && action != CareSceneAction.REST) drawProp(canvas, scene, target, reducedMotion, pack.stage)
     }
 
-    private fun drawProp(canvas: Canvas, scene: CareSceneController, target: CarePoint, reduced: Boolean): Unit {
+    private fun drawProp(canvas: Canvas, scene: CareSceneController, target: CarePoint, reduced: Boolean, stage: PetStage): Unit {
         val progress: Float = scene.progress
         val manual: CarePoint? = scene.prop?.takeIf { !scene.hasContact || scene.action == CareSceneAction.PLAY }
         var x: Float = manual?.x ?: target.x
@@ -128,8 +133,9 @@ class CareSceneRenderer {
                 CareSceneAction.REST -> Unit
             }
         }
-        val size: Float = if (scene.action == CareSceneAction.REST) minOf(canvas.width * .48f, canvas.height * .76f)
+        val propSize: Float = if (scene.action == CareSceneAction.REST) minOf(canvas.width * .48f, canvas.height * .76f)
             else minOf(canvas.width * .20f, canvas.height * .30f) * if (scene.action == CareSceneAction.PLAY) .6f else 1f
+        val size = propSize * PetArtworkScale.growthScale(PetType.CORGI, stage)
         val origin: CarePoint = if (scene.action == CareSceneAction.MEDICINE && scene.hasContact)
             com.pixelpals.app.core.care.scene.CareSpoonGeometry.originAt(
                 CarePoint(target.x * canvas.width, target.y * canvas.height), size)

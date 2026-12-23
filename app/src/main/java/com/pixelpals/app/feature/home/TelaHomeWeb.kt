@@ -88,7 +88,6 @@ internal class TelaHomeWeb {
         distanceTravelled += hypot(nextX - x, nextY - y)
         x = nextX; y = nextY
         clip = if (reduced) "idle" else "walk"
-        clipSeconds = distanceTravelled / 105f * 1.44f
         if (elapsed >= duration) {
             currentNodeIndex = target; next = null; clip = "idle"; idle = if (isHunting) 0f else 1.2f
         }

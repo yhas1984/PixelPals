@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.InstinctChapter
 import android.view.View
 import android.view.WindowManager
@@ -54,7 +56,10 @@ class MokiBehavior(
 
     override val resourceIds: List<Int> = emptyList()
     override fun isFrameMirrored(index: Int): Boolean = index == MOKI_TONGUE_AIM
-    private val controller: MokiMotionController = MokiMotionController(density = (bridge as View).resources.displayMetrics.density)
+    private val controller: MokiMotionController = MokiMotionController(
+        density = (bridge as View).resources.displayMetrics.density,
+        growth = PetArtworkScale.growthScale(PetType.MOKI, bridge.petStage),
+    )
     private var pose: MokiPose = controller.getPose()
     private val insect = MokiInsect(bridge.petStage)
     private var hunt: MokiHunt? = null

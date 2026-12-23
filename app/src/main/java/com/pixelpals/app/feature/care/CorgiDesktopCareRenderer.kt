@@ -1,5 +1,8 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.motion.CorgiArtworkScale
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import android.graphics.ColorFilter
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -33,7 +36,8 @@ class CorgiDesktopCareRenderer {
     fun draw(canvas: Canvas, pack: CarePosePack, spriteSize: Int, elapsedMs: Long,
              facingLeft: Boolean, reducedMotion: Boolean, action: CareSceneAction = CareSceneAction.FEED,
              fetchFrame: Int = 2, baselineOffsetY: Float = spriteSize * .46f, colorFilter: ColorFilter? = null): Unit {
-        val size: Float = spriteSize * com.pixelpals.app.core.motion.CorgiArtworkScale.careCell(action)
+        val bodySize = spriteSize * PetArtworkScale.growthScale(PetType.CORGI, pack.stage)
+        val size = bodySize * CorgiArtworkScale.careCell(action)
         val cx: Float = canvas.width / 2f
         // Match the feet of the regular Corgi sprites, not the bottom of the overlay window.
         val baseline: Float = canvas.height / 2f + baselineOffsetY
@@ -56,7 +60,7 @@ class CorgiDesktopCareRenderer {
         canvas.save()
         if (facingLeft) canvas.scale(-1f, 1f, cx, baseline)
         if (action == CareSceneAction.REST && additional != null) {
-            drawFadedProp(canvas, action, cx, baseline + size * .015f, spriteSize * .80f, additional)
+            drawFadedProp(canvas, action, cx, baseline + size * .015f, bodySize * .80f, additional)
         }
         canvas.save()
         if (additional != null) {
@@ -71,7 +75,7 @@ class CorgiDesktopCareRenderer {
             CareSceneAction.FEED -> {
                 // The bowl stays on the ground while the head moves up to chew.
                 val bowlX: Float = cx + (pack.spec.anchors[0].mouth.x - .5f) * size
-                val bowlSize: Float = spriteSize * .31f
+                val bowlSize: Float = bodySize * .31f
                 drawPreviewOrProp(canvas, action, bowlX, baseline - bowlSize * .32f, bowlSize, CorgiFeedingMotion.foodAt(elapsedMs))
             }
             CareSceneAction.PLAY -> Unit // The rolling/held ball is a separate non-touchable prop window.

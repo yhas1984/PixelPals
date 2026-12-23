@@ -1,5 +1,8 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.motion.PetBounds
 import com.pixelpals.app.feature.home.GingerYarnPlay
@@ -12,6 +15,15 @@ class GingerYarnDesktopPlanTest {
     // PetBounds.right is the rightmost logical window x, not the sprite's right edge.
     private val bounds = PetBounds(left = 0, right = 840, top = 150, floor = 1900)
     private val baselineInWindow = 235f
+
+    @Test fun kittenKeepsHerWindowWhileTheYarnMovesCloser() {
+        val plan = GingerYarnDesktopPlan.create(CarePoint(400f, 1600f), bounds, 240, false, 135f, PetStage.BABY)
+        val body = 240 * PetArtworkScale.growthScale(PetType.GINGER, PetStage.BABY)
+        assertEquals(400f, plan.petWindowX(plan.startWorldX), .01f)
+        assertEquals(520f + GingerYarnPlay.BALL_SIDE_OFFSET * body / GingerYarnPlay.PET_HEIGHT,
+            plan.centerX(plan.ballStartWorldX), .01f)
+        assertEquals(1735f - body * GingerYarnPlay.BALL_SIDE_HEIGHT, plan.ballBaseCenterY, .01f)
+    }
 
     @Test fun centeredPetStartsWithItsBallAtItsSide() {
         val right = GingerYarnDesktopPlan.create(

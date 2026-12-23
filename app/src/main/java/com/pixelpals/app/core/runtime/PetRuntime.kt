@@ -16,8 +16,10 @@ class PetRuntime<S : PetBrainState>(
     private val initialFacing: PetFacing = PetFacing.RIGHT,
     private val initialSurface: PetSurface = definition.locomotion.primarySurface,
     private val simulationSpeedMultiplier: Float = 1f,
+    private val gaitScale: Float = 1f,
 ) {
     init {
+        require(gaitScale.isFinite() && gaitScale > 0f)
         require(simulationSpeedMultiplier > 0f && simulationSpeedMultiplier.isFinite()) {
             "Simulation speed multiplier must be positive and finite"
         }
@@ -145,7 +147,9 @@ class PetRuntime<S : PetBrainState>(
 
     private fun updateTick(event: PetEvent.Tick) {
         val scaledDeltaSeconds: Float = event.deltaSeconds * simulationSpeedMultiplier
-        val frame: Int = player.update(scaledDeltaSeconds)
+        // Ground clips advance only once the brain has supplied the constrained displacement.
+        val frame = if (state.clipId in definition.locomotion.cycleDisplacementPixelsByClip)
+            player.currentFrame() else player.update(scaledDeltaSeconds)
         state = state.copy(frame = frame, elapsedSeconds = state.elapsedSeconds + scaledDeltaSeconds)
         if (state.interaction == PetInteractionState.RECOVERING) {
             updateRecovery(scaledDeltaSeconds)
@@ -249,7 +253,13 @@ class PetRuntime<S : PetBrainState>(
         if (state.clipId != result.clipId) {
             require(player.setClip(result.clipId)) { "Brain selected missing clip ${result.clipId}" }
         }
-        result.playbackSeconds?.let(player::seek)
+        val stride = definition.locomotion.cycleDisplacementPixelsByClip[result.clipId]
+        if (result.playbackSeconds != null) {
+            player.seek(result.playbackSeconds)
+        } else if (event is PetEvent.Tick && stride != null) {
+            val distance = kotlin.math.hypot(nextPosition.x - state.position.x, nextPosition.y - state.position.y)
+            player.advanceCycles(distance / (stride * gaitScale))
+        }
         val recentActions: List<PetIntent> = updateRecentActions(result.intent)
         state = state.copy(
             brainState = result.state,

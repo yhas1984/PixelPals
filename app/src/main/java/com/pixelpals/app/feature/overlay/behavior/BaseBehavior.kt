@@ -61,6 +61,8 @@ abstract class BaseBehavior(
     }
 
     internal open val toyProgress: Float? get() = null
+    /** Return to a safe stance after completed care. Drag and cancellation keep their normal reset. */
+    internal open fun resetForCareReply(): Unit = reset()
     internal open val readyForInstinct: Boolean get() = false
     internal open fun tryStartInstinct(chapter: InstinctChapter? = null, ritual: Boolean = false): Boolean = false
     internal var pauseRoutine: PauseRoutine? = null
@@ -166,11 +168,23 @@ abstract class BaseBehavior(
         val pivot = spec.pivot ?: return 0f
         val halfSize: Float = bridge.petSpriteSize * bridge.spriteScale * spriteAtlasDrawScale / 2f
         if (halfSize <= 0f || viewHeight <= 0f) return 0f
-        val pivotOffsetY: Float = (0.5f - pivot.y.toFloat() / spec.frameHeight) * 2f * halfSize
-        val center: Float = centerY + bridge.renderOffsetY + pivotOffsetY
+        val pivotY = pivot.y.toFloat() / spec.frameHeight
+        val pivotOffsetY = (.5f - pivotY) * 2f * halfSize
+        // Shrink around the planted feet, keeping the adult camera's resting floor.
+        // Corgi uses a centred cell. Ginger and Lumi place the pivot at their paws.
+        val pet = bridge.petType
+        val floorOffset = if (bridge.petStage == PetStage.BABY && pet != null) {
+            val adultSize = bridge.petSpriteSize * PetArtworkScale.forPet(pet) * spriteAtlasDrawScale
+            when (pet) {
+                PetType.CORGI -> (frameGround - pivotY) * (adultSize - 2f * halfSize)
+                PetType.GINGER, PetType.LUMI -> (adultSize * pivotY - centerY).coerceAtLeast(0f)
+                else -> 0f
+            }
+        } else 0f
+        val center = centerY + bridge.renderOffsetY + pivotOffsetY + floorOffset
         val top: Float = center - halfSize
         val bottom: Float = center + halfSize
-        return when {
+        return floorOffset + when {
             top < 0f -> -top
             bottom > viewHeight -> -(bottom - viewHeight)
             else -> 0f

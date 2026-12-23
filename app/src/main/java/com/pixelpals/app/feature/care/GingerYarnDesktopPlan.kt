@@ -1,5 +1,8 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.motion.PetBounds
 import com.pixelpals.app.feature.home.GingerYarnPlay
@@ -30,11 +33,13 @@ data class GingerYarnDesktopPlan(
             spriteSize: Int,
             facingLeft: Boolean,
             petBaselineInWindow: Float,
+            stage: PetStage = PetStage.ADULT,
         ): GingerYarnDesktopPlan {
             require(spriteSize > 0 && bounds.right >= bounds.left)
             val petSize: Float = spriteSize.toFloat()
+            val bodySize = petSize * PetArtworkScale.growthScale(PetType.GINGER, stage)
             val worldSpan: Float = GingerYarnPlay.WORLD_MAX_X - GingerYarnPlay.WORLD_MIN_X
-            val scale: Float = min(petSize / 290f, bounds.width / worldSpan).coerceAtLeast(.01f)
+            val scale: Float = min(bodySize / GingerYarnPlay.PET_HEIGHT, bounds.width / worldSpan).coerceAtLeast(.01f)
             val minCenter: Float = bounds.left + petSize / 2f
             val maxCenter: Float = bounds.right + petSize / 2f
             val startCenterX: Float = (start.x + petSize / 2f).coerceIn(minCenter, maxOf(minCenter, maxCenter))
@@ -55,7 +60,7 @@ data class GingerYarnDesktopPlan(
                 startWindowY = start.y,
                 startWorldX = startWorldX,
                 ballStartWorldX = ballStartWorldX,
-                ballBaseCenterY = start.y + petBaselineInWindow - petSize * GingerYarnPlay.BALL_SIDE_HEIGHT,
+                ballBaseCenterY = start.y + petBaselineInWindow - bodySize * GingerYarnPlay.BALL_SIDE_HEIGHT,
                 fieldLeft = fieldLeft,
                 scale = scale,
                 petSize = petSize,

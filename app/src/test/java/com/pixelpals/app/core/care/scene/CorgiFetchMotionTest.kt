@@ -1,5 +1,8 @@
 package com.pixelpals.app.core.care.scene
 
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetBounds
 import org.junit.Assert.*
 import org.junit.Test
@@ -7,6 +10,17 @@ import kotlin.math.abs
 
 class CorgiFetchMotionTest {
     private val bounds: PetBounds = PetBounds(0, 1_120, 100, 2_700)
+
+    @Test fun puppyFetchKeepsTheWindowCenterButUsesTheActualPawLine() {
+        for (left in listOf(false, true)) {
+            val plan = CorgiFetchMotion.createPlan(CarePoint(560f, 2700f), bounds, 240, left, false,
+                PetStage.BABY, groundInWindow = 201f)
+            val body = 240 * PetArtworkScale.growthScale(PetType.CORGI, PetStage.BABY)
+            val roll = CorgiFetchMotion.getPose(plan, 0)
+            assertEquals(680f + plan.direction * body * .44f, roll.ballX, .01f)
+            assertEquals(2901f - body * .10f, roll.ballY, .01f)
+        }
+    }
 
     @Test fun runsAcrossTheDesktopInsteadOfReturningToTheStart(): Unit {
         val plan: CorgiFetchPlan = plan(100f)

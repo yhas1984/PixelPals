@@ -289,7 +289,7 @@ class BloopBehavior(bridge: PetViewBridge, override val random: PetRandom) : Fly
             Mode.FLOAT_VISIBLE -> {
                 bridge.animAlpha = 1f
                 bridge.currentFrame = FRAME_FLOAT
-                bridge.animOffsetY = sin(time * 1.6f) * 14f
+                bridge.animOffsetY = sin(time * 1.6f) * 14f * flightScale
                 bridge.animOffsetX = cos(time * 0.9f) * 7f
                 bridge.animRotation = sin(time * 0.7f) * 2.5f
                 updateFacing(velX)
@@ -311,7 +311,7 @@ class BloopBehavior(bridge: PetViewBridge, override val random: PetRandom) : Fly
                 bridge.currentFrame = FRAME_PEEK
                 bridge.animAlpha = 1f
                 bridge.animOffsetX = 0f
-                bridge.animOffsetY = sin(time * 2.2f) * 5f
+                bridge.animOffsetY = sin(time * 2.2f) * 5f * flightScale
                 bridge.animRotation = sin(time * 1.6f) * 2f
                 bridge.animScaleX = facingScale(0.94f)
                 bridge.animScaleY = 0.96f + sin(time * 2f) * 0.015f
@@ -397,7 +397,7 @@ class BloopBehavior(bridge: PetViewBridge, override val random: PetRandom) : Fly
                 bridge.currentFrame = FRAME_TENDER
                 bridge.animAlpha = 1f
                 bridge.animOffsetX = 0f
-                bridge.animOffsetY = sin(time * 1.8f) * 8f
+                bridge.animOffsetY = sin(time * 1.8f) * 8f * flightScale
                 bridge.animRotation = sin(time * 0.9f) * 2f
                 bridge.animScaleX = facingScale()
                 bridge.animScaleY = 1f + sin(time * 1.3f) * 0.02f
@@ -536,7 +536,7 @@ class BloopBehavior(bridge: PetViewBridge, override val random: PetRandom) : Fly
         updateFacing(dx)
 
         bridge.animRotation = headingX * 8f
-        bridge.animOffsetY = sin(time * 7f) * 3f
+        bridge.animOffsetY = sin(time * 7f) * 3f * flightScale
         bridge.animOffsetX = headingX * 5f
         bridge.animScaleX = facingScale()
         bridge.animScaleY = 1f + sin(time * 4f) * 0.015f

@@ -17,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Shared Ginger/yarn art for every surface that plays the reactive yarn game. */
-internal class GingerYarnArt(val locomotion: HomeLocomotion, val ball: Bitmap) {
+internal class GingerYarnArt(val locomotion: HomeLocomotion, val ball: Bitmap, val stage: PetStage) {
     fun drawPet(
         canvas: Canvas,
         motion: CompanionMotion,
@@ -60,7 +60,7 @@ internal class GingerYarnArt(val locomotion: HomeLocomotion, val ball: Bitmap) {
             } catch (_: Exception) {
                 null
             }
-            if (ball == null) null else GingerYarnArt(locomotion, ball)
+            if (ball == null) null else GingerYarnArt(locomotion, ball, stage)
         }
     }
 }

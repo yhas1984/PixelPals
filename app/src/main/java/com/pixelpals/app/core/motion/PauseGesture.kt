@@ -147,6 +147,9 @@ internal class PauseRoutine(
         clock.onHostHidden()
     }
 
+    /** A direct answer uses only the planted poses, without booking a story or a ritual. */
+    fun respond(accent: PauseAccent): Unit = start(accent, gentle = true)
+
     fun inspect(): Unit {
         start(PauseAccent(PauseAccent.Kind.INSPECT, .85f), gentle = true)
     }
@@ -198,6 +201,20 @@ internal class PauseRoutine(
             return true
         }
         val chapter = if (ready) story?.begin(afterPlay, energy) else null
+        if (ready && accent == null && chapter == null && story != null) {
+            val choice: IdleActivity = clock.idle.choose(stage, energy)
+            clock.idle.started(choice)
+            val kind: PauseAccent.Kind? = when (choice) {
+                IdleActivity.LOOK -> PauseAccent.Kind.INSPECT
+                IdleActivity.RELAX -> PauseAccent.Kind.SETTLE
+                IdleActivity.CONNECT -> PauseAccent.Kind.NESTLE
+                IdleActivity.OUTING -> null
+            }
+            if (kind != null) {
+                start(PauseAccent(kind, .65f), gentle = true)
+                return true
+            }
+        }
         start(accent, energy < PauseGesture.STORY_ENERGY || gentle, chapter)
         return true
     }
