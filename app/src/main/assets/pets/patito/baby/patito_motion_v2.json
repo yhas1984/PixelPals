@@ -9,7 +9,7 @@
   "frameCount": 16,
   "pivot": {
     "x": 128,
-    "y": 128
+    "y": 132
   },
   "renderHints": {
     "innerTransparentPaddingPx": 4,

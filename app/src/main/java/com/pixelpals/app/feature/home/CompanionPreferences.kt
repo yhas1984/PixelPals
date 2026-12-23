@@ -2,6 +2,7 @@ package com.pixelpals.app.feature.home
 
 import android.content.Context
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.InstinctClock
 import com.pixelpals.app.core.stage.GrowthFeature
 import com.pixelpals.app.data.prefs.PetGrowthStore
 
@@ -23,12 +24,21 @@ class CompanionPreferences(context: Context) {
         return true
     }
     internal fun responses(pet: PetType): CompanionResponses = CompanionResponses(preferences, pet)
+    internal fun emotions(pet: PetType): CompanionEmotions = CompanionEmotions(preferences, pet)
+    internal fun story(pet: PetType): InstinctStory = InstinctStory(preferences, pet)
     internal fun pendingEmotions(now: Long): List<EmotionalState> =
-        PetType.entries.filter(CompanionBond::supports).mapNotNull { CompanionEmotions(preferences, it).snapshot(now) }
+        PetType.entries.filter(CompanionEmotion::supports).mapNotNull { emotions(it).snapshot(now) }
 
     internal fun restoreEmotions(states: List<EmotionalState>, exportedAt: Long) {
-        for (pet in PetType.entries.filter(CompanionBond::supports)) {
-            CompanionEmotions(preferences, pet).restore(states.singleOrNull { it.pet == pet }, exportedAt)
+        // Story checkpoints are local. Do not mix the previous game with an imported one.
+        val editor: android.content.SharedPreferences.Editor = preferences.edit()
+        PetType.entries.filter(InstinctClock::supports).forEach {
+            editor.remove(InstinctStory.keyFor(it))
+            habits(it).clearInstinct(editor)
+        }
+        editor.apply()
+        for (pet in PetType.entries.filter(CompanionEmotion::supports)) {
+            emotions(pet).restore(states.singleOrNull { it.pet == pet }, exportedAt)
         }
     }
     internal fun habits(pet: PetType): SharedHabits = SharedHabits(preferences, pet)

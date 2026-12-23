@@ -1,6 +1,13 @@
 package com.pixelpals.app.feature.home
 
 import android.os.SystemClock
+import android.os.Debug
+import android.os.Process
+import android.view.MotionEvent
+import android.content.Context
+import com.pixelpals.app.feature.care.CorgiCareCloudView
+import com.pixelpals.app.feature.overlay.behavior.TestPetBridge
+import com.pixelpals.app.core.domain.PetState
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
@@ -36,6 +43,7 @@ class LauncherContinuityTest {
     private val behavior = PetView::class.java.getDeclaredField("behaviorLazy").apply { isAccessible = true }
     private val bubble = PetView::class.java.getDeclaredField("bubbleText").apply { isAccessible = true }
     private val animating = PetView::class.java.getDeclaredField("isAnimating").apply { isAccessible = true }
+    private val loaded = PetView::class.java.getDeclaredField("statusLoaded").apply { isAccessible = true }
 
     private fun windows(): List<PetView> = buildList {
         fun collect(view: View) {
@@ -55,6 +63,157 @@ class LauncherContinuityTest {
             delay(40)
         }
         return SystemClock.elapsedRealtime() - start
+    }
+
+    private fun clouds(): List<CorgiCareCloudView> =
+        WindowInspector.getGlobalWindowViews().filterIsInstance<CorgiCareCloudView>()
+
+    private fun touch(view: View, action: Int, x: Float = 0f, y: Float = 0f,
+                      down: Long = SystemClock.uptimeMillis()) {
+        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+        try { assertTrue(view.dispatchTouchEvent(event)) } finally { event.recycle() }
+    }
+
+    private suspend fun exerciseCloud(view: PetView) {
+        fun open() {
+            assertTrue(view.performClick())
+            assertTrue(view.isCareCloudOpen?.invoke() == true)
+        }
+        open()
+        await("outside cloud") { clouds().singleOrNull()?.isShown == true }
+        touch(clouds().single(), MotionEvent.ACTION_OUTSIDE)
+        await("outside dismiss") { clouds().isEmpty() && view.isCareCloudOpen?.invoke() == false }
+        open()
+        await("drag cloud") { clouds().singleOrNull()?.isShown == true }
+        val down = SystemClock.uptimeMillis()
+        val x = view.windowX + view.width / 2f
+        val y = view.windowY + view.height / 2f
+        val dx = if (x > view.screenWidth / 2f) -110f else 110f
+        val dy = if (y > view.screenHeight / 2f) -120f else 120f
+        touch(view, MotionEvent.ACTION_DOWN, x, y, down)
+        delay(65)
+        touch(view, MotionEvent.ACTION_MOVE, x + dx, y + dy, down)
+        delay(90)
+        assertEquals(PetState.DRAGGING, view.state)
+        assertTrue(clouds().isEmpty())
+        touch(view, MotionEvent.ACTION_MOVE, x + dx, y + dy, down)
+        delay(80)
+        touch(view, MotionEvent.ACTION_UP, x + dx, y + dy, down)
+        await("release") { view.state == PetState.IDLE }
+        assertFalse(view.isCareCloudOpen?.invoke() == true)
+        open()
+        await("handoff cloud") { clouds().singleOrNull()?.isShown == true }
+    }
+
+    /** Monitor only the disposable process, including its instrumentation and visible rendering. */
+    private suspend fun observe(out: File, label: String, host: String, ready: () -> Boolean) {
+        val start = Process.getElapsedCpuTime()
+        val elapsed = await("$label $host", 105_000L, ready)
+        val cpu = Process.getElapsedCpuTime() - start
+        out.appendText("$label,$host,$elapsed,$cpu,${Debug.getPss()},${Debug.getNativeHeapAllocatedSize() / 1024}\n")
+    }
+
+    @Test fun instinctsOnLauncher(): Unit = runBlocking {
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue(context.packageName == args.getString("disposablePackage"))
+        check(context.packageName.startsWith("com.pixelpals.app.backupqa") && !PetService.isRunning)
+        check(Settings.canDrawOverlays(context))
+        val prefs = CompanionPreferences(context)
+        prefs.reducedMotion = false
+        prefs.restSchedule = prefs.restSchedule.copy(enabled = false, followDoNotDisturb = false)
+        val store = context.getSharedPreferences("pixelpals_companion", Context.MODE_PRIVATE)
+        val out = File(context.cacheDir, "instinct-launcher.csv")
+        out.writeText("pet,stage,host,latency_ms,cpu_ms,pss_kib,native_kib\n")
+        val group = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
+        for (stage in PetStage.entries) for (pet in group) {
+            val label = "$pet,$stage"
+            if (args.getString("onlyCase")?.let { it != label } == true) continue
+            check(PetGrowthStore(context).debugSetStage(pet, stage))
+            lateinit var desktop: PetView
+            fun seed(origin: CareSceneOrigin, action: CareSceneAction) {
+                // Start after the cross-host 45s grace period. Both rendering clocks run in real time.
+                CompanionResponses(store, pet) { System.currentTimeMillis() - 65_000L }
+                    .remember(origin, action, false)
+            }
+            try {
+                for (pass in 1..2) {
+                    ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
+                        lateinit var scene: HomeSceneView
+                        scenario.onActivity { activity ->
+                            scene = HomeSceneView(activity)
+                            activity.setContentView(InvitationRoom(scene) { fail("$label unexpected care") })
+                            if (pass == 1) PetService.requestPetChange(activity, pet)
+                        }
+                        withContext(Dispatchers.Main) {
+                            try {
+                                await("$label hidden") {
+                                    windows().singleOrNull()?.let { view ->
+                                        view.petType == pet && !view.isShown && !animating.getBoolean(view)
+                                    } == true && PetService.isOwnAppForeground && clouds().isEmpty()
+                                }
+                                val view = windows().single()
+                                if (pass == 1) desktop = view else assertSame(desktop, view)
+                                assertEquals(stage, desktop.petStage)
+                                assertEquals(false, desktop.isCareCloudOpen?.invoke())
+                                await("status") { loaded.getBoolean(view) }
+                                // Hold the health variables constant across all ages and hosts.
+                                desktop.petStatus = TestPetBridge(context, pet).petStatus
+                                scene.invitationStatus = desktop.petStatus
+                                scene.loadPet(pet, stage)
+                                await("$label room focus") { scene.isShown && scene.hasWindowFocus() }
+                                if (pass == 1) seed(CareSceneOrigin.ROOM, CareSceneAction.PET)
+                                else {
+                                    observe(out, label, "room") {
+                                        scene.instinct?.expression?.effect?.emotion == CompanionEmotion.EXCITED
+                                    }
+                                    assertFalse(desktop.isShown)
+                                    assertNull(desktop.instinctExpression)
+                                    assertNull(prefs.emotions(pet).snapshot(System.currentTimeMillis()))
+                                    await("$label play") { scene.instinct?.chapter != null }
+                                    assertEquals(0L, scene.quietFrameDelayMs())
+                                    await("$label finish", 45_000L) { scene.instinct?.active == false }
+                                }
+                            } finally {
+                                scene.pause()
+                                scene.releasePet()
+                            }
+                        }
+                    }
+                    withContext(Dispatchers.Main) {
+                        val shown = await("$label launcher") {
+                            !PetService.isOwnAppForeground && desktop.isShown && animating.getBoolean(desktop)
+                        }
+                        assertSame(desktop, windows().single())
+                        assertEquals(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                            (desktop.layoutParams as WindowManager.LayoutParams).type)
+                        if (pass == 1) {
+                            out.appendText("$label,visible,$shown,,,\n")
+                            observe(out, label, "desktop") {
+                                desktop.instinctExpression?.effect?.emotion == CompanionEmotion.CLOSE
+                            }
+                            assertNull(prefs.emotions(pet).snapshot(System.currentTimeMillis()))
+                            delay(650)
+                            exerciseCloud(desktop)
+                            seed(CareSceneOrigin.OVERLAY, CareSceneAction.PLAY)
+                        } else {
+                            repeat(24) {
+                                delay(100)
+                                assertTrue(desktop.isShown && clouds().isEmpty())
+                                assertNull(desktop.instinctExpression)
+                            }
+                            assertTrue(desktop.performClick())
+                            await("$label stop with cloud") { clouds().singleOrNull()?.isShown == true }
+                        }
+                    }
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    PetService.stopPet(context)
+                    await("$label stopped") { !PetService.isRunning && windows().isEmpty() && clouds().isEmpty() }
+                }
+            }
+            out.appendText("$label,clean,0,,,\n")
+        }
     }
 
     @Test fun serviceHidesAndRemembersBothWays(): Unit = runBlocking {

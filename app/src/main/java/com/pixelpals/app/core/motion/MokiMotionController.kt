@@ -3,6 +3,9 @@ package com.pixelpals.app.core.motion
 import kotlin.math.abs
 import kotlin.math.hypot
 
+// The v1 sheets for both ages face left only while aiming, then strike to the right.
+internal const val MOKI_TONGUE_AIM: Int = 13
+
 internal enum class MokiMode {
     PERCH,
     CRAWL,
@@ -126,7 +129,7 @@ internal class MokiMotionController(
     fun startTongueStrike(): Unit {
         mode = MokiMode.TONGUE
         stateTime = 0f
-        frameIndex = 13
+        frameIndex = MOKI_TONGUE_AIM
     }
 
     fun startDrag(x: Float, y: Float): Unit {
@@ -216,12 +219,7 @@ internal class MokiMotionController(
 
     private fun updateTongue(): Unit {
         setAnchoredPosition()
-        frameIndex = when {
-            stateTime < 0.16f -> 13
-            stateTime < 0.31f -> 14
-            stateTime < 0.48f -> 15
-            else -> 16
-        }
+        frameIndex = mokiStrikeFrame(stateTime)
         if (stateTime >= TONGUE_DURATION_SECONDS) changeMode(MokiMode.PERCH)
     }
 

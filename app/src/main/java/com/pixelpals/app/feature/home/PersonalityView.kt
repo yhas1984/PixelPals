@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.InstinctClock
 import com.pixelpals.app.core.stage.ChildhoodActivity
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.PetStageVisuals
@@ -25,7 +26,7 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
     private val childhood = HomeUi.text(context, "", 14f)
     private val preferences: CompanionPreferences = CompanionPreferences(context)
     private var sharedDays: Int = 0
-    private val toggle = HomeUi.button(context, "", action = { expand(details.visibility != VISIBLE) })
+    private val toggle = HomeUi.button(context, "", action = { expand(routines.visibility != VISIBLE) })
     private val mark = HomeUi.text(context, "+", 20f)
 
     init {
@@ -63,6 +64,13 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
         if (owner != pet) expand(false)
         owner = pet
         sharedDays = personality.days
+        if (InstinctClock.supports(pet)) {
+            visibility = VISIBLE
+            title = context.getString(R.string.habit_title)
+            toggle.text = title
+            expand(routines.visibility == VISIBLE)
+            return
+        }
         visibility = if (CompanionBond.supports(pet)) VISIBLE else GONE
         if (visibility != VISIBLE) return
         val type = personality.temperament
@@ -85,16 +93,18 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
     }
 
     private fun expand(show: Boolean) {
-        details.visibility = if (show) VISIBLE else GONE
+        val routinesOnly = owner?.let(InstinctClock::supports) == true
+        details.visibility = if (show && !routinesOnly) VISIBLE else GONE
         routineTitle.visibility = details.visibility
-        routines.visibility = details.visibility
+        routines.visibility = if (show) VISIBLE else GONE
         childhood.visibility = GONE
         if (show) owner?.let {
             routines.text = describeHabits(it)
-            renderChildhood(it)
+            if (!routinesOnly) renderChildhood(it)
         }
         mark.text = if (show) "−" else "+"
-        toggle.contentDescription = context.getString(if (show) R.string.nature_hide else R.string.nature_show, title)
+        toggle.contentDescription = if (routinesOnly && !show) context.getString(R.string.habit_show)
+            else context.getString(if (show) R.string.nature_hide else R.string.nature_show, title)
     }
 
     private fun renderChildhood(pet: PetType): Unit {
@@ -121,7 +131,8 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
         val history = preferences.habits(pet)
         val now = System.currentTimeMillis()
         val habits: List<SharedHabit> = history.highlights(now)
-        if (habits.isEmpty()) return context.getString(R.string.habit_learning, HabitSchedule.MIN_DAYS)
+        if (habits.isEmpty()) return context.getString(
+            if (InstinctClock.supports(pet)) R.string.habit_play_learning else R.string.habit_learning, HabitSchedule.MIN_DAYS)
         val pattern: String = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
         val formatter: DateTimeFormatter = DateTimeFormatter.ofPattern(pattern, resources.configuration.locales[0])
         val entries: String = habits.joinToString("\n") { habit ->
@@ -133,6 +144,7 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
                 else -> when (pet) {
                     PetType.CORGI -> R.string.habit_ball
                     PetType.GINGER -> R.string.habit_yarn
+                    PetType.MOKI, PetType.TARO, PetType.PATITO -> R.string.habit_play
                     else -> R.string.habit_star
                 }
             }
@@ -142,6 +154,9 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
             CompanionRitual.BALL -> R.string.ritual_detail_ball
             CompanionRitual.CORNER -> R.string.ritual_detail_corner
             CompanionRitual.GOODNIGHT -> R.string.ritual_detail_goodnight
+            CompanionRitual.LOOKOUT -> R.string.ritual_detail_lookout
+            CompanionRitual.PINWHEEL -> R.string.ritual_detail_pinwheel
+            CompanionRitual.ROUND_TRIP -> R.string.ritual_detail_round_trip
             null -> R.string.habit_summary
         }
         return entries + "\n\n" + context.getString(explanation)

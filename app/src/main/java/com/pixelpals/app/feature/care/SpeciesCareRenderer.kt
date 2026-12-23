@@ -10,6 +10,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import com.pixelpals.app.core.care.scene.*
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import kotlin.math.PI
 import kotlin.math.abs
@@ -76,13 +77,13 @@ class SpeciesCareRenderer {
         val careCamera: Float = if (pet == PetType.GINGER) {
             if (action == CareSceneAction.REST) com.pixelpals.app.core.motion.GingerArtworkScale.careRest(frame)
             else com.pixelpals.app.core.motion.GingerArtworkScale.CARE_SEATED
-        } else com.pixelpals.app.core.motion.PetArtworkScale.desktopCare(pet)
+        } else PetArtworkScale.desktopCare(pet)
         // The room panel is a closer view; keep the relative source cameras
         // consistent when switching from the care bank to native rest poses.
         val roomCamera: Float = if (pet == PetType.GINGER)
-            careCamera / com.pixelpals.app.core.motion.PetArtworkScale.desktopCare(pet) else 1f
-        val size: Float = desktopSize?.times(careCamera)
-            ?: (minOf(height * .76f, width * .66f) * com.pixelpals.app.core.motion.PetArtworkScale.speciesSize(pet) * roomCamera)
+            careCamera / PetArtworkScale.desktopCare(pet) else 1f
+        val size: Float = desktopSize?.let { it * careCamera * PetArtworkScale.growthScale(pet, pack.stage) }
+            ?: (minOf(height * .76f, width * .66f) * PetArtworkScale.speciesSize(pet, pack.stage) * roomCamera)
         // Leave room above a tossed toy and below a hammock, even in a short room panel.
         val baseline: Float = desktopSize?.let { height / 2f + (desktopBaselineOffsetY ?: it * .46f) }
             ?: height * if (action == CareSceneAction.REST) .75f else .88f

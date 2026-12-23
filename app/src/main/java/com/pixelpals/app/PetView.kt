@@ -42,6 +42,10 @@ import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.motion.CompanionAbsence
 import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.feature.home.CompanionBond
+import com.pixelpals.app.feature.home.InstinctExpression
+import com.pixelpals.app.feature.home.EmotionalEffect
+import com.pixelpals.app.feature.home.CompanionEmotion
+import com.pixelpals.app.feature.home.CompanionRitual
 import com.pixelpals.app.feature.overlay.behavior.GingerBehavior
 import com.pixelpals.app.feature.home.CompanionSignals
 import com.pixelpals.app.feature.home.CompanionResponses
@@ -119,7 +123,7 @@ class PetView(
     private val analytics: AnalyticsTracker = AppServices.analytics(context)
     private val uiScope = CoroutineScope(Dispatchers.Main + Job())
     private val scheduledSleepDelegate: Lazy<com.pixelpals.app.feature.home.ScheduledPetSleep> = lazy {
-        com.pixelpals.app.feature.home.ScheduledPetSleep(context, petType, uiScope)
+        com.pixelpals.app.feature.home.ScheduledPetSleep(context, petType, uiScope, petStage)
     }
     private val scheduledSleep: com.pixelpals.app.feature.home.ScheduledPetSleep by scheduledSleepDelegate
     private var companionHome: com.pixelpals.app.database.CompanionHomeEntity? = null
@@ -367,6 +371,75 @@ class PetView(
     private var keyboardHeightPx = 0
 
     private var behaviorLazy: PetBehavior? = null
+    private val instinctClock = com.pixelpals.app.core.motion.InstinctClock.create(petType, motionRandom)
+    private val instinctEmotions = instinctClock?.let { companionPreferences.emotions(petType) }
+    internal val instinctStory = instinctClock?.let { companionPreferences.story(petType) }
+    private val instinctHabits = instinctClock?.let { companionPreferences.habits(petType) }
+    internal var instinctRitual: CompanionRitual? = null
+        private set
+    internal var instinctExpression: InstinctExpression? = null
+        private set
+    private var plantedFrame = 0
+
+    private fun interruptInstinct() {
+        instinctRitual = null
+        instinctStory?.cancel()
+        if (instinctExpression != null) {
+            currentFrame = plantedFrame
+            instinctExpression = null
+        }
+        (behaviorLazy as? BaseBehavior)?.cancelInstinct()
+    }
+
+    private fun startOuting(actor: BaseBehavior, afterPlay: Boolean): Boolean {
+        if (!afterPlay) {
+            instinctRitual = instinctHabits?.startInstinct(System.currentTimeMillis(), companionPreferences.restSchedule,
+                petStatus.energy) { actor.tryStartInstinct(ritual = true) }
+            if (instinctRitual != null) return true
+        }
+        val started: Boolean = actor.tryStartInstinct(instinctStory?.begin(afterPlay))
+        if (!started) instinctStory?.cancel()
+        return started
+    }
+
+    private fun showInstinctEffect(effect: EmotionalEffect) {
+        plantedFrame = currentFrame
+        val reaction = InstinctExpression(petType, petStage, effect)
+        instinctExpression = reaction
+        currentFrame = reaction.frame
+    }
+
+    private fun advanceInstinct(dt: Float, wantsRest: Boolean, reduced: Boolean) {
+        val clock = instinctClock ?: return
+        val actor = behavior as? BaseBehavior ?: return
+        val available = isAnimating && statusLoaded && visibility == VISIBLE && state == PetState.IDLE &&
+            !wantsRest && !scheduledSleep.active && !actor.isSleeping &&
+            !isTouchPending && !behaviorOwnsTouch && keyboardHeightPx <= 0 && !fallbackCareActive &&
+            desktopCare?.isActive != true && isCareCloudOpen?.invoke() != true && treasureReactionTimer <= 0f &&
+            !reduced && android.animation.ValueAnimator.areAnimatorsEnabled() &&
+            InstinctExpression.eligible(petType, petStatus) && (!isAttachedToWindow || isShown)
+        if (!available) {
+            interruptInstinct()
+            clock.due(dt, false)
+            return
+        }
+        instinctExpression?.let {
+            if (it.advance(dt)) currentFrame = it.frame
+            else {
+                currentFrame = plantedFrame
+                instinctExpression = null
+                if (it.continuesToPlay) startOuting(actor, afterPlay = true)
+            }
+            return
+        }
+        if (actor.instinctActive || !clock.due(dt, true) || bubbleText != null || !actor.readyForInstinct ||
+            layoutParams !is WindowManager.LayoutParams) return
+        val effect = instinctEmotions?.claim(CareSceneOrigin.OVERLAY, allowPlay = true)
+        if (effect != null) {
+            showInstinctEffect(effect)
+            clock.started()
+        } else if (startOuting(actor, afterPlay = false)) clock.started()
+    }
     private val behavior: PetBehavior?
         get() {
             if (behaviorLazy == null) {
@@ -427,7 +500,7 @@ class PetView(
     private var frameRestRequest: Boolean? = null
 
     private fun wantsScheduledRest(): Boolean {
-        if (!steppingFrame || !CompanionBond.supports(petType)) return scheduledSleep.wantsRest()
+        if (!steppingFrame || (instinctClock == null && !CompanionBond.supports(petType))) return scheduledSleep.wantsRest()
         return frameRestRequest ?: scheduledSleep.wantsRest().also { frameRestRequest = it }
     }
 
@@ -841,6 +914,7 @@ class PetView(
     }
 
     override fun pauseAnimation() {
+        interruptInstinct()
         pressedStory = null
         reactions?.leave()
         memory?.leave()
@@ -925,6 +999,7 @@ class PetView(
         if (!BuildConfig.CARE_SCENES_ENABLED || petType !in DesktopCarePlayback.SUPPORTED_PETS || !isAnimating ||
             !isAttachedToWindow || visibility != VISIBLE || desktopCare?.isActive == true ||
             action !in DesktopCarePlayback.ACTIONS) return
+        interruptInstinct()
         reactions?.interrupt()
         clearInvitation(acknowledge = true)
         lumiStar?.reset()
@@ -968,6 +1043,7 @@ class PetView(
                 )
                 else -> SpeciesDesktopCare(
                     context, uiScope, petType,
+                    stage = petStage,
                     onFinished = ::finishDesktopCare,
                 )
             }
@@ -1170,7 +1246,7 @@ class PetView(
     private fun drawCosmetic(canvas: Canvas) {
         val effect = equippedCosmetic?.effect as? com.pixelpals.app.data.catalog.CosmeticEffect
             ?: return
-        val artworkSize = petSpriteSize.toFloat() * com.pixelpals.app.core.motion.PetArtworkScale.speciesSize(petType)
+        val artworkSize = petSpriteSize.toFloat() * com.pixelpals.app.core.motion.PetArtworkScale.speciesSize(petType, petStage)
         // Siguen la posición y escala del pet (saltos, vuelo, inflado) pero NO su
         // rotación: corona/paraguas flotan "arriba" en pantalla, no giran con él.
         val cx = width / 2f + renderOffsetX
@@ -1270,6 +1346,7 @@ class PetView(
         val canRest: Boolean = state == PetState.IDLE && desktopCare?.isActive != true && !isTouchPending
         val wantsRest = canRest && wantsScheduledRest()
         val reducedMotion: Boolean = companionPreferences.reducedMotion
+        advanceInstinct(dt, wantsRest, reducedMotion)
         behavior?.onScheduledRestRequested(wantsRest)
         behavior?.advanceScheduledRestTransition(dt, reducedMotion)
         val wasScheduledSleeping = scheduledSleep.active
@@ -1323,7 +1400,8 @@ class PetView(
             daily.advance(dt, allowed, petStatus.energy, personality)
         }
         ambientBubbleCooldown -= dt * companionTraits.initiative
-        if (initiative?.presenting != true && routine?.blocksAmbient != true && ambientBubbleCooldown <= 0f && reactions?.active == null &&
+        val outing = instinctExpression != null || (behaviorLazy as? BaseBehavior)?.instinctActive == true
+        if (!outing && initiative?.presenting != true && routine?.blocksAmbient != true && ambientBubbleCooldown <= 0f && reactions?.active == null &&
             bubbleText == null && invitationText == null &&
             state == PetState.IDLE && signals?.need(petStatus) == null) {
             ambientBubbleCooldown = if (!maybeShowAmbientMoodBubble()) 1f else when (petPersonality) {
@@ -1332,16 +1410,24 @@ class PetView(
                 else -> 18f
             }
         }
-        if (initiative?.presenting != true && invitationText == null && routine?.blocksAmbient != true &&
+        if (!outing && initiative?.presenting != true && invitationText == null && routine?.blocksAmbient != true &&
             reactions?.active == null) maybeShowTimeGreeting()
         // While the pointer is inside touchSlop the pet stays planted. This
         // preserves the exact grab point and prevents a jump when drag starts.
         if (!isTouchPending) {
             when (state) {
-                PetState.IDLE -> if (!reducedMotion) {
+                PetState.IDLE -> if (!reducedMotion && instinctExpression == null) {
                     val pace: Float = if (!needsQuiet && !wantsRest && behavior?.isSleeping != true &&
                         reactions?.active == null && routine?.busy != true) responses?.tempo ?: 1f else 1f
                     behavior?.updateIdle(dt * companionTraits.tempo * pace)
+                    // Interruptions clear the story before ticking. Only the actor ending its own
+                    // outing here (including Taro's walk back) can confirm the chapter.
+                    if (outing && (behaviorLazy as? BaseBehavior)?.instinctActive == false) {
+                        if (instinctRitual != null) {
+                            instinctRitual = null
+                            showInstinctEffect(EmotionalEffect(CompanionEmotion.CLOSE, 1f))
+                        } else instinctStory?.finish()?.let(::showInstinctEffect)
+                    }
                 }
                 PetState.DRAGGING -> behavior?.updateDrag(dt)
                 PetState.FALLING -> updatePhysicsFalling(dt)
@@ -1422,7 +1508,7 @@ class PetView(
         if (state == PetState.IDLE && behavior?.isSleeping == true) {
             dreamPainter.drawDesktop(canvas, width / 2f + renderOffsetX,
                 height / 2f + (behavior?.careBaselineOffsetY ?: petSpriteSize * .46f),
-                petSpriteSize * com.pixelpals.app.core.motion.PetArtworkScale.speciesSize(petType),
+                petSpriteSize * com.pixelpals.app.core.motion.PetArtworkScale.speciesSize(petType, petStage),
                 dreamSeconds, reducedMotion)
         }
 
@@ -1749,6 +1835,7 @@ class PetView(
     override fun performClick(): Boolean {
         super.performClick()
         if (desktopCare?.isActive == true) return true
+        interruptInstinct()
         val suggested = initiative?.current(petStatus)?.action ?: signals?.currentNeed(petStatus)?.takeIf {
             !companionPreferences.reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled() &&
                 !scheduledSleep.wantsRest() && !scheduledSleep.active && !needsQuiet
@@ -1789,6 +1876,7 @@ class PetView(
 
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
+                interruptInstinct()
                 if (memory?.active?.special != null) clearInvitation()
                 // La ventana táctil envuelve al sprite: cualquier toque dentro
                 // de ella es un toque a la mascota (fuera, pasa a la app de abajo).
@@ -1971,6 +2059,7 @@ class PetView(
     }
 
     private fun reconcileViewport() {
+        interruptInstinct()
         val params: WindowManager.LayoutParams = getWindowParams() ?: return
         frameHandler.removeCallbacks(holdRunnable)
         isTouchPending = false

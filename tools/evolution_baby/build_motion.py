@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds baby motion atlases from generated sheets using the adult grid contract."""
-import json, os, shutil, subprocess, sys, tempfile
+import json, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image
 
@@ -21,12 +21,12 @@ CONFIG = {
     'yuki': ('yuki_sheet_v1.png', 'yuki_sheet_v1.png', ASSETS / 'yuki/yuki_sheet_v1.json'),
 }
 
-def matte_if_needed(raw: Path, pet: str) -> Path:
+def matte_if_needed(raw: Path, scratch: Path) -> Path:
     image = Image.open(raw)
     has_alpha = 'A' in image.getbands() and image.getchannel('A').getextrema()[0] < 255
     if has_alpha:
         return raw
-    out = raw.with_name(raw.stem + '_rgba.png')
+    out = scratch / (raw.stem + '_rgba.png')
     subprocess.run([sys.executable, str(MATTE), str(raw), str(out)], check=True)
     return out
 
@@ -48,6 +48,46 @@ def validate_cells(path: Path, cols: int, rows: int, fw: int, fh: int, empty: se
     else:
         print(f'{path}: all cells have content')
 
+def load_sheet(raw: Path, size: tuple[int, int]) -> Image.Image:
+    with tempfile.TemporaryDirectory() as scratch:
+        source = matte_if_needed(raw, Path(scratch))
+        return Image.open(source).convert('RGBA').resize(size, Image.Resampling.LANCZOS)
+
+
+def pack_reviewed_cells(sheet: Image.Image, pet: str, spec: dict) -> Image.Image:
+    """Reframe before removing neighbouring fragments. All offsets are integer source pixels."""
+    import numpy as np
+    sys.path.insert(0, str(ROOT / 'tools'))
+    from clean_pet_halo import clean_cell
+
+    w, h = spec['frameWidth'], spec['frameHeight']
+    packed = Image.new('RGBA', sheet.size)
+    # Keep one vertical offset per bank so the walking rhythm is unchanged.
+    dy = {'taro': -8, 'patito': 4}.get(pet, 0)
+    if pet == 'patito':
+        spec['pivot']['y'] += dy
+    for index in range(spec['frameCount']):
+        row, col = divmod(index, spec['columns'])
+        x, y = col * w, row * h
+        # Moki's tails extend up to 12 px into the previous column.
+        dx = {13: 30, 14: 18, 17: 18, 19: 16}.get(index, 0) if pet == 'moki' else 0
+        # Taro's feet extend into the next row by one pixel.
+        bottom = y + h - max(0, dy) + (2 if pet == 'taro' else 0)
+        source = (x - dx, y + max(0, -dy), x + w - dx, bottom)
+        cell = Image.new('RGBA', (w, h))
+        cell.paste(sheet.crop(source), (0, max(0, dy)))
+        pixels = np.array(cell)
+        clean_cell(pixels, pet)
+        # Android also decodes at half resolution. Leave two decoded pixels
+        # clear for filtering, and reject real cuts instead of hiding them.
+        for edge in (pixels[:4], pixels[-4:], pixels[:, :4], pixels[:, -4:]):
+            if edge[..., 3].max() > 16:
+                raise ValueError(f'{pet} frame {index}: reposition the source, insufficient margin')
+            edge[:] = 0
+        packed.paste(Image.fromarray(pixels), (x, y))
+    return packed
+
+
 def build_regular(pet: str) -> None:
     raw_name, out_name, adult_json_path = CONFIG[pet]
     raw = ROOT / 'tools' / f'{pet}_baby' / 'raw' / raw_name
@@ -57,8 +97,9 @@ def build_regular(pet: str) -> None:
     adult = json.loads(adult_json_path.read_text())
     cols, rows = adult['columns'], adult['rows']
     fw, fh = adult['frameWidth'], adult['frameHeight']
-    source = matte_if_needed(raw, pet)
-    sheet = Image.open(source).convert('RGBA').resize((cols * fw, rows * fh), Image.Resampling.LANCZOS)
+    sheet = load_sheet(raw, (cols * fw, rows * fh))
+    if pet in ('moki', 'taro', 'patito'):
+        sheet = pack_reviewed_cells(sheet, pet, adult)
     out_dir = ASSETS / pet / 'baby'
     out_dir.mkdir(parents=True, exist_ok=True)
     out_png = out_dir / out_name
@@ -78,8 +119,7 @@ def build_diablillo() -> None:
         print(f'diablillo: missing raw {raw}')
         return
     cols, rows, cell = 5, 2, 384
-    source = matte_if_needed(raw, 'diablillo')
-    sheet = Image.open(source).convert('RGBA').resize((cols * cell, rows * cell), Image.Resampling.LANCZOS)
+    sheet = load_sheet(raw, (cols * cell, rows * cell))
     out_dir = ASSETS / 'diablillo' / 'baby'
     out_dir.mkdir(parents=True, exist_ok=True)
     out_png = out_dir / 'diablillo_frames.png'

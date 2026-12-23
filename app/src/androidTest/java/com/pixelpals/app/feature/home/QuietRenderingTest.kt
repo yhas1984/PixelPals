@@ -36,14 +36,20 @@ class QuietRenderingTest {
         get(owner) as CompanionMotion
     }
 
-    @Test fun restClockAndWakeAcrossBothSurfaces(): Unit = runBlocking {
+    @Test fun restClockAndWakeAcrossBothSurfaces(): Unit =
+        verifyRest(listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI))
+
+    @Test fun secondGroupKeepsRestAndWakeTiming(): Unit =
+        verifyRest(listOf(PetType.MOKI, PetType.TARO, PetType.PATITO))
+
+    private fun verifyRest(pets: List<PetType>): Unit = runBlocking {
         val report = File(context.cacheDir, "quiet.csv")
         if (profile) report.writeText("pet,stage,room_draws,room_cpu_ns,desktop_frames,desktop_cpu_ns\n")
         val bitmap = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         try {
             prefs.reducedMotion = false
-            for (stage in PetStage.entries) for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+            for (stage in PetStage.entries) for (pet in pets) {
                 withContext(Dispatchers.Main) {
                     val hour = LocalTime.now().hour
                     prefs.restSchedule = prefs.restSchedule.copy(enabled = true, followDoNotDisturb = false,
@@ -60,8 +66,10 @@ class QuietRenderingTest {
                         view.draw(canvas)
                         val actor = field("behaviorLazy").get(view) as BaseBehavior
                         val sleep = (field("scheduledSleepDelegate").get(view) as Lazy<*>).value as ScheduledPetSleep
+                        val loading = BaseBehavior::class.java.getDeclaredField("isLoading").apply { isAccessible = true }
                         withTimeout(12_000) {
-                            while (actor.bodyLanguage == null || !field("statusLoaded").getBoolean(view) ||
+                            while (loading.getBoolean(actor) || CompanionBond.supports(pet) && actor.bodyLanguage == null ||
+                                !field("statusLoaded").getBoolean(view) ||
                                 actor is GingerBehavior && !actor.hasBondArtwork) delay(25)
                         }
                         view.state = PetState.IDLE

@@ -1,6 +1,7 @@
 package com.pixelpals.app.core.runtime.pets
 
 import com.pixelpals.app.core.motion.PetRandom
+import com.pixelpals.app.core.motion.TaroPinwheel
 import com.pixelpals.app.core.runtime.PetActionCandidate
 import com.pixelpals.app.core.runtime.PetActionScheduler
 import com.pixelpals.app.core.runtime.PetBrain
@@ -43,12 +44,15 @@ data class TaroRuntimeState(
     val walkDurationSeconds: Float = 1f,
     val playfulCooldownSeconds: Float = 0f,
     val surpriseAfterPeek: Boolean = false,
+    val pinwheelOrigin: Float? = null,
+    val returning: Boolean = false,
 ) : PetBrainState
 
 class TaroRuntimeBrain(
     private val random: PetRandom,
 ) : PetBrain<TaroRuntimeState> {
     private val scheduler = PetActionScheduler(random)
+    internal var visitDistance: Float? = null
 
     override fun createInitialState(context: PetBrainContext): TaroRuntimeState = TaroRuntimeState(
         facing = context.facing,
@@ -135,7 +139,14 @@ class TaroRuntimeBrain(
             playfulCooldownSeconds = (state.playfulCooldownSeconds - deltaSeconds).coerceAtLeast(0f),
         )
         return when (state.mode) {
-            TaroRuntimeMode.IDLE -> if (advanced.elapsedSeconds >= state.durationSeconds) {
+            TaroRuntimeMode.IDLE -> if (visitDistance != null) {
+                val distance = requireNotNull(visitDistance)
+                visitDistance = null
+                val x = context.position.x
+                val bounds = context.environment.bounds
+                val target = if (x + distance <= bounds.right) x + distance else x - distance
+                beginWalk(advanced.copy(pinwheelOrigin = x), context, target)
+            } else if (advanced.elapsedSeconds >= state.durationSeconds) {
                 beginAutonomous(advanced, context)
             } else {
                 output(advanced, "idle_front")
@@ -171,8 +182,14 @@ class TaroRuntimeBrain(
             TaroRuntimeMode.PLAYFUL_WAVE,
             TaroRuntimeMode.PLAYFUL_DELIGHT,
             TaroRuntimeMode.PLAYFUL_SURPRISE,
-            TaroRuntimeMode.CURIOSITY,
             -> if (context.playback.isFinished) idle(advanced, context) else output(advanced, clipFor(state.mode))
+            TaroRuntimeMode.CURIOSITY -> when {
+                state.pinwheelOrigin == null -> if (context.playback.isFinished) idle(advanced, context)
+                    else output(advanced, "curiosity")
+                advanced.elapsedSeconds >= TaroPinwheel.WATCH * TaroRuntimeDefinition.MOTION_SPEED_MULTIPLIER ->
+                    beginWalk(advanced.copy(returning = true), context, state.pinwheelOrigin)
+                else -> output(advanced, "curiosity")
+            }
             TaroRuntimeMode.SLEEP -> if (advanced.elapsedSeconds >= state.durationSeconds) {
                 output(
                     advanced.copy(mode = TaroRuntimeMode.WAKE, elapsedSeconds = 0f),
@@ -237,11 +254,13 @@ class TaroRuntimeBrain(
     private fun beginWalk(
         state: TaroRuntimeState,
         context: PetBrainContext,
+        destination: Float? = null,
     ): PetBrainResult<TaroRuntimeState> {
         val bounds = context.environment.bounds
         val startX = context.position.x.coerceIn(bounds.left.toFloat(), bounds.right.toFloat())
-        var targetX = bounds.left + random.nextFloat() * (bounds.right - bounds.left).coerceAtLeast(1)
-        if (abs(targetX - startX) < MINIMUM_WALK_DISTANCE_PIXELS) {
+        var targetX = destination?.coerceIn(bounds.left.toFloat(), bounds.right.toFloat())
+            ?: (bounds.left + random.nextFloat() * (bounds.right - bounds.left).coerceAtLeast(1))
+        if (destination == null && abs(targetX - startX) < MINIMUM_WALK_DISTANCE_PIXELS) {
             targetX = if (startX < (bounds.left + bounds.right) / 2f) {
                 bounds.right.toFloat()
             } else {
@@ -269,7 +288,9 @@ class TaroRuntimeBrain(
         val progress = (state.elapsedSeconds / state.walkDurationSeconds).coerceIn(0f, 1f)
         val x = state.walkStartX + (state.walkTargetX - state.walkStartX) * progress
         val position = PetVector(x, context.environment.bounds.floor.toFloat())
-        return if (progress >= 1f) {
+        return if (progress >= 1f && state.pinwheelOrigin != null && !state.returning) {
+            output(state.copy(mode = TaroRuntimeMode.CURIOSITY, elapsedSeconds = 0f), "curiosity", position)
+        } else if (progress >= 1f) {
             idle(state, context, position)
         } else {
             output(state, "walk", position)
@@ -321,6 +342,8 @@ class TaroRuntimeBrain(
     ): PetBrainResult<TaroRuntimeState> = output(
         state.copy(
             mode = TaroRuntimeMode.IDLE,
+            pinwheelOrigin = null,
+            returning = false,
             elapsedSeconds = 0f,
             durationSeconds = 3f + random.nextFloat() * 4f,
             surpriseAfterPeek = false,
@@ -350,6 +373,8 @@ class TaroRuntimeBrain(
         clipId = clipId,
         facing = state.facing,
         targetPosition = position,
+        playbackSeconds = if (state.pinwheelOrigin != null && state.mode == TaroRuntimeMode.CURIOSITY)
+            state.elapsedSeconds / TaroRuntimeDefinition.MOTION_SPEED_MULTIPLIER else null,
         transform = transform,
         hapticDurationMs = hapticDurationMs,
     )

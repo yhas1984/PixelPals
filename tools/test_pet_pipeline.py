@@ -114,15 +114,14 @@ class PetPipelineTest(unittest.TestCase):
             )
 
     def test_taro_full_quadruped_candidate_is_promoted_atomically(self):
+        from taro.pipeline.runtime_assets import runtime_assets
         root = Path(__file__).resolve().parent.parent
         approved = root / "tools/taro/pipeline/atlas_v2"
         candidate = root / "tools/taro/pipeline/candidates/quadruped_full_02"
         debug = root / "app/src/debug/assets/pets/taro"
         main = root / "app/src/main/assets/pets/taro"
-        self.assertEqual(
-            (candidate / "taro_motion_v2.png").read_bytes(),
-            (debug / "taro_motion_v2.png").read_bytes(),
-        )
+        cleaned, _ = runtime_assets(candidate)
+        self.assertEqual(cleaned, (debug / "taro_motion_v2.png").read_bytes())
         # Runtime sleep holds the final shell pose instead of looping the entry.
         # Keep the reviewed source unchanged and allow exactly this semantic edit.
         runtime_spec = json.loads((candidate / "taro_motion_v2.json").read_text())
@@ -137,10 +136,7 @@ class PetPipelineTest(unittest.TestCase):
             (candidate / "taro_motion_v2.json").read_bytes(),
             (approved / "taro_motion_v2.json").read_bytes(),
         )
-        self.assertEqual(
-            (candidate / "taro_motion_v2.png").read_bytes(),
-            (main / "taro_motion_v2.png").read_bytes(),
-        )
+        self.assertEqual(cleaned, (main / "taro_motion_v2.png").read_bytes())
         self.assertEqual(runtime_spec, json.loads((main / "taro_motion_v2.json").read_text()))
         report = validate_atlas(
             candidate / "taro_motion_v2.png",

@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.InstinctChapter
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.R
 import kotlin.math.PI
@@ -9,6 +10,9 @@ import kotlin.math.sin
 import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.motion.GroundGait
 import com.pixelpals.app.core.motion.DuckGait
+import com.pixelpals.app.core.motion.DuckHop
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.domain.PetType
 import android.view.View
 
 /**
@@ -61,6 +65,31 @@ class DuckBehavior(
     private var landingDuration = .42f
     private var wingFlapCycles = 4
     private var groundedTakeoff = false
+    private var hop: DuckHop? = null
+    internal override val instinctActive: Boolean get() = hop != null
+
+    internal override val readyForInstinct: Boolean
+        get() {
+            if (isLoading || mode != DuckMode.QUACK || hop != null) return false
+            val bounds = bridge.bounds
+            val size = bridge.petSpriteSize * PetArtworkScale.speciesSize(PetType.PATITO, bridge.petStage)
+            return bounds.height >= size * .35f && bounds.width >= size
+        }
+
+    internal override fun tryStartInstinct(chapter: InstinctChapter?, ritual: Boolean): Boolean {
+        if (!readyForInstinct) return false
+        val bounds = bridge.bounds
+        val size = bridge.petSpriteSize * PetArtworkScale.speciesSize(PetType.PATITO, bridge.petStage)
+        hop = DuckHop(bridge.windowX.toFloat(), bounds.left.toFloat(), bounds.right.toFloat(),
+            size, bridge.petStage, facingLeft, bounds.height.toFloat(), chapter, roundTrip = ritual)
+        return true
+    }
+
+    internal override fun cancelInstinct() {
+        if (hop == null) return
+        hop = null
+        reset()
+    }
 
     private companion object {
         const val TAKEOFF_ANTICIPATION_SECONDS = .10f
@@ -111,6 +140,21 @@ class DuckBehavior(
 
     override fun updateIdle(dt: Float) {
         if (isLoading || (frames.isEmpty() && spriteFrameRects.isEmpty())) return
+        hop?.let { flight ->
+            val params = bridge.getWindowParams() ?: return
+            val airborne = flight.advance(dt)
+            facingDir = if (flight.leftward) -1f else 1f
+            bridge.animScaleX = facingDir
+            bridge.currentFrame = flight.frame
+            params.x = flight.x.roundToInt().coerceIn(bridge.bounds.left, bridge.bounds.right)
+            params.y = (groundY() - flight.lift).roundToInt().coerceIn(bridge.bounds.top, bridge.bounds.floor)
+            bridge.updateWindowLayout(params)
+            if (!airborne) {
+                hop = null
+                modeTimer = 0f
+            }
+            return
+        }
         time += dt
         modeTimer += dt
 
@@ -274,6 +318,7 @@ class DuckBehavior(
     }
 
     override fun onInteract() {
+        hop = null
         super.onInteract()
         val params = bridge.getWindowParams() ?: return
         val minX = 0f
@@ -346,6 +391,7 @@ class DuckBehavior(
     }
 
     override fun reset() {
+        hop = null
         super.reset()
         bridge.animScaleX = facingScale(facingDir)
         if (bridge.windowY < groundY() - 1f) {

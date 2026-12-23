@@ -1,0 +1,59 @@
+package com.pixelpals.app.feature.home
+
+import com.pixelpals.app.core.care.PetCondition
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.status.CareAction
+import com.pixelpals.app.status.PetMood
+import com.pixelpals.app.status.PetStatusSnapshot
+
+/** A short, planted response from the species' own motion atlas. Both views use the same poses. */
+internal class InstinctExpression(pet: PetType, stage: PetStage, val effect: EmotionalEffect) {
+    val continuesToPlay = effect.emotion == CompanionEmotion.EXCITED && effect.strength >= .4f
+    private val cue = if (effect.emotion == CompanionEmotion.EXCITED && !continuesToPlay)
+        CompanionEmotion.SERENE else effect.emotion
+
+    private val poses = when (pet) {
+        PetType.MOKI -> when (cue) {
+            CompanionEmotion.SERENE -> intArrayOf(0, 1, 1, 0)
+            CompanionEmotion.CLOSE -> intArrayOf(0, 16, 16, 0)
+            CompanionEmotion.CURIOUS -> intArrayOf(1, 2, 0, 3, 1)
+            CompanionEmotion.EXCITED -> intArrayOf(2, 3, 1)
+        }
+        PetType.TARO -> when (cue) {
+            CompanionEmotion.SERENE -> intArrayOf(0, 1, 2, 1, 0)
+            CompanionEmotion.CLOSE -> intArrayOf(24, 25, 25, 24)
+            CompanionEmotion.CURIOUS -> intArrayOf(36, 37, 38, 39)
+            CompanionEmotion.EXCITED -> intArrayOf(24, 26, 26, 24)
+        }
+        PetType.PATITO -> when (cue) {
+            CompanionEmotion.SERENE -> intArrayOf(8, 7, 7, 8)
+            CompanionEmotion.CLOSE -> intArrayOf(8, 6, 6, 7, 8)
+            CompanionEmotion.CURIOUS -> intArrayOf(8, 11, 12, 8)
+            CompanionEmotion.EXCITED -> intArrayOf(8, 6, 8)
+        }
+        else -> error("No instinct poses for $pet")
+    }
+
+    private val step = when (cue) {
+        CompanionEmotion.SERENE -> .54f
+        CompanionEmotion.CLOSE -> .30f + effect.strength * .12f
+        CompanionEmotion.CURIOUS -> .38f
+        CompanionEmotion.EXCITED -> .31f - effect.strength * .13f
+    } * (if (stage == PetStage.BABY) 1.12f else 1f)
+    private var seconds = 0f
+    val frame: Int get() = poses[(seconds / step).toInt().coerceAtMost(poses.lastIndex)]
+
+    fun advance(dt: Float): Boolean {
+        seconds += dt.coerceIn(0f, .1f)
+        return seconds < step * poses.size
+    }
+
+    companion object {
+        fun eligible(pet: PetType, status: PetStatusSnapshot): Boolean =
+            status.petId.equals(pet.name, ignoreCase = true) && status.condition == PetCondition.HEALTHY &&
+                status.energy >= 45 && status.hunger >= 35 && status.hygiene >= 40 &&
+                status.mood != PetMood.HUNGRY && status.mood != PetMood.DIRTY && status.mood != PetMood.SLEEPY &&
+                (status.dominantSuggestion == CareAction.PLAY || status.dominantSuggestion == CareAction.CHECK_IN)
+    }
+}

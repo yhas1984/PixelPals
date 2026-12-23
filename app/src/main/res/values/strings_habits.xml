@@ -5,6 +5,12 @@
     <string name="habit_invite_star">Another star?</string>
     <string name="habit_invite_pet">Our cuddle time?</string>
     <string name="habit_title">Our routines</string>
+    <string name="habit_show">Show our routines</string>
+    <string name="habit_play">Playing together</string>
+    <string name="habit_play_learning">Play together around the same time on %1$d different days to discover a special gesture. Games at Home and on the desktop count for two weeks.</string>
+    <string name="ritual_detail_lookout">Moki knows when you usually play together. At playtime, Moki watches an insect, waits for it to come back, then catches it with a flick of the tongue.</string>
+    <string name="ritual_detail_pinwheel">At your usual playtime, Taro visits the pinwheel, watches it spin in two gusts of wind, then comes back to wave at you.</string>
+    <string name="ritual_detail_round_trip">Patito remembers your playtime. After a short flight and a quick stop, Patito flies back to your side.</string>
     <string name="habit_learning">Share an activity at a similar time on %1$d different days to see it here. The last two weeks count, both at Home and on the desktop.</string>
     <string name="habit_summary">Approximate times from the past two weeks. They change as your routines change.</string>
     <string name="habit_entry">%1$s  ·  %2$s  ·  %3$d days</string>

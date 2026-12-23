@@ -57,7 +57,7 @@ data class CarePoseSpec(
 }
 
 /** Owned by one visible stage; never retained in the locomotion/global bitmap caches. */
-data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap)
+data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage)
 
 object CarePoseLoader {
     fun isAvailable(assets: AssetManager, pet: PetType): Boolean =
@@ -84,6 +84,6 @@ object CarePoseLoader {
         val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(assets, spec.atlas.atlasPath))
         require(bitmap.hasAlpha()) { "Care atlas must contain real transparency" }
         require(bitmap.allocationByteCount <= CarePoseSpec.MAX_BYTES)
-        CarePosePack(spec, bitmap)
+        CarePosePack(spec, bitmap, stage)
     }
 }

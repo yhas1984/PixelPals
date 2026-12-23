@@ -36,7 +36,9 @@ class CompanionContinuitySoakTest {
                 assertNotEquals(Process.myPid(), store.getInt("writer", -1))
             }
             for ((pet, hour, action) in listOf(Triple(PetType.CORGI, 17, CareSceneAction.PLAY),
-                Triple(PetType.GINGER, 13, CareSceneAction.PET), Triple(PetType.LUMI, 22, CareSceneAction.REST))) {
+                Triple(PetType.GINGER, 13, CareSceneAction.PET), Triple(PetType.LUMI, 22, CareSceneAction.REST),
+                Triple(PetType.MOKI, 11, CareSceneAction.PLAY), Triple(PetType.TARO, 9, CareSceneAction.PLAY),
+                Triple(PetType.PATITO, 16, CareSceneAction.PLAY))) {
                 val now = day.atTime(hour, 10).toInstant(ZoneOffset.UTC).toEpochMilli()
                 fun habits() = SharedHabits(store, pet) { ZoneOffset.UTC }
                 if (mode != "read") {

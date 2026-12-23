@@ -15,6 +15,10 @@ validación local de la fase 5 y la optimización del descanso; está subida a p
 
 ## Regla de producto
 
+- En la fase 1.1 local de Moki, Taro y Patito se distinguen las etapas mediante arte y tamaño.
+  Los bebés usan respectivamente el 72 %, 74 % y 78 % de la escala adulta de su especie.
+  El 0,822 de Patito compensa el encuadre del dibujo antes de aplicar el crecimiento.
+  El criterio de altura idéntica registrado en la QA histórica de 2.7.14 queda sustituido.
 - La etapa (`BABY` / `ADULT`) es solo apariencia y progreso; nunca bloquea actividades.
 - Un pet nuevo/fresco empieza en **Bebé** solo si su pack está completo, el flag está activo y no tiene
   progreso previo real. Un adulto existente nunca se convierte en bebé.

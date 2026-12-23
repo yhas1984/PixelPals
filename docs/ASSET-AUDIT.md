@@ -61,7 +61,7 @@ El atlas adulto de Lumi (`pets/lumi/lumi_motion_v2.png`, usado en el hogar adult
 | Alta | Capturas de Play Store desactualizadas: muestran el hogar 2D plano y UI anterior, no el hogar 3D actual; las capturas fuente tienen el usuario de prueba “you” en las diapositivas de Inicio. Requiere recaptura y regeneración completa. | Pendiente |
 | Media | Video promocional de Play Store: es el video IA aprobado, pero incluye criaturas que no son del roster (pingüino, gato azul, slime). Revisar antes de producción. | Pendiente |
 | Media | Icono de app/tienda usa el Corgi 2D antiguo, distinto del arte 3D/evolutivo actual. Decidir si se renueva. | Pendiente |
-| Media | Hogares bebé Ginger (11 frames), Moki (3), Taro (6) y Patito (3) aún tienen contenido opaco tocando bordes de celda (grietas de patas/cola/cresta; ya no hay restos blancos). Reencuadre con anclas por frame pendiente. | Pendiente |
+| Media | La auditoría inicial detectó 11 fotogramas de Ginger bebé en contacto con el borde. Moki (3), Taro (6) y Patito (3) ya tienen margen en la [fase 1.1](companion/FASE-1-RECURSOS-MOKI-TARO-PATITO.md#fase-11--correcciones-visuales). | Ginger pendiente de revisión |
 | Baja | Cuidados adultos Moki/Tela y hogar adulto Tela conservan un borde claro fino tras la limpieza segura; retirarlo más recorta brillos legítimos. Requiere decisión de arte/regeneración. | Pendiente |
 | Baja | 10 atlas tienen frames sin usar en sus clips (Corgi bebé/adulto, Diablillo bebé, Moki cuidados, Ginger rest/turn, Tela rest, etc.). No son visibles; limpieza opcional. | Pendiente |
 | Baja | Assets debug (23 imágenes) incluyen duplicados exactos de main y pruebas de laboratorio; no salen en release. | Informativo |

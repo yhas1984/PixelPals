@@ -1,0 +1,178 @@
+package com.pixelpals.app.feature.home
+
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.DuckHop
+import com.pixelpals.app.core.motion.InstinctChapter
+import com.pixelpals.app.core.motion.InstinctClock
+import com.pixelpals.app.core.motion.MokiHunt
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.motion.TaroPinwheel
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.MokiInsect
+import com.pixelpals.app.database.HomeDecorationEntity
+import kotlin.math.abs
+
+/** An idle outing borrows the room's own motion and yields it at the current footprint. */
+internal class HomeInstinct(
+    private val pet: PetType,
+    private val stage: PetStage,
+    private val motion: CompanionMotion,
+    private val clock: InstinctClock,
+    private val claimEmotion: () -> EmotionalEffect? = { null },
+    private val onReached: () -> Unit = {},
+    private val story: InstinctStory? = null,
+    private val canTellStory: () -> Boolean = { true },
+    private val claimRitual: () -> CompanionRitual? = { null },
+) {
+    private enum class Visit { OUT, WATCH, BACK }
+    private var visit: Visit? = null
+    private var originX = 0f
+    private var originY = 0f
+    private var watch = 0f
+    var wheel: HomeDecorationEntity? = null
+        private set
+    var hunt: MokiHunt? = null
+        private set
+    val insect = if (pet == PetType.MOKI) MokiInsect(stage) else null
+    var hop: DuckHop? = null
+        private set
+    var expression: InstinctExpression? = null
+        private set
+    val chapter: InstinctChapter? get() = story?.chapter
+    var ritual: CompanionRitual? = null
+        private set
+    var wheelTurn: Float = 0f
+        private set
+    var indicated: HomeDecorationEntity? = null
+        private set
+    val active: Boolean get() = hunt != null || hop != null || visit != null || expression != null || indicated != null
+    val frame: Int? get() = expression?.frame ?: hunt?.frame ?: hop?.frame ?: if (visit == Visit.WATCH)
+        36 + (watch / TaroPinwheel.STEP).toInt().coerceIn(0, 3) else null
+    val watching: Boolean get() = visit == Visit.WATCH
+
+    fun cancel() {
+        story?.cancel()
+        ritual = null
+        if (!active) return
+        motion.finishExcursion(hop?.leftward ?: motion.isFacingLeft, hop?.x ?: motion.x, motion.y)
+        hunt = null
+        hop = null
+        wheel = null
+        visit = null
+        expression = null
+        indicated = null
+    }
+
+    private fun finishOuting(): Unit {
+        val greeting: EmotionalEffect? = when {
+            !canTellStory() -> null
+            ritual != null -> EmotionalEffect(CompanionEmotion.CLOSE, 1f)
+            else -> story?.finish()
+        }
+        cancel()
+        if (greeting != null) expression = InstinctExpression(pet, stage, greeting)
+    }
+
+    fun inspect(item: HomeDecorationEntity, items: List<HomeDecorationEntity>) {
+        cancel()
+        indicated = item
+        motion.inspect(RoomDiscovery.beside(item, items, motion.x, stage))
+    }
+
+    /** A foreground toy can cover the waving paw if the visit began directly behind it. */
+    private fun returnX(items: List<HomeDecorationEntity>): Float {
+        val target = wheel ?: return originX
+        if (ritual != CompanionRitual.PINWHEEL || abs(originY - HomeGrid.centerY(target.row)) > 165f) return originX
+        val center = HomeGrid.centerX(target.column)
+        val clearance = if (stage == PetStage.BABY) 140f else 165f
+        if (abs(originX - center) >= clearance) return originX
+        val direction = if (motion.x < center) -1f else 1f
+        val nearby = items.filter { it.petId == target.petId && abs(originY - HomeGrid.centerY(it.row)) < 130f }
+        return listOf(70f, 130f, 190f, 0f).map { (motion.x + it * direction).coerceIn(140f, 860f) }
+            .firstOrNull { x -> nearby.none { abs(x - HomeGrid.centerX(it.column)) < clearance } } ?: motion.x
+    }
+
+    fun advance(dt: Float, allowed: Boolean, items: List<HomeDecorationEntity>, tempo: Float): Boolean {
+        wheelTurn = 0f
+        if (!allowed || (wheel ?: indicated)?.let { it !in items } == true) {
+            cancel()
+            clock.due(dt, false)
+            return false
+        }
+        if (indicated != null) {
+            motion.advance(dt, 500f, 500f, tempo, 0)
+            if (motion.activity == CompanionActivity.OBSERVE) {
+                indicated = null
+                onReached()
+                expression = InstinctExpression(pet, stage, EmotionalEffect(CompanionEmotion.CURIOUS, .85f))
+                clock.started()
+            }
+            return true
+        }
+        if (!active) {
+            if (!clock.due(dt, motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE &&
+                    motion.activity != CompanionActivity.APPROACH_BED) ||
+                motion.activity != CompanionActivity.OBSERVE || motion.isTurning) return false
+            clock.started()
+            expression = claimEmotion()?.let { InstinctExpression(pet, stage, it) }
+        }
+        val afterPlay: Boolean = expression?.continuesToPlay == true
+        expression?.let {
+            if (it.advance(dt)) return true
+            if (!it.continuesToPlay) {
+                cancel()
+                return true
+            }
+            expression = null
+        }
+        if (!active) {
+            if (canTellStory()) {
+                if (!afterPlay) ritual = claimRitual()
+                if (ritual == null) story?.begin(afterPlay)
+            }
+            val size = 290f * PetArtworkScale.speciesSize(pet, stage)
+            when (pet) {
+                PetType.MOKI -> hunt = MokiHunt(stage, chapter, ritual == CompanionRitual.LOOKOUT)
+                PetType.PATITO -> hop = DuckHop(motion.x, 140f, 860f, size, stage, motion.isFacingLeft,
+                    motion.y - size, chapter, roundTrip = ritual == CompanionRitual.ROUND_TRIP)
+                PetType.TARO -> {
+                    val target = items.firstOrNull { it.petId == "taro" && it.decorationId == "pinwheel" }
+                        ?: items.firstOrNull { it.petId == "taro" && it.decorationId == "ball" }
+                    originX = motion.x
+                    originY = motion.y
+                    wheel = target
+                    if (target != null) motion.inspect(RoomDiscovery.beside(target, items, originX, stage))
+                    else motion.visitPoint(originX + if (originX > 500f) -size * .72f else size * .72f, originY)
+                    visit = Visit.OUT
+                }
+                else -> return false
+            }
+        }
+        hunt?.let { if (!it.advance(dt)) finishOuting() }
+        hop?.let { if (!it.advance(dt)) finishOuting() }
+        when (visit) {
+            Visit.OUT, Visit.BACK -> {
+                // No deadline. Even a slow baby must arrive before the blades can turn.
+                motion.advance(dt, 500f, 500f, tempo, 0)
+                if (motion.activity == CompanionActivity.OBSERVE) {
+                    if (visit == Visit.BACK) finishOuting() else {
+                        visit = Visit.WATCH
+                        watch = 0f
+                    }
+                }
+            }
+            Visit.WATCH -> {
+                val ritualStage = if (ritual == CompanionRitual.PINWHEEL) stage else null
+                val angle: Float = TaroPinwheel.angle(watch, chapter, ritualStage)
+                watch += dt.coerceIn(0f, .1f)
+                wheelTurn = TaroPinwheel.angle(watch, chapter, ritualStage) - angle
+                if (watch >= TaroPinwheel.WATCH) {
+                    motion.visitPoint(returnX(items), originY)
+                    visit = Visit.BACK
+                }
+            }
+            null -> Unit
+        }
+        return true
+    }
+}

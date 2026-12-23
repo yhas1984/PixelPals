@@ -39,14 +39,15 @@ class ScheduledSleepSpeciesSizeTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val size: Float = 180f
         val ground: Float = 220f
-        val sheet: Bitmap = Bitmap.createBitmap(960, 1280, Bitmap.Config.ARGB_8888)
+        val pets = listOf(PetType.TELA, PetType.CORGI, PetType.TARO, PetType.MOKI, PetType.PATITO)
+        val sheet: Bitmap = Bitmap.createBitmap(pets.size * 320, 1280, Bitmap.Config.ARGB_8888)
         val sheetCanvas: Canvas = Canvas(sheet)
         sheet.eraseColor(Color.rgb(250, 247, 239))
         try {
-            listOf(PetType.TELA, PetType.CORGI, PetType.TARO).forEachIndexed { index, pet ->
+            pets.forEachIndexed { index, pet ->
                 val art: HomeLocomotion = HomeLocomotion.load(context, pet, stage)
                 val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-                val scheduled: ScheduledPetSleep = ScheduledPetSleep(context, pet, scope)
+                val scheduled: ScheduledPetSleep = ScheduledPetSleep(context, pet, scope, stage)
                 try {
                     setPrivate(scheduled, "art", art)
                     setPrivate(scheduled, "bedLoaded", true)
@@ -59,7 +60,7 @@ class ScheduledSleepSpeciesSizeTest {
                         expected.eraseColor(Color.TRANSPARENT)
                         val tint = bodyMask
                         scheduled.draw(Canvas(actual), size, ground - actual.height / 2f, false, tint)
-                        val expectedSize: Float = size * PetArtworkScale.speciesSize(pet) * art.desktopSizeAdjustment
+                        val expectedSize: Float = size * PetArtworkScale.speciesSize(pet, stage) * art.desktopSizeAdjustment
                         val expectedTarget: RectF = RectF(
                             actual.width / 2f - expectedSize / 2f,
                             ground - expectedSize,
@@ -78,7 +79,7 @@ class ScheduledSleepSpeciesSizeTest {
                         sheetCanvas.drawBitmap(actual, index * 320f, 0f, null)
                         sheetCanvas.drawBitmap(expected, index * 320f, 320f, null)
                         sheetCanvas.drawText("${pet.name} scheduled", index * 320f + 8f, 20f, labelPaint)
-                        sheetCanvas.drawText("${pet.name} expected ${PetArtworkScale.speciesSize(pet)}x", index * 320f + 8f, 340f, labelPaint)
+                        sheetCanvas.drawText("${pet.name} expected ${PetArtworkScale.speciesSize(pet, stage)}x", index * 320f + 8f, 340f, labelPaint)
                     } finally {
                         actual.recycle()
                         expected.recycle()
