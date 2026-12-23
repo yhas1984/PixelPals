@@ -12,7 +12,7 @@ AVENTURAS, TESOROS Y RECUERDOS
 
 Salid de expedición a la pradera, el bosque o el cielo nocturno. Al regresar podréis encontrar tesoros, decoración y nuevos recuerdos. El diario conserva la adopción, los cuidados, los juegos, los descubrimientos y los avances de vuestro vínculo. También puedes crear postales estáticas y compartirlas desde Android.
 
-15 PERSONALIDADES PARA CONOCER
+12 PERSONALIDADES PARA CONOCER
 
 Desde la energía leal de Corgi hasta el frío alegre de Yuki, la curiosidad trepadora de Ginger, la red de Tela o el vuelo fantasmal de Bloop, cada compañero tiene movimientos, cuidados, hogar y objetos coherentes con su especie.
 

@@ -18,7 +18,7 @@ EXPECTED_SCREENSHOT_HEADLINES = {
     "es": (
         "Un compañero que se siente vivo",
         "Tu mascota también vive fuera de la app",
-        "15 compañeros distintos",
+        "12 compañeros distintos",
         "Seis cuidados para cada día",
         "Un hogar a tu gusto",
         "Salid juntos de aventura",
@@ -28,7 +28,7 @@ EXPECTED_SCREENSHOT_HEADLINES = {
     "en": (
         "A companion that feels alive",
         "Your pet also lives outside the app",
-        "15 companions to meet",
+        "12 companions to meet",
         "Six ways to care, every day",
         "A home made your way",
         "Go on adventures together",
@@ -96,8 +96,8 @@ def main() -> int:
             errors.append(f"{locale} short description has {len(short)} characters; limit is 80")
         if not 1 <= len(description) <= 4000:
             errors.append(f"{locale} full description has {len(description)} characters; limit is 4000")
-        if "15" not in description:
-            errors.append(f"{locale} full description must mention all 15 pets")
+        if "12" not in description:
+            errors.append(f"{locale} full description must mention all 12 pets")
         if not 1 <= len(release_notes) <= 500:
             errors.append(f"{locale} release notes have {len(release_notes)} characters; limit is 500")
         asset_locale = listing.get("assetLocale", "")
@@ -136,9 +136,15 @@ def main() -> int:
         raw_tablet_dir = ROOT / "screenshots-editor" / "public" / "screenshots" / "android" / "tablet" / locale
         raw_shots = sequential_pngs(raw_tablet_dir, 8, errors)
         if len(raw_shots) != 8:
-            errors.append(f"tablet source {locale} must contain 8 screenshots, found {len(raw_shots)}")
+            errors.append(f"tablet-10 source {locale} must contain 8 screenshots, found {len(raw_shots)}")
         for shot in raw_shots:
             dimensions(shot, (1600, 2560), errors)
+        raw_tablet7_dir = ROOT / "screenshots-editor" / "public" / "screenshots" / "android" / "tablet-7" / locale
+        raw_shots7 = sequential_pngs(raw_tablet7_dir, 8, errors)
+        if len(raw_shots7) != 8:
+            errors.append(f"tablet-7 source {locale} must contain 8 screenshots, found {len(raw_shots7)}")
+        for shot in raw_shots7:
+            dimensions(shot, (1200, 1920), errors)
 
     editor = json.loads((ROOT / "screenshots-editor" / "app-store-screenshots.json").read_text(encoding="utf-8"))
     if editor.get("schemaVersion") != 2:
@@ -160,9 +166,10 @@ def main() -> int:
         tablet_slides = editor.get("slidesByDevice", {}).get(device, [])
         if len(tablet_slides) != 8:
             errors.append(f"screenshot editor must define 8 {device} slides, found {len(tablet_slides)}")
+        expected_source = "/screenshots/android/tablet-7/" if device == "android-7" else "/screenshots/android/tablet/"
         for index, slide in enumerate(tablet_slides):
-            if "/screenshots/android/tablet/" not in slide.get("screenshot", ""):
-                errors.append(f"{device} slide {index + 1} must use a real tablet capture")
+            if expected_source not in slide.get("screenshot", ""):
+                errors.append(f"{device} slide {index + 1} must use a real {device} capture")
             for locale in ("es", "en"):
                 expected = EXPECTED_SCREENSHOT_HEADLINES[locale][index]
                 actual = slide.get("headline", {}).get(locale, "").replace("\n", " ")

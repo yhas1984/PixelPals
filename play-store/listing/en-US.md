@@ -12,7 +12,7 @@ ADVENTURES, TREASURES AND MEMORIES
 
 Go on expeditions to the meadow, forest or night sky. Return with treasures, decorations and new memories. The journal keeps adoption, care, play, discoveries and bond milestones together. You can also create static postcards and share them from Android.
 
-15 PERSONALITIES TO MEET
+12 PERSONALITIES TO MEET
 
 From Corgi's loyal energy to Yuki's cheerful chill, Ginger's climbing curiosity, Tela's web or Bloop's ghostly flight, every companion has movement, care, a home and objects that fit its species.
 

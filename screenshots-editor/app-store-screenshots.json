@@ -8,7 +8,7 @@
     "en"
   ],
   "locale": "es",
-  "device": "android",
+  "device": "android-7",
   "orientation": "portrait",
   "appIcon": "/app-icon.png",
   "slidesByDevice": {
@@ -26,7 +26,7 @@
           "en": "A companion that\nfeels alive"
         },
         "screenshot": "/screenshots/android/phone/{locale}/01.png",
-        "focusY": 22,
+        "focusY": 0,
         "inverted": false,
         "transforms": {
           "caption": {
@@ -59,7 +59,7 @@
           "en": "Your pet also lives\noutside the app"
         },
         "screenshot": "/screenshots/android/phone/{locale}/02.png",
-        "focusY": 100,
+        "focusY": 72,
         "inverted": true,
         "transforms": {
           "caption": {
@@ -88,11 +88,11 @@
           "en": "CHOOSE YOUR COMPANION"
         },
         "headline": {
-          "es": "15 compañeros\ndistintos",
-          "en": "15 companions\nto meet"
+          "es": "12 compañeros\ndistintos",
+          "en": "12 companions\nto meet"
         },
         "screenshot": "/screenshots/android/phone/{locale}/03.png",
-        "focusY": 20,
+        "focusY": 0,
         "inverted": false,
         "transforms": {
           "caption": {
@@ -125,7 +125,7 @@
           "en": "Six ways to care,\nevery day"
         },
         "screenshot": "/screenshots/android/phone/{locale}/04.png",
-        "focusY": 3,
+        "focusY": 0,
         "inverted": true,
         "transforms": {
           "caption": {
@@ -158,7 +158,7 @@
           "en": "A home made\nyour way"
         },
         "screenshot": "/screenshots/android/phone/{locale}/05.png",
-        "focusY": 14,
+        "focusY": 0,
         "inverted": false,
         "transforms": {
           "caption": {
@@ -191,7 +191,7 @@
           "en": "Go on adventures\ntogether"
         },
         "screenshot": "/screenshots/android/phone/{locale}/06.png",
-        "focusY": 17,
+        "focusY": 0,
         "inverted": true,
         "transforms": {
           "caption": {
@@ -257,7 +257,7 @@
           "en": "Its well-being,\nat a glance"
         },
         "screenshot": "/screenshots/android/phone/{locale}/08.png",
-        "focusY": 100,
+        "focusY": 0,
         "inverted": true,
         "transforms": {
           "caption": {
@@ -292,8 +292,8 @@
           "es": "Un compañero que\nse siente vivo",
           "en": "A companion that\nfeels alive"
         },
-        "screenshot": "/screenshots/android/tablet/{locale}/01.png",
-        "focusY": 28,
+        "screenshot": "/screenshots/android/tablet-7/{locale}/01.png",
+        "focusY": 0,
         "inverted": false,
         "transforms": {
           "caption": {
@@ -306,9 +306,9 @@
           },
           "device": {
             "x": 0,
-            "y": 278,
+            "y": 306,
             "width": 1200,
-            "height": 1642,
+            "height": 1614,
             "rotation": 0,
             "zIndex": 3
           }
@@ -325,8 +325,8 @@
           "es": "Tu mascota también\nvive fuera de la app",
           "en": "Your pet also lives\noutside the app"
         },
-        "screenshot": "/screenshots/android/tablet/{locale}/02.png",
-        "focusY": 100,
+        "screenshot": "/screenshots/android/tablet-7/{locale}/02.png",
+        "focusY": 52,
         "inverted": true,
         "transforms": {
           "caption": {
@@ -339,9 +339,9 @@
           },
           "device": {
             "x": 0,
-            "y": 278,
+            "y": 306,
             "width": 1200,
-            "height": 1642,
+            "height": 1614,
             "rotation": 0,
             "zIndex": 3
           }
@@ -355,11 +355,11 @@
           "en": "CHOOSE YOUR COMPANION"
         },
         "headline": {
-          "es": "15 compañeros\ndistintos",
-          "en": "15 companions\nto meet"
+          "es": "12 compañeros\ndistintos",
+          "en": "12 companions\nto meet"
         },
-        "screenshot": "/screenshots/android/tablet/{locale}/03.png",
-        "focusY": 28,
+        "screenshot": "/screenshots/android/tablet-7/{locale}/03.png",
+        "focusY": 0,
         "inverted": false,
         "transforms": {
           "caption": {
@@ -372,9 +372,9 @@
           },
           "device": {
             "x": 0,
-            "y": 278,
+            "y": 306,
             "width": 1200,
-            "height": 1642,
+            "height": 1614,
             "rotation": 0,
             "zIndex": 3
           }
@@ -391,8 +391,8 @@
           "es": "Seis cuidados\npara cada día",
           "en": "Six ways to care,\nevery day"
         },
-        "screenshot": "/screenshots/android/tablet/{locale}/04.png",
-        "focusY": 30,
+        "screenshot": "/screenshots/android/tablet-7/{locale}/04.png",
+        "focusY": 0,
         "inverted": true,
         "transforms": {
           "caption": {
@@ -405,9 +405,9 @@
           },
           "device": {
             "x": 0,
-            "y": 278,
+            "y": 306,
             "width": 1200,
-            "height": 1642,
+            "height": 1614,
             "rotation": 0,
             "zIndex": 3
           }
@@ -424,8 +424,8 @@
           "es": "Un hogar\na tu gusto",
           "en": "A home made\nyour way"
         },
-        "screenshot": "/screenshots/android/tablet/{locale}/05.png",
-        "focusY": 30,
+        "screenshot": "/screenshots/android/tablet-7/{locale}/05.png",
+        "focusY": 0,
         "inverted": false,
         "transforms": {
           "caption": {
@@ -438,9 +438,9 @@
           },
           "device": {
             "x": 0,
-            "y": 278,
+            "y": 306,
             "width": 1200,
-            "height": 1642,
+            "height": 1614,
             "rotation": 0,
             "zIndex": 3
           }
@@ -457,8 +457,8 @@
           "es": "Salid juntos\nde aventura",
           "en": "Go on adventures\ntogether"
         },
-        "screenshot": "/screenshots/android/tablet/{locale}/06.png",
-        "focusY": 28,
+        "screenshot": "/screenshots/android/tablet-7/{locale}/06.png",
+        "focusY": 0,
         "inverted": true,
         "transforms": {
           "caption": {
@@ -471,9 +471,9 @@
           },
           "device": {
             "x": 0,
-            "y": 278,
+            "y": 306,
             "width": 1200,
-            "height": 1642,
+            "height": 1614,
             "rotation": 0,
             "zIndex": 3
           }
@@ -490,7 +490,7 @@
           "es": "Vuestra historia,\ndía a día",
           "en": "Your story,\nday by day"
         },
-        "screenshot": "/screenshots/android/tablet/{locale}/07.png",
+        "screenshot": "/screenshots/android/tablet-7/{locale}/07.png",
         "focusY": 0,
         "inverted": false,
         "transforms": {
@@ -504,9 +504,9 @@
           },
           "device": {
             "x": 0,
-            "y": 278,
+            "y": 306,
             "width": 1200,
-            "height": 1642,
+            "height": 1614,
             "rotation": 0,
             "zIndex": 3
           }
@@ -523,8 +523,8 @@
           "es": "Su bienestar,\nde un vistazo",
           "en": "Its well-being,\nat a glance"
         },
-        "screenshot": "/screenshots/android/tablet/{locale}/08.png",
-        "focusY": 100,
+        "screenshot": "/screenshots/android/tablet-7/{locale}/08.png",
+        "focusY": 16,
         "inverted": true,
         "transforms": {
           "caption": {
@@ -537,9 +537,9 @@
           },
           "device": {
             "x": 0,
-            "y": 278,
+            "y": 306,
             "width": 1200,
-            "height": 1642,
+            "height": 1614,
             "rotation": 0,
             "zIndex": 3
           }
@@ -559,7 +559,7 @@
           "en": "A companion that\nfeels alive"
         },
         "screenshot": "/screenshots/android/tablet/{locale}/01.png",
-        "focusY": 28,
+        "focusY": 13,
         "inverted": false,
         "transforms": {
           "caption": {
@@ -592,7 +592,7 @@
           "en": "Your pet also lives\noutside the app"
         },
         "screenshot": "/screenshots/android/tablet/{locale}/02.png",
-        "focusY": 100,
+        "focusY": 54,
         "inverted": true,
         "transforms": {
           "caption": {
@@ -621,11 +621,11 @@
           "en": "CHOOSE YOUR COMPANION"
         },
         "headline": {
-          "es": "15 compañeros\ndistintos",
-          "en": "15 companions\nto meet"
+          "es": "12 compañeros\ndistintos",
+          "en": "12 companions\nto meet"
         },
         "screenshot": "/screenshots/android/tablet/{locale}/03.png",
-        "focusY": 28,
+        "focusY": 13,
         "inverted": false,
         "transforms": {
           "caption": {
@@ -658,7 +658,7 @@
           "en": "Six ways to care,\nevery day"
         },
         "screenshot": "/screenshots/android/tablet/{locale}/04.png",
-        "focusY": 30,
+        "focusY": 13,
         "inverted": true,
         "transforms": {
           "caption": {
@@ -691,7 +691,7 @@
           "en": "A home made\nyour way"
         },
         "screenshot": "/screenshots/android/tablet/{locale}/05.png",
-        "focusY": 30,
+        "focusY": 13,
         "inverted": false,
         "transforms": {
           "caption": {
@@ -724,7 +724,7 @@
           "en": "Go on adventures\ntogether"
         },
         "screenshot": "/screenshots/android/tablet/{locale}/06.png",
-        "focusY": 28,
+        "focusY": 13,
         "inverted": true,
         "transforms": {
           "caption": {
@@ -757,7 +757,7 @@
           "en": "Your story,\nday by day"
         },
         "screenshot": "/screenshots/android/tablet/{locale}/07.png",
-        "focusY": 0,
+        "focusY": 13,
         "inverted": false,
         "transforms": {
           "caption": {
@@ -790,7 +790,7 @@
           "en": "Its well-being,\nat a glance"
         },
         "screenshot": "/screenshots/android/tablet/{locale}/08.png",
-        "focusY": 100,
+        "focusY": 13,
         "inverted": true,
         "transforms": {
           "caption": {
