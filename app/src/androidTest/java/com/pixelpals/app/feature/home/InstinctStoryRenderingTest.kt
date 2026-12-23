@@ -73,7 +73,8 @@ class InstinctStoryRenderingTest {
 
     @Test fun staleHostsAndCancellationsCannotSkipChaptersOrTeachEmotions() {
         try {
-            for (pet in pets + flyers) {
+            val group = pets + flyers + listOf(PetType.YUKI, PetType.MENTA, PetType.TELA)
+            for (pet in group) {
                 val first = preferences.story(pet)
                 val second = preferences.story(pet)
                 assertEquals(DISCOVERY, first.begin(false))
@@ -93,7 +94,7 @@ class InstinctStoryRenderingTest {
                 assertNull(preferences.emotions(pet).snapshot(System.currentTimeMillis()))
             }
             preferences.restoreEmotions(emptyList(), System.currentTimeMillis())
-            for (pet in pets + flyers) assertEquals(DISCOVERY, preferences.story(pet).begin(false))
+            for (pet in group) assertEquals(DISCOVERY, preferences.story(pet).begin(false))
         } finally {
             context.clearPreferences()
         }

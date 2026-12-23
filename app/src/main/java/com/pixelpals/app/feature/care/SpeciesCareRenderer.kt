@@ -167,9 +167,12 @@ class SpeciesCareRenderer {
                 val drop = when (pet) {
                     PetType.BLOOP -> if (pack.stage == PetStage.BABY) .29f else .10f
                     PetType.ANGEL -> .18f
+                    PetType.YUKI, PetType.MENTA -> .25f
                     else -> .42f
                 }
-                val bottom = ground.y + bedSize * drop
+                val bottom = if (pet == PetType.YUKI || pet == PetType.MENTA)
+                    minOf(ground.y + bedSize * drop, canvas.height - bedSize * .015f)
+                else ground.y + bedSize * drop
                 val bedBox = RectF(ground.x - bedSize * .54f, bottom - bedSize, ground.x + bedSize * .54f, bottom)
                 PetCare3dPreview.drawFitted(canvas, previewBed, bedBox, previewPaint)
             } else {
@@ -179,7 +182,7 @@ class SpeciesCareRenderer {
         }
         if (pet == PetType.YUKI && action == CareSceneAction.CLEAN && scene?.hasContact == true && !reduced)
             yukiEffects.drawPuddle(canvas, ground, actor.width(), YukiCareMotion.meltAt(scene.progress))
-        val meltFrame: Int? = if (pet == PetType.YUKI && yukiMelt != null && yukiMeltSeconds > 0f) {
+        val meltFrame: Int? = if (pet == PetType.YUKI && yukiMelt?.stage == pack.stage && yukiMeltSeconds > 0f) {
             yukiMelt.frameAt(yukiMeltSeconds)
         } else null
         val atlas: PetAtlasSpec = pack.spec.atlas
@@ -281,7 +284,12 @@ class SpeciesCareRenderer {
             }
         }
         return when (action) {
-            CareSceneAction.FEED -> point(anchors.mouth).let { CarePoint(it.x - interactionDirection * size * .16f, it.y + size * .02f) }
+            CareSceneAction.FEED -> point(anchors.mouth).let {
+                // Place the top rim at the mouth, keeping both eyes visible.
+                if (pet == PetType.YUKI || pet == PetType.MENTA || pet == PetType.TELA)
+                    CarePoint(it.x + interactionDirection * size * .025f, it.y + size * .13f)
+                else CarePoint(it.x - interactionDirection * size * .16f, it.y + size * .02f)
+            }
             CareSceneAction.MEDICINE -> point(anchors.mouth).let { CarePoint(it.x + interactionDirection * size * .14f, it.y - size * .02f) }
             CareSceneAction.PET -> point(anchors.head).let { CarePoint(it.x + interactionDirection * size * .05f, it.y - size * .13f) }
             CareSceneAction.CLEAN -> point(anchors.body).let { CarePoint(it.x + interactionDirection * size * .12f, it.y - size * .02f) }
@@ -297,9 +305,10 @@ class SpeciesCareRenderer {
                 val hand: CarePoint = point(CarePoint(.74f, .59f))
                 val flight: Float = if (reduced) 0f else YukiCareMotion.flightAt(scene.progress)
                 val ground: CarePoint = point(anchors.ground)
-                val landing: CarePoint = CarePoint(hand.x + size * .40f, ground.y - size * .04f)
+                // Keep the entire impact spray inside the viewport, including the last particles.
+                val landing = CarePoint(minOf(hand.x + size * .40f, canvas.width - size * .12f), ground.y - size * .04f)
                 if (flight < 1f) {
-                    props.draw(canvas, scene.action, hand.x + flight * size * .40f,
+                    props.draw(canvas, scene.action, hand.x + flight * (landing.x - hand.x),
                         YukiCareMotion.ballHeight(hand.y, landing.y, size, flight), size * .14f, pet = pet)
                 } else {
                     yukiEffects.drawSnowImpact(canvas, landing, size, YukiCareMotion.impactAt(scene.progress))

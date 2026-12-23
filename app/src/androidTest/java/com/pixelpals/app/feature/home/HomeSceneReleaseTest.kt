@@ -68,10 +68,7 @@ class HomeSceneReleaseTest {
         val scene = prepareScene()
         withContext(Dispatchers.Main.immediate) { scene.loadPet(PetType.TELA) }
         assertTrue("Tela atlas must be loaded", scene.isPetLoaded)
-        // Tela uses its own gait/wall atlas; the detached rest-preview framing does
-        // not paint it in this harness, so this test covers the largest-atlas
-        // release/reload lifecycle without asserting pixel coverage.
-        renderPixels(scene)
+        assertTrue("Tela must appear inside the rest preview", renderPixels(scene) > 1_000)
 
         instrumentation.runOnMainSync { scene.releasePet() }
         assertFalse("releasePet must drop the Tela atlas", scene.isPetLoaded)
@@ -79,7 +76,7 @@ class HomeSceneReleaseTest {
 
         withContext(Dispatchers.Main.immediate) { scene.loadPet(PetType.TELA) }
         assertTrue("Returning to Home reloads the Tela atlas", scene.isPetLoaded)
-        renderPixels(scene)
+        assertTrue("Reloaded Tela preview must remain visible", renderPixels(scene) > 1_000)
     }
 
     private fun prepareScene(): HomeSceneView {

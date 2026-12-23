@@ -33,7 +33,8 @@ class TelaHomeWebRenderingTest {
                 canvas.save(); canvas.translate(frame%3*500f,frame/3*400f)
                 canvas.save(); canvas.scale(.5f,.5f); scene.draw(canvas); canvas.restore()
                 canvas.drawText("${frame*2}s",10f,394f,label); canvas.restore()
-                assertEquals(174f,scene.renderedActorSize,.01f)
+                // Tela bebé: 0,60 de especie × 0,61 de etapa = 106,14 sobre la base de 290.
+                assertEquals(106.14f,scene.renderedActorSize,.01f)
             }
             assertEquals(1,markers)
             scene.finishWebMeal(true)
@@ -46,8 +47,10 @@ class TelaHomeWebRenderingTest {
             val restPoint = WebPoint(web.x, web.y)
             repeat(150) { scene.advanceScene(16) }
             assertEquals(restPoint, WebPoint(web.x, web.y))
+            assertEquals(64L, scene.quietFrameDelayMs())
             scene.energy = 90
             scene.advanceScene(16)
+            assertEquals(0L, scene.quietFrameDelayMs())
             assertEquals(CompanionActivity.WAKE, scene.activity)
             assertEquals(restPoint, WebPoint(web.x, web.y))
             repeat(200) { scene.advanceScene(16) }

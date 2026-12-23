@@ -18,6 +18,7 @@ export type SlideLayout =
   | "two-devices"      // back + front phones, headline above
   | "no-device"        // big headline + decorative blob, no device
   | "split-landscape"  // landscape tablets only: caption left + device right
+  | "ui-showcase"     // full-width real app UI card under a compact caption
   | "feature-graphic"; // 1024×500 banner with icon + name + tagline
 
 // Per-element rect in canvas pixel space. Optional rotation in degrees and zIndex.
@@ -63,6 +64,8 @@ export type Slide = {
   screenshot: string;         // path under /screenshots/ — may contain {locale}
   screenshotSecondary?: string; // for two-devices layout — may contain {locale}
   inverted?: boolean;         // dark background variant
+  // Vertical focus for the ui-showcase crop: 0 = top of capture, 100 = bottom.
+  focusY?: number;
   // Per-element overrides; when present, replaces layout default placement.
   transforms?: Partial<Record<BuiltInElementId, ElementTransform>>;
   textElements?: TextElement[];
@@ -73,7 +76,8 @@ export type ThemeId =
   | "dark-bold"
   | "warm-editorial"
   | "ocean-fresh"
-  | "bloom-roast";
+  | "bloom-roast"
+  | "pixelpals";
 
 export type Theme = {
   id: string;
@@ -83,6 +87,7 @@ export type Theme = {
   fg: string;          // text on bg
   fgAlt: string;       // text on bgAlt
   accent: string;
+  accentAlt?: string;  // accent on inverted backgrounds
   muted: string;
 };
 

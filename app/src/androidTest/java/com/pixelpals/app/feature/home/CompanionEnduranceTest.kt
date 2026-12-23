@@ -81,6 +81,10 @@ class CompanionEnduranceTest {
 
     private val flyers: List<PetType> = listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)
 
+    private val fourth = listOf(PetType.YUKI, PetType.MENTA, PetType.TELA)
+
+    @Test fun fourthGroupReleasesBothAges(): Unit = verifyRelease(fourth, true)
+
     @Test fun flyersReleaseBothAges(): Unit = verifyRelease(flyers, true)
 
     @Test fun secondGroupReleasesBothAges(): Unit = verifyRelease(second, true)
@@ -147,7 +151,8 @@ class CompanionEnduranceTest {
             val home = CompanionHomeEntity(status.petId, desktopObject = "fern")
             scene.layout(0, 0, 1000, 760)
             scene.reviewHour = roomHour
-            if (pet in flyers) scene.reviewSeed = 42
+            if (pet in flyers || pet in fourth) scene.reviewSeed = 42
+            if (pet == PetType.YUKI) scene.temperatureReader = { 34f }
             scene.onInvitation = {}
             scene.loadPet(pet, view.petStage)
             scene.reviewSeed = null
@@ -163,7 +168,7 @@ class CompanionEnduranceTest {
             }
             view.layout(0, 0, 360, 360)
             view.draw(canvas)
-            val behavior = if (pet in flyers) view.awaitInstinctActor() else field("behaviorLazy").get(view) as BaseBehavior
+            val behavior = if (pet in flyers || pet in fourth) view.awaitInstinctActor() else field("behaviorLazy").get(view) as BaseBehavior
             view.setCompanionHome(home, emptyList())
             val loading = BaseBehavior::class.java.getDeclaredField("isLoading").apply { isAccessible = true }
             withTimeout(12_000) {
@@ -172,6 +177,7 @@ class CompanionEnduranceTest {
                     behavior is GingerBehavior && !behavior.hasBondArtwork) delay(25)
             }
             view.petStatus = status
+            if (pet == PetType.YUKI) view.onBatteryTemperatureChanged(34f)
             view.state = PetState.IDLE
             behavior.reset()
             view.hideBubble()
@@ -264,6 +270,8 @@ class CompanionEnduranceTest {
     /** Alternate visible time for half an hour per pet and age. Keep wall time for storage. */
     @Test fun secondGroupDailyVisits(): Unit = verifyDailyVisits(second)
 
+    @Test fun fourthGroupDailyVisits(): Unit = verifyDailyVisits(fourth)
+
     @Test fun flyerDailyVisits(): Unit = verifyDailyVisits(flyers)
 
     private fun verifyDailyVisits(group: List<PetType>): Unit = runBlocking {
@@ -327,11 +335,11 @@ class CompanionEnduranceTest {
                                 }
                             }
                             val started = if (desktop) actor.instinctActive else action.hunt != null ||
-                                action.hop != null || action.wheel != null || action.flight != null
+                                action.hop != null || action.wheel != null || action.flight != null || action.gesture != null
                             if (!active && started) {
                                 val chapter = if (desktop) view.instinctStory?.chapter else action.chapter
                                 val host = if (desktop) "desktop" else "room"
-                                if (pet in flyers) check((tick + 1) * 50 >= 5000) {
+                                if (pet in flyers || pet in fourth) check((tick + 1) * 50 >= 5000) {
                                     "$pet $stage $host started on tick $tick after switching"
                                 }
                                 if (desktop) desk++ else room++

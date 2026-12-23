@@ -36,11 +36,11 @@ class EmotionalStateTest {
         }
     }
 
-    @Test fun missingInvalidOrUnsupportedStatesAreNeutral() {
+    @Test fun invalidStatesAreNeutralAcrossAllSpecies() {
         val state = state(CompanionEmotion.CLOSE)
         for (invalid in listOf(0f, -1f, 1.01f, Float.POSITIVE_INFINITY, Float.NaN))
             assertNull(state.copy(intensity = invalid).effect(now))
-        assertNull(state.copy(pet = PetType.YUKI).effect(now))
+        for (pet in PetType.entries) assertNull(state.copy(pet = pet, startedAt = now + 1).effect(now))
         assertNull(state.copy(eventId = " ").effect(now))
         assertNull(state.copy(eventId = "a".repeat(97)).effect(now))
         assertNull(state.copy(startedAt = 0L).effect(now))

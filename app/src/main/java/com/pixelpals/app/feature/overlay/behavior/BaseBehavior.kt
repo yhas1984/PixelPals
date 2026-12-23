@@ -1,6 +1,8 @@
 package com.pixelpals.app.feature.overlay.behavior
 
 import com.pixelpals.app.core.motion.InstinctChapter
+import com.pixelpals.app.core.motion.PauseRoutine
+import com.pixelpals.app.core.visuals.PauseGesturePainter
 import com.pixelpals.app.core.visuals.FlightFrames
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -61,8 +63,9 @@ abstract class BaseBehavior(
     internal open val toyProgress: Float? get() = null
     internal open val readyForInstinct: Boolean get() = false
     internal open fun tryStartInstinct(chapter: InstinctChapter? = null, ritual: Boolean = false): Boolean = false
-    internal open val instinctActive: Boolean get() = false
-    internal open fun cancelInstinct() = Unit
+    internal var pauseRoutine: PauseRoutine? = null
+    internal open val instinctActive: Boolean get() = pauseRoutine?.gesture != null
+    internal open fun cancelInstinct(): Unit { pauseRoutine?.cancel() }
 
     override val facingLeft: Boolean get() = bridge.animScaleX < 0f
     override val careBaselineOffsetY: Float?
@@ -597,7 +600,7 @@ abstract class BaseBehavior(
         paint.alpha = (bridge.animAlpha.coerceIn(0f, 1f) * moodAlphaMultiplier * 255).toInt()
         paint.colorFilter = bridge.animColorFilter ?: bridge.cosmeticColorFilter ?: moodColorFilter()
 
-        val frameIdx = needPose?.frame ?: bridge.currentFrame.coerceAtLeast(0)
+        val frameIdx = needPose?.frame ?: pauseRoutine?.gesture?.frame ?: bridge.currentFrame.coerceAtLeast(0)
         // Fallback al frame cargado más cercano: durante la carga parcial los
         // índices altos (ej. Corgi walk 10..13) aún son null y el pet se
         // mostraría invisible hasta terminar de decodificar.
@@ -679,13 +682,14 @@ abstract class BaseBehavior(
             }
         }
         drawAtlasOverlay(canvas, halfSize, drawnFrame)
+        pauseRoutine?.gesture?.let { PauseGesturePainter.draw(canvas, it, halfSize * 2f) }
         canvas.restore()
     }
 
     override fun hitTest(localX: Float, localY: Float, viewWidth: Int, viewHeight: Int): Boolean? {
         val spec = spriteSheetSpec ?: return null
         val mask = spriteHitMask ?: return null
-        val frameIndex = needPose?.frame ?: bridge.currentFrame.coerceIn(0, spec.frameCount - 1)
+        val frameIndex = needPose?.frame ?: pauseRoutine?.gesture?.frame ?: bridge.currentFrame.coerceIn(0, spec.frameCount - 1)
         val halfSize = bridge.petSpriteSize * bridge.spriteScale * spriteAtlasDrawScale / 2f
         if (halfSize <= 0f) return false
         val pivot = spec.pivot

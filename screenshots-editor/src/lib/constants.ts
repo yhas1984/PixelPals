@@ -134,6 +134,17 @@ export const THEMES: Record<string, Theme> = {
     accent: "#B8794A",
     muted: "#65736B",
   },
+  "pixelpals": {
+    id: "pixelpals",
+    name: "PixelPals",
+    bg: "#F6E8D7",
+    bgAlt: "#283A31",
+    fg: "#2C3E35",
+    fgAlt: "#FBF3E3",
+    accent: "#B85338",
+    accentAlt: "#F2B49E",
+    muted: "#7A6A5C",
+  },
 };
 
 export function themeById(themeId: string | undefined): Theme {
@@ -164,6 +175,7 @@ export const LAYOUT_LABEL: Record<SlideLayout, string> = {
   "two-devices": "Two devices",
   "no-device": "No device",
   "split-landscape": "Split (landscape)",
+  "ui-showcase": "UI showcase",
   "feature-graphic": "Feature graphic",
 };
 
@@ -175,5 +187,6 @@ export const LAYOUT_HINT: Record<SlideLayout, string> = {
   "two-devices": "Layered back + front phones",
   "no-device": "Big standalone headline",
   "split-landscape": "Caption left, device right",
+  "ui-showcase": "Compact caption above a full-width real UI card",
   "feature-graphic": "1024×500 Play Store banner",
 };

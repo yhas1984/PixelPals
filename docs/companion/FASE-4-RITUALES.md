@@ -74,3 +74,32 @@ En una instalación temporal del OnePlus se simularon tres días de juego. Las v
 - La ejecución conjunta se interrumpió. En grupos pasaron [7 pruebas de historias y rituales](../../artifacts/tercera-tanda/fase-5/device.txt), [12 de hábitos](../../artifacts/tercera-tanda/fase-5/habits.txt) y [19 de gestos, emociones y descanso](../../artifacts/tercera-tanda/fase-5/emotions.txt). La prueba de persistencia verificó la [escritura](../../artifacts/tercera-tanda/fase-5/process-write.txt) y [lectura en otro proceso](../../artifacts/tercera-tanda/fase-5/process-read.txt) para las nueve mascotas.
 
 Estas pruebas cubren una selección de casos. La convivencia prolongada con la superposición en el lanzador real queda para la fase 6.
+
+## Cuarta tanda · Yuki, Menta y Tela
+
+Para enseñarles vuestra hora de jugar, completa **Jugar** con la misma mascota a una hora parecida en tres días consecutivos. Puedes alternar entre Inicio y escritorio. En **Nuestras rutinas** se ve la franja aprendida. Al día siguiente, deja a la mascota a la vista en esa franja antes de abrir los cuidados.
+
+| Mascota | Bebé | Adulto |
+|---|---|---|
+| Yuki | Forma un pequeño muñeco de nieve. La segunda bola rebota y el muñeco saluda dos veces. | Coloca la cabeza de una vez. El muñeco saluda con un movimiento más lento. |
+| Menta | Se inclina hacia un brote y acompaña dos vaivenes de una flor de cinco pétalos. | Hace florecer antes una ramita con siete pétalos y se mece una vez. |
+| Tela | Teje una estrella con cinco puntadas y la balancea dos veces. | Termina de tejer antes y balancea la estrella con un solo movimiento más corto. |
+
+### Cuándo aparece
+
+El [horario](../../app/src/main/java/com/pixelpals/app/feature/home/HabitSchedule.kt) da un voto por día a los juegos completados y pierde fuerza con la ausencia. Se requieren al menos tres fechas, 27 puntos y 90 minutos desde el último encuentro registrado o invitación. La mascota espera a estar quieta con 60 de energía o más. El descanso, la atención a necesidades y las emociones pendientes tienen prioridad. El movimiento reducido suspende el ritual.
+
+La [reserva diaria](../../app/src/main/java/com/pixelpals/app/feature/home/SharedHabits.kt) se comparte entre etapas y vistas desde el comienzo del gesto. Si se interrumpe, la mascota omite el saludo final y conserva la reserva. El capítulo de historia pendiente se mantiene en ambos casos. Solo se registra como respuesta el primer juego completado durante los dos minutos siguientes. Ver la animación no añade partidas, emociones ni premios. Los hábitos se guardan en el dispositivo y se borran al importar otra partida.
+
+### Validación en el OnePlus
+
+[PauseRitual](../../app/src/main/java/com/pixelpals/app/core/motion/PauseRitual.kt) coordina el ritmo y las poses con [el dibujo de los objetos](../../app/src/main/java/com/pixelpals/app/core/visuals/PauseRitualPainter.kt). El gesto dura 4,65 segundos en bebé y 4,1 en adulto, antes del saludo. Las dos vistas usan los mismos tiempos de animación.
+
+- [Secuencias en Inicio](../../artifacts/cuarta-tanda/fase-5/ritual-inicio.png) y [en escritorio](../../artifacts/cuarta-tanda/fase-5/ritual-escritorio.png). Cada fila muestra el 16 %, 32 %, 45 %, 55 %, 68 % y 82 % del gesto. Se comparan las dos etapas de cada mascota.
+- [PauseStoryRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/PauseStoryRenderingTest.kt) prepara tres fechas de juego alternando el origen. Cada recorrido comienza con su propia copia del historial. Tras el ritual de bebé, la prueba mantiene el historial, recrea la mascota como adulta en la vista opuesta y verifica que reanude la práctica. También interrumpe los gestos por calor, nube de cuidados, caza o pausa de la vista. Comprueba en escritorio los límites del dibujo cada 32 ms, con tamaño lógico de 192 px y alfa mínimo de 8.
+- Panel de 320 dp para Yuki ([ES](../../artifacts/cuarta-tanda/fase-5/routine-es-yuki.png), [EN](../../artifacts/cuarta-tanda/fase-5/routine-en-yuki.png)), Menta ([ES](../../artifacts/cuarta-tanda/fase-5/routine-es-menta.png), [EN](../../artifacts/cuarta-tanda/fase-5/routine-en-menta.png)) y Tela ([ES](../../artifacts/cuarta-tanda/fase-5/routine-es-tela.png), [EN](../../artifacts/cuarta-tanda/fase-5/routine-en-tela.png)).
+- [SharedHabitsTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/SharedHabitsTest.kt) simula una semana de juegos aceptados, ignorados y cancelados. [CompanionContinuitySoakTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/CompanionContinuitySoakTest.kt) comprueba para las doce especies la persistencia de la primera respuesta y la reserva al volver a abrir la aplicación en otro proceso.
+
+En la [compilación aislada](../../artifacts/cuarta-tanda/fase-5/build.txt) pasaron 675 pruebas JVM de debug y 664 de release. En el OnePlus pasaron [6 de historias y rituales](../../artifacts/cuarta-tanda/fase-5/oneplus.txt), [13 de hábitos](../../artifacts/cuarta-tanda/fase-5/habits.txt) y la [escritura y lectura en procesos distintos](../../artifacts/cuarta-tanda/fase-5/reinicio.txt). La [regresión conjunta](../../artifacts/cuarta-tanda/fase-5/regresion.txt) terminó sin resultado completo. Las 19 clases pasaron por grupos con [22 pruebas de gestos, historias y emociones](../../artifacts/cuarta-tanda/fase-5/grupo-1.txt), [7 de restauración y recursos](../../artifacts/cuarta-tanda/fase-5/grupo-2.txt) y [40 de movimiento, interacción y descanso](../../artifacts/cuarta-tanda/fase-5/grupo-3.txt).
+
+En las 72 capturas finales se revisó la formación del muñeco, el apoyo del tallo y la unión de la seda a una punta de la estrella. Los paneles y las secuencias se dibujaron en memoria con las vistas Android de la copia temporal y tiempo de animación simulado. La convivencia prolongada con el lanzador real queda para la fase 6.

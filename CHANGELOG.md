@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.21] — 2026-12-23
+
+Última tanda: Yuki, Menta y Tela completan la identidad de las 12 mascotas.
+
+### Added
+- **Gestos de pausa propios:** Yuki con su copo, Menta con su hoja y Tela con sus hebras; variantes bebé/adulto y gestos tranquilos en Inicio y escritorio, con nuevas emociones, historias de tres capítulos y rituales (muñeco de nieve, flor y estrella de seda).
+- **Arte y cuidado:** corregido el tamaño al crecer (Yuki 0,74; Menta 0,76; Tela 0,61 sobre 0,60 de especie), el pompón/nieve y la hoja térmica de Yuki, el contorno de Menta, la pata de Tela, objetos y camas/cuenco; Tela duerme dentro de la vista previa y Menta frena su recorrido para gestos y descanso.
+- **Play Store:** capturas renovadas para móvil y tablet (Android 7/10, ES/EN), editor y validador actualizados.
+- **Validación:** documentación de la cuarta tanda, auditoría de recursos y medidor para las 12 especies; pruebas nuevas de pausa, emociones, historias, arte y descanso.
+
+### Verificación
+- 675 tests JVM debug y 664 release, sin fallos. Selección instrumentada dirigida de 27 clases: 102/102; `LauncherContinuityTest` se omite sin paquete desechable. No se ejecutó la batería instrumentada completa ni la convivencia real de siete días, documentadas en `docs/companion/`. Release 2.7.21/56 verificada.
+
 ## [2.7.20] — 2026-12-23
 
 Tercera tanda: Bloop, Angel y Diablillo ganan vida propia.

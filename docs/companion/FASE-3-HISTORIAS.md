@@ -82,3 +82,31 @@ La inspección de las láminas detectó fragmentos dentro de los recursos, inclu
 [Resultados de Android](../../artifacts/tercera-tanda/fase-4/device.txt) · [Escritura](../../artifacts/tercera-tanda/fase-4/process-write.txt) · [Lectura en otro proceso](../../artifacts/tercera-tanda/fase-4/process-read.txt) · [Comprobación en un tercer proceso](../../artifacts/tercera-tanda/fase-4/process-verify.txt). La validación reproduce las vistas en lienzos de Android. La observación prolongada en el lanzador real queda para la fase de convivencia.
 
 En la compilación final pasaron 658 pruebas JVM de debug y 647 de release. En Android se ejecutaron 20 pruebas de historias, gestos y emociones, [cinco de descanso](../../artifacts/tercera-tanda/fase-4/rest.txt) y [una de recursos](../../artifacts/tercera-tanda/fase-4/artwork.txt). Las tres ejecuciones para comprobar la continuidad entre procesos repiten un método de la primera tanda. En las [258 muestras de poses](../../artifacts/tercera-tanda/fase-4/artwork-third-poses.csv) y las [9.090 muestras de cuidados](../../artifacts/tercera-tanda/fase-4/artwork-third-care.csv) no se detectó contacto con el borde al umbral de alfa superior a 16. Estas mediciones no detectan por sí solas defectos internos del dibujo.
+
+## Cuarta tanda · Yuki, Menta y Tela
+
+La fase 4 de estas tres mascotas tiene **tres capítulos**. La práctica compartida es una segunda versión del capítulo intermedio. El jugador puede ver la historia completa sin tocar la pantalla.
+
+| Mascota | Descubrimiento | Práctica | Práctica tras jugar juntos | Dominio |
+|---|---|---|---|---|
+| Yuki | Inclina la cabeza al ver caer un copo. | Lo eleva un momento y se le escapa. | Levanta dos copos, uno a cada lado. | Mantiene tres copos en el aire. El bebé ensaya con ambas ramas y el adulto los sostiene más tiempo sin cambiar de pose. |
+| Menta | Empieza a seguir una hoja con retraso. | Intenta acompañar los vaivenes de la hoja hasta que cae. | Sigue dos hojas con menos retraso. | Anticipa la trayectoria y equilibra una hoja sobre la cabeza. La cría corrige más veces la inclinación. |
+| Tela | Encuentra una gota al final de un hilo. | Tiende un segundo hilo y las gotas resbalan hacia las patas. | Enlaza tres hebras con dos filas transversales. | Completa una pequeña red con tres filas y gotas. La cría tensa cuatro hebras y la adulta cinco. |
+
+### Cómo verlo
+
+- Deja a la mascota a la vista, con al menos 60 de energía y sin necesidades urgentes. La primera oportunidad llega tras 8–14 segundos disponibles. Después hay esperas de 32–56 segundos. El movimiento puede alargarlas. Menta se enrosca tras frenar en el escritorio y Tela espera un nudo de la red o una parada en el escritorio.
+- Cuando termine el descubrimiento, cambia de vista para ver la práctica. Si quieres la variante compartida, completa un juego tras el descubrimiento y pasa a la otra vista después de 45 segundos. En la de origen, el entusiasmo puede influir a partir de los tres minutos. Las [emociones pendientes](FASE-2-ESTADOS-EMOCIONALES.md#cuarta-tanda--yuki-menta-y-tela) tienen prioridad. Solo el entusiasmo con intensidad de al menos 0,4 enlaza directamente con el juego.
+- Al terminar una práctica, el siguiente capítulo es el dominio. Los capítulos alentados por el juego y el dominio acaban con un gesto de cercanía. Este gesto es visual y no crea otra emoción. Durante las seis horas posteriores al final continúan los gestos habituales. Una historia incompleta vuelve al principio tras 24 horas sin avanzar.
+
+[InstinctStory](../../app/src/main/java/com/pixelpals/app/feature/home/InstinctStory.kt) conserva por especie el último capítulo terminado. Si se interrumpe por calor, caza, cuidados, descanso, energía insuficiente o cambio de vista, se reintenta el capítulo desde el comienzo con la etapa y el estado emocional actuales. El marcador es local y se borra al importar una partida. Las escenas no conceden premios ni enseñan hábitos. Con 45–59 de energía solo se permiten gestos suaves.
+
+### Comprobación de las dos vistas
+
+[PauseScene](../../app/src/main/java/com/pixelpals/app/core/motion/PauseScene.kt) define los tiempos y las poses. [PauseGesturePainter](../../app/src/main/java/com/pixelpals/app/core/visuals/PauseGesturePainter.kt) dibuja los objetos en las dos vistas. [PauseStoryTest](../../app/src/test/java/com/pixelpals/app/core/motion/PauseStoryTest.kt) compara las 24 secuencias por especie, edad y variante. [PauseStoryRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/PauseStoryRenderingTest.kt) usa las vistas de Android en una copia aislada del OnePlus. Avanza el reloj de animación y dibuja en memoria. Para comparar las dos prácticas, recupera el mismo descubrimiento antes de introducir un encuentro de juego con hora simulada.
+
+- [Historia que empieza en Inicio](../../artifacts/cuarta-tanda/fase-4/story-inicio.png) y [recorrido inverso](../../artifacts/cuarta-tanda/fase-4/story-escritorio.png). La prueba alterna las vistas, compara el progreso antes y después de terminar y comprueba el dibujo del escritorio cada 32 ms con tamaño lógico de 192 px y alfa mínimo de 8.
+- [Seis instantes del dominio en Inicio](../../artifacts/cuarta-tanda/fase-4/dominio-inicio.png) y [en escritorio](../../artifacts/cuarta-tanda/fase-4/dominio-escritorio.png). La hoja de Menta se apoya a distinta altura según la etapa. La parte superior de la cabeza empieza en la fila 41 del atlas bebé y entre las filas 22 y 25 del adulto.
+- [JVM](../../artifacts/cuarta-tanda/fase-4/build.txt) · [Dibujo e interrupciones](../../artifacts/cuarta-tanda/fase-4/oneplus.txt) · [Tres procesos](../../artifacts/cuarta-tanda/fase-4/reinicio.txt) · [Regresión](../../artifacts/cuarta-tanda/fase-4/regresion.txt)
+
+En la copia aislada pasaron 673 pruebas JVM en debug y 662 en release. En el OnePlus pasaron las tres pruebas de historias de la cuarta tanda y las 69 pruebas de regresión seleccionadas. También se verificó la continuidad en tres procesos distintos. Las capturas cubren 48 combinaciones de mascota, edad, vista y variante. En los seis instantes del desenlace revisados por combinación de mascota, edad y vista se comprobó el apoyo de la hoja, la separación de los copos respecto al gorro y el trazado progresivo de la red. La convivencia prolongada en el lanzador real queda para la fase 6.

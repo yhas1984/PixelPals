@@ -36,7 +36,7 @@ internal class InstinctClock private constructor(private val pet: PetType, priva
 
     // A hidden surface stops ticking, so it cannot report its unavailability via due().
     fun onHostHidden(): Unit {
-        if (FlightGesture.supports(pet)) deferUntilSettled()
+        if (FlightGesture.supports(pet) || PauseGesture.supports(pet)) deferUntilSettled()
     }
 
     private fun deferUntilSettled(): Unit {
@@ -58,7 +58,10 @@ internal class InstinctClock private constructor(private val pet: PetType, priva
 
     companion object {
         fun supportsContinuity(pet: PetType): Boolean =
-            pet == PetType.MOKI || pet == PetType.TARO || pet == PetType.PATITO || FlightGesture.supports(pet)
+            pet == PetType.MOKI || pet == PetType.TARO || pet == PetType.PATITO ||
+                FlightGesture.supports(pet) || PauseGesture.supports(pet)
+
+        fun supportsRituals(pet: PetType): Boolean = supportsContinuity(pet)
 
         fun create(pet: PetType, random: PetRandom): InstinctClock? =
             if (supportsContinuity(pet)) InstinctClock(pet, random) else null

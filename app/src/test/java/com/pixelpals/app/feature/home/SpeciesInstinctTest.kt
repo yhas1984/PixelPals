@@ -18,8 +18,10 @@ class SpeciesInstinctTest {
         for (pet in PetType.entries) {
             val continuing = pet in listOf(PetType.MOKI, PetType.TARO, PetType.PATITO,
                 PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)
-            assertEquals(continuing, InstinctClock.supportsContinuity(pet))
-            assertEquals(continuing,
+            val pausing = pet in listOf(PetType.YUKI, PetType.MENTA, PetType.TELA)
+            assertEquals(continuing || pausing, InstinctClock.supportsRituals(pet))
+            assertEquals(continuing || pausing, InstinctClock.supportsContinuity(pet))
+            assertEquals(continuing || pausing,
                 InstinctClock.create(pet, SeededPetRandom(4)) != null)
         }
         val timer = clock(PetType.MOKI)

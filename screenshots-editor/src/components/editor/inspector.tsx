@@ -175,6 +175,28 @@ export function Inspector({
           </div>
         )}
 
+        {slide.layout === "ui-showcase" && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs" htmlFor="showcase-focus">
+                Vertical focus
+              </Label>
+              <span className="text-[11px] text-muted-foreground">{slide.focusY ?? 50}%</span>
+            </div>
+            <input
+              id="showcase-focus"
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={slide.focusY ?? 50}
+              onChange={(e) => onChange({ focusY: Number(e.target.value) })}
+              className="w-full accent-primary"
+            />
+            <p className="text-[10px] text-muted-foreground">0 = top of the capture, 100 = bottom.</p>
+          </div>
+        )}
+
         {slide.layout === "two-devices" && (
           <div className="space-y-1.5">
             <Label className="text-xs">Back device screenshot</Label>

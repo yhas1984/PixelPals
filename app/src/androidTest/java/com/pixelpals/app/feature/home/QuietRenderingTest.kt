@@ -45,9 +45,12 @@ class QuietRenderingTest {
     @Test fun flyersKeepRestAndWakeTiming(): Unit =
         verifyRest(listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO))
 
+    @Test fun fourthGroupKeepsRestAndWakeTiming(): Unit =
+        verifyRest(listOf(PetType.YUKI, PetType.MENTA, PetType.TELA))
+
     private fun verifyRest(pets: List<PetType>): Unit = runBlocking {
         val report = File(context.cacheDir, "quiet.csv")
-        if (profile) report.writeText("pet,stage,room_draws,room_cpu_ns,desktop_frames,desktop_cpu_ns\n")
+        if (profile) report.writeText("pet,stage,room_draws,room_cpu_ns,desktop_frames,desktop_cpu_ns,approach_steps_100ms\n")
         val bitmap = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         try {
@@ -57,7 +60,10 @@ class QuietRenderingTest {
                     val hour = LocalTime.now().hour
                     prefs.restSchedule = prefs.restSchedule.copy(enabled = true, followDoNotDisturb = false,
                         startMinute = (hour + 22) % 24 * 60, endMinute = (hour + 2) % 24 * 60)
-                    val room = HomeSceneView(context).apply { reviewHour = 14 }
+                    val room = HomeSceneView(context).apply {
+                        reviewHour = 14
+                        if (pet == PetType.YUKI) temperatureReader = { 34f }
+                    }
                     val view = context.replayDesktop(pet, stage)
                     try {
                         room.layout(0, 0, 1000, 760)
@@ -75,12 +81,20 @@ class QuietRenderingTest {
                                 !field("statusLoaded").getBoolean(view) ||
                                 actor is GingerBehavior && !actor.hasBondArtwork) delay(25)
                         }
+                        if (pet == PetType.YUKI) view.onBatteryTemperatureChanged(34f)
                         view.state = PetState.IDLE
                         if (actor is CorgiBehavior) actor.resumeAfterCare(false, false) else actor.reset()
                         field("isAnimating").setBoolean(view, true)
                         fun desktop() { frame.invoke(view, 6, 1f / 60) }
+                        // Menta can still be crossing the whole screen. Bound simulated time
+                        // independently of wall time while allowing asynchronous loading.
+                        var approachSteps = 0
                         withTimeout(12_000) {
-                            while (!sleep.active) { desktop(); delay(25) }
+                            while (!sleep.active) {
+                                check(++approachSteps <= 1800) { "$pet $stage failed to settle within 180 seconds" }
+                                desktop()
+                                if (approachSteps % 10 == 0) delay(10)
+                            }
                         }
                         repeat(50) { desktop(); room.advanceScene(100) }
                         val homeMotion = motion(room)
@@ -98,7 +112,11 @@ class QuietRenderingTest {
                         var draws = 0
                         while (elapsed < durationMs) {
                             // At 60 Hz the delay is rounded up to a vsync boundary.
-                            val delay = if (baseline) 0L else room.quietFrameDelayMs()
+                            val delay = when {
+                                !baseline -> room.quietFrameDelayMs()
+                                pet == PetType.TELA -> 33L
+                                else -> 0L
+                            }
                             val frames = maxOf(1L, (delay * 60 + 999) / 1000)
                             val end = minOf(durationMs, ((elapsed * 60 + 500) / 1000 + frames) * 1000 / 60)
                             room.advanceScene(end - elapsed)
@@ -108,7 +126,8 @@ class QuietRenderingTest {
                         }
                         val roomCpu = Debug.threadCpuTimeNanos() - start
                         assertEquals(label, before + durationMs / 1000f, homeMotion.elapsed, .002f)
-                        assertEquals(label, (durationMs * (if (baseline) 60 else 15) / 1000).toInt(), draws)
+                        val rate = if (!baseline) 15 else if (pet == PetType.TELA) 30 else 60
+                        assertEquals(label, (durationMs * rate / 1000).toInt(), draws)
                         val count = if (profile) 1800 else 20
                         field("bubbleTimer").setFloat(view, 750f)
                         field("treasureReactionTimer").setFloat(view, .75f)
@@ -119,7 +138,7 @@ class QuietRenderingTest {
                         assertEquals(0f, field("treasureReactionTimer").getFloat(view), 0f)
                         assertTrue(field("bubbleTimer").getFloat(view) <= 0f)
                         assertTrue(sleep.active)
-                        if (profile) report.appendText("$pet,$stage,$draws,$roomCpu,$count,$desktopCpu\n")
+                        if (profile) report.appendText("$pet,$stage,$draws,$roomCpu,$count,$desktopCpu,$approachSteps\n")
                         prefs.restSchedule = prefs.restSchedule.copy(enabled = false)
                         room.advanceScene(67)
                         desktop()

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 from PIL import Image
@@ -16,36 +17,45 @@ FORBIDDEN = ("ocho mascotas", "eight pets", "tamagotchi", "correcto. aquí", "2.
 EXPECTED_SCREENSHOT_HEADLINES = {
     "es": (
         "Un compañero que se siente vivo",
-        "Vive contigo, también en pantalla",
-        "15 personalidades únicas",
-        "Cuidados para cada mascota",
-        "Crea un hogar único",
+        "Tu mascota también vive fuera de la app",
+        "15 compañeros distintos",
+        "Seis cuidados para cada día",
+        "Un hogar a tu gusto",
         "Salid juntos de aventura",
-        "Guarda cada recuerdo",
-        "Haz crecer vuestro vínculo",
+        "Vuestra historia, día a día",
+        "Su bienestar, de un vistazo",
     ),
     "en": (
         "A companion that feels alive",
-        "Always with you, right on screen",
-        "15 unique personalities",
-        "Care that fits every pet",
-        "Create a home of your own",
+        "Your pet also lives outside the app",
+        "15 companions to meet",
+        "Six ways to care, every day",
+        "A home made your way",
         "Go on adventures together",
-        "Keep every memory",
-        "Grow a bond that lasts",
+        "Your story, day by day",
+        "Its well-being, at a glance",
     ),
 }
 EXPECTED_LISTING_LOCALES = {"es-419", "es-ES", "en-US"}
 EXPECTED_ASSET_LOCALES = {"es", "en"}
 
 
-def dimensions(path: Path, expected: tuple[int, int], errors: list[str]) -> None:
+def dimensions(
+    path: Path,
+    expected: tuple[int, int],
+    errors: list[str],
+    require_rgb: bool = False,
+) -> None:
     if not path.is_file():
         errors.append(f"Missing image: {path.relative_to(ROOT)}")
         return
     with Image.open(path) as image:
         if image.size != expected:
             errors.append(f"{path.relative_to(ROOT)} is {image.size}, expected {expected}")
+        if require_rgb and image.mode != "RGB":
+            errors.append(
+                f"{path.relative_to(ROOT)} must be 24-bit RGB without alpha (found {image.mode})"
+            )
         alpha = image.convert("RGBA").getchannel("A")
         if alpha.getextrema() != (255, 255):
             errors.append(f"{path.relative_to(ROOT)} contains transparent pixels")
@@ -100,7 +110,7 @@ def main() -> int:
         if len(shots) != 8:
             errors.append(f"{locale} must contain 8 screenshots, found {len(shots)}")
         for shot in shots:
-            dimensions(shot, (1080, 1920), errors)
+            dimensions(shot, (1080, 1920), errors, require_rgb=True)
 
     lowered = "\n".join(all_copy).lower()
     for phrase in FORBIDDEN:
@@ -120,7 +130,7 @@ def main() -> int:
             if len(shots) != 8:
                 errors.append(f"{tablet} {locale} must contain 8 screenshots, found {len(shots)}")
             for shot in shots:
-                dimensions(shot, expected_size, errors)
+                dimensions(shot, expected_size, errors, require_rgb=True)
 
     for locale in ("es", "en"):
         raw_tablet_dir = ROOT / "screenshots-editor" / "public" / "screenshots" / "android" / "tablet" / locale
@@ -162,11 +172,14 @@ def main() -> int:
     for device in ("android", "android-7", "android-10"):
         device_slides = editor.get("slidesByDevice", {}).get(device, [])
         layouts = [slide.get("layout") for slide in device_slides]
-        if any(left == right for left, right in zip(layouts, layouts[1:])):
-            errors.append(f"{device} must not repeat the same layout on adjacent slides")
+        if any(layout != "ui-showcase" for layout in layouts):
+            errors.append(f"{device} must use the ui-showcase layout on every slide")
         if device_slides and not any(slide.get("inverted") for slide in device_slides):
             errors.append(f"{device} must include at least one inverted slide")
         for index, slide in enumerate(device_slides, start=1):
+            focus = slide.get("focusY")
+            if not isinstance(focus, (int, float)) or not 0 <= focus <= 100:
+                errors.append(f"{device} slide {index} must define focusY between 0 and 100")
             for locale in ("es", "en"):
                 if not slide.get("label", {}).get(locale, "").strip():
                     errors.append(f"{device} slide {index} is missing its {locale} label")
@@ -186,6 +199,33 @@ def main() -> int:
         for locale in ("es", "en"):
             source = resolved_public_path(feature.get("screenshot", ""), locale)
             dimensions(source, (1024, 500), errors)
+
+    final_decks = {
+        "phone": (1080, 1920),
+        "tablet-7": (1200, 1920),
+        "tablet-10": (1600, 2560),
+    }
+    for deck, expected_size in final_decks.items():
+        for locale in ("es", "en"):
+            final_dir = ROOT / "screenshots-editor" / "final-2.7.18" / "android" / deck / locale
+            shots = sequential_pngs(final_dir, 8, errors)
+            for shot in shots:
+                dimensions(shot, expected_size, errors, require_rgb=True)
+            bundle = (
+                ROOT
+                / "screenshots-editor"
+                / "final-2.7.18"
+                / "zips"
+                / f"pixelpals-2.7.18-{deck}-{locale}.zip"
+            )
+            if not bundle.is_file():
+                errors.append(f"Missing final bundle: {bundle.relative_to(ROOT)}")
+                continue
+            with zipfile.ZipFile(bundle) as archive:
+                names = sorted(name for name in archive.namelist() if name.endswith(".png"))
+                expected_names = [f"{index:02d}.png" for index in range(1, 9)]
+                if names != expected_names:
+                    errors.append(f"{bundle.relative_to(ROOT)} contains {names}, expected {expected_names}")
 
     if errors:
         print("Play Store validation failed:", file=sys.stderr)

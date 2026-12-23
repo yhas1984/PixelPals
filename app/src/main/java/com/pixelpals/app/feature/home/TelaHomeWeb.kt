@@ -18,6 +18,7 @@ internal class TelaHomeWeb {
     var isHunting: Boolean = false; private set
     var currentNodeIndex: Int = 0; private set
     private var next: Int? = null
+    val atRestingNode: Boolean get() = next == null && !isHunting && !isEating
     private var requestedFly: Int? = null
     private var signalled: Boolean = false
     private var elapsed: Float = 0f
@@ -47,7 +48,7 @@ internal class TelaHomeWeb {
         idle = 2f
     }
     fun advance(delta: Float, reduced: Boolean = false, resting: Boolean = false,
-        tempo: Float = 1f, initiative: Float = 1f): Boolean {
+        tempo: Float = 1f, initiative: Float = 1f, inspectNode: Int? = null): Boolean {
         val dt: Float = delta.coerceIn(0f, .1f)
         for (i: Int in returnIn.indices) returnIn[i] = (returnIn[i] - dt).coerceAtLeast(0f)
         if (resting) { clip = "idle"; return false }
@@ -58,13 +59,14 @@ internal class TelaHomeWeb {
         }
         if (reduced && !isHunting) { clip = "idle"; return false }
         if (next == null) {
-            val destination: Int? = requestedFly?.let { FLY_NODES[it] }
+            val destination: Int? = requestedFly?.let { FLY_NODES[it] } ?: inspectNode
             if (destination == currentNodeIndex) {
+                if (requestedFly == null) return false
                 isEating = true; clip = "feed"; clipSeconds = 0f
                 return false
             }
             idle -= dt * initiative.coerceIn(.7f, 1.3f)
-            if (idle > 0f) { clip = "idle"; return false }
+            if (idle > 0f && destination == null) { clip = "idle"; return false }
             val target: Int = if (destination != null) route(currentNodeIndex, destination).first()
                 else neighbors(currentNodeIndex).let { it[(patrolStep++ / 2) % it.size] }
             beginEdge(target, tempo)
@@ -123,6 +125,7 @@ internal class TelaHomeWeb {
             BOUNDARY.map { WebPoint(CENTER.x + (it.x - CENTER.x) * scale, CENTER.y + (it.y - CENTER.y) * scale) }
         }
         val FLY_NODES: List<Int> = listOf(10, 20, 15)
+        fun nearestNode(x: Float, y: Float): Int = NODES.indices.minBy { hypot(NODES[it].x - x, NODES[it].y - y) }
         fun neighbors(index: Int): List<Int> {
             if (index == 0) return (1..8).toList()
             val ring: Int = (index - 1) / 8

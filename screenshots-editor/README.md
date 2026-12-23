@@ -47,6 +47,17 @@ The toolbar dropdown lists every Apple/Google-required size for the current devi
 | `src/components/editor/device-frames.tsx` | Tweak device chrome (bezel radii, camera dots) |
 | `src/app/layout.tsx` | Swap the font (`next/font/google`) |
 
+## PixelPals deck notes
+
+The checked-in PixelPals project uses the `pixelpals` theme and the
+`ui-showcase` layout. Each slide renders a compact label + headline above a
+full-width rounded card containing the real app capture; `focusY` (0 = top,
+100 = bottom) chooses the visible vertical slice of the tall capture. Edit the
+focus with the **Vertical focus** slider in the inspector. Export each device
+(`android`, `android-7`, `android-10`) with **Export bundle**, then convert the
+PNGs to 24-bit RGB (no alpha) before uploading. The verified 2.7.18 deck lives
+in `final-2.7.18/` with per-format/locale ZIPs in `final-2.7.18/zips/`.
+
 ## Notes
 
 - `mockup.png` is the iPhone bezel overlay; replacing it requires re-measuring the `PHONE_SCREEN` constants.

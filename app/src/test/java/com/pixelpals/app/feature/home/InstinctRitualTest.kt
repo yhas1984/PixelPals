@@ -105,7 +105,8 @@ class InstinctRitualTest {
         for ((pet, expected) in mapOf(PetType.MOKI to CompanionRitual.LOOKOUT,
             PetType.TARO to CompanionRitual.PINWHEEL, PetType.PATITO to CompanionRitual.ROUND_TRIP,
             PetType.BLOOP to CompanionRitual.HEART_BUBBLE, PetType.ANGEL to CompanionRitual.STAR_ARCH,
-            PetType.DIABLILLO to CompanionRitual.FIREWORK)) {
+            PetType.DIABLILLO to CompanionRitual.FIREWORK, PetType.YUKI to CompanionRitual.SNOW_FRIEND,
+            PetType.MENTA to CompanionRitual.MINT_BLOOM, PetType.TELA to CompanionRitual.SILK_STAR)) {
             assertEquals(expected, CompanionRitual.match(pet, games, 660, schedule))
             assertNull(CompanionRitual.match(pet, games, 75, schedule))
             for (action in CareSceneAction.entries.filterNot { it == CareSceneAction.PLAY }) {

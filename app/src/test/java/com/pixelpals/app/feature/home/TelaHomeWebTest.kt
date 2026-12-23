@@ -26,6 +26,25 @@ class TelaHomeWebTest {
             }
         }
     }
+    @Test fun observingAnObjectOnAFlyNodeDoesNotEatOrLeaveTheWeb() {
+        for (node in TelaHomeWeb.FLY_NODES) {
+            val web = TelaHomeWeb()
+            val target = TelaHomeWeb.NODES[node]
+            repeat(150) { web.advance(.032f) }
+            repeat(900) {
+                val x = web.x
+                val y = web.y
+                assertFalse(web.advance(.032f, inspectNode = node))
+                assertTrue(hypot(web.x - x, web.y - y) <= 4.05f)
+                assertTrue(onThread(web.x, web.y))
+            }
+            assertEquals(target, WebPoint(web.x, web.y))
+            assertFalse(web.isEating)
+            assertFalse(web.isHunting)
+            assertTrue(web.flies.indices.all(web::isFlyVisible))
+        }
+    }
+
     @Test fun chosenFlyIsReachedAndMealSignalsOnceWithoutAutomaticFeeding() {
         for (fly in 0..2) {
             val web = TelaHomeWeb()

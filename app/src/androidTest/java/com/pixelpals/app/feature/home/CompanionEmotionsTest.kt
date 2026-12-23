@@ -28,6 +28,7 @@ class CompanionEmotionsTest {
     private val store = context.getSharedPreferences("pixelpals_companion", Context.MODE_PRIVATE)
     private val pets = listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)
     private val flyers = listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)
+    private val fourth = listOf(PetType.YUKI, PetType.MENTA, PetType.TELA)
     private val second = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
     private val room = CareSceneOrigin.ROOM
     private val desktop = CareSceneOrigin.OVERLAY
@@ -117,7 +118,7 @@ class CompanionEmotionsTest {
     }
 
     @Test fun instinctsRetainOnlyConfirmedCareThroughGrowthAndRestoreItOnce() {
-        val group = second + flyers
+        val group = second + flyers + fourth
         val growth = PetGrowthStore(context)
         val prefs = CompanionPreferences(context)
         val actions = listOf(CareSceneAction.PLAY, CareSceneAction.PET, CareSceneAction.CLEAN)
@@ -167,23 +168,23 @@ class CompanionEmotionsTest {
         val timestamp = System.currentTimeMillis()
         if (phase == null || phase == "write") {
             assertTrue(file.edit().clear().commit())
-            for (pet in second + flyers) {
+            for (pet in second + flyers + fourth) {
                 val story = InstinctStory(file, pet)
                 assertEquals(InstinctChapter.DISCOVERY, story.begin(false))
                 story.finish()
             }
-            for (pet in pets + second + flyers) CompanionResponses(file, pet) { timestamp - 360_000L }
+            for (pet in pets + second + flyers + fourth) CompanionResponses(file, pet) { timestamp - 360_000L }
                 .remember(room, CareSceneAction.PLAY, true)
             assertTrue(file.edit().putInt("writer", pid).commit())
         }
         if (phase == null || phase == "read") {
             if (phase != null) assertNotEquals(pid, file.getInt("writer", pid))
-            for (pet in second + flyers) {
+            for (pet in second + flyers + fourth) {
                 val story = InstinctStory(file, pet)
                 assertEquals(InstinctChapter.PRACTICE, story.begin(false))
                 story.finish()
             }
-            for (pet in pets + second + flyers) {
+            for (pet in pets + second + flyers + fourth) {
                 val effect = CompanionEmotions(file, pet).claim(desktop, true)
                 assertEquals(CompanionEmotion.EXCITED, effect?.emotion)
                 assertTrue(requireNotNull(effect).strength in .6f.. .81f)
@@ -192,8 +193,8 @@ class CompanionEmotionsTest {
         }
         if (phase == null || phase == "verify") {
             if (phase != null) assertNotEquals(pid, file.getInt("reader", pid))
-            for (pet in second + flyers) assertEquals(InstinctChapter.CONFIDENCE, InstinctStory(file, pet).begin(false))
-            for (pet in pets + second + flyers) assertNull(CompanionEmotions(file, pet).claim(room, true))
+            for (pet in second + flyers + fourth) assertEquals(InstinctChapter.CONFIDENCE, InstinctStory(file, pet).begin(false))
+            for (pet in pets + second + flyers + fourth) assertNull(CompanionEmotions(file, pet).claim(room, true))
             target.deleteSharedPreferences(name)
         }
     }

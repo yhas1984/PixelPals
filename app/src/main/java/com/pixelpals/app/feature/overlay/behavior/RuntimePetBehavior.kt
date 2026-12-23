@@ -35,6 +35,8 @@ open class RuntimePetBehavior<S : PetBrainState>(
         private set
 
     private var currentIntent: PetIntent? = null
+    protected val coolAndIdle: Boolean
+        get() = currentIntent == PetIntent.IDLE && thermalMemory?.update(null) != true
     final override fun canStartScheduledSleep(reducedMotion: Boolean): Boolean =
         currentIntent == PetIntent.IDLE || currentIntent == PetIntent.SLEEP ||
             (reducedMotion && currentIntent == PetIntent.WALK)
@@ -208,6 +210,7 @@ open class RuntimePetBehavior<S : PetBrainState>(
 
     private fun applyOutput(output: PetRuntimeOutput) {
         currentIntent = output.intent
+        if (currentIntent == PetIntent.MELT) pauseRoutine?.cancel()
         isSleeping = output.intent == PetIntent.SLEEP
         bridge.currentFrame = output.frame
         bridge.animScaleX = output.facing.scaleX * output.transform.scaleX

@@ -13,6 +13,9 @@
     <string name="ritual_detail_heart_bubble">At your usual playtime, Bloop brings two bubbles together to give you a heart.</string>
     <string name="ritual_detail_star_arch">Angel remembers your playtime, lights an arch of stars and offers you one.</string>
     <string name="ritual_detail_firework">When your playtime comes around, Diablillo blows an ember that bursts into colorful sparks.</string>
+    <string name="ritual_detail_snow_friend">At playtime, Yuki builds a little snowman who waves to you.</string>
+    <string name="ritual_detail_mint_bloom">At playtime, Menta sways and coaxes a mint sprig into bloom.</string>
+    <string name="ritual_detail_silk_star">At playtime, Tela weaves a silk star and swings it for you.</string>
     <string name="ritual_detail_round_trip">Patito remembers your playtime. After a short flight and a quick stop, Patito flies back to your side.</string>
     <string name="habit_learning">Share an activity at a similar time on %1$d different days to see it here. The last two weeks count, both at Home and on the desktop.</string>
     <string name="habit_summary">Approximate times from the past two weeks. They change as your routines change.</string>
