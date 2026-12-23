@@ -2,6 +2,28 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Nunito";
+  src: url("/fonts/Nunito-700.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("/fonts/Nunito-800.ttf") format("truetype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("/fonts/Nunito-900.ttf") format("truetype");
+  font-weight: 900;
+  font-style: normal;
+  font-display: block;
+}
+
 @layer base {
   :root {
     --background: 240 14% 99%;
@@ -54,7 +76,7 @@
     @apply border-border;
   }
   body {
-    font-family: Inter, ui-rounded, "SF Pro Rounded", "Nunito Sans", system-ui, sans-serif;
+    font-family: "Nunito", Inter, ui-rounded, "SF Pro Rounded", "Nunito Sans", system-ui, sans-serif;
     @apply bg-background text-foreground;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

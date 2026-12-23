@@ -232,7 +232,8 @@ function Caption({
   onFocus?: () => void;
 }) {
   const fg = inverted ? theme.fgAlt : theme.fg;
-  const accent = theme.accent;
+  const accent = inverted ? theme.accentAlt || theme.accent : theme.accent;
+  const isShowcase = slide.layout === "ui-showcase";
   // Scale typography off the *shorter* dimension so landscape layouts don't
   // produce headlines so tall they overlap the device frame.
   const unit = Math.min(cW, cH);
@@ -245,12 +246,12 @@ function Caption({
         onFocus={onFocus}
         placeholder="LABEL"
         style={{
-          fontSize: unit * 0.028,
-          fontWeight: 600,
-          letterSpacing: unit * 0.0015,
+          fontSize: unit * (isShowcase ? 0.023 : 0.028),
+          fontWeight: isShowcase ? 800 : 600,
+          letterSpacing: unit * (isShowcase ? 0.0018 : 0.0015),
           color: accent,
           textTransform: "uppercase",
-          marginBottom: unit * 0.018,
+          marginBottom: unit * (isShowcase ? 0.012 : 0.018),
           minHeight: unit * 0.03,
         }}
       />
@@ -262,10 +263,10 @@ function Caption({
         onFocus={onFocus}
         placeholder="Headline goes here"
         style={{
-          fontSize: unit * 0.092,
-          fontWeight: 700,
-          lineHeight: 0.96,
-          letterSpacing: -unit * 0.001,
+          fontSize: unit * (isShowcase ? 0.072 : 0.092),
+          fontWeight: isShowcase ? 800 : 700,
+          lineHeight: isShowcase ? 0.95 : 0.96,
+          letterSpacing: -unit * (isShowcase ? 0.0012 : 0.001),
           color: fg,
         }}
       />
@@ -355,6 +356,22 @@ function getDefaultRects(
   const capH = cH * 0.28;
 
   switch (layout) {
+    case "ui-showcase":
+      return {
+        caption: {
+          x: cW * 0.055,
+          y: cH * 0.025,
+          width: cW * 0.89,
+          height: cH * 0.115,
+          align: "center",
+        },
+        device: {
+          x: 0,
+          y: cH * 0.145,
+          width: cW,
+          height: cH * 0.855,
+        },
+      };
     case "hero":
       return {
         caption: { x: cW * 0.08, y: cH * 0.09, width: capW, height: capH, align: "center" },
@@ -894,6 +911,56 @@ function FeatureGraphicCanvas({
   );
 }
 
+function ShowcaseImage({
+  src,
+  focusY,
+  radius,
+}: {
+  src: string;
+  focusY: number;
+  radius: number;
+}) {
+  const resolved = img(src);
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        position: "relative",
+        overflow: "hidden",
+        borderRadius: `${radius}px ${radius}px 0 0`,
+        background: "#0f1512",
+        boxShadow: "0 -18px 52px rgba(20, 28, 24, 0.22)",
+      }}
+    >
+      {resolved ? (
+        <img
+          src={resolved}
+          alt=""
+          draggable={false}
+          style={{
+            display: "block",
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            objectPosition: `50% ${focusY}%`,
+          }}
+        />
+      ) : null}
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          inset: 0,
+          borderRadius: "inherit",
+          boxShadow: "inset 0 0 0 2px rgba(44, 62, 53, 0.10)",
+          pointerEvents: "none",
+        }}
+      />
+    </div>
+  );
+}
+
 function SlideElements({
   slide,
   device,
@@ -994,6 +1061,7 @@ function SlideElements({
     const saved = slide.transforms?.[id];
     const rotation = saved?.rotation ?? 0;
     const zIndex = saved?.zIndex ?? (id === "deviceSecondary" ? 2 : 3);
+    const showcase = slide.layout === "ui-showcase";
     return (
       <Movable
         rect={toGlobal(rect)}
@@ -1012,17 +1080,21 @@ function SlideElements({
             }),
           )
         }
-        lockAspectRatio={frameAspect}
+        lockAspectRatio={showcase ? false : frameAspect}
         zIndex={zIndex}
         allowOverflow
         selected={selectedElementId === id}
         onSelect={() => edit?.onSelectElement?.(id)}
       >
-        <Frame
-          src={src}
-          hideEmpty={hideEmpty}
-          style={{ width: "100%", height: "100%", ...extraStyle }}
-        />
+        {showcase ? (
+          <ShowcaseImage src={src} focusY={slide.focusY ?? 50} radius={cW * 0.03} />
+        ) : (
+          <Frame
+            src={src}
+            hideEmpty={hideEmpty}
+            style={{ width: "100%", height: "100%", ...extraStyle }}
+          />
+        )}
       </Movable>
     );
   }
