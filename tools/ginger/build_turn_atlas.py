@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-ASSETS = ROOT / "app/src/carePreview/assets/pets/ginger"
+ASSETS = ROOT / "artifacts/ginger-legacy"
 SOURCE = ROOT / "tools/ginger/raw/turn-2026-09-20/generated.png"
 FRONT_SOURCE = ROOT / "tools/ginger/raw/turn-2026-09-20/front-tail.png"
 CELL = 384
@@ -58,7 +58,8 @@ def build():
             cell = cell.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         sheet.alpha_composite(cell, (column * CELL, 28))
         ImageDraw.Draw(sheet).text((column * CELL + 8, 8), f"{frame} {'mirror' if mirrored else ''}", fill="#333333")
-    sheet.save(ROOT / "tools/ginger/review/turn-contact.png")
+    (ASSETS / "review").mkdir(exist_ok=True)
+    sheet.save(ASSETS / "review/turn-contact.png")
     print("Ginger turn bank: 24 frames; first 22 unchanged")
 
 

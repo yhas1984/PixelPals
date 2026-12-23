@@ -2,6 +2,263 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.18] — 2026-12-23
+
+Corgi, Ginger y Lumi completan su primera pasada de identidad y vida propia, con las fases 1–4 del plan y la validación local de la fase 5.
+
+### Added
+- **Identidad y expresión:** decisiones y gestos diferenciados por especie (reencuentro, juego, caricias, cansancio) en Inicio y escritorio, bebé y adulto; 60 combinaciones cubiertas en `SpeciesIdentityRenderingTest`.
+- **Estados emocionales persistentes:** serenidad, entusiasmo, curiosidad y cercanía que orientan una rutina y caducan solos; se conservan en el backup v3 y se descartan si están vencidos o son futuros.
+- **Historias emergentes:** preparación, acción, espera y cierre compartidos entre vistas con pelota, ovillo o estrella; se cancelan de forma segura ante cuidados, teclado, edición o descanso.
+- **Rituales y memoria de infancia:** rutinas aprendidas por franja horaria (pelota de Corgi, rincón de Ginger, buenas noches de Lumi), recuerdo de la actividad de infancia al crecer y ficha de Carácter ampliada.
+- **Validación y rendimiento:** continuidad con lanzador real, mediciones de CPU y descanso, y optimización del ritmo de dibujo en reposo (~66 % menos de CPU por segundo en la ventana de previsualización de Inicio). Documentación de fases 1–5 y herramientas de sesión de campo.
+
+### Fixed
+- Corregidas las condiciones que provocaban los cinco fallos de la primera pasada: siesta de Ginger durante el saludo, infancia de Corgi con perfil restaurado, caminata de Lumi con poca energía, petición de magia de Lumi con energía suficiente y orden/estado de los tests de contexto e identidad.
+- Añadidas pruebas de reproducción aisladas (`DesktopReplay`, `QuietRenderingTest`, `LauncherContinuityTest`) para mantener la continuidad bajo control.
+
+### Verificación
+- 625 tests JVM debug y 614 release, sin fallos. Selección instrumentada dirigida de 21 clases: 102/102. `QuietRenderingTest` correcto; `LauncherContinuityTest` se omite si no se ejecuta en un paquete desechable. No se ejecutó la batería instrumentada completa ni la convivencia real de siete días, documentadas en `docs/companion/`. Release 2.7.18/53 verificada.
+
+## [2.7.17] — 2026-12-22
+
+Primera pasada de compañeros más expresivos y con memoria: Corgi, Ginger y Lumi reaccionan a lo que compartís.
+
+### Added
+- **Cuerpo y expresiones:** gestos y posturas propias, lenguaje corporal, reacciones al saludo, las caricias, el arrastre y el juego, y momentos especiales en Inicio y escritorio.
+- **Vínculo y memoria:** saludos de reencuentro, rituales por franja horaria, recuerdo de caricias/juegos/comidas, carácter aprendido con panel «Carácter» y momentos especiales como el aniversario.
+- **Rutinas compartidas:** detección de horarios estables en las últimas dos semanas, tarjeta «Nuestras rutinas» e invitaciones que requieren un toque y resaltan la acción propuesta.
+- **Inicio y escritorio:** juego en la habitación (pelota de Corgi, ovillo de Ginger), inspección de objetos, descubrimientos, juguete de rutina en escritorio, estrella de Lumi para atrapar y ventanas de nube/juguete en cuidados.
+- **Datos y compras:** el backup conserva pruebas de expediciones y objetos ganados; se refuerzan la reconciliación de derechos de Play y la limpieza de entitlements; anchors de cuidados de Ginger/Lumi y scripts de Ginger actualizados.
+
+### Verificación
+- 579 tests JVM en verde; debug, androidTest y release compilan. De las 19 clases instrumentadas nuevas (63 tests), pasan 58 y quedan 5 fallos conocidos: dos en `CompanionDetailTest`, uno en `CompanionInitiativeRenderingTest`, uno en `ContextRenderingTest` y uno en `LumiDesktopStarTest`. El wrapper Gradle 9.7.1 se descartó por incompatibilidad con AGP 8.13.2; se mantiene 8.13. Release 2.7.17/52 verificada.
+
+## [2.7.16] — 2026-12-21
+
+El avatar de Corgi bebé ya se ve completo y dentro del círculo.
+
+### Fixed
+- **Icono de Corgi bebé:** el generador recortaba `identity-corgi-baby.png` a un busto `(96,0,928,832)`, cortando patas y cola y descentrando la imagen hasta tocar el borde inferior. Ahora se usa el personaje completo, escalado a 460 px de alto, centrado en (256,256) y con márgenes de 26 px, como el resto de avatares bebé.
+- **Pipeline y regresión:** `tools/corgi_baby/build_pack.py` actualizado; `test_pack.py` comprueba ahora márgenes, centrado, altura mínima y que no haya contenido tocando los bordes.
+
+### Verificación
+- `test_pack.py` (4 tests) y build debug/release en verde; QA visual en `dd68c88b` en la pestaña Compañeros: Corgi bebé se ve completo y dentro del círculo. Release 2.7.16/51 verificada.
+
+## [2.7.15] — 2026-12-21
+
+Patito ya se lee como un pato pequeño en todas las pantallas.
+
+### Fixed
+- **Tamaño de especie:** además del ajuste bebé/adulto, Patito usa ahora un factor de especie 0,72 en overlay, Inicio, cuidados y nubes de sueño. Su alto visible baja de ~216 a ~156 px en overlay y de ~186 a ~134 px en Inicio; la ventana táctil queda en 300 px para ambas etapas.
+- **Descanso y cuidados:** `HomeRestArtwork` usa la misma cámara/escala que el movimiento para que Patito no crezca al dormirse, y `SpeciesCareRenderer` aplica `speciesSize` para que tampoco sea gigante en «Pasar tiempo juntos».
+- **Debug:** incluido el interruptor de etapa Bebé/Adulto en Inicio (solo debug) añadido tras la 2.7.14.
+
+### Verificación
+- 494 tests JVM en verde; tests de Patito/escala/vuelo/overlay y 11 de cuidados en verde; el único fallo de la batería (`ScheduledSleepSpeciesSizeTest`) es preexistente. QA visual en `dd68c88b`: Inicio bebé y adulto claramente pequeños; overlay/ventana verificados por tests (300 px) y descanso proporcionado en la hoja de revisión. Release 2.7.15/50 verificada.
+
+## [2.7.14] — 2026-12-21
+
+Patito bebé ya no se ve gigante y conserva su tamaño al moverse.
+
+### Fixed
+- **Escala de Patito bebé:** el arte bebé llena más la celda que el adulto (alto visible ~213 px frente a ~175 px), pero overlay e Inicio le aplicaban la misma escala que al adulto. Nueva calibración por etapa (factor 0.822) en `PetArtworkScale`, `PetView`, ventana táctil del overlay, fallback de `BaseBehavior` y `HomeLocomotion`. El adulto y el resto de mascotas no cambian; la ventana táctil de Patito bebé pasa de 395 a 324 px en el dispositivo de prueba.
+- **Movimiento estable:** revisadas la caminata de 6 poses, la cadencia, el balanceo/rebote y el vuelo/aterrizaje; `animScaleX/Y` permanecen constantes y el cuerpo no se escala al moverse. Nuevo test instrumentado `PatitoBabyScaleTest` y test JVM de escala/ventana.
+
+### Verificación
+- 494 tests JVM en verde; 15 tests instrumentados de Patito, vuelo, overlay y cuidados en verde (incluido `PatitoBabyScaleTest`); QA visual en `dd68c88b`: Inicio y overlay proporcionados, caminata estable y natural. Release 2.7.14/49 verificada.
+
+## [2.7.13] — 2026-12-21
+
+Lumi ya se comporta como un zorro mágico: su magia se ve y ocurre también en Inicio.
+
+### Added
+- **Aura y chispas mágicas:** Lumi lleva un halo suave, chispas doradas/cian orbitando y un resplandor del orbe que se intensifica al lanzar magia, tanto en Inicio como en el overlay de escritorio. Respeta el movimiento reducido (brillo estático, sin órbitas).
+- **Magia autónoma:** de vez en cuando Lumi se detiene, lanza el clip `magic` y vuelve a su rutina, en Inicio y en el escritorio. En Inicio su clip de juego también es `magic` (en bucle).
+- **Identidad:** textos ES/EN actualizados a «El Zorro Mágico / Curioso por todo lo que brilla», tarjeta de Compañero y ventaja premium con orbe reactivo.
+
+### Verificación
+- 493 tests JVM en verde (incluido el nuevo test de magia autónoma del controlador); 9 tests instrumentados de Lumi/copy en verde. `feature.overlay.behavior` 59 (1 fallo preexistente de Ginger) y `feature.home` 118 (9 fallos preexistentes de Corgi/Ginger/Tela), sin fallos nuevos. QA visual en `dd68c88b`: Inicio con aura, chispas y lanzamiento autónomo; overlay con cabeza completa y chispas. Release 2.7.13/48 verificada.
+
+## [2.7.12] — 2026-12-20
+
+El overlay de escritorio ya no recorta la cabeza de las mascotas con atlas y pivote inferior.
+
+### Fixed
+- **Recorte superior en el escritorio:** al llevar al escritorio a Lumi (u otra mascota con atlas de pivote bajo, como Ginger, Moki o Taro bebé), la ventana táctil de 1,25× el sprite dejaba la parte superior del frame fuera del borde y cortaba cabeza/orejas. `BaseBehavior` ahora ajusta verticalmente el dibujo lo justo para que el frame quepa en la ventana; el mismo desplazamiento se aplica al hit-test y a la base de cuidados (burbujas, sueño y objetos), sin agrandar la zona táctil.
+- **Cobertura:** el ajuste es general para cualquier atlas con pivote; los frames legacy no cambian.
+- **Versión interna:** sustituye a la 2.7.11 (46) en internal testing.
+
+### Verificación
+- 492 tests JVM en verde; 59 tests instrumentados del paquete `feature.overlay.behavior` (1 fallo preexistente de `GingerRestContinuityTest`, ajeno al cambio); QA visual en `dd68c88b` enviando a Lumi bebé al escritorio: cabeza y orejas completas. Release 2.7.12/47 verificada.
+
+## [2.7.11] — 2026-12-20
+
+Lumi ya no tiene cortes en el orbe de la cola ni en el pelaje.
+
+### Fixed
+- **Atlas adulto de Lumi:** el umbral de fondo del pipeline (72) se comía zonas crema y parte del orbe de la cola en varios frames de walk/turn (huecos de hasta 2 666 px). Reconstruido con umbral 28: orbes y pelaje completos, sin cortes; los huecos residuales (≤63 px) son fondo real entre patas.
+- **Pipeline:** `tools/lumi/pipeline/build_atlas_v2.py` actualizado y regenerados frames, preview, atlas de `main` y copia debug.
+- **Bebé y cuidados:** comprobados contra sus hojas crudas; sus huecos residuales también son fondo real entre patas/cola, no contenido perdido.
+- **Versión interna:** sustituye a la 2.7.10 (45) en internal testing.
+
+### Verificación
+- `validate_atlas_v2.py` en verde; 492 tests JVM y tests instrumentados de Lumi/cuidados en verde; atlas revisado en claro/oscuro y QA en `dd68c88b` con Lumi en Inicio. Release 2.7.11/46 verificada.
+
+## [2.7.10] — 2026-12-20
+
+Auditoría de assets: cuidados bebé reconstruidos y hogares limpios de restos.
+
+### Changed
+- **Cuidados bebé:** reconstruidos desde sus hojas crudas los 8 packs con frames desbordados (Diablillo, Ginger, Menta, Moki, Patito, Taro, Yuki y Bloop): 24 poses con 16 px de margen, sin cortes ni fragmentos del vecino, y anclas remapeadas desde el pack adulto.
+- **Tela y Yuki bebé en casa:** reconstruidos desde sus hojas crudas; Tela elimina el fondo magenta y los fantasmas, Yuki las barras blancas y los recortes.
+- **Limpieza segura:** nuevo `tools/clean_pet_halo.py` para fragmentos de borde y halos finos en hogares y cuidados adultos, preservando brillos y detalles claros (Moki/Tela no se recortan).
+- **Herramientas y auditoría:** `tools/audit_assets.py`, `tools/audit_asset_sheets.py`, `tools/rebuild_baby_care.py`, `tools/rebuild_baby_home.py` y `docs/ASSET-AUDIT.md` con hallazgos y pendientes.
+- **Versión interna:** sustituye a la 2.7.9 (44) en internal testing.
+
+### Verificación
+- 492 tests JVM y 24 tests instrumentados de packs/cuidados/arte en verde; QA manual en `dd68c88b` de Inicio y Alimentar de Diablillo bebé.
+- Auditoría deja pendientes el refresco de Play Store (contador 15→12 y capturas antiguas), el video/icono de tienda y recortes menores en algunos hogares. No se promociona a producción.
+
+## [2.7.9] — 2026-12-20
+
+Diablillo bebé ya no muestra restos blancos de fondo en su hogar.
+
+### Changed
+- **Atlas del hogar limpio:** se eliminaron 24 156 px blancos de fondo conectados a la transparencia y huecos entre alas, cuello, chaleco y patas, más 2 391 px del borde claro; se conservan ojos, colmillos, brillos y fuego.
+- **Pipeline:** `tools/clean_diablillo_baby.py` (idempotente) limpia `pets/diablillo/baby/diablillo_frames.png` y `tools/evolution_baby/build_motion.py` lo ejecuta al regenerar el atlas.
+- **Alcance:** el atlas se usa en Inicio y en el overlay de escritorio de Diablillo bebé.
+- **Versión interna:** sustituye a la 2.7.8 (43) en internal testing.
+
+### Verificación
+- 492 tests JVM en verde; atlas revisado antes/después sobre fondo oscuro y reconstrucción desde el original idéntica píxel a píxel con la herramienta idempotente. Release 2.7.9/44 verificada.
+
+## [2.7.8] — 2026-12-20
+
+La solicitud de valoración llega antes y los momentos positivos no se pierden.
+
+### Changed
+- **Espera mínima:** se reduce de 2 días a 12 horas desde la primera sesión; se mantienen 3 sesiones, 2 días distintos, vínculo ≥ 8, 90 días entre solicitudes y un máximo de 2.
+- **Momentos persistentes:** los cuidados completados en Inicio, la decoración del hogar, las expediciones y los cuidados completados desde el escritorio guardan un momento pendiente. Si aún no se es elegible o Play falla, se reintenta al volver a primer plano; solo se limpia cuando Play completa el flujo.
+- **Escritorio:** completar un cuidado desde la nube registra el momento para la próxima apertura de la app.
+- **Versión interna:** sustituye a la 2.7.7 (42) en internal testing.
+
+### Verificación
+- 492 tests JVM en verde; 15 tests instrumentados de reseña (lanzador, momento pendiente y eventos de expedición) en verde. La tarjeta de Play solo puede mostrarse en builds instaladas desde Play y Google decide si la muestra; el paquete debug no puede mostrarla, pero sí registrar y reintentar el momento. Release 2.7.8/43 verificada.
+
+## [2.7.7] — 2026-12-20
+
+El ovillo queda al lado de Ginger en Inicio, Cuidados y el escritorio.
+
+### Changed
+- **Posición al costado:** el centro del ovillo se dibuja a la altura del cuerpo bajo de Ginger en las tres superficies, en lugar de quedar a la altura de sus patas.
+- **Separación al golpear y perseguir:** el ovillo arranca y termina cada persecución a 170 unidades de lado; Ginger aterriza y se detiene al costado con un hueco más claro, incluso junto a las paredes.
+- **Inicio:** durante el acecho el ovillo sube suavemente desde su hueco hasta el costado de Ginger para no aparecer debajo de sus patas.
+- **Versión interna:** sustituye a la 2.7.6 (41) en internal testing.
+
+### Verificación
+- 491 tests JVM en verde, incluidos el plan del escritorio y las trayectorias con ovillo al costado. Tests instrumentados de escena y render en verde; QA manual en el teléfono dd68c88b de Inicio, Cuidados y escritorio con la rutina animada. Release 2.7.7/42 verificada.
+
+## [2.7.6] — 2026-12-20
+
+El juego de la bola de hilo de Ginger se ve en Inicio, Cuidados y el escritorio; Inicio agrupa sus botones.
+
+### Changed
+- **Inicio · tocar la bola ya juega:** tocar la bola de hilo en el salón inicia la aproximación y la rutina reactiva en la habitación, sin abrir el panel de cuidados; el panel sigue disponible desde «Pasar tiempo juntos».
+- **Cuidados · Jugar con la rutina reactiva:** la escena de Jugar usa el ovillo y la misma rutina de acecho, salto, persecución y brincos; al terminar completa el cuidado y muestra el resultado.
+- **Escritorio · misma rutina desde la nube:** al pulsar el icono de Jugar en la nube de cuidados, la ventana de Ginger se mueve y una ventana overlay dibuja el ovillo con la misma rutina. Con animaciones desactivadas o movimiento reducido se mantiene el cuidado normal.
+- **Bola más cerca:** los golpes y brincos tienen trayectorias más cortas para que el ovillo permanezca cerca de Ginger en los tres sitios.
+- **Inicio · botones agrupados:** todas las acciones están juntas en un panel y la información de crecimiento, estado, favorito y economía queda debajo.
+- **Versión interna:** sustituye a la 2.7.5 (40) en internal testing.
+
+### Verificación
+- Tests unitarios del plan del escritorio y de la rutina con trayectorias cortas; suite JVM completa (491 tests) en verde. Tests nuevos de toque de la bola, render, plan y panel agrupado en verde; QA manual en el teléfono dd68c88b de Inicio, Cuidados y escritorio. Release 2.7.6/41 verificada.
+
+## [2.7.5] — 2026-12-20
+
+La bola sigue rodando durante la persecución de Ginger.
+
+### Changed
+- **Persecución más fluida:** la bola empieza a salir con el golpe y sigue rodando y botando mientras Ginger corre tras ella; se detiene al final de la carrera.
+- **Versión interna:** sustituye a la 2.7.4 (39) en internal testing.
+
+### Verificación
+- Test unitario adicional de que la bola sigue rodando durante la persecución; suite JVM completa (487 tests) y render del juego en Bebé y Adulta en verde. Release 2.7.5/40 verificada.
+
+## [2.7.4] — 2026-12-20
+
+Juego de hilo reactivo y aleatorio para Ginger.
+
+### Changed
+- **Golpe y persecución:** al aterrizar el salto, la bola sale despedida en ese mismo momento con rodada y un pequeño bote; Ginger la persigue hasta alcanzarla.
+- **Brincos aleatorios:** después de cada persecución brinca a un punto aleatorio del salón. Encadena 2 o 3 golpes con trayectorias y saltos distintos.
+- **Cierre:** el último golpe devuelve la bola a su hueco para que la decoración no quede desplazada; Ginger se queda en su último aterrizaje aleatorio.
+- **Ginger Bebé y Adulta:** la misma rutina felina con sus clips de acecho, salto, aterrizaje y persecución en ambas etapas.
+
+### Verificación
+- Tests unitarios del estado aleatorio (semillas, límites, golpe inmediato y retorno de la bola), render del juego en Bebé y Adulta y test de escena del disparo, en verde; suite JVM completa. Release 2.7.4/39 verificada.
+
+## [2.7.3] — 2026-12-20
+
+Correcciones del trepador de Ginger y de la guía de inicio.
+
+### Fixed
+- **Trepador 3D de Ginger:** el hueco entre la plataforma media y la casita ahora es transparente y deja ver el salón, sin parche blanco.
+- **Inicio:** "Llevar al escritorio" ya no aparece dos veces cuando la guía de primer hogar ofrece esa misma acción; el botón normal se oculta mientras la guía está visible y vuelve al completarla o saltarla.
+
+### Verificación
+- Suite JVM completa en verde; tests instrumentados del hueco del trepador y de la acción de escritorio de la guía en verde; QA manual en teléfono con la guía activa (un solo botón) y tras saltarla. Release 2.7.3/38 verificada.
+
+## [2.7.2] — 2026-12-20
+
+Decorar más simple en el hogar y nueva bola de hilo para Ginger.
+
+### Added
+- **Modo Decorar directo:** al pulsar "Decorar" se entra en edición sin menú de objetos. Una bandeja muestra los objetos guardados para colocarlos; los objetos de la casa se seleccionan con un toque y se mueven tocando un hueco libre. "Quitar" guarda el objeto seleccionado y "Listo" cierra la edición.
+- **Acciones del hogar:** Ambiente, Tesoro y Tienda siguen disponibles desde el panel de edición.
+- **Juguete de Ginger:** su juguete pasa a ser una bola de hilo 3D ("Bola de hilo"/"Yarn ball"). Cuando juega con ella hace movimientos felinos: acecha agachada, da dos saltos, aterriza, golpea el ovillo y lo persigue de ida y vuelta.
+
+### Changed
+- **Selección y movimiento:** el contorno verde marca el objeto seleccionado y las indicaciones cambian según se vaya a colocar o mover.
+- **Nombre del juguete:** "Bola de hilo" sustituye a "Juguete de Ginger" en el hogar y favoritos.
+
+### Verificación
+- Suite JVM completa en verde; 6 tests instrumentados nuevos (4 de edición táctil, 1 de render de fases del juego y 1 de disparo de la rutina) y QA manual en teléfono del modo edición, Quitar, bandeja y Listo. Release 2.7.2/37 verificada.
+
+## [2.7.1] — 2026-12-20
+
+Trepador 3D para Ginger.
+
+### Added
+- **Trepador 3D de Ginger:** nuevo mueble 3D en su casa con base, casita, tres plataformas y pompón colgante, integrado con el salón.
+- **Escalada:** el botón "Trepar" (EN "Climb") lleva a Ginger a acercarse, saltar a la plataforma baja, subir a la media y a la cima, descansar brevemente y saltar de vuelta al suelo.
+
+### Changed
+- **Casa de Ginger:** fondo actualizado para integrar el trepador 3D y retirar el trepador pequeño anterior.
+
+### Fixed
+- **Copias de seguridad:** un campo `growth` nulo se conserva como nulo al codificar y decodificar la copia.
+
+### Verificación
+- Suite JVM completa en verde, test instrumentado de la ruta de Ginger con render real y build debug; release 2.7.1/36 verificada.
+
+## [2.7.0] — 2026-12-20
+
+Evolución de mascotas: las 12 especies pueden empezar como bebés y crecer a Adulto.
+
+### Added
+- **Etapas Bebé/Adulto:** packs 2D completos para las 12 mascotas (identidad, 24 poses de cuidados, animación, icono y arte de cutscene bebé/adulto). Corgi y Bloop conservan sus packs propios.
+- **Crecimiento:** tarjeta en Inicio con 7 días juntos, vínculo Inseparables (35) y los 5 cuidados básicos; confirmación, cutscene por mascota y persistencia de Adulto. La etapa es solo apariencia y no bloquea actividades.
+- **Carrusel y Compañeros:** el carrusel de primera elección reproduce la animación de descanso bebé; Compañeros usa el icono bebé en mascotas nuevas o bloqueadas y el retrato adulto solo cuando ya son Adultas o legadas.
+
+### Changed
+- **Flag de crecimiento:** activado por defecto en debug y release.
+- **Auto-adopción:** las mascotas base elegidas desde Pals arrancan en Bebé; el `firstSeenAt` de vista previa ya no bloquea el arranque bebé.
+- **Compañeros:** el retrato cambia automáticamente al evolucionar; las mascotas Adultas existentes se conservan.
+
+### Verificación
+- 28 tests instrumentados de growth/packs + 8 de carrusel/catálogo, unit tests y `compileReleaseKotlin` en verde; QA manual en teléfono con las 12 mascotas, evolución real de Taro y carrusel.
+
 ## [2.6.9] — 2026-12-18
 
 Hogar, objetos y aventuras en 3D, nuevo Bloop y mejoras de Yuki.

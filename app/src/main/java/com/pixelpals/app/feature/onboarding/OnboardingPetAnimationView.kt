@@ -7,6 +7,9 @@ import android.widget.FrameLayout
 import androidx.core.view.isVisible
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.home.HomeSceneView
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.BabyPackGuard
+import com.pixelpals.app.core.stage.GrowthFeature
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -100,7 +103,7 @@ class OnboardingPetAnimationView @JvmOverloads constructor(
         val jobScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = jobScope
         loadJob = jobScope.launch {
-            val result = runCatching { scene.loadPet(current) }
+            val result = runCatching { scene.loadPet(current, onboardingStage(context, current)) }
             if (pet != current) return@launch
             if (result.isFailure) {
                 loaded = false
@@ -162,3 +165,6 @@ class OnboardingPetAnimationView @JvmOverloads constructor(
         }
     }
 }
+
+internal fun onboardingStage(context: Context, pet: PetType): PetStage =
+    if (GrowthFeature.enabled && BabyPackGuard.isComplete(context.assets, pet)) PetStage.BABY else PetStage.ADULT

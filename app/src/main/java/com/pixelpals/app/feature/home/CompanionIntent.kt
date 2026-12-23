@@ -11,6 +11,7 @@ data class CompanionIntentContext(
     val curiosity: Float = .5f,
     val playPreference: Float = .5f,
     val confidence: Float = .5f,
+    val shortOutings: Boolean = false,
 )
 
 enum class CompanionIntent { PLAY, REST, EXPLORE, OBSERVE }
@@ -22,7 +23,7 @@ class CompanionIntentSelector(private val random: Random = Random.Default) {
         if (context.energy <= 25 || context.isUnwell) return CompanionIntent.REST.also { previous = it }
         val weights: Map<CompanionIntent, Float> = mapOf(
             CompanionIntent.PLAY to if (context.hasToy) .5f + context.playPreference.coerceIn(0f, 1f) * 2f else 0f,
-            CompanionIntent.REST to .3f + (100 - context.energy.coerceIn(0, 100)) * .025f,
+            CompanionIntent.REST to (if (context.shortOutings) .75f else .3f) + (100 - context.energy.coerceIn(0, 100)) * .025f,
             CompanionIntent.EXPLORE to .4f + context.curiosity.coerceIn(0f, 1f) * context.confidence.coerceIn(0f, 1f) * 2f,
             CompanionIntent.OBSERVE to .6f + (1f - context.confidence.coerceIn(0f, 1f)),
         ).mapValues { (intent, weight) -> if (intent == previous) weight * .12f else weight }

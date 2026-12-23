@@ -21,8 +21,6 @@ internal object PetCare3dPreview {
         PetType.LUMI, PetType.MENTA, PetType.MOKI, PetType.PATITO, PetType.TARO,
         PetType.TELA, PetType.YUKI,
     )
-    private val POSE_LABELS: List<String> = listOf("idle", "happy", "shy", "sleep", "playful", "care")
-
     internal class Art(
         val pet: PetType,
         val backdrop: Bitmap?,
@@ -33,24 +31,7 @@ internal object PetCare3dPreview {
         val sponge: Bitmap,
         val spoon: Bitmap,
         val decor: Map<String, Bitmap>,
-        val idle: Bitmap?,
-        val happy: Bitmap?,
-        val shy: Bitmap?,
-        val sleep: Bitmap?,
-        val playful: Bitmap?,
-        val care: Bitmap?,
     ) {
-        val hasPoses: Boolean get() = idle != null && happy != null && shy != null && sleep != null && playful != null && care != null
-
-        fun poseFor(action: CareSceneAction): Bitmap? = when (action) {
-            CareSceneAction.FEED -> care
-            CareSceneAction.PLAY -> playful
-            CareSceneAction.PET -> happy
-            CareSceneAction.CLEAN -> shy
-            CareSceneAction.REST -> sleep
-            CareSceneAction.MEDICINE -> care
-        }
-
         fun iconFor(action: CareSceneAction): Bitmap = when (action) {
             CareSceneAction.FEED -> bowl
             CareSceneAction.PLAY -> toy
@@ -85,20 +66,10 @@ internal object PetCare3dPreview {
         val decor: Map<String, Bitmap> = DecorationCatalog.all.mapNotNull { item ->
             decode(ROOT + "/decor/" + item.id + ".webp")?.let { item.id to it }
         }.toMap()
-        val poses: List<Bitmap?>? = if (pet == PetType.BLOOP) {
-            POSE_LABELS.map { pose -> decode(ROOT + "/pets/bloop_a_" + pose + ".webp") }
-        } else null
-        val hasAllPoses: Boolean = poses != null && poses.all { it != null }
         Art(
             pet = pet,
             backdrop = decode(ROOT + "/backdrops/" + petId + "_cozy.webp"),
             bed = bed, toy = toy, bowl = bowl, hand = hand, sponge = sponge, spoon = spoon, decor = decor,
-            idle = if (hasAllPoses) poses!![0] else null,
-            happy = if (hasAllPoses) poses!![1] else null,
-            shy = if (hasAllPoses) poses!![2] else null,
-            sleep = if (hasAllPoses) poses!![3] else null,
-            playful = if (hasAllPoses) poses!![4] else null,
-            care = if (hasAllPoses) poses!![5] else null,
         )
     }
 

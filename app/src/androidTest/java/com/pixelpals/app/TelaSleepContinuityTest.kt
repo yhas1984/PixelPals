@@ -8,6 +8,7 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.core.motion.TelaRestPose
@@ -29,7 +30,7 @@ class TelaSleepContinuityTest {
     private val context = instrumentation.targetContext
 
     @Test fun homeAndDesktopFoldOnceThenHoldTheSameRestingPose(): Unit = withBehavior { bridge, behavior ->
-        val home: HomeLocomotion = runBlocking { HomeLocomotion.load(context, PetType.TELA) }
+        val home: HomeLocomotion = runBlocking { HomeLocomotion.load(context, PetType.TELA, PetStage.ADULT) }
         @Suppress("UNCHECKED_CAST")
         val clips = field(home, "clips").get(home) as Map<String, PetClipSpec>
         assertEquals(TelaRestPose.restFrames, clips.getValue("sleep").frames)
@@ -100,7 +101,7 @@ class TelaSleepContinuityTest {
     }
 
     @Test fun interruptedHomeRestAndDesktopHandoffKeepTheVisibleFrame(): Unit = withBehavior { bridge, behavior ->
-        val home: HomeLocomotion = runBlocking { HomeLocomotion.load(context, PetType.TELA) }
+        val home: HomeLocomotion = runBlocking { HomeLocomotion.load(context, PetType.TELA, PetStage.ADULT) }
         instrumentation.runOnMainSync {
             for (ticks: Int in listOf(6, 21, 35, 54, 90)) {
                 val motion = CompanionMotion()

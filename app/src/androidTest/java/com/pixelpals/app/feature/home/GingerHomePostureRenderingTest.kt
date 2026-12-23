@@ -10,6 +10,7 @@ import android.graphics.RectF
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -20,7 +21,7 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class GingerHomePostureRenderingTest {
     @Test fun bothHeadingsRenderPlantedRiseAndSitWithoutDroppingTheEndpoints(): Unit = runBlocking {
-        val fixture = Fixture(HomeLocomotion.load(context, PetType.GINGER))
+        val fixture = Fixture(HomeLocomotion.load(context, PetType.GINGER, PetStage.ADULT))
         val sheet = Bitmap.createBitmap(160 * 10, 320, Bitmap.Config.ARGB_8888)
         try {
             for ((row, left) in listOf(false, true).withIndex()) {
@@ -60,7 +61,7 @@ class GingerHomePostureRenderingTest {
     }
 
     @Test fun scheduledSleepUsesEntryPoseAndWakeEndsUprightIncludingReducedMotion(): Unit = runBlocking {
-        val fixture = Fixture(HomeLocomotion.load(context, PetType.GINGER))
+        val fixture = Fixture(HomeLocomotion.load(context, PetType.GINGER, PetStage.ADULT))
         try {
             val resting = CompanionMotion()
             resting.advanceScheduledRest(true, 0f)

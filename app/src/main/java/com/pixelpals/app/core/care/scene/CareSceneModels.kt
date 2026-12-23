@@ -21,10 +21,13 @@ data class CareSceneRequest(
     val action: CareSceneAction,
     val origin: CareSceneOrigin,
     val mode: CareSceneMode,
+    /** Captured at selection. Opening a menu or an unrelated action never counts. */
+    val answersSignal: Boolean = false,
 )
 
 sealed interface CareSceneResult {
-    data class Completed(val before: PetStatusSnapshot, val after: PetStatusSnapshot) : CareSceneResult {
+    data class Completed(val before: PetStatusSnapshot, val after: PetStatusSnapshot,
+                         val answeredSignal: Boolean = false) : CareSceneResult {
         val bondGain: Int get() = (after.bond - before.bond).coerceAtLeast(0)
         val coinGain: Int get() = (after.softCurrency - before.softCurrency).coerceAtLeast(0)
         val didWake: Boolean get() = before.condition == PetCondition.HIBERNATING &&

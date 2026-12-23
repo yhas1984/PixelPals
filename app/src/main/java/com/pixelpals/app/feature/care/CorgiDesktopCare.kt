@@ -39,7 +39,8 @@ class CorgiDesktopCare(
     override val isActive: Boolean get() = owner != null
     override val isMovingPet: Boolean get() = isActive && action == CareSceneAction.PLAY
 
-    override fun start(action: CareSceneAction, facingLeft: Boolean, fetchPlan: CorgiFetchPlan?): Unit {
+    override fun start(action: CareSceneAction, facingLeft: Boolean, fetchPlan: CorgiFetchPlan?,
+                       answersSignal: Boolean): Unit {
         if (isActive) return
         require(action in ACTIONS)
         require(action != CareSceneAction.PLAY || fetchPlan != null)
@@ -51,7 +52,7 @@ class CorgiDesktopCare(
         job = scope.launch {
             try {
                 val request: CareSceneRequest = CareSceneRequest(UUID.randomUUID().toString(), sessionOwner,
-                    PetType.CORGI, action, CareSceneOrigin.OVERLAY, CareSceneMode.AUTOMATIC)
+                    PetType.CORGI, action, CareSceneOrigin.OVERLAY, CareSceneMode.AUTOMATIC, answersSignal)
                 if (!coordinator.start(request)) {
                     finish(CareSceneResult.Unavailable)
                     return@launch

@@ -19,6 +19,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.thermal.YukiHeatPolicy
 import com.pixelpals.app.core.thermal.YukiThermalSignal
 import android.os.Looper
@@ -42,6 +43,7 @@ import com.pixelpals.app.notifications.PetCareNotificationScheduler
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.feature.care.CorgiCareCloud
 import com.pixelpals.app.feature.care.CorgiFetchBallOverlay
+import com.pixelpals.app.feature.care.GingerYarnBallOverlay
 import com.pixelpals.app.feature.care.CarePoseLoader
 import com.pixelpals.app.feature.care.DesktopCarePlayback
 import com.pixelpals.app.core.care.scene.CarePresentation
@@ -52,6 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 
 class PetService : Service() {
@@ -105,6 +108,7 @@ class PetService : Service() {
         const val ACTION_STOP = "com.pixelpals.app.ACTION_STOP"
         const val ACTION_CONSUME_TREASURE = "com.pixelpals.app.ACTION_CONSUME_TREASURE"
         const val ACTION_REFRESH_PET = "com.pixelpals.app.ACTION_REFRESH_PET"
+        const val ACTION_RELOAD_PET = "com.pixelpals.app.ACTION_RELOAD_PET"
         const val ACTION_DEBUG_TELA_WEB = "com.pixelpals.app.ACTION_DEBUG_TELA_WEB"
         const val ACTION_DEBUG_TELA_CORNER_WEB = "com.pixelpals.app.ACTION_DEBUG_TELA_CORNER_WEB"
         const val EXTRA_PET_TYPE = "pet_type"
@@ -124,6 +128,18 @@ class PetService : Service() {
                 putExtra(EXTRA_REFRESH_CELEBRATE, celebrate)
             }
             context.startService(intent)
+        }
+
+        /**
+         * Recreates the running overlay with the current stage artwork (after evolution or
+         * backup restore). Preserves manual-hide and enabled state; no-op if not running.
+         * Call while PixelPals is foreground: the overlay is already hidden and will be
+         * recreated with the new stage before the app goes to background.
+         */
+        fun requestOverlayReload(context: Context) {
+            if (!isRunning) return
+            val intent = Intent(context, PetService::class.java).apply { action = ACTION_RELOAD_PET }
+            runCatching { context.startService(intent) }.onFailure { Log.w(TAG, "Overlay reload failed", it) }
         }
 
         fun requestPetChange(context: Context, petType: PetType) {
@@ -246,8 +262,10 @@ class PetService : Service() {
     @Volatile
     private var windowManager: WindowManager? = null
     private var petView: PetView? = null
+    private var pendingOverlayPosition: Pair<Int, Int>? = null
     private var careOverlay: CorgiCareCloud? = null
     private var fetchBall: CorgiFetchBallOverlay? = null
+    private var yarnBall: GingerYarnBallOverlay? = null
     private val careScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var isCareRoomVisible: Boolean = false
     private var isScreenOn: Boolean = true
@@ -546,7 +564,8 @@ class PetService : Service() {
             ACTION_SHOW -> true
             ACTION_HIDE,
             ACTION_CONSUME_TREASURE,
-            ACTION_REFRESH_PET -> selectedPetStore.isPetEnabled()
+            ACTION_REFRESH_PET,
+            ACTION_RELOAD_PET -> selectedPetStore.isPetEnabled()
             else -> selectedPetStore.isPetEnabled()
         }
         if (shouldStartForeground) {
@@ -601,6 +620,15 @@ class PetService : Service() {
                     message = intent.getStringExtra(EXTRA_REFRESH_MESSAGE),
                     celebrate = intent.getBooleanExtra(EXTRA_REFRESH_CELEBRATE, false),
                 )
+                return START_NOT_STICKY
+            }
+            ACTION_RELOAD_PET -> {
+                if (!selectedPetStore.isPetEnabled()) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                reloadPetOverlay()
                 return START_NOT_STICKY
             }
         }
@@ -660,7 +688,7 @@ class PetService : Service() {
         // La ventana táctil envuelve al sprite dibujado con un margen pequeño de
         // animación. Como todo su rectángulo pertenece a la mascota, el margen
         // transparente ya no se traga toques destinados a la app de debajo.
-        val viewSize = PetArtworkScale.overlayWindowSize(currentPetType, petSize)
+        val viewSize = PetArtworkScale.overlayWindowSize(currentPetType, petSize, PetStageRegistry.stageOf(currentPetType))
         val maxViewSize = (metrics.widthPixels * MAX_VIEW_SIZE_RATIO).toInt()
         val safeViewSize = minOf(viewSize, maxViewSize).coerceAtLeast(petSize)
 
@@ -685,9 +713,14 @@ class PetService : Service() {
             onTelaCornerWebChanged = ::onTelaCornerWebChanged,
         )
         companionHomeJob?.cancel()
+        val owner = petView
+        val observedPet = currentPetType
         companionHomeJob = careScope.launch {
-            AppServices.companions(this@PetService).dao.observeHome(currentPetType.name.lowercase()).collect { home ->
-                petView?.setCompanionHome(home)
+            val repository = AppServices.companions(this@PetService)
+            combine(repository.dao.observeHome(observedPet.name.lowercase()), repository.sharedMoments(observedPet)) {
+                home, moments -> home to moments
+            }.collect { (home, moments) ->
+                if (petView === owner) owner?.setCompanionHome(home, moments)
             }
         }
         // The care cloud always exists; animated scenes only ship in debug /
@@ -697,27 +730,39 @@ class PetService : Service() {
                 currentPetType in DesktopCarePlayback.SUPPORTED_PETS,
             assetsAvailable = CarePoseLoader.isAvailable(assets, currentPetType),
         )
-        if (carePresentation == CarePresentation.SCENE && currentPetType == PetType.CORGI) {
-            fetchBall = CorgiFetchBallOverlay(this, windowManager!!, petSize)
-            petView?.onFetchBallChanged = { frame ->
-                if (fetchBall?.render(frame) == false) petView?.cancelDesktopCare()
+        if (carePresentation == CarePresentation.SCENE) {
+            when (currentPetType) {
+                PetType.CORGI -> {
+                    fetchBall = CorgiFetchBallOverlay(this, windowManager!!, petSize)
+                    petView?.onFetchBallChanged = { frame ->
+                        if (fetchBall?.render(frame) == false) petView?.cancelDesktopCare()
+                    }
+                }
+                PetType.GINGER -> {
+                    yarnBall = GingerYarnBallOverlay(this, windowManager!!, petSize)
+                    petView?.onYarnBallChanged = { frame ->
+                        if (yarnBall?.render(frame) == false) petView?.cancelDesktopCare()
+                    }
+                }
+                else -> Unit
             }
         }
         careOverlay = CorgiCareCloud(this, windowManager!!, petSize, currentPetType,
             readStatus = { petView?.petStatus },
-            onMedicineUnavailable = { petView?.showMedicineUnavailable() }) { action ->
+            onMedicineUnavailable = { petView?.showMedicineUnavailable() }) { action, answered ->
             if (!isCareRoomVisible && shouldShowPetForPolicy()) {
-                if (carePresentation == CarePresentation.SCENE) petView?.startDesktopCare(action)
-                else petView?.applyFallbackCare(action)
+                if (carePresentation == CarePresentation.SCENE) petView?.startDesktopCare(action, answered)
+                else petView?.applyFallbackCare(action, answered)
             }
         }
         petView?.onCareStatusChanged = { careOverlay?.refreshActions() }
         petView?.onCareDismiss = { careOverlay?.close() }
         petView?.onDesktopPositionChanged = { x, y -> careOverlay?.follow(x, y) }
-        petView?.onCareAffordance = {
+        petView?.isCareCloudOpen = { careOverlay?.isShowing == true }
+        petView?.onCareAffordance = { suggested ->
             if (!isCareRoomVisible && shouldShowPetForPolicy()) {
                 val position: WindowManager.LayoutParams? = petView?.getWindowParams()
-                if (position != null) careOverlay?.show(position.x + petSize / 2, position.y)
+                if (position != null) careOverlay?.show(position.x + petSize / 2, position.y, suggested)
             }
         }
 
@@ -733,7 +778,9 @@ class PetService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-            x = metrics.widthPixels / 2 - safeViewSize / 2
+            val previous: Pair<Int, Int>? = pendingOverlayPosition
+            pendingOverlayPosition = null
+            x = previous?.first ?: (metrics.widthPixels / 2 - safeViewSize / 2)
             y = metrics.heightPixels / 3
         }
         try {
@@ -777,11 +824,23 @@ class PetService : Service() {
             Log.w(TAG, "Fetch overlay detach failed", exception)
         }
         fetchBall = null
+        try { yarnBall?.close() } catch (exception: Exception) {
+            Log.w(TAG, "Yarn overlay detach failed", exception)
+        }
+        yarnBall = null
         try { telaWebOverlay?.destroy() } catch (exception: Exception) {
             Log.w(TAG, "Tela overlay cleanup failed", exception)
         }
         telaWebOverlay = null
         lastAppliedPetVisible = null
+    }
+
+    /** Detach and rebuild the overlay so PetView/PetBehavior pick up the new stage art. */
+    private fun reloadPetOverlay() {
+        if (!isRunning) return
+        pendingOverlayPosition = petView?.getWindowParams()?.let { params -> params.x to params.y }
+        if (isViewAttached) removePetOverlay()
+        ensureOverlayReady()
     }
 
     private fun onTelaSilkChanged(state: TelaSilkState?) {
@@ -832,6 +891,7 @@ class PetService : Service() {
         if (effectiveVisible) {
             v.resumeAnimation()
         } else {
+            if (OverlayVisibilityPolicy.canHandOffStory(visibilityState)) v.initiative?.handOff()
             v.pauseAnimation()
             // Hidden overlay (own app, screen off, keyguard, care room, billing, manual hide):
             // drop unused frame/atlas/hit-mask caches for background/cached states.
@@ -1010,6 +1070,8 @@ class PetService : Service() {
         if (userPresentReceiver != null) return
         userPresentReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action != Intent.ACTION_USER_PRESENT) return
+                petView?.onUserPresent()
                 screenStateGeneration += 1
                 isScreenOn = true
                 isKeyguardLocked = false

@@ -1,11 +1,20 @@
 package com.pixelpals.app.core.motion
 
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 
 /** Fixed desktop source-camera calibration, shared with render review fixtures. */
 object PetArtworkScale {
-    /** Species proportions are independent of atlas camera calibration. */
-    fun speciesSize(petType: PetType): Float = if (petType == PetType.TELA) .60f else 1f
+    /**
+     * Species proportions are independent of atlas camera calibration. Tela is a
+     * small spider and Patito is a duck, so both stay visibly smaller than the rest
+     * on every surface (overlay, Inicio, cuidados y nubes de sueño).
+     */
+    fun speciesSize(petType: PetType): Float = when (petType) {
+        PetType.TELA -> .60f
+        PetType.PATITO -> PATITO_SPECIES_SIZE
+        else -> 1f
+    }
     /** Care atlases have their own source camera, independent of the desktop bank. */
     fun desktopCare(petType: PetType): Float = when (petType) {
         // Angel's care bank has a tighter face/halo camera than its native hover sheet.
@@ -14,18 +23,30 @@ object PetArtworkScale {
         else -> .94f * speciesSize(petType)
     }
 
-    fun forPet(petType: PetType): Float = when (petType) {
+    fun forPet(petType: PetType, stage: PetStage = PetStage.ADULT): Float =
+        forPetAdult(petType) * speciesSize(petType) * stageArtworkScale(petType, stage)
+
+    /**
+     * El banco bebé de Patito llena la celda de 256 px con un alto visible de
+     * ~213 px frente a los ~175 px del adulto. Se compensa por etapa para que el
+     * bebé mantenga el mismo tamaño que el adulto; el tamaño de especie se aplica
+     * aparte en [speciesSize].
+     */
+    fun stageArtworkScale(petType: PetType, stage: PetStage): Float =
+        if (petType == PetType.PATITO && stage == PetStage.BABY) PATITO_BABY_ARTWORK_SCALE else 1f
+
+    private fun forPetAdult(petType: PetType): Float = when (petType) {
         PetType.MOKI -> 1.000f          // referencia: idle perch 0.802
         PetType.CORGI -> 0.996f         // idle REST corgi_6 0.805 -> 0.802
         PetType.BLOOP -> 1.112f         // idle fantasma_1 0.721 -> 0.802
         PetType.ANGEL -> 0.875f         // hover/prayer (celda sheet) 0.917 -> 0.802
         PetType.GINGER -> 0.875f        // sit/groom (celda sheet) 0.917 -> 0.802
         PetType.DIABLILLO -> 0.929f     // idle 0.863 -> 0.802
-        PetType.PATITO -> 1.317f        // ciclo idle 0.36-0.60 (irregular por diseño)
+        PetType.PATITO -> 1.317f        // calibración del banco adulto; speciesSize lo reduce
         PetType.YUKI -> 0.901f          // idle alto Pixar opaco 0.891 -> 0.802
         PetType.TARO -> 0.929f          // idle tortuga (hoja nueva) 0.863 -> 0.802
         PetType.MENTA -> 0.908f         // idle serpiente Pixar opaco 0.883 -> 0.802
-        PetType.TELA -> 0.880f * speciesSize(petType)
+        PetType.TELA -> 0.880f
         PetType.LUMI -> 0.963f          // idle Lumi V2 0.833 -> 0.802
     }
 
@@ -34,10 +55,14 @@ object PetArtworkScale {
      * for animation. A smaller touchable window prevents transparent margins
      * from swallowing touches meant for the app below.
      */
-    fun overlayWindowSize(petType: PetType, petSpriteSize: Int): Int {
-        val wrap: Float = maxOf(1f, forPet(petType)) * OVERLAY_ANIMATION_MARGIN
+    fun overlayWindowSize(petType: PetType, petSpriteSize: Int, stage: PetStage = PetStage.ADULT): Int {
+        val wrap: Float = maxOf(1f, forPet(petType, stage)) * OVERLAY_ANIMATION_MARGIN
         return (petSpriteSize * wrap).toInt().coerceAtLeast(petSpriteSize)
     }
 
     private const val OVERLAY_ANIMATION_MARGIN: Float = 1.25f
+    /** Un pato debe leerse como mascota pequeña frente a zorros, gatos o tortugas. */
+    private const val PATITO_SPECIES_SIZE: Float = 0.72f
+    /** 175 / 213: alto visible del Patito adulto entre el del bebé en la celda. */
+    private const val PATITO_BABY_ARTWORK_SCALE: Float = 0.822f
 }

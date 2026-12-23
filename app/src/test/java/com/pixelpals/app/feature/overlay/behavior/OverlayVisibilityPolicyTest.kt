@@ -10,6 +10,16 @@ import org.junit.Test
  * de uso concedido.
  */
 class OverlayVisibilityPolicyTest {
+    @Test fun eitherHomeCallbackTransfersTheStoryUnlessAnotherReasonHidesThePet() {
+        val home = noAccessState().copy(ownAppForeground = true)
+        assertTrue(OverlayVisibilityPolicy.canHandOffStory(home))
+        assertTrue(OverlayVisibilityPolicy.canHandOffStory(home.copy(careRoomVisible = true)))
+        assertTrue(OverlayVisibilityPolicy.canHandOffStory(noAccessState().copy(careRoomVisible = true)))
+        for (blocked in listOf(noAccessState(), home.copy(manuallyHidden = true), home.copy(screenOn = false),
+            home.copy(keyguardLocked = true), home.copy(onExpedition = true), home.copy(billingFlowActive = true))) {
+            assertFalse(OverlayVisibilityPolicy.canHandOffStory(blocked))
+        }
+    }
 
     private fun noAccessState(): OverlayVisibilityState = OverlayVisibilityState(
         onExpedition = false,

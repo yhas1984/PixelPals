@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.overlay.behavior
 import com.pixelpals.app.core.domain.PetState
+import com.pixelpals.app.core.motion.BondMoment
 
 import android.graphics.Canvas
 import android.view.MotionEvent
@@ -96,6 +97,10 @@ interface PetBehavior {
 
     // --- Lifecycle and Events ---
     fun resume() {}
+    /** A visible greeting only, with no touch, reward or care side effects. */
+    fun onCompanionReturn() { onBondMoment(BondMoment.RETURN) }
+    val canInvite: Boolean get() = false
+    fun onBondMoment(moment: BondMoment) {}
     fun pause() {}
     fun destroy() {}
     fun onTreasureConsumed(emoji: String) {}

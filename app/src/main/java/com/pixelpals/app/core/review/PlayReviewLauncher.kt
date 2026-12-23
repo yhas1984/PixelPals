@@ -287,6 +287,23 @@ class PlayReviewLauncher(
         return ReviewLaunchResult.STARTED
     }
 
+    /**
+     * Registra el momento como pendiente antes de pedir el flujo. Si el usuario
+     * aún no es elegible (o Play falla), el momento sobrevive para reintentarse
+     * en el próximo primer plano; solo se limpia cuando Play confirma el lanzamiento.
+     */
+    fun requestMoment(activity: Activity, input: ReviewPromptInput, petId: String): ReviewLaunchResult {
+        if (petId.isBlank()) return maybeLaunch(activity, input)
+        val store = PendingReviewMomentStore(activity)
+        store.record(input.moment, petId, input.eventAt)
+        val recorded: PendingReviewMomentStore.PendingMoment? = store.peek()
+        return maybeLaunch(activity, input) { outcome ->
+            if (recorded != null && PendingReviewMomentPolicy.shouldClearOnOutcome(outcome, recorded, store.peek())) {
+                store.clear()
+            }
+        }
+    }
+
     private fun rollback(previous: ReviewPromptState): Unit {
         synchronized(launchLock) { stateStore.restore(previous) }
     }

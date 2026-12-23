@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="childhood_touch">¡Tus primeros mimos!</string>
+    <string name="childhood_food">¡Aquellas comidas!</string>
+    <string name="childhood_ball">¡Mi primera pelota!</string>
+    <string name="childhood_yarn">¡Mi primer ovillo!</string>
+    <string name="childhood_star">¡Aquellas estrellas!</string>
+    <string name="childhood_title">Cuando era bebé</string>
+    <string name="childhood_learning">Antes de jugar busca tu mirada. Con el tiempo irá explorando más por su cuenta.</string>
+    <string name="childhood_pet_detail">Recuerda las caricias que le dabas de bebé. A veces vuelve a vuestro rincón para buscarte.</string>
+    <string name="childhood_meal_detail">Recuerda las comidas que compartíais de bebé. A veces se toma una pausa para explorar con calma.</string>
+    <string name="childhood_ball_detail">Recuerda jugar contigo a la pelota de bebé. Ahora también inicia sus propios juegos.</string>
+    <string name="childhood_yarn_detail">Recuerda cuando jugabais con el ovillo de bebé. Ahora también practica sus saltos por su cuenta.</string>
+    <string name="childhood_star_detail">Recuerda las estrellas que atrapabais cuando era bebé. Ahora también crea destellos por su cuenta.</string>
+</resources>

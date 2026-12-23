@@ -14,6 +14,10 @@ internal class FirstHomeGuideView(context: Context, private val onCare: () -> Un
     private val preferences: CompanionPreferences = CompanionPreferences(context)
     private val message = HomeUi.text(context, "", 15f)
     private val action = HomeUi.button(context, "", true) {}
+
+    /** Visible and already inviting the user to take the pet to the desktop. */
+    val suggestsDesktop: Boolean
+        get() = visibility == View.VISIBLE && preferences.hasCompletedFirstHomeCare
     init {
         id = R.id.firstHomeGuide
         orientation = VERTICAL

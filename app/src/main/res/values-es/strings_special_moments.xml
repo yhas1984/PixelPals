@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moment_anniversary">¡%1$d días juntos!</string>
+    <string name="moment_corgi">¡Eres mi alegría!</string>
+    <string name="moment_ginger">Prrr… para ti</string>
+    <string name="moment_lumi">Tu luz y la mía</string>
+    <string name="moment_ball">¿Otra vez a la pelota?</string>
+    <string name="moment_yarn">¿Sacamos el ovillo?</string>
+    <string name="moment_star">¿Cazamos estrellas?</string>
+</resources>

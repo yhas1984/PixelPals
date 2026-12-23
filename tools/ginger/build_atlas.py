@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract Ginger storyboard cells and build the production atlas."""
+"""Reproduce the retired Ginger storyboard for reference outside Android sources."""
 
 from __future__ import annotations
 
@@ -13,11 +13,11 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT / "tools/ginger/raw"
-CLEAN_DIR = ROOT / "tools/ginger/clean"
-ASSET_DIR = ROOT / "app/src/main/assets/pets/ginger"
+ASSET_DIR = ROOT / "artifacts/ginger-legacy"
+CLEAN_DIR = ASSET_DIR / "clean"
 ATLAS_PATH = ASSET_DIR / "ginger_sheet_v2.png"
 SPEC_PATH = ASSET_DIR / "ginger_sheet_v2.json"
-PREVIEW_PATH = ROOT / "app/src/main/res/drawable-nodpi/pet_ginger.png"
+PREVIEW_PATH = ASSET_DIR / "pet_ginger.png"
 
 SOURCE_SIZE = 512
 CELL_SIZE = 384
@@ -213,7 +213,7 @@ def main() -> int:
     atlas.save(ATLAS_PATH, optimize=True)
     preview(frames[0]).save(PREVIEW_PATH, optimize=True)
     SPEC_PATH.write_text(json.dumps(build_spec(), indent=2) + "\n", encoding="utf-8")
-    print(f"Ginger atlas written: {len(frames)} frames, {atlas.size[0]}x{atlas.size[1]}")
+    print(f"Legacy Ginger preview written to {ASSET_DIR} ({len(frames)} frames)")
     return 0
 
 

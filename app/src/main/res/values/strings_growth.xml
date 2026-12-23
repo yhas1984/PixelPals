@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Growth: shared card in Home. -->
+    <string name="growth_stage_baby">Baby</string>
+    <string name="growth_stage_adult">Adult</string>
+    <string name="debug_stage_switch_format">DEBUG · Stage: %1$s</string>
+    <string name="debug_stage_changed">Test stage: %1$s</string>
+    <string name="debug_stage_unavailable">Stage cannot be changed in this build</string>
+    <string name="growth_title_baby_format">%1$s’s growth</string>
+    <string name="growth_baby_summary">They’re still a baby and can do everything as usual. To grow, they need a week together, Inseparable bond and all five basic care actions:</string>
+    <string name="growth_days_progress_format">Days together %1$d/%2$d</string>
+    <string name="growth_bond_progress_format">Bond %1$d/%2$d · %3$s</string>
+    <string name="growth_care_progress_format">Basic care %1$d/%2$d</string>
+    <string name="growth_care_done_format">✓ %1$s</string>
+    <string name="growth_care_pending_format">○ %1$s</string>
+    <string name="growth_care_done_description">Completed: %1$s</string>
+    <string name="growth_care_pending_description">Pending: %1$s</string>
+    <string name="growth_ready_title_format">%1$s is ready to grow!</string>
+    <string name="growth_ready_summary">You’ve spent a week together, they’ve reached Inseparable bond and have tried all the basic care. Whenever you like, they can move to Adult; only their look changes, and they can keep doing everything just the same.</string>
+    <plurals name="growth_time_only_remaining">
+        <item quantity="one">Bond and care are done. %1$d more day together.</item>
+        <item quantity="other">Bond and care are done. %1$d more days together.</item>
+    </plurals>
+    <string name="growth_action_evolve">Evolve</string>
+    <string name="growth_action_keep_baby">Keep as Baby</string>
+    <string name="growth_action_keep_notice">You can evolve whenever you like.</string>
+    <string name="growth_adult_title_format">%1$s is now an Adult</string>
+    <string name="growth_adult_summary">Keep caring for them and playing just as always.</string>
+    <string name="growth_confirm_title_format">Evolve %1$s?</string>
+    <string name="growth_confirm_message">They’ll move from Baby to Adult. They’re the same companion, and you can keep caring for them and playing exactly the same.</string>
+</resources>

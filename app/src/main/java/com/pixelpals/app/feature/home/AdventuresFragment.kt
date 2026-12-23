@@ -102,7 +102,7 @@ class AdventuresFragment : Fragment() {
         if (rewardDialogShowing) return
         while (!viewDestroyed && isAdded) {
             val moment: ReviewPromptInput = model.consumePendingReviewMoment() ?: break
-            PlayReviewLauncher(requireContext()).maybeLaunch(requireActivity(), moment)
+            PlayReviewLauncher(requireContext()).requestMoment(requireActivity(), moment, moment.petId)
         }
     }
 

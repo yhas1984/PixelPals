@@ -9,6 +9,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.pixelpals.app.core.ads.AppOpenAdController
+import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
 import com.pixelpals.app.notifications.PetCareNotificationManager
@@ -21,9 +23,12 @@ class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbac
     private val appOpenAdController: AppOpenAdController by lazy {
         AppOpenAdController.getInstance(this)
     }
+    private val growthStore: PetGrowthStore by lazy { PetGrowthStore(this) }
 
     override fun onCreate() {
         super<Application>.onCreate()
+        // The stage must be readable synchronously from the first frame.
+        PetStageRegistry.source = growthStore
         // One-time compatibility migrations: explicit opt-in/enabled flags replace
         // the old implicit fallbacks without auto-enabling overlay or reminders on new installs.
         SelectedPetStore.migrateLegacyEnabledIfNeeded(this)

@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.pixelpals.app.PetService
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.catalog.CosmeticCatalog
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.data.repository.PetProgress
@@ -20,8 +21,10 @@ import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.database.TreasureCollectionStateEntity
 import com.pixelpals.app.database.TreasureItem
 import com.pixelpals.app.feature.home.CompanionPreferences
+import com.pixelpals.app.feature.home.CompanionBond
 import com.pixelpals.app.feature.home.DecorationCatalog
 import com.pixelpals.app.feature.home.DecorationKind
+import com.pixelpals.app.feature.home.ExpeditionDestination
 import com.pixelpals.app.feature.home.HomeEnvironment
 import com.pixelpals.app.feature.treasure.TreasureBadge
 import com.pixelpals.app.feature.treasure.TreasureCatalog
@@ -52,14 +55,15 @@ class ProgressBackupManager(
         // Export must never emit more rows than the importer accepts (MAX_ROWS=5.000).
         val journal = db.companionDao().getAllJournal()
             .filter { isActivePetId(it.petId) }
-            .sortedByDescending { it.occurredAt }
-            .take(MAX_EXPORT_JOURNAL)
+            .forBackupExport()
         val dailyTasks = db.dailyTaskStateDao().getAll()
             .filter { isActivePetId(it.petId) }
             .sortedByDescending { it.completedAt }
             .take(MAX_EXPORT_DAILY_TASKS)
+        val now = System.currentTimeMillis()
         ProgressBackup(
-            exportedAt = System.currentTimeMillis(),
+            exportedAt = now,
+            emotions = CompanionPreferences(appContext).pendingEmotions(now),
             selectedPet = SelectedPetStore(appContext).load().name,
             homes = db.companionDao().getAllHomes().filter { isActivePetId(it.petId) },
             journal = journal,
@@ -79,6 +83,7 @@ class ProgressBackupManager(
             ),
             userName = CompanionPreferences(appContext).userName,
             equippedCosmetics = equippedCosmeticsSnapshot(),
+            growth = PetGrowthStore(appContext).snapshot(),
         )
     }
 
@@ -131,8 +136,9 @@ class ProgressBackupManager(
                 .filter { it.totalFound > 0 }
                 .map { it.emoji }
                 .toSet()
+            // Inventory is shared. Restore every earned item before validating any home's favorites.
+            backup.homes.forEach { home -> ensureEarnedDecorations(home.petId, journal) }
             backup.homes.forEach { home ->
-                ensureEarnedDecorations(home.petId, journal)
                 db.companionDao().saveHome(sanitizeHome(home, discoveredEmojis))
             }
             journal.forEach { db.companionDao().remember(it) }
@@ -143,6 +149,8 @@ class ProgressBackupManager(
         }
 
         if (appliedSelectedPet != null) SelectedPetStore(appContext).save(appliedSelectedPet)
+        PetGrowthStore(appContext).restore(backup.growth)
+        CompanionPreferences(appContext).restoreEmotions(backup.emotions, backup.exportedAt)
         // Keep any running overlay on the restored selection; clear orphan "enabled" flags.
         PetService.syncAfterRestore(appContext, SelectedPetStore(appContext).load())
 
@@ -302,7 +310,10 @@ class ProgressBackupManager(
         val favorite: String = validObject(home.favoriteObject).ifBlank {
             validObject(DEFAULT_FAVORITE_OBJECT)
         }
-        val desktop: String = validObject(home.desktopObject)
+        val pet: PetType? = PetType.entries.firstOrNull { it.name.lowercase() == home.petId }
+        val desktop: String = if (pet != null && CompanionBond.supports(pet)) {
+            home.desktopObject.takeIf { it in ownedIds && DecorationCatalog.find(it)?.explorable == true }.orEmpty()
+        } else validObject(home.desktopObject)
         val selectedTreasure: String? = home.selectedTreasureId?.let { id ->
             when {
                 id.isEmpty() -> ""
@@ -434,11 +445,28 @@ class ProgressBackupManager(
     }
 
     private companion object {
-        const val MAX_EXPORT_JOURNAL: Int = 2_000
         const val MAX_EXPORT_DAILY_TASKS: Int = 4_500
         const val DEFAULT_FAVORITE_OBJECT: String = "ball"
     }
 
     private fun isActivePetId(petId: String): Boolean =
         PetType.entries.any { it.name.lowercase() == petId }
+}
+
+private const val MAX_EXPORT_JOURNAL: Int = 2_000
+
+/** Keep proof of expedition unlocks even when newer care events fill the entire journal. */
+internal fun List<CompanionJournalEntity>.forBackupExport(): List<CompanionJournalEntity> {
+    val newest = sortedByDescending { it.occurredAt }
+    if (size <= MAX_EXPORT_JOURNAL) return newest
+    val selectedIds = newest.asSequence()
+        .filter { it.kind == "expedition" && ExpeditionDestination.find(it.detail) != null }
+        .distinctBy { it.petId to it.detail }
+        .take(MAX_EXPORT_JOURNAL)
+        .mapTo(mutableSetOf()) { it.id }
+    for (entry in newest) {
+        if (selectedIds.size == MAX_EXPORT_JOURNAL) break
+        selectedIds.add(entry.id)
+    }
+    return newest.filter { it.id in selectedIds }
 }

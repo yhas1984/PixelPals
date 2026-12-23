@@ -2,6 +2,10 @@ package com.pixelpals.app.data.backup
 
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.GrowthRules
+import com.pixelpals.app.core.stage.PetGrowthState
+import com.pixelpals.app.core.stage.ChildhoodActivity
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.database.DailyTaskStateEntity
@@ -10,6 +14,7 @@ import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.database.TreasureCollectionStateEntity
 import com.pixelpals.app.database.TreasureItem
 import com.pixelpals.app.feature.home.DecorationCatalog
+import com.pixelpals.app.feature.home.EmotionalState
 import com.pixelpals.app.feature.home.HomeEnvironment
 import com.pixelpals.app.feature.treasure.TreasureBadge
 import com.pixelpals.app.feature.treasure.TreasureCatalog
@@ -82,7 +87,7 @@ internal val RETIRED_PET_IDS: Set<String> = setOf("nube_michi", "jelly", "piru")
 internal fun isRetiredPetId(id: String): Boolean = id.lowercase() in RETIRED_PET_IDS
 
 /**
- * Versioned local progress snapshot (format v2).
+ * Versioned local progress snapshot (format v3).
  *
  * Only earned, non-purchasable progress belongs here. Coins (the wallet bond),
  * Play entitlements and coin-bought product entitlements stay on the device
@@ -102,6 +107,8 @@ data class ProgressBackup(
     val petProgress: PetProgressBackup? = null,
     val userName: String? = null,
     val equippedCosmetics: List<EquippedCosmeticBackup>? = null,
+    val growth: List<PetGrowthState>? = null,
+    val emotions: List<EmotionalState> = emptyList(),
 ) {
     val adoptedPets: Int get() = homes.count { it.adoptedAt > 0 }
 
@@ -112,7 +119,7 @@ data class ProgressBackup(
 
 object ProgressBackupCodec {
     const val FORMAT: String = "pixelpals-progress"
-    const val VERSION: Int = 2
+    const val VERSION: Int = 3
     private const val LEGACY_VERSION: Int = 1
 
     fun encode(backup: ProgressBackup): String {
@@ -133,6 +140,11 @@ object ProgressBackupCodec {
             .put("petProgress", (backup.petProgress ?: PetProgressBackup(0, 0, 0, 0)).toJson())
             .put("userName", backup.userName.orEmpty())
             .put("equippedCosmetics", JSONArray(backup.equippedCosmetics.orEmpty().map { it.toJson() }))
+        if (backup.growth != null) {
+            payload.put("growth", JSONArray(backup.growth.map { it.toJson() }))
+        }
+        val pending = backup.emotions.filter { it.effect(backup.exportedAt) != null }
+        if (pending.isNotEmpty()) payload.put("emotions", JSONArray(pending.map { it.toJson() }))
         val body = payload.toString()
         return JSONObject().put("checksum", sha256(body)).put("payload", payload).toString()
     }
@@ -144,7 +156,7 @@ object ProgressBackupCodec {
         require(root.getString("checksum") == sha256(payload.toString())) { "checksum" }
         require(payload.getString("format") == FORMAT) { "format" }
         val version: Long = payload.getLong("version")
-        require(version == LEGACY_VERSION.toLong() || version == VERSION.toLong()) { "version" }
+        require(version in LEGACY_VERSION.toLong()..VERSION.toLong()) { "version" }
         val legacy = version == LEGACY_VERSION.toLong()
         val rawSelectedPet = payload.getString("selectedPet")
         require(PetType.entries.any { it.name == rawSelectedPet } || isRetiredPetId(rawSelectedPet)) { "selectedPet" }
@@ -185,6 +197,13 @@ object ProgressBackupCodec {
                 .requireUnique("equippedCosmetics") { it.petId }
                 .filter { !isRetiredPetId(it.petId) }
         }
+        val growth = if (version >= 3L && payload.has("growth")) {
+            payload.rows("growth") { growthFrom(it) }
+                .requireUnique("growth") { it.petId }
+                .filter { !isRetiredPetId(it.petId) }
+        } else {
+            null
+        }
         val treasureCollection = if (legacy) {
             TreasureCollectionStateEntity()
         } else {
@@ -193,9 +212,15 @@ object ProgressBackupCodec {
                 treasures,
             )
         }
+        val exportedAt: Long = payload.getLong("exportedAt")
+            .also { require(it in 1L..ProgressBackupLimits.MAX_TIMESTAMP_MS) { "exportedAt" } }
+        val emotions = if (version >= 3L && payload.has("emotions")) {
+            payload.rows("emotions") { EmotionalState.fromJson(it) }
+                .requireUnique("emotions") { it.pet.name }
+                .filter { it.effect(exportedAt) != null }
+        } else emptyList()
         ProgressBackup(
-            exportedAt = payload.getLong("exportedAt")
-                .also { require(it in 1L..ProgressBackupLimits.MAX_TIMESTAMP_MS) { "exportedAt" } },
+            exportedAt = exportedAt,
             selectedPet = selectedPet,
             homes = homes,
             journal = journal,
@@ -212,6 +237,8 @@ object ProgressBackupCodec {
                 payload.text("userName").truncateToCodePoints(ProgressBackupLimits.MAX_NICKNAME)
             },
             equippedCosmetics = equippedCosmetics,
+            growth = growth,
+            emotions = emotions,
         )
     }.getOrNull()
 
@@ -438,7 +465,7 @@ object ProgressBackupCodec {
         .put("completedAt", completedAt).put("finalCollectorPetId", finalCollectorPetId)
 
     private fun treasureStateFrom(o: JSONObject): TreasureCollectionStateEntity {
-        val collector: String = o.text("finalCollectorPetId")
+        val collector: String = o.text("finalCollectorPetId").takeUnless(::isRetiredPetId).orEmpty()
         require(collector.isEmpty() || PetType.entries.any { it.name.lowercase() == collector }) {
             "finalCollectorPetId"
         }
@@ -475,5 +502,27 @@ object ProgressBackupCodec {
         val cosmeticId = o.text("cosmeticId")
         require(cosmeticId.isNotBlank()) { "cosmeticId" }
         return EquippedCosmeticBackup(petId = o.petId(), cosmeticId = cosmeticId)
+    }
+
+    private fun PetGrowthState.toJson() = JSONObject()
+        .put("petId", petId)
+        .put("stage", stage.id)
+        .put("careMask", careMask)
+        .put("startedAt", startedAt)
+        .put("evolvedAt", evolvedAt)
+        .apply { childhood?.let { put("childhood", it.name) } }
+
+    private fun growthFrom(o: JSONObject): PetGrowthState {
+        val stageId: String = o.text("stage")
+        require(PetStage.entries.any { it.id == stageId }) { "stage" }
+        val mask: Int = o.intIn("careMask", 0..GrowthRules.MAX_CARE_MASK)
+        return PetGrowthState(
+            petId = o.petId(),
+            stage = PetStage.fromId(stageId),
+            careMask = mask,
+            startedAt = o.timestamp("startedAt"),
+            evolvedAt = o.timestamp("evolvedAt"),
+            childhood = ChildhoodActivity.fromName(o.optString("childhood")),
+        )
     }
 }

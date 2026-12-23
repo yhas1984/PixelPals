@@ -25,14 +25,14 @@ import androidx.recyclerview.widget.RecyclerView
 import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.home.CompanionPreferences
-import com.pixelpals.app.feature.home.Other3dArtwork
 
 /**
  * Full-screen first-run companion carousel. One pet per page, playing that
- * pet's official resting animation (the same HomeSceneView REST state used in
- * Home: rest entry, breathing and dream bubble) on the visible page only, with
- * the static sprite as fallback. Adoption is reported through the Fragment
+ * pet's official BABY resting animation (the same HomeSceneView REST state used
+ * in Home: rest entry, breathing and dream bubble) on the visible page only, with
+ * the static baby icon as fallback. Adoption is reported through the Fragment
  * Result API so the home screen keeps owning persistence exactly as before.
  */
 class CompanionCarouselDialogFragment : DialogFragment() {
@@ -380,8 +380,7 @@ class CompanionCarouselDialogFragment : DialogFragment() {
 
             private fun showFallbackArtwork(pet: PetType) {
                 try {
-                    val portrait: android.graphics.Bitmap? = Other3dArtwork.portrait(itemView.context, pet)
-                    if (portrait != null) artwork.setImageBitmap(portrait) else artwork.setImageResource(pet.spriteResId)
+                    artwork.setImageResource(PetStageVisuals.iconRes(pet, onboardingStage(artwork.context, pet)))
                 } catch (_: Exception) {
                     artwork.setImageDrawable(null)
                 }

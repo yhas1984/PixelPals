@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="evolution_activity_label">Growing up</string>
+    <string name="evolution_loading">Getting the scene ready…</string>
+    <string name="evolution_saving">Saving…</string>
+    <string name="evolution_stage_pill_format">%1$s · %2$s</string>
+    <string name="evolution_stage_baby">Baby</string>
+    <string name="evolution_stage_adult">Adult</string>
+    <string name="evolution_grown_title">%1$s has grown up!</string>
+    <string name="evolution_grown_subtitle">Baby → Adult</string>
+    <string name="evolution_grown_content_description">%1$s has grown up! Baby to adult.</string>
+    <string name="evolution_unlocked_badge">New stage unlocked</string>
+    <string name="evolution_content_description">%1$s is growing up</string>
+    <string name="evolution_skip">Skip</string>
+    <string name="evolution_skip_content_description">Skip the animation</string>
+    <string name="evolution_continue">Continue</string>
+    <string name="evolution_retry">Try again</string>
+    <string name="evolution_close">Close</string>
+    <string name="evolution_error_save">We could not save the change. Please try again.</string>
+    <string name="evolution_error_not_ready">The requirements to grow are not met yet.</string>
+    <string name="evolution_error_unsupported">This companion cannot grow yet.</string>
+    <string name="evolution_error_load">We could not prepare the scene. Please try again.</string>
+</resources>

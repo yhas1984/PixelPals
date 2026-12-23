@@ -1,5 +1,1 @@
-PixelPals 2.6.7: menos pasos repetidos.
-· Desbloquea mascotas premium directamente en Compañeros.
-· Inicio es el único sitio para colocar decoración; la tienda es para comprar.
-· Accesos más claros a Compañeros y al álbum de tesoros.
-Gracias por cuidar a tus compañeros.
+Prueba interna: Corgi, Ginger y Lumi ya tienen identidad propia, emociones persistentes, historias de juego, rituales y recuerdos de infancia. Inicio y escritorio comparten la misma intención y el descanso consume mucho menos. La validación de convivencia en dispositivo continúa; no es la versión final.

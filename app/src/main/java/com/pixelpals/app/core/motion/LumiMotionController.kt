@@ -52,6 +52,7 @@ internal class LumiMotionController(
     private var walkTime = 0f
     private var walkDuration = 0f
     private var directionX = 1f
+    private var destination: Float? = null
     private var positionX = 0f
     private var positionY = 0f
     private var minX = 0f
@@ -66,8 +67,14 @@ internal class LumiMotionController(
 
     var mode: LumiMode = LumiMode.IDLE
         private set
+    val magicProgress: Float
+        get() = if (mode == LumiMode.MAGIC) stateTime / (spec.clip("magic")?.durationSeconds ?: 1f) else 0f
+    val socialProgress: Float
+        get() = if (mode == LumiMode.SOCIAL) stateTime / (spec.clip("front_social")?.durationSeconds ?: 1f) else 0f
+    val poseSeconds: Float get() = stateTime
 
     fun setSpec(nextSpec: LumiMotionSpec) {
+        destination = null
         spec = nextSpec
         activeClipId = "idle"
         mode = LumiMode.IDLE
@@ -108,7 +115,7 @@ internal class LumiMotionController(
         facingRight = directionX >= 0f,
     )
 
-    fun update(deltaSeconds: Float, shouldSleep: Boolean): LumiPose {
+    fun update(deltaSeconds: Float, shouldSleep: Boolean, waitForGame: Boolean = false): LumiPose {
         if (spec.clip(activeClipId) == null) return getPose()
         if (!initialized) {
             setPosition((minX + maxX) * 0.5f, maxY)
@@ -116,7 +123,10 @@ internal class LumiMotionController(
 
         val dt = deltaSeconds.coerceIn(0f, MAX_STEP_SECONDS)
         when (mode) {
-            LumiMode.IDLE -> updateIdle(dt, shouldSleep)
+            LumiMode.IDLE -> {
+                if (waitForGame && !shouldSleep) decisionTime += dt
+                updateIdle(dt, shouldSleep)
+            }
             LumiMode.WALK -> updateWalk(dt)
             LumiMode.SLEEP -> updateSleep(dt, shouldSleep)
             LumiMode.WAKE -> updateWake(dt)
@@ -127,6 +137,7 @@ internal class LumiMotionController(
 
     /** Starts the agreed alternating tap interaction and returns its clip id. */
     fun startInteraction(): String {
+        destination = null
         if (mode == LumiMode.SLEEP || mode == LumiMode.WAKE) {
             if (pendingInteractionClipId != null) return pendingInteractionClipId!!
             val clipId = if (nextInteractionIsMagic) "magic" else "front_social"
@@ -141,7 +152,22 @@ internal class LumiMotionController(
         return clipId
     }
 
+    /** Pequeña demostración de magia mientras está en reposo; no altera la alternancia de toques. */
+    fun startMagicFlourish(): Boolean {
+        if (mode != LumiMode.IDLE || spec.clip("magic") == null) return false
+        beginClip("magic", LumiMode.MAGIC)
+        return true
+    }
+
+    /** A quiet greeting preserves the user's next tap and the current heading. */
+    fun startSocialGreeting(): Boolean {
+        if (mode != LumiMode.IDLE || spec.clip("front_social") == null) return false
+        beginClip("front_social", LumiMode.SOCIAL)
+        return true
+    }
+
     fun reset() {
+        destination = null
         mode = LumiMode.IDLE
         activeClipId = "idle"
         stateTime = 0f
@@ -152,6 +178,12 @@ internal class LumiMotionController(
         walkTime = 0f
         positionX = positionX.coerceIn(minX, maxX)
         positionY = positionY.coerceIn(minY, maxY)
+    }
+
+    fun holdIdle(seconds: Float) {
+        if (mode != LumiMode.IDLE) return
+        stateTime = 0f
+        decisionTime = seconds
     }
 
     private fun updateIdle(dt: Float, shouldSleep: Boolean) {
@@ -174,16 +206,50 @@ internal class LumiMotionController(
         }
     }
 
+    /** A guided walk keeps the regular turn clip and doesn't consume the next touch. */
+    fun visitSpot(fraction: Float) {
+        if (mode != LumiMode.IDLE || spec.clip("walk") == null || !fraction.isFinite()) return
+        val target = minX + fraction.coerceIn(0f, 1f) * (maxX - minX)
+        if (kotlin.math.abs(target - positionX) < 1f) return
+        destination = target
+        if ((target - positionX) * directionX < 0f && spec.clip("turn") != null) {
+            beginClip("turn", LumiMode.TURN)
+        } else beginVisit()
+    }
+
+    fun cancelVisit() {
+        if (destination == null) return
+        destination = null
+        if (mode == LumiMode.WALK) walkDuration = walkTime
+    }
+
+    private fun beginVisit() {
+        val target = destination ?: return
+        directionX = if (target > positionX) 1f else -1f
+        walkTime = 0f
+        walkDuration = 10f
+        beginClip("walk", LumiMode.WALK)
+    }
+
     private fun updateWalk(dt: Float) {
         stateTime += dt
         walkTime += dt
         positionX += directionX * walkSpeed() * dt
+        val target = destination?.coerceIn(minX, maxX)
+        if (target != null && (target - positionX) * directionX <= 0f) {
+            positionX = target
+            destination = null
+            beginClip("idle", LumiMode.IDLE)
+            return
+        }
         if (positionX <= minX || positionX >= maxX) {
+            destination = null
             positionX = positionX.coerceIn(minX, maxX)
             beginClip("turn", LumiMode.TURN)
             return
         }
         if (walkTime >= walkDuration) {
+            destination = null
             beginClip("idle", LumiMode.IDLE)
             decisionTime = randomRange(1.4f, 3.8f)
         }
@@ -241,6 +307,7 @@ internal class LumiMotionController(
             LumiMode.HOP_UP -> beginClip("hop_down", LumiMode.HOP_DOWN)
             LumiMode.TURN -> {
                 directionX *= -1f
+                if (destination != null) return beginVisit()
                 beginClip("idle", LumiMode.IDLE)
                 decisionTime = randomRange(1.2f, 2.8f)
             }
@@ -280,6 +347,10 @@ internal class LumiMotionController(
         val clip = spec.clip(activeClipId) ?: return 0
         if (clip.frames.isEmpty()) return 0
         if (mode == LumiMode.WAKE) return clip.frames[wakeFrameCursor.coerceIn(0, clip.frames.lastIndex)]
+        if (clip.frames.size == 4 && clip.frameDurationSeconds == .9f) {
+            if (mode == LumiMode.IDLE) return clip.frames[BodyMotion.lumiIdleFrame(stateTime)]
+            if (mode == LumiMode.SOCIAL) return clip.frames[BodyMotion.lumiGreetingFrame(stateTime)]
+        }
         val frame = (stateTime / clip.frameDurationSeconds).toInt()
         return clip.frames[if (clip.loop) frame % clip.frames.size else frame.coerceAtMost(clip.frames.lastIndex)]
     }

@@ -6,12 +6,35 @@ import org.junit.Test
 
 class LumiMotionControllerTest {
     @Test
+    fun waitingForTheUserFinishesTheStarAndStillAllowsSleep() {
+        val controller = controller()
+        assertTrue(controller.startMagicFlourish())
+        repeat(540) {
+            controller.update(1f / 60f, shouldSleep = false, waitForGame = true)
+            assertTrue(controller.mode == LumiMode.MAGIC || controller.mode == LumiMode.IDLE)
+        }
+        assertEquals(LumiMode.IDLE, controller.mode)
+        controller.update(1f / 60f, shouldSleep = true, waitForGame = true)
+        assertEquals(LumiMode.SLEEP, controller.mode)
+    }
+
+    @Test
     fun interactionsAlternateBetweenSocialAndMagic() {
         val controller = controller()
 
         assertEquals("front_social", controller.startInteraction())
         controller.update(1f, shouldSleep = false)
         assertEquals("magic", controller.startInteraction())
+    }
+
+    @Test
+    fun magicFlourishRunsOnceFromIdleAndReturnsToIdle() {
+        val controller = controller()
+        assertTrue(controller.startMagicFlourish())
+        assertEquals(LumiMode.MAGIC, controller.mode)
+        assertTrue("No debe encadenar otra magia mientras se está ejecutando", !controller.startMagicFlourish())
+        advance(controller, .5f, 60)
+        assertEquals(LumiMode.IDLE, controller.mode)
     }
 
     @Test

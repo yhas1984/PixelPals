@@ -29,7 +29,10 @@ TARGET_VISIBLE_SIZE = 320
 COLUMNS = 8
 ROWS = 5
 ALPHA_THRESHOLD = 12
-BACKGROUND_DISTANCE = 72.0
+# 28 removes the flat white board without eating Lumi's cream fur or the teal
+# tail orb. The previous 72 distance matched those pale/coloured regions and
+# flooded them from the board border, leaving transparent cuts in walk/turn.
+BACKGROUND_DISTANCE = 28.0
 
 FRAME_NAMES = (
     *(f"idle_{index:02d}" for index in range(4)),

@@ -1,5 +1,12 @@
 package com.pixelpals.app.data.backup
 
+import com.pixelpals.app.core.stage.PetGrowthState
+import com.pixelpals.app.core.care.scene.CareSceneOrigin
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.feature.home.CompanionEmotion
+import com.pixelpals.app.feature.home.EmotionalState
+import com.pixelpals.app.core.stage.ChildhoodActivity
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.database.DailyTaskStateEntity
@@ -7,6 +14,7 @@ import com.pixelpals.app.database.PetBondEntity
 import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.database.TreasureCollectionStateEntity
 import com.pixelpals.app.database.TreasureItem
+import com.pixelpals.app.feature.treasure.TreasureCatalog
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -18,6 +26,30 @@ import org.junit.Test
 import java.security.MessageDigest
 
 class ProgressBackupCodecTest {
+    @Test fun onlyLiveEmotionsSurviveAndOlderFormatsStartNeutral() {
+        val now = sample().exportedAt
+        val recent = EmotionalState(PetType.CORGI, CompanionEmotion.EXCITED,
+            CareSceneOrigin.ROOM, .8f, now - 240_000L, "play-1")
+        val snapshot = sample().copy(emotions = listOf(recent,
+            recent.copy(pet = PetType.GINGER, startedAt = now - 3_600_000L),
+            recent.copy(pet = PetType.LUMI, startedAt = now + 1)))
+        val encoded = ProgressBackupCodec.encode(snapshot)
+        assertEquals(listOf(recent), requireNotNull(ProgressBackupCodec.decode(encoded)).emotions)
+        val payload = payloadOf(encoded)
+        assertEquals(1, payload.getJSONArray("emotions").length())
+        payload.put("version", 2)
+        assertTrue(requireNotNull(ProgressBackupCodec.decode(rewrap(payload))).emotions.isEmpty())
+        val legacy = ProgressBackupCodec.encode(sample())
+        assertTrue(requireNotNull(ProgressBackupCodec.decode(legacy)).emotions.isEmpty())
+    }
+
+    @Test fun duplicateEmotionsCannotBeAssignedToOneCompanion() {
+        val recent = EmotionalState(PetType.GINGER, CompanionEmotion.CLOSE, CareSceneOrigin.OVERLAY,
+            1f, sample().exportedAt, "pet-1")
+        val encoded = ProgressBackupCodec.encode(sample().copy(emotions = listOf(recent, recent)))
+        assertNull(ProgressBackupCodec.decode(encoded))
+    }
+
     private fun sample() = ProgressBackup(
         exportedAt = 1_700_000_000_000,
         selectedPet = "MOKI",
@@ -41,7 +73,20 @@ class ProgressBackupCodecTest {
         petProgress = PetProgressBackup(120, 30, 7, 1),
         userName = "Youssef",
         equippedCosmetics = listOf(EquippedCosmeticBackup("moki", "aura_stars")),
+        growth = listOf(
+            PetGrowthState("corgi", PetStage.BABY, careMask = 7, startedAt = 100, evolvedAt = 0),
+            PetGrowthState("moki", PetStage.ADULT, careMask = 31, startedAt = 50, evolvedAt = 200),
+        ),
     )
+
+    @Test fun childhoodActivitySurvivesExportAndOldBackupsHaveNoInventedMemories() {
+        val original = sample().copy(growth = listOf(PetGrowthState("ginger", PetStage.ADULT,
+            31, 100, 1_000_000_000, ChildhoodActivity.PLAY)))
+        val decoded = requireNotNull(ProgressBackupCodec.decode(ProgressBackupCodec.encode(original)))
+        assertEquals(original.growth, decoded.growth)
+        val legacy = requireNotNull(ProgressBackupCodec.decode(ProgressBackupCodec.encode(sample())))
+        assertTrue(requireNotNull(legacy.growth).all { it.childhood == null })
+    }
 
     private fun payloadOf(encoded: String): JSONObject = JSONObject(encoded).getJSONObject("payload")
 
@@ -53,6 +98,48 @@ class ProgressBackupCodecTest {
             .digest(normalized.toString().toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
         return JSONObject().put("checksum", checksum).put("payload", normalized).toString()
+    }
+
+    @Test
+    fun `retired collectors lose only their attribution in completed v2 and v3 collections`() {
+        val treasures = TreasureCatalog.all.map { TreasureItem(it.emoji, 1, 10, 20, 1) }
+        for (collector in listOf("jelly", "nube_michi", "piru")) {
+            val collection = TreasureCollectionStateEntity(
+                lastRewardedMilestone = treasures.size,
+                completedAt = 1234L,
+                finalCollectorPetId = collector,
+            )
+            val backup = sample().copy(treasures = treasures, treasureCollection = collection)
+            for (version in 2..3) {
+                val payload = payloadOf(ProgressBackupCodec.encode(backup)).put("version", version)
+                if (version == 2) payload.remove("growth")
+                val decoded = requireNotNull(ProgressBackupCodec.decode(rewrap(payload))) { "$collector v$version" }
+                assertEquals(collection.copy(finalCollectorPetId = ""), decoded.treasureCollection)
+                assertEquals(treasures, decoded.treasures)
+                assertEquals(backup.homes, decoded.homes)
+            }
+        }
+    }
+
+    @Test
+    fun `journal export keeps the latest expedition per pet and destination within the cap`() {
+        val expeditions = listOf(
+            CompanionJournalEntity("old", "corgi", "expedition", "night", 1),
+            CompanionJournalEntity("night", "corgi", "expedition", "night", 2),
+            CompanionJournalEntity("forest", "corgi", "expedition", "forest", 3),
+            CompanionJournalEntity("ginger", "ginger", "expedition", "night", 4),
+            CompanionJournalEntity("unknown", "lumi", "expedition", "unknown", 5),
+        )
+        val visits = List(2_000) { CompanionJournalEntity("care:$it", "lumi", "care", "feed", 10L + it) }
+        val recent = CompanionJournalEntity("recent", "lumi", "expedition", "meadow", 3000)
+        val exported = (expeditions + visits + recent).forBackupExport()
+        assertEquals(2_000, exported.size)
+        assertEquals("recent", exported.first().id)
+        assertEquals("care:4", exported[1_996].id)
+        assertEquals(listOf("ginger", "forest", "night"), exported.takeLast(3).map { it.id })
+        assertTrue(exported.zipWithNext().all { (first, second) -> first.occurredAt > second.occurredAt })
+        val encoded = ProgressBackupCodec.encode(sample().copy(journal = exported))
+        assertEquals(exported, ProgressBackupCodec.decode(encoded)?.journal)
     }
 
     @Test
@@ -69,6 +156,7 @@ class ProgressBackupCodecTest {
         assertEquals(sample().petProgress, decoded.petProgress)
         assertEquals("Youssef", decoded.userName)
         assertEquals(sample().equippedCosmetics, decoded.equippedCosmetics)
+        assertEquals(sample().growth, decoded.growth)
 
         // Currency and the wallet row never travel.
         assertTrue(decoded.bonds.none { it.petId == ProgressBackup.WALLET_ID })
@@ -118,6 +206,17 @@ class ProgressBackupCodecTest {
         assertNull(decoded.petProgress)
         assertNull(decoded.userName)
         assertNull(decoded.equippedCosmetics)
+        assertNull(decoded.growth)
+    }
+
+    @Test
+    fun `legacy v2 files do not invent a growth stage`() {
+        val payload = payloadOf(ProgressBackupCodec.encode(sample()))
+        payload.put("version", 2)
+        payload.remove("growth")
+        val decoded = requireNotNull(ProgressBackupCodec.decode(rewrap(payload)))
+        assertNull(decoded.growth)
+        assertEquals(sample().equippedCosmetics, decoded.equippedCosmetics)
     }
 
     @Test
@@ -157,7 +256,7 @@ class ProgressBackupCodecTest {
             bonds.put(JSONObject(bonds.getJSONObject(0).toString()).put("petId", "wallet"))
         }
         rejects { payload -> payload.getJSONArray("treasures").getJSONObject(0).put("count", -1) }
-        rejects { payload -> payload.put("version", 3) }
+        rejects { payload -> payload.put("version", 4) }
         rejects { payload -> payload.remove("treasureCollection") }
     }
 

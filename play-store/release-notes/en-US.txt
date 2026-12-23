@@ -1,5 +1,1 @@
-PixelPals 2.6.7: fewer repeated steps.
-· Unlock premium pets directly in Pals.
-· Home is now the only place to place decorations; the store is for buying.
-· Clearer access to Pals and the treasure album.
-Thanks for caring for your companions.
+Internal test: Corgi, Ginger and Lumi now have their own identity, lasting moods, play stories, rituals and childhood memories. Home and desktop share the same intent, and resting uses much less CPU. Real-device field validation continues; this is not the final release.

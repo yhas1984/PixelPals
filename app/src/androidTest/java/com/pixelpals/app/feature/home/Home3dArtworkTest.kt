@@ -4,18 +4,78 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.database.HomeDecorationEntity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 /** Guards the raster home/object pass: assets must resolve and render for every pet. */
 class Home3dArtworkTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test fun nightCompositionMatchesLiveTintAndClearsAtDawnOrWhenChangingRooms(): Unit = runBlocking {
+        withContext(Dispatchers.Main) {
+            val view = HomeSceneView(context)
+            val expected = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
+            val output = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
+            val layer = HomeSceneView::class.java.getDeclaredField("nightLayer").apply { isAccessible = true }
+            val art = HomeSceneView::class.java.getDeclaredField("art3d").apply { isAccessible = true }
+            val draw = HomeSceneView::class.java.getDeclaredMethod("drawBackground", Canvas::class.java)
+                .apply { isAccessible = true }
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            try {
+                for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+                    view.reviewHour = 20
+                    view.loadPet(pet)
+                    val assets = art.get(view) as Home3dArtwork
+                    val source = Canvas(expected)
+                    fun checkPixels(night: Boolean) {
+                        source.drawBitmap(requireNotNull(assets.backdrop), null, RectF(0f, 0f, 1000f, 760f), paint)
+                        assets.catTree?.let {
+                            source.drawBitmap(it, null, RectF(GingerCatTree.IMAGE_LEFT, GingerCatTree.IMAGE_TOP,
+                                GingerCatTree.IMAGE_RIGHT, GingerCatTree.IMAGE_BOTTOM), paint)
+                        }
+                        if (night) source.drawRect(0f, 0f, 1000f, 760f, Paint().apply { color = 0x5523304D })
+                        draw.invoke(view, Canvas(output))
+                        assertTrue("$pet hour ${view.reviewHour}", expected.sameAs(output))
+                    }
+                    val first = requireNotNull(layer.get(view))
+                    checkPixels(true)
+                    view.reviewHour = 6
+                    assertTrue(first === layer.get(view))
+                    checkPixels(true)
+                    view.reviewHour = 7
+                    assertEquals(null, layer.get(view))
+                    checkPixels(false)
+                    view.reviewHour = 19
+                    checkPixels(false)
+                    view.reviewHour = 20
+                    checkPixels(true)
+                    view.environment = HomeEnvironment.GARDEN
+                    assertEquals(null, layer.get(view))
+                    view.environment = HomeEnvironment.COZY
+                    withTimeout(3_000) { while (layer.get(view) == null) delay(10) }
+                    checkPixels(true)
+                    view.releasePet()
+                    assertEquals(null, layer.get(view))
+                }
+            } finally {
+                view.releasePet()
+                expected.recycle()
+                output.recycle()
+            }
+        }
+    }
 
     @Test fun everyPetResolvesAll3dAssets() {
         runBlocking {
@@ -29,6 +89,18 @@ class Home3dArtworkTest {
                 for (item in DecorationCatalog.all) assertNotNull(pet.name + "/" + item.id, art.decorationBitmap(item.id))
             }
         }
+    }
+
+    @Test fun gingerCatTreeGapIsTransparent() {
+        val art = runBlocking { Home3dArtwork.load(context, PetType.GINGER) }
+        val tree = requireNotNull(art.catTree)
+        // Gap between the middle platform and the cat house must show the room behind it.
+        for (fx in listOf(.40f, .46f, .52f, .58f)) for (fy in listOf(.50f, .525f, .55f)) {
+            val x: Int = (tree.width * fx).toInt()
+            val y: Int = (tree.height * fy).toInt()
+            assertEquals("opaque gap pixel at $x,$y", 0, Color.alpha(tree.getPixel(x, y)))
+        }
+        assertTrue("the tree furniture must stay opaque", Color.alpha(tree.getPixel((tree.width * .5f).toInt(), (tree.height * .10f).toInt())) > 200)
     }
 
     @Test fun renderAll3dHomes() {

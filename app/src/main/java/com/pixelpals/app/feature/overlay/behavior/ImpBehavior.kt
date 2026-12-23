@@ -6,6 +6,8 @@ import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.roundToInt
 import com.pixelpals.app.core.motion.PetRandom
+import com.pixelpals.app.core.visuals.PetStageVisuals
+import android.view.View
 
 /**
  * ImpBehavior — Diablillo Travieso.
@@ -56,7 +58,18 @@ class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : BaseB
     override val resourceIds = listOf(R.drawable.diablillo_0, R.drawable.diablillo_1, R.drawable.diablillo_2, R.drawable.diablillo_3, R.drawable.diablillo_4, R.drawable.diablillo_5, R.drawable.diablillo_6, R.drawable.diablillo_7, R.drawable.diablillo_8, R.drawable.diablillo_9)
 
     init {
-        loadFramesAsync()
+        if (hasStageFrameAtlas()) loadSpriteSheetAssetAsync("pets/diablillo/diablillo_frames.json") else loadFramesAsync()
+    }
+
+    private fun hasStageFrameAtlas(): Boolean {
+        val petType = bridge.petType ?: return false
+        val context = (bridge as? View)?.context ?: return false
+        val path = PetStageVisuals.stageAssetPath(petType, bridge.petStage, "pets/diablillo/diablillo_frames.json")
+        return try {
+            context.assets.open(path).use { true }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private enum class ImpState { FLYING, CLIMBING, DASHING }

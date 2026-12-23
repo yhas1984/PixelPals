@@ -27,7 +27,7 @@
     <string name="onboarding_carousel_hint">Swipe to meet them all. No account needed — you can change their name afterwards.</string>
     <string name="onboarding_pet_description">%1$s. %2$s Companion %3$d of %4$d. Swipe to see the next companion, or tap Adopt to choose %1$s.</string>
     <string name="onboarding_pet_description_last">%1$s. %2$s Companion %3$d of %4$d. Tap Adopt to choose %1$s.</string>
-    <string name="onboarding_personality_bloop">A shy little ghost who floats beside you and fades when startled.</string>
+    <string name="onboarding_personality_bloop">A mischievous, tender little ghost who hides, pops up and tries to startle you with a soft Boo!</string>
     <string name="onboarding_personality_corgi">An energetic explorer corgi, loyal and ready for every adventure.</string>
     <string name="onboarding_personality_ginger">A curious, affectionate kitten who loves a calm, sunny home.</string>
     <string name="onboarding_personality_patito">A curious little duck. Quack quack — everything is worth a look.</string>

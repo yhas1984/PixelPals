@@ -7,6 +7,7 @@ import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.feature.home.HomeSceneView
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Renders the official REST preview used by the onboarding carousel for every
+ * Renders the official BABY REST preview used by the onboarding carousel for every
  * base companion, in normal and reduced-motion modes, and saves review PNGs.
  * Uses a detached HomeSceneView in its preview mode; no user data or prefs are
  * changed.
@@ -32,8 +33,8 @@ class OnboardingRestPreviewTest {
         val output = File(context.cacheDir, "onboarding-rest-review").apply { mkdirs() }
         for (pet in OnboardingCarouselPolicy.pages) {
             val scene = prepareScene()
-            withContext(Dispatchers.Main.immediate) { scene.loadPet(pet) }
-            val pixels = renderAndCount(scene, output, pet.name.lowercase() + "-rest")
+            withContext(Dispatchers.Main.immediate) { scene.loadPet(pet, PetStage.BABY) }
+            val pixels = renderAndCount(scene, output, pet.name.lowercase() + "-baby-rest")
             assertTrue("$pet must be in the official REST state", scene.isRestingPreview)
             assertTrue("$pet rest preview rendered an empty frame ($pixels px)", pixels > 1_000)
         }
@@ -44,8 +45,8 @@ class OnboardingRestPreviewTest {
         val output = File(context.cacheDir, "onboarding-rest-review").apply { mkdirs() }
         for (pet in OnboardingCarouselPolicy.pages) {
             val scene = prepareScene(reducedMotion = true)
-            withContext(Dispatchers.Main.immediate) { scene.loadPet(pet) }
-            val pixels = renderAndCount(scene, output, pet.name.lowercase() + "-rest-reduced")
+            withContext(Dispatchers.Main.immediate) { scene.loadPet(pet, PetStage.BABY) }
+            val pixels = renderAndCount(scene, output, pet.name.lowercase() + "-baby-rest-reduced")
             assertTrue("$pet reduced-motion rest preview must stay in REST", scene.isRestingPreview)
             assertTrue("$pet reduced-motion rest preview rendered an empty frame ($pixels px)", pixels > 1_000)
         }

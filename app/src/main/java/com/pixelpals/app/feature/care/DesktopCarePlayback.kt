@@ -11,7 +11,8 @@ interface DesktopCarePlayback {
     val isActive: Boolean
     val isMovingPet: Boolean
 
-    fun start(action: CareSceneAction, facingLeft: Boolean, fetchPlan: CorgiFetchPlan? = null): Unit
+    fun start(action: CareSceneAction, facingLeft: Boolean, fetchPlan: CorgiFetchPlan? = null,
+              answersSignal: Boolean = false): Unit
     fun advance(deltaSeconds: Float): Unit
     fun draw(canvas: Canvas, spriteSize: Int, baselineOffsetY: Float = spriteSize * .46f, colorFilter: ColorFilter? = null): Boolean
     fun cancel(): Unit

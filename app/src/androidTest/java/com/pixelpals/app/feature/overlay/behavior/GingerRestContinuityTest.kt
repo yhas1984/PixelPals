@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.feature.home.CompanionMotion
@@ -103,7 +104,7 @@ class GingerRestContinuityTest {
     }
 
     @Test fun scheduleAndInputRetainTheExactReachedPose(): Unit = withPet { bridge, behavior ->
-        val home: HomeLocomotion = runBlocking { HomeLocomotion.load(context, PetType.GINGER) }
+        val home: HomeLocomotion = runBlocking { HomeLocomotion.load(context, PetType.GINGER, PetStage.ADULT) }
         instrumentation.runOnMainSync {
             for (frame: Int in listOf(0, 16, 19, 20, 21)) {
                 behavior.onScheduledSleepInterrupted(frame)

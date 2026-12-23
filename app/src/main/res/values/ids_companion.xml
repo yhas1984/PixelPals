@@ -5,6 +5,10 @@
     <item name="petNameDraft" type="id" />
     <item name="petNameHelp" type="id" />
     <item name="companionScene" type="id" />
+    <item name="companionRoomPlay" type="id" />
+    <item name="companionNeed" type="id" />
+    <item name="companionInspect" type="id" />
+    <item name="desktopCatchStar" type="id" />
     <item name="companionCare" type="id" />
     <item name="companionSettings" type="id" />
     <item name="settingsBack" type="id" />

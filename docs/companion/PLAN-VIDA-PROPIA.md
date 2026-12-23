@@ -1,0 +1,221 @@
+# PixelPals · Plan de identidad y vida propia
+
+**Objetivo** — Que el usuario pueda reconocer a Corgi, Ginger y Lumi por sus decisiones y percibir que cada uno recuerda cómo han pasado el tiempo juntos. La experiencia debe mantener esa continuidad al pasar de Inicio al escritorio y al crecer de bebé a adulto.
+
+**En curso** — [Fase 5 y validación prolongada](FASE-5-VALIDACION.md). Las pruebas de convivencia y autonomía siguen abiertas. Se evalúan [las tres identidades](FASE-1-IDENTIDAD.md), [los estados emocionales](FASE-2-ESTADOS-EMOCIONALES.md), [las historias emergentes](FASE-3-HISTORIAS.md) y [los rituales exclusivos](FASE-4-RITUALES.md).
+
+| Orden | Fase propuesta | Resultado que debería percibirse |
+| --- | --- | --- |
+| 1 | Diferenciación profunda | Ante la misma situación, cada mascota decide y se expresa de una forma reconocible. |
+| 2 | Estados emocionales persistentes | Una experiencia reciente influye en el siguiente encuentro, incluso al cambiar de vista. |
+| 3 | Historias emergentes | Las acciones forman pequeñas escenas que pueden resolverse solas o con el usuario. |
+| 4 | Rituales exclusivos | Un hábito compartido acaba teniendo una expresión propia de esa mascota. |
+| 5 | Validación prolongada | La compañía resulta natural durante días y su coste se mide en condiciones reales. |
+| Después | Ampliación del catálogo | Moki, Taro y Patito abren la segunda tanda. Después se incorporan las seis mascotas restantes. |
+
+Las cinco fases son propuestas de trabajo. Las casillas pendientes sirven para seguir su implementación. Los ejemplos y umbrales nuevos son decisiones de diseño que se deben contrastar en el móvil.
+
+## Punto de partida
+
+La referencia es la rama `feat/bebes-evolucion`, con el commit `e373db8` de la prueba interna 2.7.17 (52) y los cambios locales posteriores. La instalación debug y la versión interna pueden mostrar el mismo número aunque contengan cambios diferentes. Cada informe de pruebas debe identificar la compilación utilizada.
+
+### Fases anteriores que se aprovecharán
+
+La tabla recoge capacidades presentes en el código local. Cada fila indica qué conservar y cómo volver a comprobarlo. Hay diferencias de cobertura entre especies, etapas y vistas.
+
+| Fase anterior | Base disponible | Comprobación al ampliar |
+| --- | --- | --- |
+| 1. Identidad visual, crecimiento y juego | Arte bebé y adulto, pelota de Corgi, ovillo de Ginger y estrella de Lumi. | Mantener el tamaño, el contacto con el suelo y los objetos propios al cambiar de pose. |
+| 2. Vínculo emocional | `CompanionBond` y `CompanionGreetings` usan vínculo y cuidados previos. | Una mascota nueva y una conocida reaccionan de forma distinta al reencuentro. |
+| 3. Iniciativa emocional | `CompanionInitiative` e `InvitationMemory` coordinan propuestas de juego y cariño. | Ignorar una propuesta permite que termine sin insistencia al cambiar de vista. |
+| 4. Memoria emocional a largo plazo | `CompanionMemory` y `EmotionalHistory` recuperan experiencias reales del diario. | Una invitación ignorada o una animación autónoma nunca se registra como cuidado. |
+| 5. Personalidad evolutiva | `LearnedPersonality` aprende tendencias de juego, afecto y calma. | El carácter cambia gradualmente y cada mascota mantiene su propio historial. |
+| 6. Vida cotidiana autónoma | `DailyRoutine` combina paseo, inspección, juego, contacto y reposo. | Con poca energía se elige una secuencia tranquila. |
+| 7. Expresividad corporal avanzada | `BodyMotion`, `BodyRig` y `BodyLanguage` coordinan respiración, postura y gestos. | Mantener las patas de Corgi apoyadas, aislar la cola de Ginger y conservar el orbe de Lumi. |
+| 8. Interacción emocional contextual | `ContextReactions` responde a caricias, regreso, arrastre y fin del juego. | Distinguir un toque de una caricia y de un arrastre sin abrir cuidados por error. |
+| 9. Comunicación no verbal avanzada | `CompanionSignals` presenta necesidades y sugerencias mediante gestos. | Una necesidad vigente tiene prioridad y la señal desaparece al resolverse. |
+| 10. Reciprocidad y continuidad del vínculo | `CompanionResponses` comparte una reacción reciente entre vistas. | Un agradecimiento puede continuar en la otra vista sin duplicar la recompensa. |
+| 11. Interacción avanzada con el entorno | `RoomDiscovery`, `DesktopDiscovery` y las preferencias de ubicación permiten explorar objetos. | Si desaparece el objeto, abandonar la visita sin quedarse mirando al vacío. |
+| 12. Aprendizaje de hábitos y rutinas compartidas | `SharedHabits` y `HabitSchedule` reconocen patrones por días y franjas horarias. | Repetir un cuidado muchas veces en un día no equivale a varios días de hábito. |
+| 13. Iniciativa espontánea y momentos especiales | `SpecialMoments` contempla aniversarios, muestras de afecto y juegos redescubiertos. | Un mismo acontecimiento solo se presenta una vez aunque se abran ambas vistas. |
+| 14. Evolución emocional de bebé a adulto | `EmotionalGrowth`, el diario y `PetGrowthStore` permiten conservar un recuerdo de infancia. | El adulto conserva el progreso. Los perfiles antiguos sin datos de infancia siguen siendo válidos. |
+| 15. Consolidación y naturalidad | Las rutinas evitan repeticiones, protegen el último gesto y ceden ante la interacción directa. | Revisar el cierre de las secuencias, las transparencias de Lumi y la desaparición de la nube del escritorio. |
+
+**Evidencia local disponible.** En la última corrección de Ginger y Corgi pasaron 587 pruebas JVM de debug, 576 de release y 63 instrumentadas seleccionadas. La prueba previa de naturalidad simuló 20 minutos por mascota y dibujó un minuto real por mascota con ambas vistas en un proceso instrumentado. Quedan por medir el consumo cotidiano sin USB y el comportamiento durante varios días. Estas cifras corresponden a ejecuciones anteriores y no certifican toda la batería instrumentada.
+
+## Reglas comunes a las próximas fases
+
+- **Una decisión compartida.** La lógica elige la intención de la mascota. [Inicio][room] y [escritorio][desktop] la representan con los recursos que tienen disponibles. Una invitación ya presentada conserva su plazo al cambiar de vista.
+- **Prioridades claras.** Respetar primero las interrupciones del usuario, los cuidados en curso, la salud y el descanso. A continuación atender las respuestas pendientes y los acontecimientos especiales. Dejar las invitaciones, historias y gestos de ambiente para cuando haya espacio.
+- **Relación sin presión.** La ausencia y el rechazo de una invitación nunca descuentan vínculo, recursos ni progreso. Las animaciones espontáneas no conceden premios ni simulan cuidados.
+- **Crecimiento compatible.** Preservar el diario, los nombres, los objetos, las compras y los requisitos de evolución. El usuario decide cuándo crecer. Ambas etapas mantienen acceso a las actividades.
+- **Accesibilidad.** Con movimiento reducido, comunicar la intención con una pose estable y una descripción accesible. Evitar destellos repetidos. Conservar los controles y textos en español e inglés.
+- **Privacidad y rendimiento.** Usar únicamente eventos locales de PixelPals. Evitar tareas en segundo plano para simular vida, escrituras por fotograma y ventanas táctiles mayores. Reutilizar el arte actual y crear recursos solo para gestos que falten.
+
+## Fase 1 · Diferenciación profunda
+
+**Pregunta de aceptación.** Con la misma energía, el mismo vínculo y la misma hora, ¿se puede deducir quién está actuando por lo que hace?
+
+| Situación | Corgi · leal y entusiasta | Ginger · independiente y selectiva | Lumi · sensible y exploradora |
+| --- | --- | --- | --- |
+| Regreso tras una ausencia | Se acerca, mueve la cola y espera una respuesta. | Observa, parpadea y decide si acercarse. | Orienta el orbe hacia el usuario y saluda con una pata. |
+| Tiene ganas de jugar | Busca la pelota y alterna la mirada entre ella y el usuario. | Acecha el ovillo y espera a que se mueva. | Descubre un destello y propone seguirlo. |
+| El usuario acaricia dos veces | Se queda cerca y responde con la cola. | Entrecierra los ojos y se acomoda si tiene confianza. | El orbe emite un pulso suave y recupera su brillo habitual. |
+| No recibe respuesta | Guarda la pelota o se tumba cerca. | Retoma su aseo o visita un rincón. | Deja que la estrella se apague y sigue explorando. |
+| Tiene poca energía | Prefiere descansar cerca del usuario. | Busca un sitio tranquilo y se recoge. | Atenúa la luz y se acomoda. |
+
+### Implementación
+
+- [x] Registrar las cinco situaciones de partida en las dos vistas mediante secuencias de seis capturas. Documentar las diferencias por especie.
+- [x] Separar la identidad de especie, las tendencias aprendidas y la etapa. Conservar las preferencias de [CompanionBond][bond], [LearnedPersonality][personality] y [DailyRoutine][routine].
+- [x] Diferenciar el juego con respuesta y sin respuesta. Aprovechar `CorgiBallPlay`, `GingerYarnPlay`, `RoutineToy` y `LumiDesktopStar`. Si falta el objeto, usar una mirada o una pose breve.
+- [x] Extender el patrón al reencuentro, la caricia y el cansancio. Variar pausas y decisiones de forma acotada.
+- [x] Aprovechar los objetos colocados en Inicio y respetar los límites de la ventana táctil y el teclado en escritorio.
+- [x] Comprobar los límites de recorrido de los bebés y la conservación de preferencias al crecer.
+- [x] Registrar las cinco escenas en vídeo y revisar fotogramas intermedios en ambas vistas.
+- [ ] Completar la prueba humana de reconocimiento y valorar el ritmo a tamaño real.
+
+**Entrega y cierre.** Una ficha por especie, una grabación por situación y pruebas deterministas. Revisar las 60 combinaciones de cinco situaciones, tres mascotas, dos etapas y dos vistas. Para las situaciones de juego comprobar también las dos respuestas posibles. Pedir a quien evalúe que identifique la mascota a partir de una descripción de sus acciones sin nombre ni imagen. Si solo la reconoce por el juguete, revisar el ritmo y la decisión.
+
+## Fase 2 · Estados emocionales persistentes
+
+**Objetivo.** Que la visita siguiente conserve algo de lo que acaba de ocurrir y que ese efecto se disipe de forma natural.
+
+El código guarda una interacción reciente durante tres minutos y contempla un agradecimiento durante los primeros 45 segundos en [CompanionResponses][responses]. La [implementación de la fase 2](FASE-2-ESTADOS-EMOCIONALES.md) conserva estos plazos y añade una decisión compartida por ambas vistas.
+
+- [x] Definir serenidad, entusiasmo, curiosidad y cercanía. Usar un estado neutro cuando falte información.
+- [x] Derivar el estado de acontecimientos confirmados sin inferir el ánimo del usuario.
+- [x] Guardar por mascota el estado, su intensidad, el instante de origen, la vista y la referencia al último evento procesado.
+- [x] Calcular la intensidad al decidir, con una vigencia de 15 a 60 minutos. Comprobar fechas futuras, ausencias largas y cambios de reloj.
+- [x] Aplicar el efecto a una única decisión de rutina. Mantener intactos hambre, higiene, energía, enfermedad y vínculo.
+- [x] Restaurar en neutro las copias antiguas. Omitir estados caducados y separar los perfiles de mascotas distintas.
+
+**Entrega y cierre.** Probar juego en Inicio seguido de escritorio, caricia en escritorio seguida de Inicio, cierre del proceso, cambio de mascota, evolución y restauración. El estado vigente debe influir una vez en la decisión correspondiente, perder intensidad con el tiempo y dejar de influir al caducar. Un saludo o premio ya consumido no se reproduce.
+
+## Fase 3 · Historias emergentes
+
+**Objetivo.** Que una secuencia tenga un motivo, una oportunidad de interacción y un final comprensible aunque el usuario no intervenga.
+
+| Primera historia propuesta | Inicio | Escritorio | Cierre si el usuario interviene o sigue a lo suyo |
+| --- | --- | --- | --- |
+| Corgi encuentra su pelota | La olfatea, retrocede y se inclina para jugar. | Acerca la pelota a sus patas y mira al usuario. | Persigue la pelota al tocarla. Si nadie responde, la deja y descansa. |
+| Ginger escucha el ovillo | Agacha el cuerpo, mueve la cola y acecha. | Sigue el ovillo con la mirada y prepara un salto corto. | Juega al tocarlo. Si pierde interés, se acicala y vuelve a su sitio. |
+| Lumi descubre una estrella | El orbe responde a un destello y Lumi lo sigue. | Una estrella aparece junto al orbe dentro de la ventana actual. | Celebra la captura con un gesto breve. Si pasa el momento, la luz se desvanece. |
+
+- [x] Coordinar la preparación, acción, espera y cierre en [PlayStory](../../app/src/main/java/com/pixelpals/app/feature/home/PlayStory.kt), con la respuesta en [CompanionInitiative][initiative] y los recorridos de juego del escritorio en [DailyRoutine][routine].
+- [x] Permitir una sola historia activa por mascota. Usar un identificador de ejecución y un plazo para impedir que dos vistas presenten la misma invitación.
+- [x] Al cambiar de vista, conservar únicamente la intención y el paso que aún tenga sentido. Si falta espacio u objeto, cerrar con un gesto tranquilo. No trasladar coordenadas de pantalla.
+- [x] Interrumpir de forma segura ante cuidados, sueño, arrastre, edición del hogar, retirada del objeto o cierre del escritorio. Liberar efectos, temporizadores y zonas táctiles.
+- [x] Probar cada historia aceptada, ignorada e interrumpida en cada paso. Conservar los tiempos de cierre y la variedad de recorridos ya implementados.
+
+**Entrega y cierre.** Tres historias jugables en ambas vistas. Cada una debe terminar por sí sola, dejar la mascota disponible para otro toque y evitar premios, nubes, luces o juguetes duplicados. Un usuario que abra el menú de cuidados a mitad de una historia debe poder cerrarlo y seguir jugando.
+
+## Fase 4 · Rituales exclusivos
+
+**Objetivo.** Que una rutina aprendida se convierta en una costumbre reconocible de esa pareja de usuario y mascota.
+
+La base actual de [HabitSchedule][schedule] analiza una ventana de 14 días, con franjas de 30 minutos y un mínimo de tres días distintos. [SharedHabits][habits] comparte el aprendizaje entre vistas. [SpecialMoments][special] ya gestiona fechas señaladas, afecto espontáneo y juegos redescubiertos.
+
+| Mascota | Evidencia que se buscará | Ritual propuesto | Cuando cambia la rutina |
+| --- | --- | --- | --- |
+| Corgi | Sesiones habituales de pelota por la tarde. | Esperar cerca de la pelota y ofrecer una única reverencia. | Si baja la frecuencia, vuelve a pasear sin pedir el juego. |
+| Ginger | Caricias frecuentes en el mismo tramo del día. | Elegir un rincón conocido, parpadear y dejar que el usuario se acerque. | Si cambia el rincón, observar el nuevo antes de adoptarlo. |
+| Lumi | Momentos tranquilos compartidos antes del descanso. | Atenuar el orbe y despedirse con un destello breve. | Si ya empezó el descanso, omitir el efecto. |
+
+- [x] Vincular el hábito a una variante propia de la especie y a una alternativa sin juguete. Usar el rincón favorito de cada vista cuando exista.
+- [x] Contar solo acciones confirmadas. Registrar por separado la presentación del ritual y la respuesta para que la mascota no aprenda de sus propias animaciones.
+- [x] Resolver coincidencias entre necesidad, reencuentro, aniversario y hábito. Probar como límite inicial una presentación por ritual y día local, respetando las pausas de invitación existentes.
+- [x] Reducir gradualmente el peso de una costumbre que se abandona. Probar cambios de hora, zona horaria, varios días de ausencia y preferencias nuevas.
+- [x] Mostrar una explicación breve en la ficha de Carácter solo cuando haya evidencia suficiente. Conservar el recuerdo de infancia tras evolucionar y preparar textos en español e inglés.
+
+**Entrega y cierre.** Una simulación con calendario controlado demuestra aparición, adaptación y desaparición del ritual en cada especie. Un solo día intensivo no basta para crearlo. Pasar de Inicio al escritorio en la misma franja no genera una segunda invitación.
+
+## Fase 5 · Validación prolongada
+
+**Objetivo.** Decidir con pruebas de uso real si el conjunto se siente coherente, variado y respetuoso con la batería.
+
+### Protocolo propuesto
+
+| Ensayo | Ejecución | Evidencia para aceptar |
+| --- | --- | --- |
+| Decisiones reproducibles | Fijar hora, historial, energía y semilla. Recorrer 100 salidas por especie y etapa. | Sin bucles inmediatos ni juegos autónomos consecutivos en la selección ordinaria. Documentar las excepciones de salud y hábitos. |
+| Continuidad | Alternar Inicio y escritorio 20 veces con invitación, historia, cuidado y descanso activos. Repetir tras recrear la vista y reiniciar el proceso. | Cero premios duplicados, ventanas huérfanas, toques bloqueados o pérdidas de progreso. |
+| Animación | Revisar a velocidad normal y por fotogramas, con fondos claros y oscuros, ambos sentidos, dos escalas y movimiento reducido. | Patas apoyadas, cola aislada, orbe íntegro, siluetas sin restos blancos y transiciones sin saltos visibles. |
+| Rendimiento acelerado | Repetir [CompanionEnduranceTest][endurance] con la misma configuración antes y después. | Registrar CPU, memoria proporcional del proceso, memoria nativa y recorridos completados. Investigar aumentos repetidos y picos. |
+| Uso real sin cable | Comparar en el mismo móvil tres sesiones de 60 minutos por escenario. Probar Inicio, escritorio y una referencia con el escritorio de la mascota desactivado. Mantener similares brillo, temperatura y actividad. | Comparar medianas de consumo, CPU, memoria y fluidez. Registrar la variación entre sesiones y repetir si la diferencia queda dentro del ruido. |
+| Convivencia | Usar cada mascota durante siete días con horarios normales, ausencias, cambios de vista y momentos sin respuesta. | Registrar qué acciones se reconocen, cuáles cansan y qué recuerdos parecen fuera de contexto. Ajustar y repetir los recorridos afectados. |
+
+### Criterios de cierre
+
+- [x] Ejecutar pruebas JVM en debug y release. Separar las pruebas instrumentadas dirigidas del resultado de la batería completa y documentar los fallos pendientes.
+- [ ] Probar modo de movimiento reducido, accesibilidad, teclado abierto, giro del dispositivo, pantalla apagada, permiso de superposición retirado y regreso tras una pausa.
+- [ ] Comprobar el cierre de la nube de cuidados al tocar fuera, cambiar de mascota, volver a Inicio y detener el servicio.
+- [x] Revisar el pico de memoria observado con Corgi. Comparar varias cargas y descargas de las vistas para distinguir cachés reutilizables de memoria retenida.
+- [ ] Documentar versión, cambios locales, dispositivo, duración, escenarios, muestras y desviaciones. Investigar cualquier degradación reproducible antes de ampliar el catálogo.
+- [ ] Revisar los resultados de reconocimiento de la fase 1 junto con las notas de convivencia. Una secuencia técnicamente válida también puede resultar repetitiva.
+
+**Entrega y cierre.** Un informe por compilación con resultados, capturas, incidencias abiertas y decisión de continuar o repetir una fase. Las mediciones por USB sirven para diagnosticar. La evaluación de autonomía requiere las sesiones sin cable.
+
+## Ampliación a las 12 mascotas
+
+Comenzar cuando el trío inicial cumpla los criterios de la fase 5. El [catálogo actual][roster] contiene 12 mascotas. La lógica de [CompanionBond.supports][bond] está acotada a Corgi, Ginger y Lumi. Antes de habilitar otra especie hay que comprobar que dispone de gestos, recursos y alternativas para cada capacidad.
+
+### Segunda tanda recomendada
+
+| Orden | Mascota | Primer comportamiento a prototipar | Riesgo que comprobar |
+| --- | --- | --- | --- |
+| 1 | Moki | Detectar un objeto pequeño, observarlo y reaccionar con un movimiento rápido. | Que la interacción respete su postura y no recorte la silueta bebé. |
+| 2 | Taro | Hacer una visita pausada al molinillo y volver a un rincón conocido. | Que los recorridos lentos no caduquen antes de llegar al destino. |
+| 3 | Patito | Alternar paseo y vuelo corto para invitar a seguirlo. | Mantener la escala al despegar, aterrizar, recibir cuidados y dormir. |
+
+### Seis mascotas restantes
+
+Incorporar después a **Bloop, Angel, Diablillo, Yuki, Menta y Tela**. Definir su identidad con el arte y la locomoción que ya poseen. Cada incorporación seguirá el mismo recorrido.
+
+1. Inventariar las poses bebé y adulto, juguetes, cuidados, necesidades y limitaciones de movimiento.
+2. Diseñar una reacción distintiva, una historia y un ritual que tengan sentido para esa especie.
+3. Activar capacidades de forma independiente. Si una pose falta, usar una alternativa segura de la propia mascota.
+4. Repetir las pruebas de las dos vistas y los cambios de etapa. Confirmar que la incorporación respeta el comportamiento de las mascotas ya validadas.
+
+## Lista de trabajo para empezar
+
+La primera tarea corresponde a la fase 1. Esta lista permite arrancar sin rehacer los sistemas ya presentes.
+
+- [ ] Preparar perfiles de prueba idénticos para las tres mascotas y fijar una hora diurna, energía suficiente y ausencia de necesidades urgentes.
+- [ ] Grabar el juego actual con pelota, ovillo y estrella en Inicio y escritorio para ambas etapas. Guardar una toma aceptando y otra ignorando la propuesta.
+- [ ] Marcar en cada toma el inicio del gesto, el momento en que espera respuesta, la reacción y la vuelta al reposo.
+- [ ] Anotar qué diferencias dependen del comportamiento y cuáles dependen únicamente del dibujo. Elegir la primera diferencia que falte.
+- [ ] Implementar esa decisión compartida y sus dos representaciones. Comparar las nuevas grabaciones con las iniciales.
+- [ ] Pasar las pruebas de iniciativa, rutinas, señales y continuidad antes de extender los cambios a las otras situaciones.
+
+## Referencias de implementación y verificación
+
+| Área | Archivos de partida | Pruebas que conviene conservar |
+| --- | --- | --- |
+| Decisiones e identidad | [Vínculo][bond], [personalidad][personality], [iniciativa][initiative], [rutinas][routine] | `LearnedPersonalityTest`, `CompanionInitiativeTest`, `DailyRoutineTest` |
+| Memoria y crecimiento | [Memoria][memory], [historial][history], [reciprocidad][responses], [crecimiento][growth] | `CompanionMemoryTest`, `MemoryRenderingTest`, `EmotionalGrowthTest` |
+| Entorno e interacción | [Inicio][room], [escritorio][desktop], [gestos][context], [señales][signals] | `DailyRoutineRenderingTest`, `ContextRenderingTest`, `SignalRenderingTest`, `CareCloudWindowTest` |
+| Costumbres | [Horarios][schedule], [hábitos][habits], [momentos especiales][special] | `HabitScheduleTest`, `SharedHabitsTest`, `SpecialMomentTest` |
+| Animación y rendimiento | [Cuerpo][body], [atlas][atlas], [prueba de duración][endurance] | `BodyRigTest`, `BodyLanguageRenderingTest`, `CompanionDetailTest`, `CompanionEnduranceTest` |
+
+**Trabajo independiente de publicación.** Revisar los pendientes de la [auditoría de recursos](../ASSET-AUDIT.md), incluidos los bordes de algunos atlas bebé, los validadores y las referencias antiguas a 15 mascotas en la tienda. Consultar también las [reglas de evolución](../EVOLUTION-STAGES.md). El plan cubre desarrollo y validación local. Cualquier publicación o promoción se decide por separado.
+
+[room]: ../../app/src/main/java/com/pixelpals/app/feature/home/HomeSceneView.kt
+[desktop]: ../../app/src/main/java/com/pixelpals/app/PetView.kt
+[bond]: ../../app/src/main/java/com/pixelpals/app/feature/home/CompanionBond.kt
+[personality]: ../../app/src/main/java/com/pixelpals/app/feature/home/LearnedPersonality.kt
+[routine]: ../../app/src/main/java/com/pixelpals/app/feature/home/DailyRoutine.kt
+[responses]: ../../app/src/main/java/com/pixelpals/app/feature/home/CompanionResponses.kt
+[initiative]: ../../app/src/main/java/com/pixelpals/app/feature/home/CompanionInitiative.kt
+[schedule]: ../../app/src/main/java/com/pixelpals/app/feature/home/HabitSchedule.kt
+[habits]: ../../app/src/main/java/com/pixelpals/app/feature/home/SharedHabits.kt
+[special]: ../../app/src/main/java/com/pixelpals/app/feature/home/SpecialMoments.kt
+[endurance]: ../../app/src/androidTest/java/com/pixelpals/app/feature/home/CompanionEnduranceTest.kt
+[roster]: ../../app/src/main/java/com/pixelpals/app/core/domain/PetType.kt
+[memory]: ../../app/src/main/java/com/pixelpals/app/feature/home/CompanionMemory.kt
+[history]: ../../app/src/main/java/com/pixelpals/app/feature/home/EmotionalHistory.kt
+[growth]: ../../app/src/main/java/com/pixelpals/app/feature/home/EmotionalGrowth.kt
+[context]: ../../app/src/main/java/com/pixelpals/app/feature/home/ContextReactions.kt
+[signals]: ../../app/src/main/java/com/pixelpals/app/feature/home/CompanionSignals.kt
+[body]: ../../app/src/main/java/com/pixelpals/app/core/visuals/BodyLanguage.kt
+[atlas]: ../../app/src/main/java/com/pixelpals/app/core/visuals/PetMotionAtlas.kt

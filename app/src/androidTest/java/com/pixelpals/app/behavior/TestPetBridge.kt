@@ -7,6 +7,7 @@ import android.view.View
 import android.view.WindowManager
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.data.repository.PetProgress
 import com.pixelpals.app.status.CareAction
 import com.pixelpals.app.status.PetMood
@@ -15,7 +16,8 @@ import com.pixelpals.app.status.PetStatusSnapshot
 
 /** Bridge de prueba compartido por los tests instrumentados de behaviors. */
 class TestPetBridge(context: Context, petType: PetType, override val petSpriteSize: Int = 80,
-    override val spriteScale: Float = 1f) : View(context), PetViewBridge {
+    override val spriteScale: Float = 1f, private val overlayPetType: PetType? = null,
+    override val petStage: PetStage = PetStage.ADULT) : View(context), PetViewBridge {
     private val params = WindowManager.LayoutParams(
         112,
         112,
@@ -28,6 +30,8 @@ class TestPetBridge(context: Context, petType: PetType, override val petSpriteSi
     }
 
     override var currentFrame: Int = 0
+    /** Stage-aware behavior tests opt in explicitly; legacy tests keep the production default. */
+    override val petType: PetType? get() = overlayPetType
     override var animScaleX: Float = 1f
     override var animScaleY: Float = 1f
     override var animOffsetX: Float = 0f

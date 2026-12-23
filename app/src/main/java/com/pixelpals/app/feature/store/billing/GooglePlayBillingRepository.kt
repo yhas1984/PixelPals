@@ -227,7 +227,7 @@ class GooglePlayBillingRepository(
             // Red de seguridad: si Play nunca devolvió el control (callback
             // perdido), liberar la supresión para que el overlay no quede oculto
             // indefinidamente.
-            updateBillingFlowSuppression(false)
+            if (!requestTracker.releaseIfActive(request.token) { updateBillingFlowSuppression(false) }) return@launch
             try {
                 resolveTimedOutRequest(request.token, productId)
             } catch (cancelled: CancellationException) {
@@ -275,7 +275,7 @@ class GooglePlayBillingRepository(
         )
         val activeProductIds: Set<String> = result.second
             .filter { purchase -> purchase.purchaseState == Purchase.PurchaseState.PURCHASED }
-            .flatMap { purchase -> purchase.products.filterNot(::isConsumable) }
+            .flatMap { purchase -> purchase.products.filter { isWhitelisted(it) && !isConsumable(it) } }
             .toSet()
         // M3: una consulta vacía nunca es una revocación. El repositorio también
         // hará no-op en vacío; aquí ni siquiera lo invocamos sin derechos activos.
@@ -293,9 +293,12 @@ class GooglePlayBillingRepository(
         billingResult: BillingResult,
         purchases: MutableList<Purchase>?,
     ) {
-        // Cualquier actualización (éxito, cancelación o error) devuelve el control
-        // desde Play: reevaluar la visibilidad del overlay (M4).
-        updateBillingFlowSuppression(false)
+        // A late update for a different product must not expose the overlay during checkout.
+        val active = requestTracker.current()
+        if (active != null && (billingResult.responseCode != BillingClient.BillingResponseCode.OK ||
+                purchases.isNullOrEmpty() || purchases.any { active.productId in it.products })) {
+            requestTracker.releaseIfActive(active.token) { updateBillingFlowSuppression(false) }
+        }
         if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
             resolveOrNotifyLate(PurchaseResult.Cancelled)
             return
@@ -504,18 +507,16 @@ class GooglePlayBillingRepository(
         }
 
         val token: String = purchase.purchaseToken
-        if (token in settledTokens) {
-            // Ya se concedió y liquidó en este proceso (p. ej. watchdog y
-            // callback compiten por la misma compra): no repetimos consume/ack.
-            return PurchaseProcessingResult(eligible = true, newlyGranted = 0)
-        }
-
         val eligibleProductIds: List<String> = purchase.products.filter(::isWhitelisted)
         if (eligibleProductIds.isEmpty()) {
             return PurchaseProcessingResult(eligible = false, newlyGranted = 0)
         }
         val hasConsumable: Boolean = eligibleProductIds.any(::isConsumable)
         val hasNonConsumable: Boolean = eligibleProductIds.anyNot(::isConsumable)
+        val settled = token in settledTokens
+        if (settled && (!hasNonConsumable || source == "billing")) {
+            return PurchaseProcessingResult(eligible = true, newlyGranted = 0)
+        }
 
         val fulfillment: PurchaseSettlement = fulfillBeforeSettlement(
             grant = {
@@ -541,7 +542,7 @@ class GooglePlayBillingRepository(
                 newlyGranted
             },
             settle = {
-                if (hasConsumable) settleConsumable(purchase) else true
+                if (hasConsumable && !settled) settleConsumable(purchase) else true
             },
         )
         val newlyGranted: Int = fulfillment.newlyGranted
@@ -555,7 +556,7 @@ class GooglePlayBillingRepository(
             )
         }
 
-        val acknowledged: Boolean = if (hasNonConsumable) {
+        val acknowledged: Boolean = if (hasNonConsumable && !settled) {
             settleNonConsumables(purchase, eligibleProductIds)
         } else {
             true

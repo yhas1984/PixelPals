@@ -3,10 +3,14 @@ package com.pixelpals.app.feature.care
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.pixelpals.app.core.visuals.PetMotionAtlas
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneTiming
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import com.pixelpals.app.feature.overlay.behavior.PetClipSpec
 import kotlinx.coroutines.Dispatchers
@@ -56,20 +60,28 @@ data class CarePoseSpec(
 data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap)
 
 object CarePoseLoader {
-    fun isAvailable(assets: AssetManager, pet: PetType): Boolean {
-        val files: List<String> = assets.list("pets/${pet.name.lowercase()}")?.toList().orEmpty()
+    fun isAvailable(assets: AssetManager, pet: PetType): Boolean =
+        isAvailable(assets, pet, PetStageRegistry.stageOf(pet))
+
+    fun isAvailable(assets: AssetManager, pet: PetType, stage: PetStage): Boolean {
+        val folder: String = PetStageVisuals.assetFolder(pet, stage)
+        val files: List<String> = assets.list(folder)?.toList().orEmpty()
         return "care_v1.json" in files && "care_v1.png" in files
     }
 
-    suspend fun load(assets: AssetManager, pet: PetType): CarePosePack = withContext(Dispatchers.IO) {
-        val spec: CarePoseSpec = assets.open("pets/${pet.name.lowercase()}/care_v1.json")
+    suspend fun load(assets: AssetManager, pet: PetType): CarePosePack =
+        load(assets, pet, PetStageRegistry.stageOf(pet))
+
+    suspend fun load(assets: AssetManager, pet: PetType, stage: PetStage): CarePosePack = withContext(Dispatchers.IO) {
+        val specPath: String = PetStageVisuals.careSpecPath(pet, stage)
+        val spec: CarePoseSpec = assets.open(specPath)
             .bufferedReader().use { CarePoseSpec.parse(JSONObject(it.readText())) }
         require(spec.atlas.petId == pet.name.lowercase())
         val options: BitmapFactory.Options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         assets.open(spec.atlas.atlasPath).use { BitmapFactory.decodeStream(it, null, options) }
         require(options.outWidth == spec.atlas.frameWidth * spec.atlas.columns)
         require(options.outHeight == spec.atlas.frameHeight * spec.atlas.rows)
-        val bitmap: Bitmap = requireNotNull(assets.open(spec.atlas.atlasPath).use { BitmapFactory.decodeStream(it) })
+        val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(assets, spec.atlas.atlasPath))
         require(bitmap.hasAlpha()) { "Care atlas must contain real transparency" }
         require(bitmap.allocationByteCount <= CarePoseSpec.MAX_BYTES)
         CarePosePack(spec, bitmap)

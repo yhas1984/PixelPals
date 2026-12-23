@@ -40,6 +40,7 @@ internal class CorgiCareCloudView(
     private var tailAtTop: Boolean = false
     private var visibleActions: List<CareSceneAction> = emptyList()
     private var unavailableActions: Set<CareSceneAction> = emptySet()
+    private var suggestion: CareSceneAction? = null
     private val controls: Map<CareSceneAction, CloudActionView> = CareSceneAction.entries.associateWith { action ->
         CloudActionView(context, action, pet).apply { setOnClickListener { onAction(action) } }
     }
@@ -58,10 +59,15 @@ internal class CorgiCareCloudView(
         updateActions(actions, unavailableActions)
     }
 
+    fun suggest(action: CareSceneAction?) {
+        suggestion = action
+        controls.forEach { (key, control) -> control.setUnavailable(key in unavailableActions, key == action) }
+    }
+
     fun updateActions(actions: List<CareSceneAction>, unavailable: Set<CareSceneAction> = emptySet()): Unit {
         if (visibleActions == actions && unavailableActions == unavailable) return
         unavailableActions = unavailable
-        controls.forEach { (action, control) -> control.setUnavailable(action in unavailable) }
+        controls.forEach { (action, control) -> control.setUnavailable(action in unavailable, action == suggestion) }
         controls.filterKeys { it !in actions }.values.forEach { removeView(it) }
         visibleActions = actions.toList()
         actions.forEachIndexed { index, action ->
@@ -173,7 +179,13 @@ private class CloudActionView(
         }
     }
 
-    fun setUnavailable(unavailable: Boolean): Unit {
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = ContextCompat.getColor(context, R.color.brand_primary)
+        strokeWidth = resources.displayMetrics.density * 2f
+    }
+
+    fun setUnavailable(unavailable: Boolean, suggested: Boolean): Unit {
         alpha = if (unavailable) 0.45f else 1f
         contentDescription = context.getString(
             if (unavailable && action == CareSceneAction.MEDICINE)
@@ -186,6 +198,9 @@ private class CloudActionView(
                 CareSceneAction.REST -> R.string.action_rest
                 CareSceneAction.MEDICINE -> R.string.action_medicine
             })
+        isActivated = suggested && !unavailable
+        if (isActivated) contentDescription = context.getString(R.string.invite_suggestion, contentDescription)
+        invalidate()
     }
 
     override fun getAccessibilityClassName(): CharSequence = "android.widget.Button"
@@ -198,6 +213,7 @@ private class CloudActionView(
         canvas.save()
         val x: Float = width / 2f
         val y: Float = height / 2f
+        if (isActivated) canvas.drawCircle(x, y, minOf(x, y) - ring.strokeWidth, ring)
         when (action) {
             CareSceneAction.FEED -> canvas.rotate(phase * 5f, x, y)
             CareSceneAction.PLAY -> canvas.translate(0f, phase * size * .08f)

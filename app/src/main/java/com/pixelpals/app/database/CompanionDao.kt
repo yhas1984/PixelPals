@@ -37,6 +37,16 @@ interface CompanionDao {
             ) AS daily WHERE daily.detail = companion_journal.detail AND daily.latest = companion_journal.occurredAt
         )) ORDER BY occurredAt DESC LIMIT 100""")
     fun observeJournal(petId: String): Flow<List<CompanionJournalEntity>>
+    // Independent of the public journal's 100-row window, which also includes decorations.
+    @Query("""SELECT * FROM companion_journal WHERE petId = :petId AND kind = 'care'
+        AND detail IN ('PET', 'PLAY', 'FEED') ORDER BY occurredAt DESC, id DESC LIMIT 96""")
+    fun observeSharedMoments(petId: String): Flow<List<CompanionJournalEntity>>
+    // At evolution only. A tie keeps the earliest shared activity, even if it left the recent feed.
+    @Query("""SELECT detail FROM companion_journal WHERE petId = :petId AND kind = 'care'
+        AND detail IN ('PET','PLAY','FEED') AND occurredAt BETWEEN :start AND :end
+        GROUP BY detail ORDER BY COUNT(DISTINCT date(occurredAt / 1000, 'unixepoch','localtime')) DESC,
+        MIN(occurredAt), detail LIMIT 1""")
+    suspend fun childhoodActivity(petId: String, start: Long, end: Long): String?
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun remember(event: CompanionJournalEntity): Long
     @Query("SELECT detail FROM companion_journal WHERE petId = :petId AND kind = 'object' GROUP BY detail ORDER BY COUNT(*) DESC, MAX(occurredAt) DESC LIMIT 1")

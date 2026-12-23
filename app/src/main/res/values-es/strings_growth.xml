@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Crecimiento: tarjeta compartida en Casa. -->
+    <string name="growth_stage_baby">Bebé</string>
+    <string name="growth_stage_adult">Adulto</string>
+    <string name="debug_stage_switch_format">DEBUG · Etapa: %1$s</string>
+    <string name="debug_stage_changed">Etapa de prueba: %1$s</string>
+    <string name="debug_stage_unavailable">No se puede cambiar la etapa en esta compilación</string>
+    <string name="growth_title_baby_format">Crecimiento de %1$s</string>
+    <string name="growth_baby_summary">Aún es un bebé y puede hacer todo lo de siempre. Para crecer necesita una semana juntos, vínculo Inseparables y los 5 cuidados básicos:</string>
+    <string name="growth_days_progress_format">Días juntos %1$d/%2$d</string>
+    <string name="growth_bond_progress_format">Vínculo %1$d/%2$d · %3$s</string>
+    <string name="growth_care_progress_format">Cuidados básicos %1$d/%2$d</string>
+    <string name="growth_care_done_format">✓ %1$s</string>
+    <string name="growth_care_pending_format">○ %1$s</string>
+    <string name="growth_care_done_description">Hecho: %1$s</string>
+    <string name="growth_care_pending_description">Pendiente: %1$s</string>
+    <string name="growth_ready_title_format">¡%1$s ya puede crecer!</string>
+    <string name="growth_ready_summary">Ya lleváis una semana juntos, es Inseparables y ha probado los cuidados básicos. Cuando quieras puede pasar a Adulto; solo cambia su aspecto y podrá seguir haciendo todo igual.</string>
+    <plurals name="growth_time_only_remaining">
+        <item quantity="one">Vínculo y cuidados listos. Falta %1$d día juntos.</item>
+        <item quantity="many">Vínculo y cuidados listos. Faltan %1$d días juntos.</item>
+        <item quantity="other">Vínculo y cuidados listos. Faltan %1$d días juntos.</item>
+    </plurals>
+    <string name="growth_action_evolve">Evolucionar</string>
+    <string name="growth_action_keep_baby">Seguir en Bebé</string>
+    <string name="growth_action_keep_notice">Puedes evolucionar cuando quieras.</string>
+    <string name="growth_adult_title_format">%1$s ya es Adulto</string>
+    <string name="growth_adult_summary">Sigue cuidándolo y jugando igual que siempre.</string>
+    <string name="growth_confirm_title_format">¿Evolucionar a %1$s?</string>
+    <string name="growth_confirm_message">Pasará de Bebé a Adulto. Es la misma mascota y podrás seguir cuidándola y jugando exactamente igual.</string>
+</resources>

@@ -4,6 +4,7 @@ import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.motion.PetAnimationClip
 import com.pixelpals.app.core.motion.PetAnimationPlayer
 import com.pixelpals.app.core.motion.PetRandom
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.core.motion.GroundGait
 import com.pixelpals.app.status.PetMood
 import kotlin.math.PI
@@ -132,8 +133,10 @@ class TelaBehavior(
         // Tela V2 has passed the shared validator and the NE2213 visual review.
         // V1 remains in assets as a rollback copy, but is no longer selected.
         val context = (bridge as? View)?.context
-        val restAsset = context?.assets?.list("pets/tela")?.firstOrNull { it == "tela_rest_v2.json" }
-        val atlasPath: String = if (restAsset != null) "pets/tela/tela_rest_v2.json" else "pets/tela/tela_motion_v2.json"
+        val restAvailable: Boolean = try {
+            context?.assets?.open(stagePath("pets/tela/tela_rest_v2.json"))?.use { true } ?: false
+        } catch (_: Exception) { false }
+        val atlasPath: String = if (restAvailable) "pets/tela/tela_rest_v2.json" else "pets/tela/tela_motion_v2.json"
         loadSpriteSheetAssetAsync(atlasPath) { spec ->
             hasRestAtlas = spec.frameCount == 43
             animationPlayer = PetAnimationPlayer(spec.clips.map { clip ->
@@ -151,6 +154,11 @@ class TelaBehavior(
     }
 
     override fun getBaseSpeed(): Float = 0f
+
+    private fun stagePath(path: String): String {
+        val petType = bridge.petType ?: return path
+        return PetStageVisuals.stageAssetPath(petType, bridge.petStage, path)
+    }
 
     private fun minX(): Float = bridge.bounds.left.toFloat()
     private fun maxX(): Float = bridge.bounds.right.toFloat()

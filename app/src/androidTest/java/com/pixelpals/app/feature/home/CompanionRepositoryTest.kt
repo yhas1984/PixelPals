@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CompanionRepositoryTest {
-    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val context = IsolatedHomeContext(ApplicationProvider.getApplicationContext<Context>())
     private lateinit var db: AppDatabase
     private lateinit var economy: PixelPalsRepository
     private lateinit var repository: CompanionRepository
@@ -34,8 +34,27 @@ class CompanionRepositoryTest {
         economy = PixelPalsRepository(context, db, object : TimeProvider { override fun getCurrentTimeMillis(): Long = wall })
         repository = createRepository()
     }
-    @After fun close(): Unit { db.close() }
+    @After fun close() {
+        db.close()
+        context.clearPreferences()
+    }
     private fun createRepository(): CompanionRepository = CompanionRepository(context, db, economy, { wall }, { uptime }, { boot })
+
+    @Test fun onlyOwnedExplorableItemsCanBePinnedWithoutChangingCareFavorites(): Unit = runBlocking {
+        val dao = repository.dao
+        val pet = PetType.GINGER
+        repository.ensureHome(pet)
+        assertFalse(repository.chooseObject(pet, "fern", true))
+        dao.own(com.pixelpals.app.database.DecorationInventoryEntity("fern", wall))
+        assertTrue(repository.chooseObject(pet, "fern", true))
+        assertFalse(repository.chooseObject(pet, "fern", false))
+        assertFalse(repository.chooseObject(pet, "oak_shelf", true))
+        assertFalse(repository.chooseObject(PetType.TARO, "fern", true))
+        val home = requireNotNull(dao.getHome("ginger"))
+        assertEquals("ball", home.favoriteObject)
+        assertEquals("fern", home.desktopObject)
+        assertEquals("", repository.ensureHome(PetType.LUMI).desktopObject)
+    }
 
     @Test fun desktopObjectsAreOptionalAndRemovalPreservesInventory(): Unit = runBlocking {
         assertEquals("", repository.ensureHome(PetType.CORGI).desktopObject)

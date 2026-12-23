@@ -17,6 +17,7 @@ class CompanionMotion(
     var context: CompanionIntentContext = CompanionIntentContext()
     private var destinationX: Float = 500f
     private var destinationY: Float = 650f
+    private var inspectLeft: Boolean? = null
     private var pauseDuration: Float = 3f
     private var pendingIntent: CompanionIntent? = null
     var x: Float = 500f
@@ -59,6 +60,16 @@ class CompanionMotion(
     private var headingY: Float = 0f
     val isApproaching: Boolean get() = activity == CompanionActivity.APPROACH_TOY || activity == CompanionActivity.APPROACH_BED || activity == CompanionActivity.EXPLORE
     val isPreparing: Boolean get() = isApproaching && elapsed < ANTICIPATION_SECONDS
+
+    /** Delay before the next vsync. Keep headroom below the 100 ms simulation cap. */
+    internal fun quietFrameDelayMs(): Long {
+        if (isTurning || speed > 0f || gingerPostureTransition != null || gingerPostureEndpoint != null) return 0L
+        return when {
+            activity == CompanionActivity.REST && elapsed >= 2.5f -> 64L
+            activity == CompanionActivity.OBSERVE && elapsed >= .4f -> 25L
+            else -> 0L
+        }
+    }
     fun advance(delta: Float, toyX: Float, bedX: Float, tempo: Float, bond: Int, toyY: Float = 650f, bedY: Float = 650f, toyFacesLeft: Boolean? = null): Unit {
         val dt: Float = delta.coerceIn(0f, .1f)
         elapsed += dt
@@ -85,15 +96,20 @@ class CompanionMotion(
                     elapsed = 0f
                     return
                 }
-                if ((!context.hasToy || elapsed >= 5f) && !isTurning) chooseNext()
+                val playSeconds: Float = if (context.shortOutings) 3.5f else 5f
+                if ((!context.hasToy || elapsed >= playSeconds) && !isTurning) chooseNext()
             }
             CompanionActivity.APPROACH_BED -> if (!context.hasBed || approach(bedX, bedY, dt, tempo)) transition(CompanionActivity.REST)
-            CompanionActivity.REST -> if (elapsed >= 8f / tempo.coerceAtLeast(.45f) && context.energy > 25 && !context.isUnwell) {
+            CompanionActivity.REST -> if (elapsed >= (if (context.shortOutings) 6f else 8f) / tempo.coerceAtLeast(.45f) && context.energy > 25 && !context.isUnwell) {
                 pendingIntent = selector.choose(context)
                 if (pendingIntent != CompanionIntent.REST) transition(CompanionActivity.WAKE) else elapsed = 2f
             }
             CompanionActivity.WAKE -> if (elapsed >= WAKE_SECONDS) beginIntent(if (context.energy <= 25 || context.isUnwell) CompanionIntent.REST else pendingIntent ?: CompanionIntent.OBSERVE)
-            CompanionActivity.EXPLORE -> if (approach(destinationX, destinationY, dt, tempo)) transition(CompanionActivity.OBSERVE)
+            CompanionActivity.EXPLORE -> if (approach(destinationX, destinationY, dt, tempo)) {
+                val left: Boolean? = inspectLeft
+                if (left == null || !updateTurn(if (left) -100f else 100f, dt, tempo))
+                    transition(CompanionActivity.OBSERVE)
+            }
             CompanionActivity.OBSERVE -> if (elapsed >= pauseDuration) chooseNext()
         }
     }
@@ -108,7 +124,9 @@ class CompanionMotion(
         }
     }
     /** A completed return trip hands its heading back to the autonomous actor. */
-    internal fun finishExcursion(facingLeft: Boolean): Unit {
+    internal fun finishExcursion(facingLeft: Boolean, endX: Float = x, endY: Float = y): Unit {
+        x = endX
+        y = endY
         if (gingerPostures) gingerSeated = false
         transition(CompanionActivity.OBSERVE)
         isFacingLeft = facingLeft
@@ -167,6 +185,40 @@ class CompanionMotion(
         return true
     }
     private fun chooseNext(): Unit = beginIntent(selector.choose(context))
+
+    internal fun visitSpot(fraction: Float) {
+        beginIntent(CompanionIntent.EXPLORE)
+        destinationX = 140f + 720f * fraction.coerceIn(0f, 1f)
+    }
+
+    internal fun inspect(target: RoomDiscovery): Unit {
+        visitSpot(target.fraction)
+        destinationY = target.floorY
+        inspectLeft = target.facesLeft
+    }
+
+    internal fun cancelInspection(): Unit {
+        if (inspectLeft != null && activity == CompanionActivity.EXPLORE) {
+            inspectLeft = null
+            destinationX = x
+            destinationY = y
+        }
+    }
+    /** A toy invitation uses the same wake poses as an autonomous outing. */
+    internal fun approachToy(): Unit {
+        advanceScheduledRest(false, 0f)
+        if (activity == CompanionActivity.REST) transition(CompanionActivity.WAKE)
+        if (activity == CompanionActivity.WAKE) pendingIntent = CompanionIntent.PLAY
+        else beginIntent(CompanionIntent.PLAY)
+    }
+
+    internal fun cancelToyApproach(): Unit {
+        if (activity == CompanionActivity.WAKE && pendingIntent == CompanionIntent.PLAY)
+            pendingIntent = CompanionIntent.OBSERVE
+        if (activity == CompanionActivity.APPROACH_TOY || activity == CompanionActivity.PLAY)
+            transition(CompanionActivity.OBSERVE)
+    }
+
     internal fun beginIntent(intent: CompanionIntent): Unit {
         pauseDuration = selector.nextPause()
         destinationX = selector.nextX()
@@ -179,6 +231,7 @@ class CompanionMotion(
         })
     }
     private fun transition(next: CompanionActivity): Unit {
+        inspectLeft = null
         val previous: CompanionActivity = activity
         if (previous == CompanionActivity.REST && next == CompanionActivity.WAKE)
             restElapsedBeforeWake = elapsed

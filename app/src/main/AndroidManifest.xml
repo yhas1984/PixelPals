@@ -101,6 +101,15 @@
             android:theme="@style/Theme.PixelPals"
             android:label="@string/treasure_album_title" />
 
+        <!-- Growth cutscene: full-screen, portrait, internal launch only. -->
+        <activity
+            android:name=".feature.evolution.EvolutionActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.PixelPals"
+            android:label="@string/evolution_activity_label" />
+
     </application>
 
 </manifest>

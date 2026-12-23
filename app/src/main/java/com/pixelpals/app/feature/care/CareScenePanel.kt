@@ -17,6 +17,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.pixelpals.app.R
+import com.pixelpals.app.core.motion.BondMoment
+import com.pixelpals.app.feature.home.CompanionGreetings
+import com.pixelpals.app.feature.home.CompanionBond
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.care.scene.*
 import kotlinx.coroutines.*
@@ -37,11 +40,12 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
     private var isAnimationFinished: Boolean = false
     private var pendingPointer: Triple<Float, Float, Boolean>? = null
     private var loadJob: Job? = null
-    private var pendingAction: Pair<CareSceneAction, CareSceneMode>? = null
+    private data class Selection(val action: CareSceneAction, val mode: CareSceneMode, val answersSignal: Boolean)
+    private var pendingAction: Selection? = null
     /** Null until the care poses are known to be present or absent. */
     private var presentation: CarePresentation? = null
     private val isFallback: Boolean get() = presentation == CarePresentation.FALLBACK
-    var onResult: ((CareSceneResult) -> Unit)? = null
+    var onResult: ((CareSceneResult, CareSceneAction) -> Unit)? = null
     var onClose: (() -> Unit)? = null
     fun setHomeEnvironment(environment: com.pixelpals.app.feature.home.HomeEnvironment): Unit { stage.environment = environment; stage.invalidate() }
 
@@ -130,11 +134,11 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
         }
     }
 
-    fun start(action: CareSceneAction, mode: CareSceneMode = CareSceneMode.AUTOMATIC): Unit {
-        if (presentation == null) { pendingAction = action to mode; return }
+    fun start(action: CareSceneAction, mode: CareSceneMode = CareSceneMode.AUTOMATIC, answersSignal: Boolean = false): Unit {
+        if (presentation == null) { pendingAction = Selection(action, mode, answersSignal); return }
         // Without animated poses there is nothing to drag over: every care
         // action completes automatically through the shared ViewModel path.
-        model?.start(action, if (isFallback) CareSceneMode.AUTOMATIC else mode)
+        model?.start(action, if (isFallback) CareSceneMode.AUTOMATIC else mode, answersSignal)
     }
 
     fun cancel(): Unit {
@@ -203,7 +207,10 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
                 stage.visibility = VISIBLE
                 refreshToolDescriptions()
                 render(current.state.value)
-                pendingAction?.let { (action, mode) -> pendingAction = null; current.start(action, mode) }
+                pendingAction?.let { (action, mode, answered) ->
+                    pendingAction = null
+                    current.start(action, mode, answered)
+                }
             } catch (exception: CancellationException) { throw exception
             } catch (_: Exception) {
                 // Corrupt or partial poses must not strand Home care either.
@@ -219,9 +226,9 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
         retryButton.visibility = GONE
         refreshToolDescriptions()
         render(current.state.value)
-        pendingAction?.let { (action, _) ->
+        pendingAction?.let { (action, _, answered) ->
             pendingAction = null
-            current.start(action, CareSceneMode.AUTOMATIC)
+            current.start(action, CareSceneMode.AUTOMATIC, answered)
         }
     }
 
@@ -307,14 +314,26 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
         if (displayedResult == session.request.id) return
         displayedResult = session.request.id
         message.text = when (result) {
-            is CareSceneResult.Completed -> CareResultFormatter.describe(context, result, session.request.action)
+            is CareSceneResult.Completed -> {
+                val summary = CareResultFormatter.describe(context, result, session.request.action)
+                val stage = CompanionBond.newStage(session.request.pet, result.before.bond, result.after.bond)
+                val reply = when {
+                    stage != null -> stage
+                    result.answeredSignal && !result.didWake -> CompanionGreetings.thanks(session.request.pet)
+                    session.request.action == CareSceneAction.PET && !result.didWake &&
+                        result.after.condition == PetCondition.HEALTHY ->
+                        CompanionGreetings.bubble(session.request.pet, BondMoment.PET, result.after.bond)
+                    else -> null
+                }
+                if (reply == null) summary else context.getString(reply) + "\n" + summary
+            }
             CareSceneResult.Cancelled -> context.getString(R.string.care_scene_cancelled)
             CareSceneResult.Unavailable -> context.getString(R.string.care_scene_medicine_unavailable)
             CareSceneResult.Error -> context.getString(R.string.dashboard_error)
         }
         retryButton.visibility = if (result == CareSceneResult.Error) VISIBLE else GONE
         if (result is CareSceneResult.Completed) stage.celebrate()
-        onResult?.invoke(result)
+        onResult?.invoke(result, session.request.action)
         model?.cancel()
         model?.refresh()
     }

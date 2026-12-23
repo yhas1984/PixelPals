@@ -33,8 +33,8 @@ android {
         applicationId = "com.pixelpals.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 34
-        versionName = "2.6.9"
+        versionCode = 53
+        versionName = "2.7.18"
         // Care scenes are a shipped feature in every build variant: an
         // ordinary release must never silently lose the care animations
         // (regression in 2.6.0, built without the old candidate flag).
@@ -125,8 +125,15 @@ android {
         }
     }
 
+    // Growth/evolution now ships with complete baby packs for all 12 pets.
+    // Both build types enable it by default; pass -Ppixelpals.growth=false to
+    // exercise the disabled path or -Ppixelpals.growth=true explicitly.
+    val growthFeatureRequested: Boolean? = (project.findProperty("pixelpals.growth") as String?)
+        ?.toBooleanStrictOrNull()
+
     buildTypes {
         debug {
+            buildConfigField("boolean", "GROWTH_EVOLUTION_ENABLED", (growthFeatureRequested ?: true).toString())
             buildConfigField("boolean", "CARE_SCENES_ENABLED", "true")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
@@ -171,6 +178,7 @@ android {
             )
         }
         release {
+            buildConfigField("boolean", "GROWTH_EVOLUTION_ENABLED", (growthFeatureRequested ?: true).toString())
             // Same as debug: animated care scenes ship in production.
             buildConfigField("boolean", "CARE_SCENES_ENABLED", "true")
             buildConfigField("boolean", "UMP_FLOW_ENABLED", "true")

@@ -1,4 +1,4 @@
-"""Build the opt-in Ginger posture supplement; never rewrite the production bank."""
+"""Rebuild historical Ginger postures in the legacy preview directory."""
 from __future__ import annotations
 
 import json
@@ -9,8 +9,8 @@ from tools.corgi.build_sit_frames import clean_sheet
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "tools/ginger/raw/standing-transition-2026-09-12"
-OUTPUT = ROOT / "app/src/carePreview/assets/pets/ginger"
-EVIDENCE = ROOT / "docs/companion/evidence/ginger-posture-2026-09-12"
+OUTPUT = ROOT / "artifacts/ginger-legacy"
+EVIDENCE = OUTPUT / "review"
 CELL = 384
 GROUND = 368
 # The cut falls in the transparent gap. The right sprite's nose crosses x=887,
@@ -36,7 +36,7 @@ def supplemental_frames() -> list[Image.Image]:
 def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     EVIDENCE.mkdir(parents=True, exist_ok=True)
-    original = ROOT / "app/src/main/assets/pets/ginger"
+    original = OUTPUT
     bank = Image.open(original / "ginger_sheet_v2.png").convert("RGBA")
     assert bank.size == (1536, 1536)
     atlas = Image.new("RGBA", (CELL * 4, CELL * 5))

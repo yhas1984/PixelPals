@@ -21,6 +21,7 @@ data class CompanionWorld(
     val placements: List<HomeDecorationEntity> = emptyList(),
     val inventory: List<DecorationInventoryEntity> = emptyList(),
     val expedition: CompanionExpeditionEntity? = null,
+    val sharedMoments: List<CompanionJournalEntity> = emptyList(),
 )
 
 /**
@@ -95,8 +96,9 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val world: StateFlow<CompanionWorld> = restartableObservation(combine(selected, observationRevision) { pet, _ -> pet }, { pet ->
         combine(repository.dao.observeHome(pet.name.lowercase()), repository.dao.observePlacements(pet.name.lowercase()),
-            repository.dao.observeInventory(), repository.dao.observeExpedition()) { home, placements, inventory, expedition ->
-            CompanionWorld(home, placements, inventory, expedition)
+            repository.dao.observeInventory(), repository.dao.observeExpedition(), repository.sharedMoments(pet)
+        ) { home, placements, inventory, expedition, moments ->
+            CompanionWorld(home, placements, inventory, expedition, moments)
         }
     }, { error.value = true }).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CompanionWorld())
 
@@ -171,6 +173,7 @@ class CompanionViewModel(application: Application) : AndroidViewModel(applicatio
                     bond = snapshot.bond,
                     careStreakDays = snapshot.careStreakDays,
                     eventAt = System.currentTimeMillis(),
+                    petId = expedition.petId,
                 )
             } catch (exception: CancellationException) {
                 throw exception

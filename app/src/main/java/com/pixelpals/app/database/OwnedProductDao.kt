@@ -16,7 +16,7 @@ interface OwnedProductDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: OwnedProductEntity)
 
-    @Query("DELETE FROM owned_product WHERE source IN ('billing', 'reconcile')")
+    @Query("DELETE FROM owned_product WHERE source IN ('billing', 'reconcile', 'watchdog', 'restore')")
     suspend fun deletePlayEntitlements()
     @Query("DELETE FROM owned_product WHERE source = 'soft_currency'")
     suspend fun deleteCoinEntitlements()
@@ -24,7 +24,7 @@ interface OwnedProductDao {
     suspend fun deleteByProductId(productId: String)
 
     @Query(
-        "DELETE FROM owned_product WHERE source IN ('billing', 'reconcile') " +
+        "DELETE FROM owned_product WHERE source IN ('billing', 'reconcile', 'watchdog', 'restore') " +
             "AND productId NOT IN (:activeProductIds)"
     )
     suspend fun deletePlayEntitlementsNotIn(activeProductIds: List<String>)

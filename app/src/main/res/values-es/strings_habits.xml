@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="habit_invite_ball">¿Nuestra pelota?</string>
+    <string name="habit_invite_yarn">¿Nuestro ovillo?</string>
+    <string name="habit_invite_star">¿Otra estrella?</string>
+    <string name="habit_invite_pet">¿Nuestros mimos?</string>
+    <string name="habit_title">Nuestras rutinas</string>
+    <string name="habit_learning">Si compartís una actividad a una hora parecida en %1$d días distintos, aparecerá aquí. Cuentan las últimas dos semanas en Inicio y en el escritorio.</string>
+    <string name="habit_summary">Horarios aproximados de las últimas dos semanas. Se adaptan a vuestro ritmo.</string>
+    <string name="habit_entry">%1$s  ·  %2$s  ·  %3$d días</string>
+    <string name="habit_ball">Jugar a la pelota</string>
+    <string name="habit_yarn">Jugar con el ovillo</string>
+    <string name="habit_star">Atrapar estrellas</string>
+    <string name="habit_pet">Caricias</string>
+    <string name="habit_meal">Comer</string>
+    <string name="habit_rest">Descansar</string>
+    <string name="habit_rest_greeting">%1$s recuerda que a esta hora soléis descansar juntos.</string>
+    <string name="ritual_detail_ball">De tanto jugar juntos por la tarde, Corgi ha aprendido a invitarte con una reverencia.</string>
+    <string name="ritual_detail_corner">Ginger recuerda la hora de las caricias. Se acomoda en su rincón y te dedica un parpadeo lento.</string>
+    <string name="ritual_detail_goodnight">Lumi reconoce vuestros ratos de calma antes de dormir. Su orbe se atenúa y brilla una vez para darte las buenas noches.</string>
+</resources>

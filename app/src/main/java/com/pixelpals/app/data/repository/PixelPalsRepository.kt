@@ -16,8 +16,19 @@ import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneResult
 import com.pixelpals.app.core.care.scene.isMedicineAvailable
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.BabyPackGuard
+import com.pixelpals.app.core.stage.ChildhoodActivity
+import com.pixelpals.app.feature.home.CompanionBond
+import com.pixelpals.app.core.stage.EvolutionResult
+import com.pixelpals.app.core.stage.GrowthFeature
+import com.pixelpals.app.core.stage.GrowthProgress
+import com.pixelpals.app.core.stage.GrowthRules
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.PetCatalogItem
+import com.pixelpals.app.data.catalog.PetCatalogPreviewPolicy
 import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.database.DailyTaskStateEntity
 import com.pixelpals.app.database.OwnedProductEntity
@@ -26,6 +37,7 @@ import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.database.ProcessedPurchaseEntity
 import com.pixelpals.app.database.TreasureItem
 import com.pixelpals.app.database.TreasureCollectionStateEntity
+import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.feature.treasure.TreasureBadge
 import com.pixelpals.app.feature.treasure.TreasureCatalog
@@ -69,6 +81,7 @@ class PixelPalsRepository(
     /** Serializa la lectura/actualización de la guarda monótona de día (L17). */
     private val dailyClockLock = Any()
     private val selectedPetStore = SelectedPetStore(appContext)
+    private val growthStore = PetGrowthStore(appContext)
     private val timeProvider: TimeProvider = timeProvider
     private val petNeedsEngine = PetNeedsEngine(timeProvider)
     private data class PresentationContextCache(val localeTags: String, val context: Context)
@@ -207,6 +220,8 @@ class PixelPalsRepository(
             if (db.companionDao().getExpedition()?.petId == petId) return@withTransaction getStatusSnapshot(petId)
             val currentStatus = reconcileStatus(ensureStatusEntity(petId))
             val currentBond = ensureBondEntity(petId)
+            // Petting counts as the PET basic-care experience even during the bond cooldown.
+            growthStore.recordBasicCare(petType, CareSceneAction.PET)
             if (
                 currentBond.bondPoints > 0 &&
                 System.currentTimeMillis() - currentStatus.lastInteractionAt < INTERACTION_REWARD_COOLDOWN_MS
@@ -253,6 +268,13 @@ class PixelPalsRepository(
                 .toEntity(currentStatus)
                 .normalizeMood()
             db.petStatusDao().upsert(caredStatus)
+            when (action) {
+                CareAction.FEED -> growthStore.recordBasicCare(petType, CareSceneAction.FEED)
+                CareAction.PLAY -> growthStore.recordBasicCare(petType, CareSceneAction.PLAY)
+                CareAction.CLEAN -> growthStore.recordBasicCare(petType, CareSceneAction.CLEAN)
+                CareAction.REST -> growthStore.recordBasicCare(petType, CareSceneAction.REST)
+                CareAction.CHECK_IN, CareAction.MEDICINE -> Unit
+            }
             if (isFirstCompletionToday) {
                 val nextBondPoints = (currentBond.bondPoints + CARE_BOND_REWARD).coerceAtMost(100)
                 db.petBondDao().upsert(
@@ -290,6 +312,54 @@ class PixelPalsRepository(
         }
         com.pixelpals.app.feature.home.CompanionLearning.record(db.companionDao(), petIdOf(petType), action, timeProvider.getCurrentTimeMillis())
         CareSceneResult.Completed(before, after)
+    }
+
+    /** Current growth stage and readiness for [petType], using the bond stored in the DB. */
+    suspend fun getGrowthProgress(petType: PetType): GrowthProgress {
+        val bond: Int = db.petBondDao().getByPetId(petIdOf(petType))?.bondPoints ?: 0
+        return getGrowthProgress(petType, bond)
+    }
+
+    /**
+     * Readiness using an already-loaded bond value (home/dashboard snapshots).
+     * A BABY record without startedAt starts its week on first read.
+     */
+    fun getGrowthProgress(petType: PetType, bond: Int): GrowthProgress {
+        if (!GrowthFeature.enabled) return GrowthRules.disabledProgress(petType)
+        val now: Long = timeProvider.getCurrentTimeMillis()
+        val startedAt: Long = growthStore.ensureStartedAt(petType, now)
+        return GrowthRules.progress(
+            pet = petType,
+            stage = growthStore.stageOf(petType),
+            bondPoints = bond,
+            careMask = growthStore.careMask(petType),
+            startedAt = startedAt,
+            now = now,
+        )
+    }
+
+    /**
+     * User-confirmed BABY -> ADULT transition. Idempotent; readiness is validated
+     * again at commit time and never gates any activity or reward.
+     */
+    suspend fun evolvePet(petType: PetType): EvolutionResult {
+        if (!GrowthRules.supports(petType)) return EvolutionResult.Unsupported
+        if (!GrowthFeature.enabled) return EvolutionResult.Unsupported
+        val bond: Int = db.petBondDao().getByPetId(petIdOf(petType))?.bondPoints ?: 0
+        val before: GrowthProgress = getGrowthProgress(petType, bond)
+        if (before.stage == PetStage.ADULT) return EvolutionResult.AlreadyAdult(petType)
+        if (!before.ready) return EvolutionResult.NotReady(before)
+        val now: Long = timeProvider.getCurrentTimeMillis()
+        val memory: ChildhoodActivity? = if (CompanionBond.supports(petType)) {
+            ChildhoodActivity.fromName(db.companionDao().childhoodActivity(
+                petIdOf(petType), growthStore.startedAt(petType), now))
+        } else null
+        if (!growthStore.completeEvolution(petType, now, memory)) {
+            val current: GrowthProgress = getGrowthProgress(petType, bond)
+            return if (current.stage == PetStage.ADULT) EvolutionResult.AlreadyAdult(petType)
+            else EvolutionResult.NotReady(current)
+        }
+        return EvolutionResult.Evolved(petType)
     }
 
     suspend fun purchaseDecorationWithCoins(id: String): CoinSpendResult {
@@ -440,6 +510,10 @@ class PixelPalsRepository(
         val ownedProducts = db.ownedProductDao().getAll()
             .filter(::isEligibleEntitlement)
             .associateBy { it.productId }
+        val adoptedPets: Set<String> = db.companionDao().getAllHomes()
+            .filter { it.adoptedAt > 0L }
+            .map { it.petId }
+            .toSet()
         return PetType.entries.map { petType ->
             val productId = premiumPetProductIds[petType]
             val owned = productId == null || ownedProducts.containsKey(productId)
@@ -451,16 +525,24 @@ class PixelPalsRepository(
                 owned -> CatalogItemState.OWNED
                 else -> CatalogItemState.LOCKED
             }
+            val previewStage: PetStage = PetCatalogPreviewPolicy.stageFor(
+                currentStage = PetStageRegistry.stageOf(petType),
+                hasRecord = growthStore.hasRecord(petType),
+                isAdopted = petIdOf(petType) in adoptedPets,
+                growthEnabled = GrowthFeature.enabled,
+                packComplete = BabyPackGuard.isComplete(appContext.assets, petType),
+            )
             PetCatalogItem(
                 id = petIdOf(petType),
                 displayName = presentationContext.getString(petType.displayNameResId),
                 description = presentationContext.getString(petType.descriptionResId),
-                previewResId = petType.spriteResId,
+                previewResId = PetStageVisuals.iconRes(petType, previewStage),
                 petType = petType,
                 productId = productId,
                 isPremium = productId != null,
                 state = state,
                 coinPrice = premiumPetCoinPrices[petType],
+                previewStage = previewStage,
                 badge = when {
                     productId != null -> presentationContext.getString(R.string.selection_premium_badge)
                     petType == selectedType -> presentationContext.getString(R.string.store_badge_current)
@@ -500,10 +582,16 @@ class PixelPalsRepository(
                     lastSeenAt = now,
                 )
             )
-            if (inserted == -1L) return@withTransaction false
-
             val coinProduct = com.pixelpals.app.data.catalog.CoinProduct.CATALOG
                 .firstOrNull { it.productId == productId }
+            if (inserted == -1L) {
+                // A fresh Play query can confirm a previously removed entitlement. A late
+                // callback alone cannot undo a revocation or credit a wallet a second time.
+                if (coinProduct != null || source !in setOf("reconcile", "watchdog") ||
+                    isProductOwned(productId)) return@withTransaction false
+                grantOwnedProductInternal(productId, source)
+                return@withTransaction true
+            }
             if (coinProduct != null) {
                 val amount = (coinProduct.coinAmount.toLong() * quantity)
                     .coerceAtMost(Int.MAX_VALUE.toLong())

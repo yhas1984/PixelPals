@@ -83,7 +83,7 @@ class PlayReviewLauncherTest {
                     clock = { now },
                 ).maybeLaunch(
                     activity,
-                    eligibleInput().copy(firstSeenAt = now - TimeUnit.DAYS.toMillis(1)),
+                    eligibleInput().copy(firstSeenAt = now - TimeUnit.HOURS.toMillis(6)),
                 ) { outcomes.set(it) }
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -93,6 +93,43 @@ class PlayReviewLauncherTest {
         assertEquals(ReviewPromptState(), stateStore.read())
         assertEquals(0, stateStore.restoreCount)
         assertNull(outcomes.get())
+    }
+
+    @Test
+    fun skippedMomentIsKeptPendingForNextForeground() {
+        val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+        val pendingStore = PendingReviewMomentStore(context)
+        pendingStore.clear()
+        val stateStore = RecordingStateStore()
+        val manager = PendingRequestManager()
+        var result: ReviewLaunchResult? = null
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    result = PlayReviewLauncher(
+                        context = context,
+                        usageStore = emptyUsage,
+                        stateStore = stateStore,
+                        manager = manager,
+                        versionCode = 24,
+                        clock = { now },
+                    ).requestMoment(
+                        activity,
+                        eligibleInput().copy(firstSeenAt = now - TimeUnit.HOURS.toMillis(6)),
+                        "corgi",
+                    )
+                }
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            }
+            assertEquals(ReviewLaunchResult.SKIPPED, result)
+            assertEquals(0, manager.requestCount.get())
+            val pending = pendingStore.peek()
+            assertEquals(ReviewMoment.EXPEDITION_REWARD, pending?.moment)
+            assertEquals("corgi", pending?.petId)
+            assertEquals(now, pending?.eventAt)
+        } finally {
+            pendingStore.clear()
+        }
     }
 
     @Test

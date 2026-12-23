@@ -49,6 +49,14 @@ class ScheduledPetSleep(private val context: Context, private val pet: PetType, 
     var active: Boolean = false
         private set
 
+    internal val settled: Boolean
+        get() = active && motion.activity == CompanionActivity.REST && motion.elapsed >= 2.5f
+
+    /** The first step of this frame already checked eligibility, art, bed and wake requests. */
+    internal fun advanceSettledStep(delta: Float) {
+        motion.advanceScheduledRest(true, delta)
+    }
+
     fun wakeForInteraction(): Int? {
         val nativeFrame: Int? = if (active) art?.restFrameForHandoff(motion, preferences.reducedMotion, restStartsSeated) else null
         awakeUntil = SystemClock.elapsedRealtime() + 60_000L
@@ -64,9 +72,10 @@ class ScheduledPetSleep(private val context: Context, private val pet: PetType, 
     fun wantsRest(): Boolean = SystemClock.elapsedRealtime() >= awakeUntil &&
         device.shouldRest(preferences.restSchedule)
 
-    fun update(delta: Float, eligible: Boolean, startsSeated: Boolean = false, entryFrame: Int? = null): Boolean {
+    fun update(delta: Float, eligible: Boolean, startsSeated: Boolean = false, entryFrame: Int? = null,
+               restRequested: Boolean = eligible && wantsRest()): Boolean {
         val now = SystemClock.elapsedRealtime()
-        val rest = eligible && wantsRest()
+        val rest = eligible && restRequested
         if (!rest) {
             motion.advanceScheduledRest(false, delta)
             // Direct manipulation/care takes priority; automatic waking holds the
