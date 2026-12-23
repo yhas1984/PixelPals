@@ -1,9 +1,13 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.InstinctChapter
 import android.view.View
 import android.view.WindowManager
 import com.pixelpals.app.core.domain.PetState
+import com.pixelpals.app.core.motion.MOKI_TONGUE_AIM
 import com.pixelpals.app.core.motion.MokiMode
+import com.pixelpals.app.core.motion.MokiHunt
+import com.pixelpals.app.core.visuals.MokiInsect
 import com.pixelpals.app.core.motion.MokiMotionController
 import com.pixelpals.app.core.motion.MokiPose
 import com.pixelpals.app.core.motion.PetRandom
@@ -49,8 +53,45 @@ class MokiBehavior(
         !restFade.active && (controller.readyForRest || (reducedMotion && controller.surface == com.pixelpals.app.core.motion.MokiSurface.BOTTOM && controller.mode == MokiMode.CRAWL))
 
     override val resourceIds: List<Int> = emptyList()
+    override fun isFrameMirrored(index: Int): Boolean = index == MOKI_TONGUE_AIM
     private val controller: MokiMotionController = MokiMotionController(density = (bridge as View).resources.displayMetrics.density)
     private var pose: MokiPose = controller.getPose()
+    private val insect = MokiInsect(bridge.petStage)
+    private var hunt: MokiHunt? = null
+    internal override val instinctActive: Boolean get() = hunt != null
+
+    internal override val readyForInstinct: Boolean
+        get() = !isLoading && controller.mode == MokiMode.PERCH && !restRequested && hunt == null
+
+    internal override fun tryStartInstinct(chapter: InstinctChapter?, ritual: Boolean): Boolean {
+        if (!readyForInstinct) return false
+        hunt = MokiHunt(bridge.petStage, chapter, ritual)
+        return true
+    }
+
+    internal override fun cancelInstinct() {
+        if (hunt == null) return
+        hunt = null
+        bridge.currentFrame = pose.frameIndex
+    }
+
+    override fun drawAtlasOverlay(canvas: android.graphics.Canvas, halfSize: Float, frameIndex: Int) {
+        val chase = hunt ?: return
+        val side = 2f * halfSize
+        // The aim cell alone is mirrored inside BaseBehavior. Keep the prey on the strike side.
+        val sign = if (isFrameMirrored(frameIndex)) -1f else 1f
+        canvas.save()
+        canvas.scale(sign, 1f)
+        // The right wall has no margin above the source cell. Approach above the
+        // eye there instead of putting the insect beyond the top of the window.
+        if (bridge.animRotation == -90f) {
+            insect.draw(canvas, chase, side * .418f, -side * .19f, side, side * .418f)
+        } else {
+            insect.draw(canvas, chase, (insect.tipU - .5f) * side, (insect.tipV - .5f) * side,
+                side, halfSize * 1.095f)
+        }
+        canvas.restore()
+    }
 
     init {
         loadSpriteSheetAssetAsync("pets/moki/moki_sheet_v1.json")
@@ -65,6 +106,13 @@ class MokiBehavior(
             topSystemInset = bridge.topSystemInsetPx,
             bottomSystemInset = bridge.bottomSystemInsetPx,
         )
+        hunt?.let {
+            if (it.advance(dt)) {
+                bridge.currentFrame = it.frame
+                return
+            }
+            hunt = null
+        }
         pose = controller.update(dt)
         syncPoseToBridge()
         bridge.state = if (pose.mode == com.pixelpals.app.core.motion.MokiMode.TONGUE) PetState.INTERACTING else PetState.IDLE
@@ -75,6 +123,7 @@ class MokiBehavior(
     }
 
     override fun onInteract() {
+        cancelInstinct()
         controller.startTongueStrike()
         bridge.state = PetState.INTERACTING
         bridge.trackInteraction()
@@ -103,6 +152,7 @@ class MokiBehavior(
     }
 
     override fun reset() {
+        cancelInstinct()
         if (controller.mode == MokiMode.DRAGGING) {
             syncControllerToWindow()
             controller.releaseDrag(0f, 0f)

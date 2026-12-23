@@ -2,6 +2,7 @@ package com.pixelpals.app.feature.home
 
 import android.content.Context
 import android.os.Process
+import com.pixelpals.app.core.motion.InstinctChapter
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.care.scene.CareSceneAction
@@ -26,6 +27,7 @@ class CompanionEmotionsTest {
     private val context = IsolatedHomeContext(target)
     private val store = context.getSharedPreferences("pixelpals_companion", Context.MODE_PRIVATE)
     private val pets = listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)
+    private val second = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
     private val room = CareSceneOrigin.ROOM
     private val desktop = CareSceneOrigin.OVERLAY
     private var now = 1_800_000_000_000L
@@ -113,6 +115,47 @@ class CompanionEmotionsTest {
         assertNull(events.emotions.claim(desktop, true))
     }
 
+    @Test fun secondGroupRetainsOnlyConfirmedCareThroughGrowthAndRestoresItOnce() {
+        val growth = PetGrowthStore(context)
+        val prefs = CompanionPreferences(context)
+        val actions = listOf(CareSceneAction.PLAY, CareSceneAction.PET, CareSceneAction.CLEAN)
+        now = System.currentTimeMillis() - 300_000L
+        val requests = second.mapIndexed { i, pet ->
+            assertTrue(growth.beginBaby(pet, now - 86_400_000L))
+            val status = PetStatusSnapshot(pet.name.lowercase(), 91, 75, 74, 80, 55,
+                PetMood.HAPPY, 1, 10, CareAction.PLAY, 1)
+            val request = CareSceneRequest("request-$pet", "test", pet, actions[i], room, CareSceneMode.MANUAL, true)
+            val completed = CareSceneResult.Completed(status, status)
+            val events = responses(pet)
+            events.completed(request, CareSceneResult.Cancelled)
+            events.completed(request, CareSceneResult.Unavailable)
+            events.completed(request, CareSceneResult.Error)
+            events.completed(request.copy(action = CareSceneAction.MEDICINE), completed)
+            assertNull(events.emotions.snapshot(now))
+            events.completed(request, completed)
+            assertFalse(events.hasPending(desktop))
+            assertFalse(store.contains(CompanionResponses.encounterKey(pet)))
+            request to completed
+        }
+        val exportedAt = now + 60_000L
+        val pending = prefs.pendingEmotions(exportedAt)
+        assertEquals(second.toSet(), pending.map { it.pet }.toSet())
+        prefs.restoreEmotions(emptyList(), exportedAt)
+        assertTrue(prefs.pendingEmotions(exportedAt).isEmpty())
+        prefs.restoreEmotions(pending, exportedAt)
+        now = System.currentTimeMillis()
+        for ((i, pet) in second.withIndex()) {
+            assertTrue(growth.completeEvolution(pet, now))
+            assertEquals(PetStage.ADULT, growth.stageOf(pet))
+            assertEquals(CompanionEmotion.after(actions[i]), responses(pet).emotions.claim(desktop, true)?.emotion)
+            val (request, completed) = requests[i]
+            responses(pet).completed(request, completed)
+            assertNull(responses(pet).emotions.snapshot(now))
+        }
+        prefs.restoreEmotions(pending, exportedAt)
+        assertTrue(prefs.pendingEmotions(System.currentTimeMillis()).isEmpty())
+    }
+
     /** Run with -e emotionPhase write/read/verify in three separate instrumentation processes. */
     @Test fun processHandoff() {
         val phase = InstrumentationRegistry.getArguments().getString("emotionPhase")
@@ -122,13 +165,23 @@ class CompanionEmotionsTest {
         val timestamp = System.currentTimeMillis()
         if (phase == null || phase == "write") {
             assertTrue(file.edit().clear().commit())
-            for (pet in pets) CompanionResponses(file, pet) { timestamp - 360_000L }
+            for (pet in second) {
+                val story = InstinctStory(file, pet)
+                assertEquals(InstinctChapter.DISCOVERY, story.begin(false))
+                story.finish()
+            }
+            for (pet in pets + second) CompanionResponses(file, pet) { timestamp - 360_000L }
                 .remember(room, CareSceneAction.PLAY, true)
             assertTrue(file.edit().putInt("writer", pid).commit())
         }
         if (phase == null || phase == "read") {
             if (phase != null) assertNotEquals(pid, file.getInt("writer", pid))
-            for (pet in pets) {
+            for (pet in second) {
+                val story = InstinctStory(file, pet)
+                assertEquals(InstinctChapter.PRACTICE, story.begin(false))
+                story.finish()
+            }
+            for (pet in pets + second) {
                 val effect = CompanionEmotions(file, pet).claim(desktop, true)
                 assertEquals(CompanionEmotion.EXCITED, effect?.emotion)
                 assertTrue(requireNotNull(effect).strength in .6f.. .81f)
@@ -137,7 +190,8 @@ class CompanionEmotionsTest {
         }
         if (phase == null || phase == "verify") {
             if (phase != null) assertNotEquals(pid, file.getInt("reader", pid))
-            for (pet in pets) assertNull(CompanionEmotions(file, pet).claim(room, true))
+            for (pet in second) assertEquals(InstinctChapter.CONFIDENCE, InstinctStory(file, pet).begin(false))
+            for (pet in pets + second) assertNull(CompanionEmotions(file, pet).claim(room, true))
             target.deleteSharedPreferences(name)
         }
     }

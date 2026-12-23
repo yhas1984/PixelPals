@@ -11,7 +11,7 @@ import time
 
 PACKAGE = "com.pixelpals.app.debug"
 SCENARIOS = ("inicio", "escritorio", "referencia")
-PETS = ("corgi", "ginger", "lumi")
+PETS = ("corgi", "ginger", "lumi", "moki", "taro", "patito")
 # Restrict process queries to the debug app. Never clear system counters.
 QUERY = f"""
 dumpsys battery
@@ -72,7 +72,7 @@ def capture(args):
             elapsed = time.monotonic() - started
             sample = parse(subprocess.check_output(adb + [QUERY], text=True, timeout=20), args.scenario)
             row = dict(utc=datetime.now(timezone.utc).isoformat(), seconds=round(elapsed, 2),
-                       scenario=args.scenario, pet=args.pet, **sample)
+                       scenario=args.scenario, pet=args.pet, stage=args.etapa, **sample)
             if index == 0:
                 writer = csv.DictWriter(out, fieldnames=row)
                 writer.writeheader()
@@ -84,10 +84,15 @@ def capture(args):
             print(index, row["scenario"], row["level"], row["temp_c"], flush=True)
 
 
+def series(row):
+    # Older recordings have no stage. Keep them separate from labelled samples.
+    return row["scenario"], row["pet"], row.get("stage") or "sin-etapa"
+
+
 def session(rows):
     first, last = rows[0], rows[-1]
     if (len(rows) != 61 or any(not 0 <= float(r["seconds"]) - i * 60 <= 5 for i, r in enumerate(rows))
-            or len({(r["scenario"], r["pet"], r["pid"]) for r in rows}) != 1):
+            or len({(series(r), r["pid"]) for r in rows}) != 1):
         raise ValueError("Sesión incompleta o interrumpida")
 
     def delta(key):
@@ -111,7 +116,7 @@ def session(rows):
 
 
 def report(paths):
-    groups = {s: [] for s in SCENARIOS}
+    groups = {}
     times = []
     for path in paths:
         with path.open(encoding="utf-8", newline="") as src:
@@ -123,10 +128,11 @@ def report(paths):
         if end <= start or any(a < end and b > start for a, b in times):
             raise ValueError("Hay sesiones solapadas o duplicadas")
         times.append((start, end))
-        groups[rows[0]["scenario"]].append(result)
-        print(path.name, rows[0]["pet"], rows[0]["scenario"], result)
+        key = series(rows[0])
+        groups.setdefault(key, []).append(result)
+        print(path.name, *key, result)
     for name, sessions in groups.items():
-        print(name, len(sessions), "sesiones")
+        print(*name, len(sessions), "sesiones")
         if len(sessions) < 3:
             print("Faltan sesiones para comparar")
             continue
@@ -144,6 +150,7 @@ def main():
     record = modes.add_parser("medir")
     record.add_argument("--adb", default="adb")
     record.add_argument("--serial", required=True)
+    record.add_argument("--etapa", choices=("bebe", "adulto"), help="Etapa observada al iniciar la sesión")
     record.add_argument("scenario", choices=SCENARIOS)
     record.add_argument("pet", choices=PETS)
     record.add_argument("file", type=Path)

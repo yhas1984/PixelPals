@@ -162,11 +162,39 @@ Comenzar cuando el trío inicial cumpla los criterios de la fase 5. El [catálog
 
 ### Segunda tanda recomendada
 
+La [auditoría de recursos de la fase 1](FASE-1-RECURSOS-MOKI-TARO-PATITO.md) identifica las poses disponibles en ambas etapas, los problemas de encuadre y los requisitos para probar cada gesto en Inicio y escritorio.
+
 | Orden | Mascota | Primer comportamiento a prototipar | Riesgo que comprobar |
 | --- | --- | --- | --- |
 | 1 | Moki | Detectar un objeto pequeño, observarlo y reaccionar con un movimiento rápido. | Que la interacción respete su postura y no recorte la silueta bebé. |
 | 2 | Taro | Hacer una visita pausada al molinillo y volver a un rincón conocido. | Que los recorridos lentos no caduquen antes de llegar al destino. |
 | 3 | Patito | Alternar paseo y vuelo corto para invitar a seguirlo. | Mantener la escala al despegar, aterrizar, recibir cuidados y dormir. |
+
+### Segunda tanda · Fase 2 de diferenciación
+
+Los tres gestos funcionan de forma autónoma en Inicio y escritorio. [El reloj de cada vista](../../app/src/main/java/com/pixelpals/app/core/motion/SpeciesInstinct.kt) cuenta tiempo disponible. Tras 8–14 segundos busca una pausa natural. El siguiente intento espera 32–56 segundos en Moki y Patito, o 50–74 en Taro. Los tiempos son de animación y pueden alargarse hasta que termine el paseo. Con energía inferior a 45, enfermedad, sueño programado o movimiento reducido se suspende la iniciativa.
+
+- **Moki** observa un insecto durante 1,15 s de bebé y 0,78 s de adulto antes de lanzar la lengua. La posición del insecto sigue la orientación del atlas y la pared del escritorio.
+- **Taro** camina hasta el molinillo colocado en [Inicio](../../app/src/main/java/com/pixelpals/app/feature/home/HomeInstinct.kt), espera a llegar para girar las aspas y vuelve al punto de partida. También reconoce su juguete inicial. En una habitación sin ambos objetos y en el escritorio aparece un molinillo temporal. El [controlador de escritorio](../../app/src/main/java/com/pixelpals/app/core/runtime/pets/TaroRuntimeBrain.kt) conserva la posición de salida hasta el regreso.
+- **Patito** despega desde el suelo, alterna las alas y aterriza antes del siguiente paseo. La cría recorre menos distancia y alcanza menos altura. El tamaño del cuerpo se mantiene fijo durante el vuelo.
+
+Los gestos autónomos no conceden cuidados ni premios. Para comprobarlos, ejecutar [SpeciesInstinctTest](../../app/src/test/java/com/pixelpals/app/feature/home/SpeciesInstinctTest.kt) y [SpeciesInstinctRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/SpeciesInstinctRenderingTest.kt). La segunda clase genera `instincts.png` en la caché de la copia de prueba. Usa lienzos de Android sin abrir una ventana sobre el lanzador.
+
+### Segunda tanda · Fase 3 de estados emocionales persistentes
+
+Moki, Taro y Patito comparten el [registro de emociones del primer grupo](FASE-2-ESTADOS-EMOCIONALES.md#segunda-tanda--moki-taro-y-patito). Cada especie puede expresar su experiencia reciente una vez en la primera pausa adecuada. Al alternar entre Inicio y escritorio se conserva la emoción pendiente. Los desplazamientos y las animaciones en curso pertenecen a cada vista.
+
+### Segunda tanda · Fase 4 de historias emergentes
+
+Las [historias de Moki, Taro y Patito](FASE-3-HISTORIAS.md#segunda-tanda--moki-taro-y-patito) avanzan en tres encuentros. Cada mascota recuerda el último capítulo terminado, incluso si cambia de vista o crece. El juego reciente puede cambiar el segundo encuentro y añadir una despedida afectuosa.
+
+### Segunda tanda · Fase 5 de rituales exclusivos
+
+Moki, Taro y Patito aprenden la hora de jugar en Inicio y escritorio. [Los rituales](FASE-4-RITUALES.md#segunda-tanda--moki-taro-y-patito) se comparten entre etapas y se muestran como máximo una vez al día por mascota. En Inicio, **Nuestras rutinas** explica qué ha aprendido cada una. La validación prolongada en convivencia cotidiana sigue pendiente.
+
+### Segunda tanda · Fase 6 de consolidación y convivencia
+
+Moki, Taro y Patito en ambas etapas completaron el [recorrido sobre el lanzador del OnePlus](FASE-6-CONVIVENCIA-MOKI-TARO-PATITO.md). Se comprobó el paso de emociones entre vistas, el cierre de la nube y la recuperación de historias interrumpidas. Quedan pendientes el [diario de siete días](CONVIVENCIA-FASE-6.csv) y la autonomía sin cable.
 
 ### Seis mascotas restantes
 

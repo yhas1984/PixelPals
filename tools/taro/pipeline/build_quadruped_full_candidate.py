@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import sys
 from collections import deque
 from copy import deepcopy
@@ -19,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from pet_pipeline import validate_atlas, write_previews
+from taro.pipeline.runtime_assets import runtime_assets
 
 
 WALK_SHEET = ROOT / "tools/taro/pipeline/raw/11_walk_quadruped_candidate_01.png"
@@ -361,8 +361,9 @@ def main() -> int:
     write_contact_preview(frames)
     if args.publish_debug:
         DEBUG_DIR.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(CANDIDATE_ATLAS, DEBUG_DIR / "taro_motion_v2.png")
-        shutil.copy2(CANDIDATE_SPEC, DEBUG_DIR / "taro_motion_v2.json")
+        runtime_png, runtime_spec = runtime_assets(CANDIDATE_DIR)
+        (DEBUG_DIR / CANDIDATE_ATLAS.name).write_bytes(runtime_png)
+        (DEBUG_DIR / CANDIDATE_SPEC.name).write_text(json.dumps(runtime_spec, indent=2) + "\n", encoding="utf-8")
     print(
         "TARO_FULL_QUADRUPED_CANDIDATE_OK "
         f"frames={len(frames)} publishedDebug={args.publish_debug} "

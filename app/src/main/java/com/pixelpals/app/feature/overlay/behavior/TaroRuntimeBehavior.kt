@@ -1,18 +1,60 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.InstinctChapter
 import com.pixelpals.app.core.motion.PetRandom
+import com.pixelpals.app.core.motion.TaroPinwheel
 import com.pixelpals.app.core.runtime.pets.TaroRuntimeBrain
 import com.pixelpals.app.core.runtime.pets.TaroRuntimeDefinition
 import com.pixelpals.app.core.runtime.pets.TaroRuntimeState
+import com.pixelpals.app.core.runtime.pets.TaroRuntimeMode
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.care.scene.CareSceneAction
+import com.pixelpals.app.feature.care.CarePropPainter
 
 /** Production behavior for Taro's approved quadruped Runtime V2. */
 class TaroRuntimeBehavior(
     bridge: PetViewBridge,
     random: PetRandom,
+    private val taro: TaroRuntimeBrain = TaroRuntimeBrain(random),
 ) : RuntimePetBehavior<TaroRuntimeState>(
     bridge = bridge,
     random = random,
     definition = TaroRuntimeDefinition.value,
-    brain = TaroRuntimeBrain(random),
+    brain = taro,
     simulationSpeedMultiplier = TaroRuntimeDefinition.MOTION_SPEED_MULTIPLIER,
-)
+) {
+    private val wheel by lazy { CarePropPainter() }
+    private var visitChapter: InstinctChapter? = null
+    private var ritualVisit: Boolean = false
+    internal override val instinctActive: Boolean
+        get() = taro.visitDistance != null || runtimeSnapshot()?.brainState?.pinwheelOrigin != null
+
+    private val visitDistance: Float
+        get() = minOf(bridge.petSpriteSize * bridge.spriteScale * .85f, bridge.bounds.width * .42f)
+    internal override val readyForInstinct: Boolean
+        get() = runtimeSnapshot()?.brainState?.mode == TaroRuntimeMode.IDLE && taro.visitDistance == null &&
+            visitDistance >= 24f
+
+    internal override fun tryStartInstinct(chapter: InstinctChapter?, ritual: Boolean): Boolean {
+        if (!readyForInstinct) return false
+        visitChapter = chapter
+        ritualVisit = ritual
+        taro.visitDistance = visitDistance
+        return true
+    }
+
+    internal override fun cancelInstinct() {
+        taro.visitDistance = null
+        if (runtimeSnapshot()?.brainState?.pinwheelOrigin != null) reset()
+    }
+
+    override fun drawAtlasOverlay(canvas: android.graphics.Canvas, halfSize: Float, frameIndex: Int) {
+        val state = runtimeSnapshot()?.brainState ?: return
+        if (state.pinwheelOrigin == null || state.mode != TaroRuntimeMode.CURIOSITY) return
+        wheel.toyRotation = TaroPinwheel.angle(
+            state.elapsedSeconds / TaroRuntimeDefinition.MOTION_SPEED_MULTIPLIER, visitChapter,
+            if (ritualVisit) bridge.petStage else null)
+        wheel.draw(canvas, CareSceneAction.PLAY, halfSize * .99f, halfSize * .68f, halfSize * .52f,
+            pet = PetType.TARO)
+    }
+}

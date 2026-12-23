@@ -23,6 +23,23 @@ El evento más reciente sustituye al anterior. La ausencia de información equiv
 
 Estos tiempos son decisiones de diseño iniciales. No se programan trabajos de fondo ni se modifica el estado de salud, el hambre, la higiene, la energía, el vínculo o las recompensas.
 
+## Segunda tanda · Moki, Taro y Patito
+
+Las tres especies también conservan una emoción por mascota, compartida entre ambas edades y vistas. El juego, la caricia, la comida, la limpieza y el descanso deben haber terminado correctamente. Para despertar curiosidad, señala una planta o lámpara colocada en Inicio y espera a que la mascota llegue. Si retiras el objeto o interrumpes el paseo antes de llegar, el estado anterior permanece. La exploración espontánea y los gestos de la propia mascota nunca escriben en el registro.
+
+| Estado | Moki | Taro | Patito |
+| --- | --- | --- | --- |
+| Entusiasmo | Mira rápidamente a ambos lados y caza | Celebra y visita el molinillo | Abre las alas y despega |
+| Cercanía | Mira de frente y asoma la lengua | Saluda con una pata | Abre las alas y se sienta |
+| Serenidad | Mantiene una mirada tranquila | Hace una pausa de perfil | Se sienta un momento |
+| Curiosidad | Busca con la mirada | Levanta la cabeza | Levanta una pata y vuelve a apoyarla |
+
+[InstinctExpression](../../app/src/main/java/com/pixelpals/app/feature/home/InstinctExpression.kt) selecciona las poses de cada atlas. Las crías las mantienen un 12 % más de tiempo. Por debajo de 0,4 de intensidad el entusiasmo se expresa con una pausa serena. En el escritorio Moki mantiene la orientación de la superficie a la que está agarrado, incluido el borde superior.
+
+El primer gesto autónomo compatible puede utilizar la emoción tras 45 segundos en la otra vista o tres minutos en la de origen. Se espera a que la mascota esté apoyada, visible, sana, con al menos 45 de energía y sin una necesidad prioritaria. Abrir la nube, iniciar cuidados, descansar o activar movimiento reducido impide iniciar el gesto. Una vez iniciado se da por utilizado aunque se interrumpa. Se mantienen independientes las preferencias sociales, las historias y los rituales del primer grupo.
+
+Para comprobar ambas direcciones, [InstinctEmotionRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/InstinctEmotionRenderingTest.kt) utiliza las vistas de Android con estados de prueba y genera `emotions.png` y `reverse.png`. [InstinctExpressionTest](../../app/src/test/java/com/pixelpals/app/feature/home/InstinctExpressionTest.kt) comprueba las secuencias, las interrupciones y el paso del entusiasmo al reposo. Para comprobar el reinicio, ejecutar `CompanionEmotionsTest#processHandoff` tres veces con el argumento `emotionPhase` en orden `write`, `read` y `verify`.
+
 ## Persistencia y restauración
 
 [CompanionEmotions](../../app/src/main/java/com/pixelpals/app/feature/home/CompanionEmotions.kt) guarda por especie un único registro en las preferencias locales del compañero. Incluye la emoción, la intensidad inicial, el origen, el instante y el identificador del evento. Las comprobaciones y la escritura se coordinan entre las dos vistas. Una repetición del último identificador no vuelve a crear un estado ni vuelve a sumar la preferencia. La etapa no forma parte de la clave.

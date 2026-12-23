@@ -38,7 +38,7 @@ class GingerDesktopCare(
     private val coordinator: CareSceneCoordinator = AppServices.careScenes(context),
     private val onFinished: (CareSceneAction, CareSceneResult?) -> Unit,
 ) : DesktopCarePlayback {
-    private val species = SpeciesDesktopCare(context, scope, PetType.GINGER, coordinator, onFinished)
+    private val species = SpeciesDesktopCare(context, scope, PetType.GINGER, coordinator, onFinished = onFinished)
     private val preferences = CompanionPreferences(context)
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val motion: CompanionMotion = CompanionMotion()

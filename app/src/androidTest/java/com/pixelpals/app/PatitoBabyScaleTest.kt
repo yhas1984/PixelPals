@@ -75,12 +75,12 @@ class PatitoBabyScaleTest {
         }
     }
 
-    @Test fun babyHomeMatchesAdultVisibleHeight(): Unit {
+    @Test fun babyHomeIsVisiblySmallerThanAdult(): Unit {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val adultHeight = visibleHomeHeight(context, PetStage.ADULT)
         val babyHeight = visibleHomeHeight(context, PetStage.BABY)
         assertTrue("Adult Patito home artwork must render", adultHeight > 100)
-        assertEquals("Patito baby home height must match the adult", adultHeight.toDouble(), babyHeight.toDouble(), 2.0)
+        assertEquals("Patito growth should be visible in Home", adultHeight * .78, babyHeight.toDouble(), 2.0)
     }
 
     private fun visibleHomeHeight(context: android.content.Context, stage: PetStage): Int = runBlocking {
@@ -88,7 +88,9 @@ class PatitoBabyScaleTest {
         val bitmap = Bitmap.createBitmap(340, 340, Bitmap.Config.ARGB_8888)
         try {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            home.draw(Canvas(bitmap), paint, RectF(20f, 20f, 320f, 320f), CompanionMotion(), false, "idle", 0f)
+            val side = 300f * PetArtworkScale.growthScale(PetType.PATITO, stage)
+            home.draw(Canvas(bitmap), paint, RectF(170f - side / 2f, 320f - side, 170f + side / 2f, 320f),
+                CompanionMotion(), false, "idle", 0f)
             var top = 340
             var bottom = -1
             for (y in 0 until 340) {

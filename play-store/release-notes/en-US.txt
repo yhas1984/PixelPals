@@ -1,1 +1,1 @@
-Internal test: Corgi, Ginger and Lumi now have their own identity, lasting moods, play stories, rituals and childhood memories. Home and desktop share the same intent, and resting uses much less CPU. Real-device field validation continues; this is not the final release.
+Internal test: Moki, Taro and Patito now have their first instincts, moods, stories and rituals of their own in Home and on the desktop. Art and motion fixes for all three also arrive. We are still validating real-world coexistence before production.

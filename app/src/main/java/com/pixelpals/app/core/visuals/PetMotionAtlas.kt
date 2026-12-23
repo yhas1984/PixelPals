@@ -33,12 +33,15 @@ internal object PetMotionAtlas {
     )
 
     fun decode(assets: AssetManager, path: String, sample: Int = 1): Bitmap? {
+        val moki: Boolean = path.startsWith("pets/moki/") && MokiMatte.supports(path)
         val options: BitmapFactory.Options = BitmapFactory.Options().apply {
             inSampleSize = sample
-            inMutable = path == GINGER_BABY || path == GINGER_CARE || path == LUMI_ADULT
+            inMutable = moki || path == GINGER_BABY || path == GINGER_CARE || path == LUMI_ADULT
         }
         val bitmap: Bitmap = assets.open(path).use { BitmapFactory.decodeStream(it, null, options) } ?: return null
-        if (path == LUMI_ADULT && sample in 1..2 && bitmap.width * sample == CELL * 8 &&
+        if (moki) {
+            MokiMatte.clear(bitmap, path, sample)
+        } else if (path == LUMI_ADULT && sample in 1..2 && bitmap.width * sample == CELL * 8 &&
             bitmap.height * sample == CELL * 5) {
             clearLumiMatte(bitmap, sample)
         } else if (path == GINGER_CARE && sample == 1 && bitmap.width == 1024 && bitmap.height == 1536) {

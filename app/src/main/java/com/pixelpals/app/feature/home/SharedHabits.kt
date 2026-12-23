@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.home
 import android.content.SharedPreferences
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.InstinctClock
 import com.pixelpals.app.core.rest.PetRestSchedule
 import java.time.Instant
 import java.time.LocalDateTime
@@ -17,6 +18,9 @@ internal class SharedHabits(private val store: SharedPreferences, private val pe
     private val ritualTime = "ritual_time_${pet.name}"
     private val ritualAction = "ritual_action_${pet.name}"
     private val responseTime = "ritual_response_${pet.name}"
+    private val isInstinct: Boolean = InstinctClock.supports(pet)
+    private val supported: Boolean = isInstinct || CompanionBond.supports(pet)
+    private val encounterKey: String = if (isInstinct) "habit_encounter_${pet.name}" else CompanionResponses.encounterKey(pet)
 
     private fun localTime(now: Long): LocalDateTime = Instant.ofEpochMilli(now)
         .atZone(zone()).toLocalDateTime()
@@ -31,7 +35,11 @@ internal class SharedHabits(private val store: SharedPreferences, private val pe
     }.mapTo(mutableSetOf()) { it.day }
 
     fun record(action: CareSceneAction, now: Long, edit: SharedPreferences.Editor): Unit {
-        if (!CompanionBond.supports(pet) || now <= 0L) return
+        if (!supported || now <= 0L) return
+        if (isInstinct) {
+            edit.putLong(encounterKey, now)
+            if (action != CareSceneAction.PLAY) return
+        }
         val time: LocalDateTime = localTime(now)
         val sample: HabitSample = HabitSample.at(time, action) ?: return
         // A trip across the date line can move the local date back by two days.
@@ -51,13 +59,27 @@ internal class SharedHabits(private val store: SharedPreferences, private val pe
         CompanionRitual.match(pet, habit, localTime(now).toLocalTime().toSecondOfDay() / 60, rest)
 
     fun description(now: Long, rest: PetRestSchedule): CompanionRitual? {
-        if (!CompanionBond.supports(pet)) return null
+        if (!supported) return null
         val schedule = schedule(localTime(now))
         return (0 until HabitSample.SLOTS).firstNotNullOfOrNull { slot ->
             val habit = schedule.current(slot) ?: return@firstNotNullOfOrNull null
             if (habit.score < CompanionRitual.MIN_SCORE) null
             else CompanionRitual.match(pet, habit, slot * HabitSample.MINUTES, rest)
         }
+    }
+
+    /** Called at a planted pause. Failed starts leave today's ritual available to either host. */
+    fun startInstinct(now: Long, rest: PetRestSchedule, energy: Int, start: () -> Boolean): CompanionRitual? {
+        if (!isInstinct || energy < 50 || !canOffer(now)) return null
+        val habit: SharedHabit = current(now) ?: return null
+        val learned: CompanionRitual = ritual(habit, now, rest) ?: return null
+        return learned.takeIf { present(habit, now, start) }
+    }
+
+    fun clearInstinct(edit: SharedPreferences.Editor): Unit {
+        if (!isInstinct) return
+        edit.remove(samplesKey).remove(offeredKey).remove(ritualDay).remove(ritualTime)
+            .remove(ritualAction).remove(responseTime).remove(encounterKey)
     }
 
     /** Re-check and claim on the same preferences shared by the two views, including after recreation. */
@@ -71,17 +93,17 @@ internal class SharedHabits(private val store: SharedPreferences, private val pe
     }
 
     fun current(now: Long): SharedHabit? {
-        if (!CompanionBond.supports(pet)) return null
+        if (!supported) return null
         val time: LocalDateTime = localTime(now)
         return schedule(time).current(HabitSample.slotOf(time))
     }
 
-    fun highlights(now: Long): List<SharedHabit> = if (CompanionBond.supports(pet))
+    fun highlights(now: Long): List<SharedHabit> = if (supported)
         schedule(localTime(now)).highlights() else emptyList()
 
     fun canOffer(now: Long): Boolean {
         val lastOffer: Long = store.getLong(offeredKey, 0L)
-        val lastEncounter: Long = store.getLong(CompanionResponses.encounterKey(pet), 0L)
+        val lastEncounter: Long = store.getLong(encounterKey, 0L)
         return listOf(lastOffer, lastEncounter).none { it > 0L && now - it < PAUSE_MS }
     }
 

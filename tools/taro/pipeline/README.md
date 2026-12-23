@@ -54,5 +54,7 @@ The image-generation sources are versioned separately. RGB checkerboards are
 converted to real alpha by removing only neutral light pixels connected to the
 cell border; enclosed eye, claw, and highlight details remain part of Taro. A
 one-pixel source fringe is discarded before normalization to avoid baked matte.
-The promoted PNG and JSON must remain byte-identical in the full candidate,
-canonical pipeline output, debug assets, and main assets.
+The full candidate and canonical pipeline output remain byte-identical.
+Both app variants ship the same derived pair. `runtime_assets.py` removes
+the residual matte once and makes sleep hold the last frame. The validator
+rebuilds that pair in a temporary directory before comparing both variants.

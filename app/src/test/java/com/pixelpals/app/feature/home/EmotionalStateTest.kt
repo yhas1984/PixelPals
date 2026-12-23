@@ -40,7 +40,7 @@ class EmotionalStateTest {
         val state = state(CompanionEmotion.CLOSE)
         for (invalid in listOf(0f, -1f, 1.01f, Float.POSITIVE_INFINITY, Float.NaN))
             assertNull(state.copy(intensity = invalid).effect(now))
-        assertNull(state.copy(pet = PetType.MOKI).effect(now))
+        assertNull(state.copy(pet = PetType.BLOOP).effect(now))
         assertNull(state.copy(eventId = " ").effect(now))
         assertNull(state.copy(eventId = "a".repeat(97)).effect(now))
         assertNull(state.copy(startedAt = 0L).effect(now))

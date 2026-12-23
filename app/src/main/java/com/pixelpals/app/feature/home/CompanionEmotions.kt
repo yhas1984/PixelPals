@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.InstinctClock
 import org.json.JSONObject
 import java.util.UUID
 
@@ -12,6 +13,8 @@ enum class CompanionEmotion(val minutes: Int) {
     SERENE(30), EXCITED(30), CURIOUS(15), CLOSE(60);
 
     companion object {
+        internal fun supports(pet: PetType): Boolean = CompanionBond.supports(pet) || InstinctClock.supports(pet)
+
         internal fun after(action: CareSceneAction): CompanionEmotion? = when (action) {
             CareSceneAction.PLAY -> EXCITED
             CareSceneAction.PET -> CLOSE
@@ -33,7 +36,7 @@ data class EmotionalState(
     val eventId: String,
 ) {
     internal fun effect(now: Long): EmotionalEffect? {
-        if (!CompanionBond.supports(pet) || startedAt <= 0L || now < startedAt ||
+        if (!CompanionEmotion.supports(pet) || startedAt <= 0L || now < startedAt ||
             !intensity.isFinite() || intensity <= 0f || intensity > 1f ||
             eventId.length !in 1..96 || eventId.isBlank()) return null
         val age: Long = now - startedAt

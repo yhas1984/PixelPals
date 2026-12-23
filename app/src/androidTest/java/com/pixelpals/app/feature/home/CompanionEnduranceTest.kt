@@ -13,6 +13,7 @@ import com.pixelpals.app.PetView
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.motion.SeededPetRandom
+import com.pixelpals.app.core.motion.InstinctChapter
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
@@ -73,12 +74,18 @@ class CompanionEnduranceTest {
     }
 
     /** Reverse the load order to separate cold process costs from species-specific costs. */
-    @Test fun repeatedLoadsReleaseBothViews(): Unit = runBlocking {
+    @Test fun repeatedLoadsReleaseBothViews(): Unit =
+        verifyRelease(listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI), false)
+
+    private val second = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
+
+    @Test fun secondGroupReleasesBothAges(): Unit = verifyRelease(second, true)
+
+    private fun verifyRelease(pets: List<PetType>, bothAges: Boolean): Unit = runBlocking {
         CompanionPreferences(context).apply {
             reducedMotion = false
             restSchedule = restSchedule.copy(enabled = false, followDoNotDisturb = false)
         }
-        val pets = listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)
         val rooms = mutableListOf<WeakReference<HomeSceneView>>()
         val overlays = mutableListOf<WeakReference<PetView>>()
         val file = File(context.cacheDir, "companion-reloads.csv")
@@ -87,7 +94,8 @@ class CompanionEnduranceTest {
             for (pet in if (round % 2 == 0) pets else pets.reversed()) {
                 var loaded = 0L
                 withContext(Dispatchers.Main) {
-                    exercise(pet) { _, scene, view, canvas ->
+                    val age = if (bothAges) PetStage.entries[round % 2] else null
+                    exercise(pet, age) { _, scene, view, canvas ->
                         rooms.add(WeakReference(scene))
                         overlays.add(WeakReference(view))
                         repeat(40) {
@@ -151,9 +159,11 @@ class CompanionEnduranceTest {
             view.draw(canvas)
             val behavior = field("behaviorLazy").get(view) as BaseBehavior
             view.setCompanionHome(home, emptyList())
+            val loading = BaseBehavior::class.java.getDeclaredField("isLoading").apply { isAccessible = true }
             withTimeout(12_000) {
-                while (behavior.bodyLanguage == null || !statusLoaded.getBoolean(view) ||
-                    view.discovery?.loaded != true || behavior is GingerBehavior && !behavior.hasBondArtwork) delay(25)
+                while (loading.getBoolean(behavior) || !statusLoaded.getBoolean(view) ||
+                    CompanionBond.supports(pet) && (behavior.bodyLanguage == null || view.discovery?.loaded != true) ||
+                    behavior is GingerBehavior && !behavior.hasBondArtwork) delay(25)
             }
             view.petStatus = status
             view.state = PetState.IDLE
@@ -242,6 +252,98 @@ class CompanionEnduranceTest {
                     view.draw(canvas)
                 }
             }
+        }
+    }
+
+    /** Alternate visible time for half an hour per pet and age. Keep wall time for storage. */
+    @Test fun secondGroupDailyVisits(): Unit = runBlocking {
+        val daily = File(context.cacheDir, "instinct-daily.csv")
+        val log = File(context.cacheDir, "instinct-events.csv")
+        daily.writeText("pet,stage,desk_s,room_s,switches,desktop,room,cut,peak_still_ms,quiet_samples,pss_kib\n")
+        log.writeText("pet,stage,elapsed_ms,host,action\n")
+        for (stage in PetStage.entries) for (pet in second) {
+            context.clearPreferences()
+            val prefs = CompanionPreferences(context)
+            prefs.reducedMotion = false
+            prefs.restSchedule = prefs.restSchedule.copy(enabled = false, followDoNotDisturb = false)
+            val trace = StringBuilder()
+            withContext(Dispatchers.Main) {
+                exercise(pet, stage) { _, scene, view, canvas ->
+                    val actor = field("behaviorLazy").get(view) as BaseBehavior
+                    val animating = field("isAnimating")
+                    val status = view.petStatus
+                    val action = requireNotNull(scene.instinct)
+                    val chapters = mutableListOf<InstinctChapter>()
+                    if (pet == PetType.TARO) scene.placements = listOf(HomeDecorationEntity("taro", "pinwheel", 4, 2))
+                    view.onCareAffordance = { error("Unsolicited care for $pet") }
+                    field("lastTimeGreetingCheckAt").setLong(view, System.currentTimeMillis())
+                    var elapsed = 0
+                    var desk = 0
+                    var room = 0
+                    var cuts = 0
+                    var longest = 0
+                    var quiet = 0
+                    repeat(20) { visit ->
+                        val desktop = visit % 2 == 0
+                        if (desktop) {
+                            scene.pause()
+                            animating.setBoolean(view, true)
+                            actor.resume()
+                        } else {
+                            view.pauseAnimation()
+                            scene.resume()
+                        }
+                        val seconds = if (desktop) 135 else 45
+                        var still = 0
+                        var active = false
+                        repeat(seconds * 20) { tick ->
+                            val x = view.windowX
+                            val y = view.windowY
+                            val frame = view.currentFrame
+                            elapsed += 50
+                            if (desktop) {
+                                if (tick % 200 == 0) activeSeconds.setFloat(view, 0f)
+                                update.invoke(view, .05f)
+                                check(!action.active)
+                                still = if (x == view.windowX && y == view.windowY && frame == view.currentFrame)
+                                    still + 50 else 0
+                                longest = maxOf(longest, still)
+                            } else {
+                                scene.advanceScene(50)
+                                check(!actor.instinctActive && view.instinctExpression == null)
+                                if (scene.quietFrameDelayMs() > 0) {
+                                    check(!action.active)
+                                    quiet++
+                                }
+                            }
+                            val started = if (desktop) actor.instinctActive else action.hunt != null ||
+                                action.hop != null || action.wheel != null
+                            if (!active && started) {
+                                val chapter = if (desktop) view.instinctStory?.chapter else action.chapter
+                                val host = if (desktop) "desktop" else "room"
+                                if (desktop) desk++ else room++
+                                trace.appendLine("$pet,$stage,$elapsed,$host,${chapter?.name ?: "outing"}")
+                                if (chapter != null) chapters.add(chapter)
+                            }
+                            active = started
+                            if (tick % 100 == 0) {
+                                if (desktop) view.draw(canvas) else scene.draw(canvas)
+                                delay(1)
+                            }
+                            check(view.petStatus === status && view.isCareCloudOpen?.invoke() != true)
+                        }
+                        if (active && visit < 19) cuts++
+                    }
+                    val label = "$pet $stage desk=$desk room=$room chapters=$chapters"
+                    check(elapsed == 1_800_000 && desk > 0 && room > 0) { label }
+                    check(chapters.distinct() == listOf(InstinctChapter.DISCOVERY, InstinctChapter.PRACTICE,
+                        InstinctChapter.CONFIDENCE)) { label }
+                    check(prefs.habits(pet).highlights(System.currentTimeMillis()).isEmpty())
+                    check(prefs.emotions(pet).snapshot(System.currentTimeMillis()) == null)
+                    daily.appendText("$pet,$stage,1350,450,19,$desk,$room,$cuts,$longest,$quiet,${Debug.getPss()}\n")
+                }
+            }
+            log.appendText(trace.toString())
         }
     }
 

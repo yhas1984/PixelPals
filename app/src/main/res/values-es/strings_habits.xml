@@ -5,6 +5,12 @@
     <string name="habit_invite_star">¿Otra estrella?</string>
     <string name="habit_invite_pet">¿Nuestros mimos?</string>
     <string name="habit_title">Nuestras rutinas</string>
+    <string name="habit_show">Mostrar nuestras rutinas</string>
+    <string name="habit_play">Jugar juntos</string>
+    <string name="habit_play_learning">Jugad juntos a una hora parecida en %1$d días distintos para descubrir un gesto especial. Cuentan los juegos de las últimas dos semanas en Inicio y en el escritorio.</string>
+    <string name="ritual_detail_lookout">Moki reconoce vuestra hora de jugar. Vigila al insecto, espera a que vuelva y lo atrapa con la lengua.</string>
+    <string name="ritual_detail_pinwheel">A vuestra hora de jugar, Taro visita su molinillo, sigue dos ráfagas de viento y vuelve para saludarte.</string>
+    <string name="ritual_detail_round_trip">Patito recuerda vuestra hora de jugar. Despega, aterriza un momento y vuelve volando a tu lado.</string>
     <string name="habit_learning">Si compartís una actividad a una hora parecida en %1$d días distintos, aparecerá aquí. Cuentan las últimas dos semanas en Inicio y en el escritorio.</string>
     <string name="habit_summary">Horarios aproximados de las últimas dos semanas. Se adaptan a vuestro ritmo.</string>
     <string name="habit_entry">%1$s  ·  %2$s  ·  %3$d días</string>

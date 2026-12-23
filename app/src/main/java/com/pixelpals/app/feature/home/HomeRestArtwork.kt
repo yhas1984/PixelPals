@@ -6,6 +6,7 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.visuals.PetStageVisuals
+import com.pixelpals.app.core.visuals.PetMotionAtlas
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import org.json.JSONObject
 
@@ -43,9 +44,7 @@ internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private va
             }
             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(metadata)
             val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
-            val bitmap: Bitmap = context.assets.open(atlasPath).use {
-                requireNotNull(BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 1 }))
-            }
+            val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath))
             val width: Int = bitmap.width / spec.columns
             val height: Int = bitmap.height / spec.rows
             return HomeRestArtwork(HomeSpriteFrames((0 until spec.frameCount).map { index ->

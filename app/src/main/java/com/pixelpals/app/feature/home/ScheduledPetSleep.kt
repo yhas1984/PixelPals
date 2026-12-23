@@ -9,6 +9,8 @@ import android.os.SystemClock
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.rest.DeviceRestState
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.feature.care.PetDreamPainter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,7 +19,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.catch
 
 /** Display-only sleep: never starts a care session or grants currency/care rewards. */
-class ScheduledPetSleep(private val context: Context, private val pet: PetType, private val scope: CoroutineScope) {
+class ScheduledPetSleep(private val context: Context, private val pet: PetType, private val scope: CoroutineScope,
+                        private val stage: PetStage = PetStageRegistry.stageOf(pet)) {
     private val preferences = CompanionPreferences(context)
     private val device = DeviceRestState(context)
     private val motion = CompanionMotion()
@@ -86,7 +89,7 @@ class ScheduledPetSleep(private val context: Context, private val pet: PetType, 
         if (art == null && loading?.isActive != true && now >= retryAfter) {
             loading = scope.launch {
                 try {
-                    art = HomeLocomotion.load(context, pet)
+                    art = HomeLocomotion.load(context, pet, stage)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
@@ -114,7 +117,7 @@ class ScheduledPetSleep(private val context: Context, private val pet: PetType, 
 
     fun draw(canvas: Canvas, size: Float, baseline: Float, facesLeft: Boolean, tint: ColorFilter?) {
         val source = art ?: return
-        val scaledSize: Float = size * PetArtworkScale.speciesSize(pet)
+        val scaledSize: Float = size * PetArtworkScale.speciesSize(pet, stage)
         val bodySize: Float = scaledSize * source.desktopSizeAdjustment
         val ground = canvas.height / 2f + baseline
         target.set(canvas.width / 2f - bodySize / 2f, ground - bodySize, canvas.width / 2f + bodySize / 2f, ground)

@@ -6,6 +6,7 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.motion.MOKI_TONGUE_AIM
 import com.pixelpals.app.core.motion.CorgiExpression
 import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.core.visuals.PetMotionAtlas
@@ -79,6 +80,16 @@ class HomeLocomotion private constructor(
     }
     private val sourceOrb: PointF = PointF()
     private val standingCell = RectF()
+
+    internal fun drawInstinct(canvas: Canvas, paint: Paint, target: RectF, action: HomeInstinct) {
+        sprites.draw(canvas, paint, target, requireNotNull(action.frame))
+        val hunt = action.hunt ?: return
+        val insect = action.insect ?: return
+        sprites.cellBounds(target, 14, standingCell)
+        insect.draw(canvas, hunt, standingCell.left + standingCell.width() * insect.tipU,
+            standingCell.top + standingCell.height() * insect.tipV, standingCell.width(),
+            target.centerX() + target.width() * .43f)
+    }
 
     private fun drawArticulated(canvas: Canvas, paint: Paint, target: RectF, frame: Int): Unit {
         sprites.cellBounds(target, frame, standingCell)
@@ -401,7 +412,9 @@ class HomeLocomotion private constructor(
             val json: JSONObject = context.assets.open(path).bufferedReader().use { JSONObject(it.readText()) }
             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(json)
             val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
-            val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, if (pet == PetType.CORGI) 1 else 2))
+            // Patito's small cells lose the adult feather and face detail at half resolution.
+            val sample: Int = if (pet == PetType.CORGI || pet == PetType.PATITO) 1 else 2
+            val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
             val width: Int = bitmap.width / spec.columns
             val height: Int = bitmap.height / spec.rows
             fun choose(vararg ids: String): PetClipSpec = ids.firstNotNullOfOrNull { spec.clip(it) } ?: spec.clips.first()
@@ -464,9 +477,10 @@ class HomeLocomotion private constructor(
             if (pet == PetType.PATITO && spec.frameCount == 16) {
                 // The walking board and legacy flight poses use the same fixed cell
                 // camera on both surfaces; wings must not resize the fitted body.
+                val pivotShift: Float = (anchor?.y ?: height / 2f) - height / 2f
                 return@withContext HomeLocomotion((0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                     (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) },
-                    withWake, false, anchor = PointF(width / 2f, height * .92f),
+                    withWake, false, anchor = PointF(width / 2f, height * .92f + pivotShift),
                     restArtwork = HomeRestArtwork.load(context, pet, stage),
                     cellScale = .94f * PetArtworkScale.stageArtworkScale(PetType.PATITO, stage), usesDuckGait = true)
             }
@@ -477,8 +491,15 @@ class HomeLocomotion private constructor(
                 usesTelaGait = pet == PetType.TELA,
                 lumiStage = if (pet == PetType.LUMI) stage else null,
                 body = if (pet == PetType.LUMI) BodyLanguage.load(pet, stage, spec, bitmap) else null,
-                frameMirrors = if (pet == PetType.TELA && spec.frameCount in setOf(40, 43))
-                    List(spec.frameCount) { com.pixelpals.app.core.motion.TelaArtworkScale.mirrored(it) } else null,
+                // Preserve the original home camera (174 px visible in a decoded 192 px cell).
+                // The recovered tail length must not shrink every other baby pose.
+                cellScale = if (pet == PetType.MOKI && stage == PetStage.BABY) .8f * 192f / 174f else null,
+                frameMirrors = when {
+                    pet == PetType.MOKI -> List(spec.frameCount) { it == MOKI_TONGUE_AIM }
+                    pet == PetType.TELA && spec.frameCount in setOf(40, 43) ->
+                        List(spec.frameCount) { com.pixelpals.app.core.motion.TelaArtworkScale.mirrored(it) }
+                    else -> null
+                },
                 desktopCellScale = if (pet == PetType.TELA && spec.frameCount in setOf(40, 43))
                     com.pixelpals.app.core.motion.PetArtworkScale.forPet(pet) /
                         com.pixelpals.app.core.motion.PetArtworkScale.speciesSize(pet) * spec.renderHints.drawScale else null)

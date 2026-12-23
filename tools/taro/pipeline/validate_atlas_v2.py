@@ -14,6 +14,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 from pet_pipeline import validate_atlas
+from taro.pipeline.runtime_assets import runtime_assets
 ATLAS_PATH = ROOT / "tools/taro/pipeline/atlas_v2/taro_motion_v2.png"
 SPEC_PATH = ROOT / "tools/taro/pipeline/atlas_v2/taro_motion_v2.json"
 DEBUG_ATLAS_PATH = ROOT / "app/src/debug/assets/pets/taro/taro_motion_v2.png"
@@ -45,10 +46,14 @@ REQUIRED_CLIPS = {
 def assert_runtime_assets_match_expected_variant() -> None:
     promoted_atlas = (FULL_CANDIDATE_DIR / "taro_motion_v2.png").read_bytes()
     promoted_spec = (FULL_CANDIDATE_DIR / "taro_motion_v2.json").read_bytes()
-    for runtime_atlas in (ATLAS_PATH, DEBUG_ATLAS_PATH, MAIN_ATLAS_PATH):
-        assert runtime_atlas.read_bytes() == promoted_atlas, runtime_atlas
-    for runtime_spec in (SPEC_PATH, DEBUG_SPEC_PATH, MAIN_SPEC_PATH):
-        assert runtime_spec.read_bytes() == promoted_spec, runtime_spec
+    assert ATLAS_PATH.read_bytes() == promoted_atlas
+    assert SPEC_PATH.read_bytes() == promoted_spec
+    expected_png, expected_spec = runtime_assets(FULL_CANDIDATE_DIR)
+    for runtime_atlas in (DEBUG_ATLAS_PATH, MAIN_ATLAS_PATH):
+        assert runtime_atlas.read_bytes() == expected_png, runtime_atlas
+    for runtime_spec in (DEBUG_SPEC_PATH, MAIN_SPEC_PATH):
+        assert json.loads(runtime_spec.read_text(encoding="utf-8")) == expected_spec, runtime_spec
+    assert DEBUG_SPEC_PATH.read_bytes() == MAIN_SPEC_PATH.read_bytes()
 
 
 def main() -> int:

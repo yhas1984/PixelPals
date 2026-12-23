@@ -1,6 +1,6 @@
 import unittest
 
-from field_session import parse, session
+from field_session import PETS, parse, series, session
 
 
 BATTERY = """  AC powered: false
@@ -74,6 +74,21 @@ class SessionTest(unittest.TestCase):
         rows = self.rows()
         rows[6]["charge_uah"] += 204_000
         with self.assertRaisesRegex(ValueError, "contador de carga"):
+            session(rows)
+
+    def test_separates_species_ages_and_unlabelled_sessions(self):
+        pets = ("moki", "taro", "patito")
+        self.assertTrue(set(pets).issubset(PETS))
+        rows = self.rows()
+        groups = {series(dict(rows[0], pet=pet, stage=age))
+                  for pet in pets for age in ("bebe", "adulto", "")}
+        self.assertEqual(9, len(groups))
+        self.assertEqual(series(rows[0]), series(dict(rows[0], stage="")))
+        for row in rows:
+            row.update(pet="moki", stage="bebe")
+        self.assertEqual(120, session(rows)["mAh"])
+        rows[30]["stage"] = "adulto"
+        with self.assertRaises(ValueError):
             session(rows)
 
 

@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.motion.InstinctChapter
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -57,6 +58,10 @@ abstract class BaseBehavior(
     }
 
     internal open val toyProgress: Float? get() = null
+    internal open val readyForInstinct: Boolean get() = false
+    internal open fun tryStartInstinct(chapter: InstinctChapter? = null, ritual: Boolean = false): Boolean = false
+    internal open val instinctActive: Boolean get() = false
+    internal open fun cancelInstinct() = Unit
 
     override val facingLeft: Boolean get() = bridge.animScaleX < 0f
     override val careBaselineOffsetY: Float?

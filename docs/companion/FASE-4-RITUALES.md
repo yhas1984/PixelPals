@@ -27,3 +27,23 @@ En **Carácter → Nuestras rutinas** se explica el gesto cuando hay datos sufic
 [SignalRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/SignalRenderingTest.kt) ejecuta las vistas Android del proyecto en el móvil. La lámina muestra el mismo patrón aprendido en dos días simulados consecutivos. Se verifica la reverencia, el parpadeo y la despedida sin estrella jugable, así como la ausencia de acciones aprendidas por observar la animación.
 
 La selección instrumentada cubre regresiones concretas. Sigue pendiente la evaluación en convivencia diaria de la fase 5. No se inyectaron hábitos en la instalación personal del móvil.
+
+## Segunda tanda · Moki, Taro y Patito
+
+Completa **Jugar** en cuidados a una hora parecida en tres días distintos. Puedes alternar entre Inicio y escritorio y pasar de bebé a adulto. Consulta **Nuestras rutinas** en Inicio para ver el horario aprendido. En la siguiente fecha, deja a la mascota despierta en esa franja y espera una pausa natural antes de jugar. Se usa el mismo calendario local, puntuación mínima y periodo de dos semanas del primer grupo.
+
+| Mascota | Ritual aprendido | Diferencia de edad |
+| --- | --- | --- |
+| Moki | Sigue al insecto, lo deja alejarse y espera a que vuelva para atraparlo. Al terminar asoma la lengua. | La vigilancia previa dura 1,8 s de bebé y 1,35 s de adulto, en tiempo de animación. |
+| Taro | Visita el molinillo, sigue dos ráfagas separadas por una pausa y vuelve para saludar con la pata. | Las aspas giran menos para la cría. Si el molinillo taparía el saludo en Inicio, Taro busca un punto libre cerca. |
+| Patito | Vuela, aterriza, gira en el suelo y vuelve volando al punto de partida. Abre las alas al llegar. | La cría viaja más bajo, recorre menos distancia y descansa más entre los dos vuelos. |
+
+[SharedHabits](../../app/src/main/java/com/pixelpals/app/feature/home/SharedHabits.kt) reserva el día al empezar el gesto en una vista disponible. Hace falta energía de al menos 50 y una pausa de 90 minutos desde el último encuentro registrado. Los cuidados, las necesidades prioritarias, el descanso y el movimiento reducido tienen prioridad. Si abres cuidados o cambias de vista durante el ritual, se interrumpe y conserva la reserva del día. Un intento que no llegó a empezar deja el ritual disponible.
+
+Las emociones pendientes tienen su propio turno. Un ritual sustituye una salida autónoma y conserva el capítulo pendiente de la historia. Los gestos no conceden premios ni enseñan hábitos. Si completas un juego en los dos minutos siguientes se registra la primera respuesta. Estos hábitos son locales y se eliminan al importar otra partida.
+
+### Pruebas de la segunda tanda
+
+- [InstinctRitualTest](../../app/src/test/java/com/pixelpals/app/feature/home/InstinctRitualTest.kt) cubre el regreso del insecto, las dos ráfagas, el espacio para saludar y el vuelo de ida y vuelta.
+- [InstinctStoryRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/InstinctStoryRenderingTest.kt) prepara tres fechas de juego y dibuja cada ritual y su cierre en ambas vistas con las dos edades. La lámina `instinct-rituals.png` usa copias independientes del historial para comparar ambas vistas el mismo día.
+- [SharedHabitsTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/SharedHabitsTest.kt) comprueba las reservas, la respuesta, el descanso, la restauración y el panel en español e inglés. Para comprobar la persistencia, ejecutar `CompanionContinuitySoakTest#answeredRitualSurvivesReopening` en procesos distintos con el argumento `ritualProcess` primero en `write` y luego en `read`.

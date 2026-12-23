@@ -17,6 +17,8 @@ import com.pixelpals.app.core.care.scene.CareSceneSession
 import com.pixelpals.app.core.care.scene.CorgiFetchPlan
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.PetStageRegistry
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +31,7 @@ class SpeciesDesktopCare(
     private val scope: CoroutineScope,
     private val pet: PetType,
     private val coordinator: CareSceneCoordinator = AppServices.careScenes(context),
+    private val stage: PetStage = PetStageRegistry.stageOf(pet),
     private val onFinished: (CareSceneAction, CareSceneResult?) -> Unit,
 ) : DesktopCarePlayback {
     private val renderer: SpeciesCareRenderer = SpeciesCareRenderer()
@@ -80,7 +83,7 @@ class SpeciesDesktopCare(
                     finish(initial.result)
                     return@launch
                 }
-                val loaded: CarePosePack = CarePoseLoader.load(context.assets, pet)
+                val loaded: CarePosePack = CarePoseLoader.load(context.assets, pet, stage)
                 if (PetCare3dPreview.enabled(pet)) {
                     renderer.bloop3d = PetCare3dPreview.load(context, pet)
                 }

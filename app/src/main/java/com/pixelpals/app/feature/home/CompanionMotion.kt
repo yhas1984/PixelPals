@@ -192,9 +192,14 @@ class CompanionMotion(
     }
 
     internal fun inspect(target: RoomDiscovery): Unit {
-        visitSpot(target.fraction)
-        destinationY = target.floorY
-        inspectLeft = target.facesLeft
+        visitPoint(target.standX, target.floorY, target.facesLeft)
+    }
+
+    internal fun visitPoint(endX: Float, endY: Float, faceLeft: Boolean? = null) {
+        beginIntent(CompanionIntent.EXPLORE)
+        destinationX = endX
+        destinationY = endY
+        inspectLeft = faceLeft
     }
 
     internal fun cancelInspection(): Unit {

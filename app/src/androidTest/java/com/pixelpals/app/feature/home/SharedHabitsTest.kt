@@ -246,7 +246,8 @@ class SharedHabitsTest {
             encounter(PetType.CORGI, CareSceneAction.PLAY, time(day, 9), day, cancelled = true)
             encounter(PetType.MOKI, CareSceneAction.PLAY, time(day, 9), day)
         }
-        assertNull(prefs.habits(PetType.MOKI).current(now))
+        assertEquals(4, prefs.habits(PetType.MOKI).current(now)?.days)
+        assertNull(prefs.habits(PetType.BLOOP).current(now))
         assertNull(prefs.habits(PetType.CORGI).current(now))
         repeat(10) { encounter(PetType.CORGI, CareSceneAction.PLAY, time(3, 9), it) }
         assertNull(prefs.habits(PetType.CORGI).current(now))
@@ -309,6 +310,82 @@ class SharedHabitsTest {
                     scene.releasePet()
                     overlay.pauseAnimation()
                 }
+            }
+        }
+    }
+
+    @Test fun learnedOutingsRespectTheLastCareAndOneLocalDayEvenAcrossTwoPlayTimes() {
+        val rest = prefs.restSchedule
+        for ((pet, ritual) in listOf(PetType.MOKI to CompanionRitual.LOOKOUT,
+            PetType.TARO to CompanionRitual.PINWHEEL, PetType.PATITO to CompanionRitual.ROUND_TRIP)) {
+            val habits = prefs.habits(pet)
+            for (day in 3 downTo 1) {
+                encounter(pet, CareSceneAction.PLAY, time(day, 9), day, cancelled = true)
+                encounter(pet, CareSceneAction.PET, time(day, 9), day)
+            }
+            assertNull(habits.current(now))
+            repeat(8) { encounter(pet, CareSceneAction.PLAY, time(3, 9), it) }
+            assertNull(habits.current(now))
+            learn(pet, CareSceneAction.PLAY, 9)
+            learn(pet, CareSceneAction.PLAY, 17)
+            assertEquals(3, habits.current(now)?.days)
+            assertEquals(ritual, habits.description(now, rest))
+            encounter(pet, CareSceneAction.FEED, now - 80 * 60_000L, 0)
+            assertNull(habits.startInstinct(now, rest, 75) { error("Recent encounter") })
+            val start = now + 10 * 60_000L
+            assertNull(habits.startInstinct(start, rest, 49) { error("Too tired") })
+            assertNull(habits.startInstinct(start, rest.copy(enabled = true, endMinute = 660), 75) { error("Rest") })
+            assertNull(habits.startInstinct(start, rest, 75) { false })
+            assertEquals(ritual, habits.startInstinct(start, rest, 75) { true })
+            assertEquals(0L, habits.lastResponse())
+            encounter(pet, CareSceneAction.PLAY, start + 5_000, 0, cancelled = true)
+            assertEquals(0L, habits.lastResponse())
+            encounter(pet, CareSceneAction.PLAY, start + 6_000, 0)
+            encounter(pet, CareSceneAction.PLAY, start + 7_000, 0)
+            val reopened = CompanionPreferences(context).habits(pet)
+            assertEquals(start + 6_000, reopened.lastResponse())
+            assertNull(reopened.startInstinct(time(0, 17), rest, 75) { error("Second presentation") })
+            assertEquals(ritual, reopened.startInstinct(time(-1, 9), rest, 75) { true })
+        }
+        prefs.restoreEmotions(emptyList(), now)
+        for (pet in listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)) {
+            assertNull(prefs.habits(pet).current(now))
+            assertEquals(0L, prefs.habits(pet).lastResponse())
+        }
+    }
+
+    @Test fun routinesOnlyPanelExplainsTheActualGestureInBothLanguages() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            for (language in listOf("es", "en")) {
+                val config = Configuration(context.resources.configuration).apply {
+                    setLocale(Locale.forLanguageTag(language))
+                }
+                val local = IsolatedHomeContext(context.createConfigurationContext(config))
+                try {
+                    val panel = PersonalityView(local)
+                    val toggle = (panel.getChildAt(0) as ViewGroup).getChildAt(0) as Button
+                    val text = panel.getChildAt(3) as TextView
+                    for ((pet, detail) in listOf(PetType.MOKI to R.string.ritual_detail_lookout,
+                        PetType.TARO to R.string.ritual_detail_pinwheel, PetType.PATITO to R.string.ritual_detail_round_trip)) {
+                        panel.render(pet, LearnedPersonality.initial)
+                        assertEquals(View.VISIBLE, panel.visibility)
+                        assertEquals(View.GONE, text.visibility)
+                        assertEquals(local.getString(R.string.habit_title), toggle.text.toString())
+                        toggle.performClick()
+                        assertEquals(local.getString(R.string.habit_play_learning, 3), text.text.toString())
+                        learn(pet, CareSceneAction.PLAY, 12, local)
+                        panel.render(pet, LearnedPersonality.initial)
+                        assertEquals(View.GONE, panel.getChildAt(1).visibility)
+                        assertEquals(View.GONE, panel.getChildAt(2).visibility)
+                        assertTrue(text.text.contains(local.getString(detail)))
+                        assertTrue(text.text.contains(local.getString(R.string.habit_play)))
+                        assertTrue(text.text.contains(if (language == "es") "3 días" else "3 days"))
+                        toggle.performClick()
+                        assertEquals(View.GONE, text.visibility)
+                    }
+                    panel.render(PetType.BLOOP, LearnedPersonality.initial)
+                    assertEquals(View.GONE, panel.visibility)
+                } finally { local.clearPreferences() }
             }
         }
     }

@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.19] — 2026-12-23
+
+Primera pasada de identidad y vida propia para Moki, Taro y Patito.
+
+### Added
+- **Instintos propios:** Moki observa y atrapa un insecto; Taro visita el molinillo (o su juguete inicial) y lo hace girar antes de volver a su rincón; Patito alterna paseo, despegue y aterrizaje. Funcionan de forma autónoma en Inicio y escritorio, en bebé y adulto, respetando energía, descanso y movimiento reducido.
+- **Emociones, historias y rituales:** Moki, Taro y Patito comparten el registro emocional, las historias de tres capítulos y los rituales/hábitos del primer grupo, con poses propias y recuerdos que se conservan entre vistas y al crecer.
+- **Arte y crecimiento:** corregidas las colas y la mirada de Moki, los atlas de Taro y Patito y la limpieza de Moki al cargar; escalas de bebé diferenciadas (Moki 0,72, Taro 0,74, Patito 0,78) y referencias de paseo de Patito restauradas.
+- **Validación:** documentación de la fase 6 y herramientas de sesión ampliadas para las seis especies; pruebas de historias, emociones, arte y rendimiento.
+
+### Verificación
+- 648 tests JVM debug y 637 release, sin fallos. Selección instrumentada dirigida de 22 clases: 70/70; `LauncherContinuityTest` se omite sin paquete desechable. No se ejecutó la batería instrumentada completa ni la convivencia real de siete días, documentadas en `docs/companion/`. Release 2.7.19/54 verificada.
+
 ## [2.7.18] — 2026-12-23
 
 Corgi, Ginger y Lumi completan su primera pasada de identidad y vida propia, con las fases 1–4 del plan y la validación local de la fase 5.

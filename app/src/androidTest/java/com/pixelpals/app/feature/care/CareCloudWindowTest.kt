@@ -26,6 +26,11 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CareCloudWindowTest {
+    private val companions = listOf(
+        PetType.CORGI, PetType.GINGER, PetType.LUMI,
+        PetType.MOKI, PetType.TARO, PetType.PATITO,
+    )
+
     // Exercise real WindowManager traversal without requesting system overlay permission.
     internal class PanelWindows(private val activity: CompanionSettingsActivity) :
         WindowManager by activity.windowManager {
@@ -113,7 +118,7 @@ class CareCloudWindowTest {
                 val actions = mutableListOf<CareSceneAction>()
                 try {
                     repeat(20) {
-                        for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+                        for (pet in companions) {
                             val cloud = CorgiCareCloud(activity, windows, 128, pet, readStatus = { null }) { action, _ ->
                                 actions.add(action)
                             }
@@ -126,7 +131,7 @@ class CareCloudWindowTest {
                             assertTrue(panel.parent == null)
                         }
                     }
-                    assertEquals(60, windows.added.size)
+                    assertEquals(20 * companions.size, windows.added.size)
                     assertTrue(windows.added.all { it.parent == null })
                 } finally {
                     windows.added.filter { it.parent != null }.forEach(windows::removeViewImmediate)
@@ -141,7 +146,7 @@ class CareCloudWindowTest {
         ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val windows = PanelWindows(activity)
-                for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+                for (pet in companions) {
                     val service = PetService()
                     val view = PetView(activity, 1080, 2400, 240, pet)
                     val cloud = CorgiCareCloud(activity, windows, 128, pet, readStatus = { null }) { _, _ ->

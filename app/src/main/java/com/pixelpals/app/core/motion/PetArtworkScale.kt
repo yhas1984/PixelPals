@@ -10,9 +10,17 @@ object PetArtworkScale {
      * small spider and Patito is a duck, so both stay visibly smaller than the rest
      * on every surface (overlay, Inicio, cuidados y nubes de sueño).
      */
-    fun speciesSize(petType: PetType): Float = when (petType) {
+    fun speciesSize(petType: PetType, stage: PetStage = PetStage.ADULT): Float = growthScale(petType, stage) * when (petType) {
         PetType.TELA -> .60f
         PetType.PATITO -> PATITO_SPECIES_SIZE
+        else -> 1f
+    }
+
+    /** Relative body size after compensating for how much of a cell the artwork fills. */
+    fun growthScale(petType: PetType, stage: PetStage): Float = if (stage == PetStage.ADULT) 1f else when (petType) {
+        PetType.MOKI -> .72f
+        PetType.TARO -> .74f
+        PetType.PATITO -> .78f
         else -> 1f
     }
     /** Care atlases have their own source camera, independent of the desktop bank. */
@@ -24,14 +32,9 @@ object PetArtworkScale {
     }
 
     fun forPet(petType: PetType, stage: PetStage = PetStage.ADULT): Float =
-        forPetAdult(petType) * speciesSize(petType) * stageArtworkScale(petType, stage)
+        forPetAdult(petType) * speciesSize(petType, stage) * stageArtworkScale(petType, stage)
 
-    /**
-     * El banco bebé de Patito llena la celda de 256 px con un alto visible de
-     * ~213 px frente a los ~175 px del adulto. Se compensa por etapa para que el
-     * bebé mantenga el mismo tamaño que el adulto; el tamaño de especie se aplica
-     * aparte en [speciesSize].
-     */
+    /** Normalize Patito's source occupancy (213 px vs 175 px) before applying [growthScale]. */
     fun stageArtworkScale(petType: PetType, stage: PetStage): Float =
         if (petType == PetType.PATITO && stage == PetStage.BABY) PATITO_BABY_ARTWORK_SCALE else 1f
 

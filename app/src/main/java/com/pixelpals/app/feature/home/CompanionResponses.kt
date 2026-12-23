@@ -94,10 +94,15 @@ internal class CompanionResponses(
         val state = EmotionalState(pet, emotion, origin, if (answered) 1f else .8f, now, eventId)
         val edit: SharedPreferences.Editor = store.edit()
         if (!emotions.record(state, edit)) return
+        habits.record(action, now, edit)
+        // The second group learns play times independently from social invitations.
+        if (!CompanionBond.supports(pet)) {
+            edit.apply()
+            return
+        }
         edit.putLong(timeKey, now).putString(prefix + "action", action.name)
             .putBoolean(prefix + "room", origin == CareSceneOrigin.ROOM)
             .putBoolean(prefix + "answered", answered).putInt(seenKey, 0)
-        habits.record(action, now, edit)
         if (answered) edit.putInt(scoreKey, ResponsePreference.update(store.getInt(scoreKey, 0), action))
         edit.apply()
         nextRead = 0L
