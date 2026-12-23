@@ -1,1 +1,1 @@
-New internal test with livelier Corgi, Ginger and Lumi: new gestures and reactions, greetings, memories, evolving nature and shared routines. You can also play ball or yarn at home, catch Lumi’s star and see new play windows. This is an early internal pass, not the final release.
+Internal test: Corgi, Ginger and Lumi now have their own identity, lasting moods, play stories, rituals and childhood memories. Home and desktop share the same intent, and resting uses much less CPU. Real-device field validation continues; this is not the final release.

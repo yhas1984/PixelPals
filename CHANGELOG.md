@@ -2,6 +2,24 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.18] — 2026-12-23
+
+Corgi, Ginger y Lumi completan su primera pasada de identidad y vida propia, con las fases 1–4 del plan y la validación local de la fase 5.
+
+### Added
+- **Identidad y expresión:** decisiones y gestos diferenciados por especie (reencuentro, juego, caricias, cansancio) en Inicio y escritorio, bebé y adulto; 60 combinaciones cubiertas en `SpeciesIdentityRenderingTest`.
+- **Estados emocionales persistentes:** serenidad, entusiasmo, curiosidad y cercanía que orientan una rutina y caducan solos; se conservan en el backup v3 y se descartan si están vencidos o son futuros.
+- **Historias emergentes:** preparación, acción, espera y cierre compartidos entre vistas con pelota, ovillo o estrella; se cancelan de forma segura ante cuidados, teclado, edición o descanso.
+- **Rituales y memoria de infancia:** rutinas aprendidas por franja horaria (pelota de Corgi, rincón de Ginger, buenas noches de Lumi), recuerdo de la actividad de infancia al crecer y ficha de Carácter ampliada.
+- **Validación y rendimiento:** continuidad con lanzador real, mediciones de CPU y descanso, y optimización del ritmo de dibujo en reposo (~66 % menos de CPU por segundo en la ventana de previsualización de Inicio). Documentación de fases 1–5 y herramientas de sesión de campo.
+
+### Fixed
+- Corregidas las condiciones que provocaban los cinco fallos de la primera pasada: siesta de Ginger durante el saludo, infancia de Corgi con perfil restaurado, caminata de Lumi con poca energía, petición de magia de Lumi con energía suficiente y orden/estado de los tests de contexto e identidad.
+- Añadidas pruebas de reproducción aisladas (`DesktopReplay`, `QuietRenderingTest`, `LauncherContinuityTest`) para mantener la continuidad bajo control.
+
+### Verificación
+- 625 tests JVM debug y 614 release, sin fallos. Selección instrumentada dirigida de 21 clases: 102/102. `QuietRenderingTest` correcto; `LauncherContinuityTest` se omite si no se ejecuta en un paquete desechable. No se ejecutó la batería instrumentada completa ni la convivencia real de siete días, documentadas en `docs/companion/`. Release 2.7.18/53 verificada.
+
 ## [2.7.17] — 2026-12-22
 
 Primera pasada de compañeros más expresivos y con memoria: Corgi, Ginger y Lumi reaccionan a lo que compartís.
