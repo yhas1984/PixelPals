@@ -10,6 +10,9 @@
     <string name="habit_play_learning">Jugad juntos a una hora parecida en %1$d días distintos para descubrir un gesto especial. Cuentan los juegos de las últimas dos semanas en Inicio y en el escritorio.</string>
     <string name="ritual_detail_lookout">Moki reconoce vuestra hora de jugar. Vigila al insecto, espera a que vuelva y lo atrapa con la lengua.</string>
     <string name="ritual_detail_pinwheel">A vuestra hora de jugar, Taro visita su molinillo, sigue dos ráfagas de viento y vuelve para saludarte.</string>
+    <string name="ritual_detail_heart_bubble">A vuestra hora de jugar, Bloop junta dos burbujas y te regala un corazón.</string>
+    <string name="ritual_detail_star_arch">Angel recuerda vuestra hora de jugar. Enciende un arco de estrellas y te acerca una con la mano.</string>
+    <string name="ritual_detail_firework">Cuando llega vuestra hora de jugar, Diablillo sopla una brasa que estalla en chispas de colores.</string>
     <string name="ritual_detail_round_trip">Patito recuerda vuestra hora de jugar. Despega, aterriza un momento y vuelve volando a tu lado.</string>
     <string name="habit_learning">Si compartís una actividad a una hora parecida en %1$d días distintos, aparecerá aquí. Cuentan las últimas dos semanas en Inicio y en el escritorio.</string>
     <string name="habit_summary">Horarios aproximados de las últimas dos semanas. Se adaptan a vuestro ritmo.</string>

@@ -47,3 +47,30 @@ Las emociones pendientes tienen su propio turno. Un ritual sustituye una salida 
 - [InstinctRitualTest](../../app/src/test/java/com/pixelpals/app/feature/home/InstinctRitualTest.kt) cubre el regreso del insecto, las dos ráfagas, el espacio para saludar y el vuelo de ida y vuelta.
 - [InstinctStoryRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/InstinctStoryRenderingTest.kt) prepara tres fechas de juego y dibuja cada ritual y su cierre en ambas vistas con las dos edades. La lámina `instinct-rituals.png` usa copias independientes del historial para comparar ambas vistas el mismo día.
 - [SharedHabitsTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/SharedHabitsTest.kt) comprueba las reservas, la respuesta, el descanso, la restauración y el panel en español e inglés. Para comprobar la persistencia, ejecutar `CompanionContinuitySoakTest#answeredRitualSurvivesReopening` en procesos distintos con el argumento `ritualProcess` primero en `write` y luego en `read`.
+
+## Tercera tanda · Bloop, Angel y Diablillo
+
+En esta tanda, los rituales corresponden a la fase 5 del [plan](PLAN-VIDA-PROPIA.md). Para probarlos, completa **Jugar** con la misma mascota a una hora parecida en tres días consecutivos. Puedes alternar entre Inicio y escritorio. Abre **Nuestras rutinas** en Inicio para consultar el horario. Al día siguiente, deja que la mascota haga una pausa en esa franja antes de iniciar otro cuidado.
+
+| Mascota | Bebé | Adulto |
+| --- | --- | --- |
+| Bloop | Se asoma con timidez. Dos burbujas se juntan y aparece un corazón que late. | Se vuelve translúcido un instante y se inclina mientras aparece el corazón. |
+| Angel | Bate las alas dos veces y enciende tres estrellas. Acerca una a la mano. | Despliega las alas, forma un arco de cinco estrellas y ofrece una en la palma. |
+| Diablillo | Prueba a soplar, vuelve a intentarlo y retrocede al lanzar una brasa que se abre en cinco chispas. | Mantiene el soplido y dibuja ocho chispas con menos retroceso. |
+
+### Cuándo aparece
+
+- Solo cuentan los juegos completados en días distintos. Se aplican las reglas de puntuación de las dos últimas semanas. El horario y la presentación diaria son comunes a las dos vistas y se conservan al crecer.
+- Se necesitan al menos 60 de energía y 90 minutos desde el último encuentro registrado o invitación. El descanso, los cuidados, las necesidades prioritarias y las emociones pendientes tienen preferencia. Con movimiento reducido se omite la animación.
+- El ritual ocupa el turno de un gesto autónomo. El capítulo de historia pendiente se conserva. Si el gesto no llega a empezar, sigue disponible. Si se interrumpe una vez iniciado, la mascota no celebra el final ni repite el ritual ese día.
+- Solo el primer juego completado durante los dos minutos siguientes se anota como respuesta. Observar el gesto no otorga premios ni enseña horarios. Al importar otra partida se borran estos hábitos locales.
+
+### Verificación de la tercera tanda
+
+En una instalación temporal del OnePlus se simularon tres días de juego. Las vistas Android se dibujaron en lienzos de tamaño controlado. Las columnas de Inicio y escritorio parten de historiales independientes para poder comparar el mismo día. En otra comprobación se conservó el historial al pasar de bebé a adulto en la vista opuesta. El ritual siguió reservado y la historia continuó por el capítulo pendiente.
+
+- [Comparación en las dos vistas](../../artifacts/tercera-tanda/fase-5/flight-rituals.png) y [seis momentos de cada vuelo](../../artifacts/tercera-tanda/fase-5/flight-sequence.png). Se reforzó el contorno de las estrellas sobre el suelo claro y se alejó el estallido de la cara de Diablillo. La prueba también revisa los cuatro bordes de la ventana de escritorio en cada paso de 32 ms.
+- Panel de 320 dp en español e inglés para Bloop ([ES](../../artifacts/tercera-tanda/fase-5/routine-es-bloop.png), [EN](../../artifacts/tercera-tanda/fase-5/routine-en-bloop.png)), Angel ([ES](../../artifacts/tercera-tanda/fase-5/routine-es-angel.png), [EN](../../artifacts/tercera-tanda/fase-5/routine-en-angel.png)) y Diablillo ([ES](../../artifacts/tercera-tanda/fase-5/routine-es-diablillo.png), [EN](../../artifacts/tercera-tanda/fase-5/routine-en-diablillo.png)).
+- La ejecución conjunta se interrumpió. En grupos pasaron [7 pruebas de historias y rituales](../../artifacts/tercera-tanda/fase-5/device.txt), [12 de hábitos](../../artifacts/tercera-tanda/fase-5/habits.txt) y [19 de gestos, emociones y descanso](../../artifacts/tercera-tanda/fase-5/emotions.txt). La prueba de persistencia verificó la [escritura](../../artifacts/tercera-tanda/fase-5/process-write.txt) y [lectura en otro proceso](../../artifacts/tercera-tanda/fase-5/process-read.txt) para las nueve mascotas.
+
+Estas pruebas cubren una selección de casos. La convivencia prolongada con la superposición en el lanzador real queda para la fase 6.

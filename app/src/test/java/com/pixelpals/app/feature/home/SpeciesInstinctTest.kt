@@ -14,9 +14,12 @@ class SpeciesInstinctTest {
     private val wheel = HomeDecorationEntity("taro", "pinwheel", 4, 0)
     private fun clock(pet: PetType) = requireNotNull(InstinctClock.create(pet, SeededPetRandom(4)))
 
-    @Test fun onlyTheseThreeJoinAndTimeAwayCannotQueueAnAction() {
+    @Test fun onlyReviewedPetsJoinAndTimeAwayCannotQueueAnAction() {
         for (pet in PetType.entries) {
-            assertEquals(pet in listOf(PetType.MOKI, PetType.TARO, PetType.PATITO),
+            val continuing = pet in listOf(PetType.MOKI, PetType.TARO, PetType.PATITO,
+                PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)
+            assertEquals(continuing, InstinctClock.supportsContinuity(pet))
+            assertEquals(continuing,
                 InstinctClock.create(pet, SeededPetRandom(4)) != null)
         }
         val timer = clock(PetType.MOKI)
@@ -26,6 +29,21 @@ class SpeciesInstinctTest {
         repeat(40) { assertFalse(timer.due(.1f, true)) }
         timer.started()
         repeat(300) { assertFalse(timer.due(.1f, true)) }
+    }
+
+    @Test fun hiddenFlightHostsDeferReadyGesturesWithoutShorteningLongerWaits(): Unit {
+        for (pet in listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)) {
+            val timer: InstinctClock = clock(pet)
+            repeat(150) { timer.due(.1f, true) }
+            assertTrue(timer.due(0f, true))
+            repeat(2) { timer.onHostHidden() }
+            repeat(49) { assertFalse(timer.due(.1f, true)) }
+            timer.due(.1f, true)
+            assertTrue(timer.due(.1f, true))
+            timer.started()
+            timer.onHostHidden()
+            repeat(310) { assertFalse(timer.due(.1f, true)) }
+        }
     }
 
     @Test fun insectWaitsForContactAndHatchlingLooksLonger() {

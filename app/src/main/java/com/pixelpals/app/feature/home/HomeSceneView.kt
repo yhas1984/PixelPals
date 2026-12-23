@@ -794,7 +794,8 @@ class HomeSceneView(context: Context) : View(context) {
                 visibility == VISIBLE && (invitationStatus?.let { InstinctExpression.eligible(pet, it) } ?: true) &&
                 (!isAttachedToWindow || isShown && hasWindowFocus() && getLocalVisibleRect(visibleArea) &&
                     visibleArea.top == 0 && visibleArea.bottom >= height * .9f)
-            if (action.advance(step / 1000f, allowed, placements, profile.tempo * traits.tempo)) {
+            val availableEnergy: Int = minOf(energy, invitationStatus?.energy ?: 100)
+            if (action.advance(step / 1000f, allowed, placements, profile.tempo * traits.tempo, availableEnergy)) {
                 if (action.wheelTurn != 0f) {
                     val id = action.wheel?.decorationId ?: "pinwheel"
                     toyAngles[id] = ((toyAngles[id] ?: 0f) + action.wheelTurn) % 360f
@@ -1075,11 +1076,14 @@ class HomeSceneView(context: Context) : View(context) {
             instinct = InstinctClock.create(type, random)?.let { clock ->
                 val emotions = preferences.emotions(type)
                 val habits = preferences.habits(type)
+                fun liveRoom(): Boolean = onInvitation != null && reviewSeed == null &&
+                    !isDrawingPostcard && invitationStatus != null
                 HomeInstinct(type, stage, motion, clock, claimEmotion = {
-                    if (onInvitation != null && reviewSeed == null && invitationStatus != null)
-                        emotions.claim(CareSceneOrigin.ROOM, allowPlay = true) else null
-                }, onReached = { emotions.explored(CareSceneOrigin.ROOM) }, story = preferences.story(type),
-                    canTellStory = { onInvitation != null && reviewSeed == null && invitationStatus != null },
+                    if (liveRoom()) emotions.claim(CareSceneOrigin.ROOM, allowPlay = true) else null
+                }, onReached = {
+                    if (liveRoom()) emotions.explored(CareSceneOrigin.ROOM)
+                }, story = preferences.story(type),
+                    canTellStory = ::liveRoom,
                     claimRitual = {
                         habits.startInstinct(System.currentTimeMillis(), preferences.restSchedule,
                             minOf(energy, invitationStatus?.energy ?: 0)) { true }
@@ -1558,6 +1562,7 @@ class HomeSceneView(context: Context) : View(context) {
                 if (memory?.active?.special != null) clearInvitation()
                 reactions?.interrupt()
                 routine?.interrupt()
+                if (instinct?.flight != null || instinct?.expression != null) instinct?.cancel()
                 downX = x; downY = y; didMove = false
                 pressedStory = null
                 pressedSignal = currentSignal()?.takeIf { initiative?.story == null && signalPainter?.contains(x, y, signals) == true }
@@ -1707,7 +1712,7 @@ class HomeSceneView(context: Context) : View(context) {
         return motion.quietFrameDelayMs()
     }
     fun pause(): Unit {
-        instinct?.cancel()
+        instinct?.onHostHidden()
         stroking = false
         initiative?.handOff()
         if (requestedToy != null) stopToyPlay()
@@ -1744,7 +1749,7 @@ class HomeSceneView(context: Context) : View(context) {
     override fun onWindowVisibilityChanged(visibility: Int): Unit {
         super.onWindowVisibilityChanged(visibility)
         if (visibility == VISIBLE) schedule() else {
-            instinct?.cancel()
+            instinct?.onHostHidden()
             initiative?.handOff()
             if (requestedToy != null) stopToyPlay()
             endVisit()
@@ -1753,7 +1758,7 @@ class HomeSceneView(context: Context) : View(context) {
         }
     }
     override fun onDetachedFromWindow(): Unit {
-        instinct?.cancel()
+        instinct?.onHostHidden()
         endVisit()
         clearInvitation()
         cancelTick()

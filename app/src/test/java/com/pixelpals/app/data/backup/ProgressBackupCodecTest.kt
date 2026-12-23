@@ -43,13 +43,13 @@ class ProgressBackupCodecTest {
         assertTrue(requireNotNull(ProgressBackupCodec.decode(legacy)).emotions.isEmpty())
     }
 
-    @Test fun onePendingEmotionPerPetRoundTripsAcrossBothGroups() {
+    @Test fun onePendingEmotionPerPetRoundTripsAcrossThreeGroups() {
         val backup = sample()
         val states = PetType.entries.filter(CompanionEmotion::supports).map {
             EmotionalState(it, CompanionEmotion.CURIOUS, CareSceneOrigin.OVERLAY, .85f,
                 backup.exportedAt - 60_000L, "explore-$it")
         }
-        assertEquals(6, states.size)
+        assertEquals(9, states.size)
         assertEquals(states, requireNotNull(ProgressBackupCodec.decode(
             ProgressBackupCodec.encode(backup.copy(emotions = states)))).emotions)
     }

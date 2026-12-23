@@ -95,7 +95,7 @@ internal class CompanionResponses(
         val edit: SharedPreferences.Editor = store.edit()
         if (!emotions.record(state, edit)) return
         habits.record(action, now, edit)
-        // The second group learns play times independently from social invitations.
+        // Play times are learned independently from social invitations.
         if (!CompanionBond.supports(pet)) {
             edit.apply()
             return

@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.home
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.DuckHop
+import com.pixelpals.app.core.motion.FlightGesture
 import com.pixelpals.app.core.motion.InstinctClock
 import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.database.HomeDecorationEntity
@@ -14,6 +15,69 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class InstinctRitualTest {
+    private val flights = mapOf(PetType.BLOOP to CompanionRitual.HEART_BUBBLE,
+        PetType.ANGEL to CompanionRitual.STAR_ARCH, PetType.DIABLILLO to CompanionRitual.FIREWORK)
+
+    @Test fun ritualsKeepOneClockAcrossPosesAndReturnToHover() {
+        for (pet in flights.keys) for (stage in PetStage.entries) {
+            val gesture = FlightGesture.ritual(pet, stage)
+            val poses = mutableListOf<Int>()
+            var progress = 0f
+            var ticks = 0
+            do {
+                assertTrue(gesture.ritual)
+                assertNull(gesture.chapter)
+                assertTrue(gesture.ritualProgress >= progress)
+                progress = gesture.ritualProgress
+                if (poses.lastOrNull() != gesture.frame) poses.add(gesture.frame)
+                assertTrue(++ticks < 450)
+            } while (gesture.advance(.01f))
+            val baby = stage == PetStage.BABY
+            val expected = when (pet) {
+                PetType.BLOOP -> listOf(0, 1, if (baby) 4 else 6, 1, 5, 3, 0)
+                PetType.ANGEL -> if (baby) listOf(0, 10, 1, 2, 1, 8, 3, 12, 0) else listOf(0, 10, 1, 8, 15, 12, 0)
+                else -> if (baby) listOf(0, 1, 7, 9, 7, 8, 9, 0) else listOf(0, 1, 7, 8, 9, 0)
+            }
+            assertEquals(expected, poses)
+            assertEquals(1f, gesture.ritualProgress, .001f)
+            assertEquals(0f, gesture.x, .001f)
+            assertEquals(0f, gesture.lift, .001f)
+            assertEquals(1f, gesture.alpha, .001f)
+        }
+    }
+
+    @Test fun roomDoesNotCelebrateAnInterruptedRitualOrSpendOneOnAPlayResponse() {
+        for ((pet, ritual) in flights) for (stage in PetStage.entries) {
+            val motion = CompanionMotion().apply { finishExcursion(false) }
+            var claims = 0
+            var play = true
+            val clock = requireNotNull(InstinctClock.create(pet, SeededPetRandom(4)))
+            val scene = HomeInstinct(pet, stage, motion, clock, claimEmotion = {
+                if (play) EmotionalEffect(CompanionEmotion.EXCITED, .85f) else null
+            }, claimRitual = { claims++; ritual })
+            fun nextFlight() {
+                for (i in 1..620) {
+                    scene.advance(.1f, true, emptyList(), 1f)
+                    if (scene.flight != null) return
+                }
+                fail("No flight for $pet $stage")
+            }
+            nextFlight()
+            assertEquals(0, claims)
+            assertFalse(requireNotNull(scene.flight).ritual)
+            scene.cancel()
+            play = false
+            nextFlight()
+            assertTrue(requireNotNull(scene.flight).ritual)
+            assertEquals(ritual, scene.ritual)
+            assertEquals(1, claims)
+            scene.advance(.1f, true, emptyList(), 1f, energy = 59)
+            assertNull(scene.expression)
+            assertNull(scene.ritual)
+            assertFalse(scene.active)
+        }
+    }
+
     @Test fun taroWavesClearOfAForegroundWheelOnEitherEdge() {
         for (stage in PetStage.entries) for (column in listOf(0, 4)) {
             val wheel = HomeDecorationEntity("taro", "pinwheel", column, 2)
@@ -39,7 +103,9 @@ class InstinctRitualTest {
         val games = SharedHabit(CareSceneAction.PLAY, 22, 3, 39)
         val schedule = PetRestSchedule()
         for ((pet, expected) in mapOf(PetType.MOKI to CompanionRitual.LOOKOUT,
-            PetType.TARO to CompanionRitual.PINWHEEL, PetType.PATITO to CompanionRitual.ROUND_TRIP)) {
+            PetType.TARO to CompanionRitual.PINWHEEL, PetType.PATITO to CompanionRitual.ROUND_TRIP,
+            PetType.BLOOP to CompanionRitual.HEART_BUBBLE, PetType.ANGEL to CompanionRitual.STAR_ARCH,
+            PetType.DIABLILLO to CompanionRitual.FIREWORK)) {
             assertEquals(expected, CompanionRitual.match(pet, games, 660, schedule))
             assertNull(CompanionRitual.match(pet, games, 75, schedule))
             for (action in CareSceneAction.entries.filterNot { it == CareSceneAction.PLAY }) {

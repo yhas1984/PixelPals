@@ -50,3 +50,35 @@ Moki bebé observa más tiempo. Taro visita el molinillo colocado en Inicio, su 
 [InstinctStory](../../app/src/main/java/com/pixelpals/app/feature/home/InstinctStory.kt) conserva el último capítulo terminado y su fecha en las preferencias locales de cada especie. Se comparten entre edades y vistas. Una escena interrumpida por el cambio de vista, la edición, el descanso o la nube se vuelve a intentar desde el principio. Seis horas después del final se puede iniciar otra historia. Mientras tanto continúan las salidas normales. Tras 24 horas sin avanzar en una historia incompleta se vuelve al descubrimiento. Al importar una partida se descartan estos marcadores locales.
 
 [InstinctStoryTest](../../app/src/test/java/com/pixelpals/app/feature/home/InstinctStoryTest.kt) verifica los movimientos y los plazos. [InstinctStoryRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/InstinctStoryRenderingTest.kt) alterna entre las vistas Android sobre lienzos de prueba, comprueba los dos sentidos, las interrupciones y el cambio de edad. Genera `room-story.png` y `desktop-story.png` en la caché de la copia de prueba.
+
+## Tercera tanda · Bloop, Angel y Diablillo
+
+Hay tres capítulos. En el segundo, jugar juntos abre una variante de la práctica. Las mascotas aprovechan una pausa de su vuelo normal en Inicio o en el escritorio. El cambio de vista o de edad conserva el último capítulo terminado. El dibujo usa el cuerpo y las poses de la etapa actual.
+
+| Mascota | Descubrimiento | Práctica | Práctica compartida | Confianza |
+| --- | --- | --- | --- | --- |
+| Bloop | Se asoma al ver una burbuja. | Intenta desaparecer, aún traslúcido, y se retrae. | Vuelve a asomarse entre burbujas y ríe. | Se difumina y reaparece entre tres burbujas. La cría asoma la cabeza y el adulto da un susto. |
+| Angel | Descubre una luz junto a su halo. | La ofrece con la mano. | Recoge una luz y ofrece dos con las alas abiertas o una bendición. | La cría bate las alas dos veces y ofrece dos luces. El adulto sostiene una bendición con tres. |
+| Diablillo | Infla las mejillas y deja escapar una chispa. | Prueba una llama breve. | Toma impulso dos veces y al final suelta dos chispas. | Mantiene la llama y deja tres chispas. La cría retrocede más y el soplido del adulto dura más. |
+
+### Cómo seguir una historia
+
+1. Deja a la mascota visible con al menos 60 de energía y sin necesidades urgentes. La primera oportunidad llega tras 8–14 segundos disponibles. Después hay pausas de 32–56 segundos. El movimiento, las emociones pendientes y los cuidados pueden alargar la espera.
+2. Espera a que termine el descubrimiento. Para ver la práctica normal, cambia de vista. Para probar su variante, completa un juego tras el descubrimiento y deja transcurrir 45 segundos antes de entrar en la otra vista. En la de origen el entusiasmo necesita tres minutos. La práctica compartida requiere que el entusiasmo aún sea intenso al empezar.
+3. Al concluir la práctica, el siguiente capítulo es confianza. El final incluye un gesto de cercanía. Durante seis horas las salidas normales continúan sin reiniciar la historia. Una historia incompleta vuelve al principio tras 24 horas sin avanzar.
+
+Con energía entre 45 y 59 se mantienen los gestos tranquilos. Si la energía baja de 60 durante un capítulo, queda pendiente. También se interrumpe al abrir la nube, descansar o perder visibilidad. Una visita a una planta o lámpara conserva su gesto propio y no avanza capítulos. Los marcadores son locales y se eliminan al importar una partida. No conceden premios ni enseñan hábitos.
+
+### Qué comprueban las pruebas
+
+[FlightGesture](../../app/src/main/java/com/pixelpals/app/core/motion/FlightGesture.kt) comparte las poses, los tiempos y la intensidad de los efectos. [HomeInstinct](../../app/src/main/java/com/pixelpals/app/feature/home/HomeInstinct.kt) y [PetView](../../app/src/main/java/com/pixelpals/app/PetView.kt) inician los capítulos y confirman que el gesto ha terminado. [FlightEmotionTest](../../app/src/test/java/com/pixelpals/app/feature/home/FlightEmotionTest.kt) simula una interrupción por energía, un cambio de edad y dos vistas que intentan confirmar el mismo descubrimiento.
+
+En el OnePlus, [InstinctStoryRenderingTest](../../app/src/androidTest/java/com/pixelpals/app/feature/home/InstinctStoryRenderingTest.kt) utiliza las vistas de la app en una instalación temporal. El reloj de animación se avanza desde la prueba. Se dibuja cada capítulo en una ventana de escritorio simulada con el tamaño que calcula la aplicación y se comprueba que el contorno quede libre. También se genera una lámina [empezando en Inicio](../../artifacts/tercera-tanda/fase-4/flight-room-story.png) y otra [empezando en escritorio](../../artifacts/tercera-tanda/fase-4/flight-desktop-story.png). Cada fila muestra la misma mascota y etapa. Para comparar las dos prácticas, la prueba recupera el mismo descubrimiento antes de introducir el entusiasmo de un juego.
+
+El primer intento no inició la práctica de Diablillo adulto en escritorio. La carga publica ocho imágenes antes de completar la décima. [DesktopReplay](../../app/src/androidTest/java/com/pixelpals/app/feature/home/DesktopReplay.kt) espera a que el actor esté listo antes de adelantar los fotogramas de prueba. En ejecución normal, la app ya esperaba a que estuvieran las poses disponibles.
+
+La inspección de las láminas detectó fragmentos dentro de los recursos, incluso con los bordes de la ventana libres. [FlightFrames](../../app/src/main/java/com/pixelpals/app/core/visuals/FlightFrames.kt) conserva la silueta completa durante el desvanecimiento de Bloop adulto, excluye restos de otras celdas y da forma al extremo plano del fuego adulto al cargar los dibujos. Para el aleteo, Angel adulto usa las poses 0 y 15 en lugar de las poses 2 y 3 con el halo incompleto. La cría conserva el aleteo original. Los archivos PNG de origen permanecen intactos.
+
+[Resultados de Android](../../artifacts/tercera-tanda/fase-4/device.txt) · [Escritura](../../artifacts/tercera-tanda/fase-4/process-write.txt) · [Lectura en otro proceso](../../artifacts/tercera-tanda/fase-4/process-read.txt) · [Comprobación en un tercer proceso](../../artifacts/tercera-tanda/fase-4/process-verify.txt). La validación reproduce las vistas en lienzos de Android. La observación prolongada en el lanzador real queda para la fase de convivencia.
+
+En la compilación final pasaron 658 pruebas JVM de debug y 647 de release. En Android se ejecutaron 20 pruebas de historias, gestos y emociones, [cinco de descanso](../../artifacts/tercera-tanda/fase-4/rest.txt) y [una de recursos](../../artifacts/tercera-tanda/fase-4/artwork.txt). Las tres ejecuciones para comprobar la continuidad entre procesos repiten un método de la primera tanda. En las [258 muestras de poses](../../artifacts/tercera-tanda/fase-4/artwork-third-poses.csv) y las [9.090 muestras de cuidados](../../artifacts/tercera-tanda/fase-4/artwork-third-care.csv) no se detectó contacto con el borde al umbral de alfa superior a 16. Estas mediciones no detectan por sí solas defectos internos del dibujo.

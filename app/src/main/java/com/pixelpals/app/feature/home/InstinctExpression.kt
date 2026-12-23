@@ -2,17 +2,19 @@ package com.pixelpals.app.feature.home
 
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.FlightGesture
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.status.CareAction
 import com.pixelpals.app.status.PetMood
 import com.pixelpals.app.status.PetStatusSnapshot
 
 /** A short, planted response from the species' own motion atlas. Both views use the same poses. */
-internal class InstinctExpression(pet: PetType, stage: PetStage, val effect: EmotionalEffect) {
+internal class InstinctExpression(private val pet: PetType, stage: PetStage, val effect: EmotionalEffect) {
     val continuesToPlay = effect.emotion == CompanionEmotion.EXCITED && effect.strength >= .4f
     private val cue = if (effect.emotion == CompanionEmotion.EXCITED && !continuesToPlay)
         CompanionEmotion.SERENE else effect.emotion
 
+    private val baby = stage == PetStage.BABY
     private val poses = when (pet) {
         PetType.MOKI -> when (cue) {
             CompanionEmotion.SERENE -> intArrayOf(0, 1, 1, 0)
@@ -32,6 +34,24 @@ internal class InstinctExpression(pet: PetType, stage: PetStage, val effect: Emo
             CompanionEmotion.CURIOUS -> intArrayOf(8, 11, 12, 8)
             CompanionEmotion.EXCITED -> intArrayOf(8, 6, 8)
         }
+        PetType.BLOOP -> when (cue) {
+            CompanionEmotion.SERENE -> if (baby) intArrayOf(0, 4, 0) else intArrayOf(0, 5, 0)
+            CompanionEmotion.CLOSE -> if (baby) intArrayOf(4, 5, 5, 0) else intArrayOf(0, 5, 5, 3, 0)
+            CompanionEmotion.CURIOUS -> if (baby) intArrayOf(0, 1, 4, 1, 0) else intArrayOf(1, 0, 1, 2, 0)
+            CompanionEmotion.EXCITED -> if (baby) intArrayOf(1, 3, 1) else intArrayOf(1, 2, 3)
+        }
+        PetType.ANGEL -> when (cue) {
+            CompanionEmotion.SERENE -> if (baby) intArrayOf(2, 10, 0) else intArrayOf(0, 10, 10, 0)
+            CompanionEmotion.CLOSE -> if (baby) intArrayOf(1, 12, 12, 0) else intArrayOf(10, 9, 9, 15, 0)
+            CompanionEmotion.CURIOUS -> if (baby) intArrayOf(0, 1, 8, 12, 0) else intArrayOf(1, 8, 8, 15, 0)
+            CompanionEmotion.EXCITED -> if (baby) intArrayOf(1, 2, 1) else intArrayOf(1, 15, 8)
+        }
+        PetType.DIABLILLO -> when (cue) {
+            CompanionEmotion.SERENE -> if (baby) intArrayOf(1, 0, 0) else intArrayOf(1, 0, 9, 0)
+            CompanionEmotion.CLOSE -> if (baby) intArrayOf(0, 9, 0, 9, 0) else intArrayOf(1, 9, 9, 0)
+            CompanionEmotion.CURIOUS -> if (baby) intArrayOf(0, 7, 0, 7, 0) else intArrayOf(1, 7, 7, 9, 0)
+            CompanionEmotion.EXCITED -> if (baby) intArrayOf(1, 7, 9) else intArrayOf(0, 1, 7)
+        }
         else -> error("No instinct poses for $pet")
     }
 
@@ -40,9 +60,11 @@ internal class InstinctExpression(pet: PetType, stage: PetStage, val effect: Emo
         CompanionEmotion.CLOSE -> .30f + effect.strength * .12f
         CompanionEmotion.CURIOUS -> .38f
         CompanionEmotion.EXCITED -> .31f - effect.strength * .13f
-    } * (if (stage == PetStage.BABY) 1.12f else 1f)
+    } * (if (baby) 1.12f else 1f)
     private var seconds = 0f
     val frame: Int get() = poses[(seconds / step).toInt().coerceAtMost(poses.lastIndex)]
+
+    val facesLeft: Boolean get() = FlightGesture.facesLeft(pet, frame)
 
     fun advance(dt: Float): Boolean {
         seconds += dt.coerceIn(0f, .1f)

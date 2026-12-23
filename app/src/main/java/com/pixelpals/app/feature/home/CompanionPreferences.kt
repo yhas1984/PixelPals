@@ -32,7 +32,7 @@ class CompanionPreferences(context: Context) {
     internal fun restoreEmotions(states: List<EmotionalState>, exportedAt: Long) {
         // Story checkpoints are local. Do not mix the previous game with an imported one.
         val editor: android.content.SharedPreferences.Editor = preferences.edit()
-        PetType.entries.filter(InstinctClock::supports).forEach {
+        PetType.entries.filter(InstinctClock::supportsContinuity).forEach {
             editor.remove(InstinctStory.keyFor(it))
             habits(it).clearInstinct(editor)
         }

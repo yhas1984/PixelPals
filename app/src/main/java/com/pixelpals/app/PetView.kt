@@ -42,6 +42,7 @@ import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.motion.CompanionAbsence
 import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.feature.home.CompanionBond
+import com.pixelpals.app.core.motion.InstinctClock
 import com.pixelpals.app.feature.home.InstinctExpression
 import com.pixelpals.app.feature.home.EmotionalEffect
 import com.pixelpals.app.feature.home.CompanionEmotion
@@ -309,7 +310,7 @@ class PetView(
     private var treasureEffectOffsetX = 0f
     private var treasureEffectOffsetY = 0f
     private var treasureEffectRotation = 0f
-    override val renderScaleX: Float get() = animScaleX * treasureEffectScaleX
+    override val renderScaleX: Float get() = (if (instinctExpression?.facesLeft == true) -animScaleX else animScaleX) * treasureEffectScaleX
     override val renderScaleY: Float get() = animScaleY * treasureEffectScaleY
     override val renderOffsetX: Float get() = animOffsetX + treasureEffectOffsetX
     override val renderOffsetY: Float get() = animOffsetY + treasureEffectOffsetY
@@ -371,7 +372,7 @@ class PetView(
     private var keyboardHeightPx = 0
 
     private var behaviorLazy: PetBehavior? = null
-    private val instinctClock = com.pixelpals.app.core.motion.InstinctClock.create(petType, motionRandom)
+    private val instinctClock = InstinctClock.create(petType, motionRandom)
     private val instinctEmotions = instinctClock?.let { companionPreferences.emotions(petType) }
     internal val instinctStory = instinctClock?.let { companionPreferences.story(petType) }
     private val instinctHabits = instinctClock?.let { companionPreferences.habits(petType) }
@@ -397,7 +398,9 @@ class PetView(
                 petStatus.energy) { actor.tryStartInstinct(ritual = true) }
             if (instinctRitual != null) return true
         }
-        val started: Boolean = actor.tryStartInstinct(instinctStory?.begin(afterPlay))
+        val chapter = instinctStory?.begin(afterPlay, petStatus.energy)
+        val started: Boolean = if (actor is FlyingBehavior) actor.startFlight(afterPlay, chapter)
+            else actor.tryStartInstinct(chapter)
         if (!started) instinctStory?.cancel()
         return started
     }
@@ -914,6 +917,7 @@ class PetView(
     }
 
     override fun pauseAnimation() {
+        instinctClock?.onHostHidden()
         interruptInstinct()
         pressedStory = null
         reactions?.leave()
@@ -1423,7 +1427,11 @@ class PetView(
                     // Interruptions clear the story before ticking. Only the actor ending its own
                     // outing here (including Taro's walk back) can confirm the chapter.
                     if (outing && (behaviorLazy as? BaseBehavior)?.instinctActive == false) {
-                        if (instinctRitual != null) {
+                        val flyer = behaviorLazy as? FlyingBehavior
+                        if (flyer != null && !flyer.flightCompleted) {
+                            instinctRitual = null
+                            instinctStory?.cancel()
+                        } else if (instinctRitual != null) {
                             instinctRitual = null
                             showInstinctEffect(EmotionalEffect(CompanionEmotion.CLOSE, 1f))
                         } else instinctStory?.finish()?.let(::showInstinctEffect)

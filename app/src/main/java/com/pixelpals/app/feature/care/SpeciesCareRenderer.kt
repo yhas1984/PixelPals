@@ -11,6 +11,7 @@ import android.graphics.RectF
 import com.pixelpals.app.core.care.scene.*
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import kotlin.math.PI
 import kotlin.math.abs
@@ -87,14 +88,18 @@ class SpeciesCareRenderer {
         // Leave room above a tossed toy and below a hammock, even in a short room panel.
         val baseline: Float = desktopSize?.let { height / 2f + (desktopBaselineOffsetY ?: it * .46f) }
             ?: height * if (action == CareSceneAction.REST) .75f else .88f
-        stageCenterX = width / 2f
+        // The procedural trident and its burst extend well beyond the right hand.
+        val trident = pet == PetType.DIABLILLO && action == CareSceneAction.PLAY && bloop3d == null
+        // Reserve one fixed envelope for all three strikes, including the burst radius.
+        val inset = if (trident) (size * .89f - width / 2f).coerceAtLeast(0f) else 0f
+        stageCenterX = width / 2f - inset
         stageGround = baseline
         val ground: CarePoint = pack.spec.anchors[frame].ground
-        val left: Float = width / 2f - ground.x * size
+        val left: Float = stageCenterX - ground.x * size
         val top: Float = baseline - ground.y * size
         actor.set(left, top, left + size, top + size)
-        transform.setScale(pose.scaleX, pose.scaleY, width / 2f, baseline)
-        transform.postRotate(pose.rotation, width / 2f, baseline)
+        transform.setScale(pose.scaleX, pose.scaleY, stageCenterX, baseline)
+        transform.postRotate(pose.rotation, stageCenterX, baseline)
         transform.postTranslate(pose.x * size, pose.y * size)
     }
 
@@ -157,7 +162,15 @@ class SpeciesCareRenderer {
                 com.pixelpals.app.core.motion.GingerArtworkScale.careRest(frame) else actor.width()
             val previewBed: Bitmap? = preview?.bedFor(bedDecorationId)
             if (previewBed != null) {
-                val bedBox = RectF(ground.x - bedSize * .54f, ground.y - bedSize * .58f, ground.x + bedSize * .54f, ground.y + bedSize * .42f)
+                // Align with the cushion, not the top of the canopy. The sleeping
+                // adult ghost floats further above its ground anchor than the baby.
+                val drop = when (pet) {
+                    PetType.BLOOP -> if (pack.stage == PetStage.BABY) .29f else .10f
+                    PetType.ANGEL -> .18f
+                    else -> .42f
+                }
+                val bottom = ground.y + bedSize * drop
+                val bedBox = RectF(ground.x - bedSize * .54f, bottom - bedSize, ground.x + bedSize * .54f, bottom)
                 PetCare3dPreview.drawFitted(canvas, previewBed, bedBox, previewPaint)
             } else {
                 props.draw(canvas, action, ground.x, ground.y, bedSize * 1.08f, pet = pet)
@@ -216,7 +229,8 @@ class SpeciesCareRenderer {
             action == CareSceneAction.REST && scene?.hasContact == true && !scene.isCancelled) {
             val dreamAlpha: Float = SpeciesRestRecovery.getDreamAlpha(profile.bed, scene.progress)
             if (dreamAlpha < 1f) canvas.saveLayerAlpha(null, (255 * dreamAlpha).toInt()) else canvas.save()
-            dreams.drawDesktop(canvas, ground.x, ground.y, actor.width(), scene.animationMs / 1_000f, reduced)
+            val dreamFloor = if (pet == PetType.BLOOP) ground.y + actor.width() * .05f else ground.y
+            dreams.drawDesktop(canvas, ground.x, dreamFloor, actor.width(), scene.animationMs / 1_000f, reduced)
             canvas.restore()
         }
     }

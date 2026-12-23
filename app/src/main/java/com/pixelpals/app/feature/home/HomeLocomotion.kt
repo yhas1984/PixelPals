@@ -6,6 +6,9 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.motion.FlightGesture
+import com.pixelpals.app.core.visuals.FlightFrames
+import com.pixelpals.app.core.visuals.FlightGesturePainter
 import com.pixelpals.app.core.motion.MOKI_TONGUE_AIM
 import com.pixelpals.app.core.motion.CorgiExpression
 import com.pixelpals.app.core.visuals.PetStageVisuals
@@ -82,6 +85,14 @@ class HomeLocomotion private constructor(
     private val standingCell = RectF()
 
     internal fun drawInstinct(canvas: Canvas, paint: Paint, target: RectF, action: HomeInstinct) {
+        action.flight?.let { return drawFlight(canvas, paint, target, it) }
+        if (action.expression?.facesLeft == true) {
+            canvas.save()
+            canvas.scale(-1f, 1f, target.centerX(), target.centerY())
+            sprites.draw(canvas, paint, target, requireNotNull(action.frame))
+            canvas.restore()
+            return
+        }
         sprites.draw(canvas, paint, target, requireNotNull(action.frame))
         val hunt = action.hunt ?: return
         val insect = action.insect ?: return
@@ -89,6 +100,22 @@ class HomeLocomotion private constructor(
         insect.draw(canvas, hunt, standingCell.left + standingCell.width() * insect.tipU,
             standingCell.top + standingCell.height() * insect.tipV, standingCell.width(),
             target.centerX() + target.width() * .43f)
+    }
+
+    private fun drawFlight(canvas: Canvas, paint: Paint, target: RectF, action: FlightGesture): Unit {
+        sprites.cellBounds(target, action.frame, standingCell)
+        val size: Float = standingCell.width()
+        val alpha: Int = paint.alpha
+        canvas.save()
+        canvas.translate(action.x * size, -action.lift * size)
+        canvas.rotate(action.tilt, target.centerX(), standingCell.centerY())
+        if (action.facesLeft) canvas.scale(-1f, 1f, target.centerX(), target.centerY())
+        paint.alpha = (alpha * action.alpha).toInt()
+        sprites.draw(canvas, paint, target, action.frame)
+        paint.alpha = alpha
+        canvas.translate(standingCell.centerX(), standingCell.centerY())
+        FlightGesturePainter.draw(canvas, action, size)
+        canvas.restore()
     }
 
     private fun drawArticulated(canvas: Canvas, paint: Paint, target: RectF, frame: Int): Unit {
@@ -418,7 +445,10 @@ class HomeLocomotion private constructor(
             val width: Int = bitmap.width / spec.columns
             val height: Int = bitmap.height / spec.rows
             fun choose(vararg ids: String): PetClipSpec = ids.firstNotNullOfOrNull { spec.clip(it) } ?: spec.clips.first()
-            val idle: PetClipSpec = choose("idle", "sit", "perch_loop", "hover")
+            val idle: PetClipSpec = choose("idle", "sit", "perch_loop", "hover").let { clip ->
+                if (pet == PetType.ANGEL) clip.copy(frames = clip.frames.map { FlightGesture.angelHoverFrame(stage, it) })
+                else clip
+            }
             val lumiMagic: PetClipSpec? = if (pet == PetType.LUMI) spec.clip("magic") else null
             val selectedBase: Map<String, PetClipSpec> = mapOf(
                 "idle" to idle,
@@ -507,7 +537,7 @@ class HomeLocomotion private constructor(
         private fun loadLegacy(context: Context, pet: PetType, stage: PetStage): HomeLocomotion {
             val bank: HomeLegacyClips = HomeLegacyClips.forPet(pet, stage)
             val frames: List<Pair<Bitmap, Rect>> = bank.resources.map { resource ->
-                val bitmap: Bitmap = requireNotNull(BitmapFactory.decodeResource(context.resources, resource, BitmapFactory.Options().apply { inScaled = false; inSampleSize = 2 }))
+                val bitmap: Bitmap = requireNotNull(FlightFrames.decode(context.resources, resource, BitmapFactory.Options().apply { inScaled = false; inSampleSize = 2 }))
                 bitmap to Rect(0, 0, bitmap.width, bitmap.height)
             }
             if (pet == PetType.CORGI) {
@@ -519,7 +549,10 @@ class HomeLocomotion private constructor(
                     frameScales = listOf(0, 2, 6, 7, 10, 11, 12, 13).map { com.pixelpals.app.core.motion.CorgiArtworkScale.originalFrame(it) },
                     usesCorgiGait = true)
             }
-            return HomeLocomotion(frames, bank.clips, false, restArtwork = HomeRestArtwork.load(context, pet, stage))
+            // The new shy and tender poses are taller. Keep the original adult float camera.
+            val cellScale: Float? = if (pet == PetType.BLOOP && stage == PetStage.ADULT) .8f * 768f / 496f else null
+            return HomeLocomotion(frames, bank.clips, false, restArtwork = HomeRestArtwork.load(context, pet, stage),
+                cellScale = cellScale)
         }
     }
 }

@@ -15,11 +15,13 @@ import org.junit.Test
 class InstinctExpressionTest {
     private val group = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
 
-    @Test fun onlySixPetsRetainEmotionAndTheOriginalSocialGateStaysSeparate() {
+    private val flyers = listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)
+
+    @Test fun onlyNinePetsRetainEmotionAndTheOriginalSocialGateStaysSeparate() {
         for (pet in PetType.entries) {
-            assertEquals(pet in group || pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI),
+            assertEquals(pet in group + flyers || pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI),
                 CompanionEmotion.supports(pet))
-            if (pet in group) assertFalse(CompanionBond.supports(pet))
+            if (pet in group + flyers) assertFalse(CompanionBond.supports(pet))
         }
     }
 
@@ -58,7 +60,7 @@ class InstinctExpressionTest {
     }
 
     @Test fun claimOnceWhenPlantedAndContinueOnlyAnIntenseGame() {
-        for (pet in group) for (emotion in CompanionEmotion.entries) {
+        for (pet in group + flyers) for (emotion in CompanionEmotion.entries) {
             val motion = CompanionMotion()
             var calls = 0
             val clock = requireNotNull(InstinctClock.create(pet, SeededPetRandom(6)))

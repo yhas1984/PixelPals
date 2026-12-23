@@ -1,7 +1,8 @@
 package com.pixelpals.app.feature.overlay.behavior
 
 import com.pixelpals.app.core.domain.PetState
-import com.pixelpals.app.R
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.visuals.FlightFrames
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.roundToInt
@@ -13,7 +14,7 @@ import android.view.View
  * ImpBehavior — Diablillo Travieso.
  * IA: Vuelo (0-1, 2-3), Escalada vertical (4-5-6), Interacción (7-8-9).
  */
-class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : BaseBehavior(bridge, random) {
+class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : FlyingBehavior(bridge, random, PetType.DIABLILLO) {
 
     private var restRequested: Boolean = false
     private val restFade = com.pixelpals.app.core.rest.RestFadeTransition()
@@ -55,7 +56,7 @@ class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : BaseB
         super.destroy()
     }
 
-    override val resourceIds = listOf(R.drawable.diablillo_0, R.drawable.diablillo_1, R.drawable.diablillo_2, R.drawable.diablillo_3, R.drawable.diablillo_4, R.drawable.diablillo_5, R.drawable.diablillo_6, R.drawable.diablillo_7, R.drawable.diablillo_8, R.drawable.diablillo_9)
+    override val resourceIds: List<Int> = FlightFrames.imp
 
     init {
         if (hasStageFrameAtlas()) loadSpriteSheetAssetAsync("pets/diablillo/diablillo_frames.json") else loadFramesAsync()
@@ -80,7 +81,10 @@ class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : BaseB
 
     override fun getBaseSpeed(): Float = if (impState == ImpState.CLIMBING) 120f else 250f
 
-    override fun updateIdle(dt: Float) {
+    override fun canPauseFlight(): Boolean =
+        !restRequested && impState == ImpState.FLYING && !restFade.active
+
+    override fun updateFlight(dt: Float) {
         if (isLoading) return
         when (impState) {
             ImpState.FLYING -> updateFlying(dt)

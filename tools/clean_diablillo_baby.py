@@ -9,8 +9,8 @@ white details: eye whites and their highlights, fangs, and the fire glow in the
 breathing frame. It then trims 2 px of light fringe from the silhouette and
 decontaminates the remaining semi-transparent edge pixels.
 
-It is a one-shot cleanup for pets/diablillo/baby/diablillo_frames.png and is
-also called by tools/evolution_baby/build_motion.py after regenerating it.
+Only for the intermediate grid of 384px cells. To rebuild the packaged atlas
+run tools/evolution_baby/build_motion.py diablillo.
 """
 from __future__ import annotations
 
@@ -20,8 +20,6 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_ATLAS = ROOT / "app/src/main/assets/pets/diablillo/baby/diablillo_frames.png"
 FRAME = 384
 COLUMNS = 5
 ROWS = 2
@@ -157,7 +155,9 @@ def clean_atlas(path: Path) -> tuple[int, int, int]:
 
 
 def main() -> int:
-    paths = [Path(arg) for arg in sys.argv[1:]] or [DEFAULT_ATLAS]
+    if not sys.argv[1:]:
+        raise SystemExit("Pass an intermediate sheet or run tools/evolution_baby/build_motion.py diablillo")
+    paths = [Path(arg) for arg in sys.argv[1:]]
     for path in paths:
         removed, edge_trimmed, components = clean_atlas(path)
         print(

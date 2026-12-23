@@ -1,12 +1,10 @@
 package com.pixelpals.app.feature.overlay.behavior
 
-import com.pixelpals.app.R
-import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.visuals.FlightFrames
 import com.pixelpals.app.core.domain.PetState
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetRandom
 import com.pixelpals.app.core.motion.SubpixelTravel
-import com.pixelpals.app.core.stage.PetStage
-import com.pixelpals.app.core.stage.PetStageRegistry
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -26,32 +24,9 @@ import kotlin.math.sin
  * El descanso programado y el movimiento reducido se respetan mediante la API
  * de BaseBehavior; este comportamiento no añade sonidos fuertes ni pantallas.
  */
-class BloopBehavior(bridge: PetViewBridge, override val random: PetRandom) : BaseBehavior(bridge, random) {
+class BloopBehavior(bridge: PetViewBridge, override val random: PetRandom) : FlyingBehavior(bridge, random, PetType.BLOOP) {
 
-    override val resourceIds: List<Int> =
-        if (PetStageRegistry.stageOf(PetType.BLOOP) == PetStage.BABY) {
-            listOf(
-                R.drawable.bloop_baby_2d_float,
-                R.drawable.bloop_baby_2d_peek,
-                R.drawable.bloop_baby_2d_boo,
-                R.drawable.bloop_baby_2d_giggle,
-                R.drawable.bloop_baby_2d_shy,
-                R.drawable.bloop_baby_2d_tender,
-                R.drawable.bloop_baby_2d_poof,
-                R.drawable.bloop_baby_2d_sleep,
-            )
-        } else {
-            listOf(
-                R.drawable.bloop_adult_2d_float,
-                R.drawable.bloop_adult_2d_peek,
-                R.drawable.bloop_adult_2d_boo,
-                R.drawable.bloop_adult_2d_giggle,
-                R.drawable.bloop_adult_2d_shy,
-                R.drawable.bloop_adult_2d_tender,
-                R.drawable.bloop_adult_2d_poof,
-                R.drawable.bloop_adult_2d_sleep,
-            )
-        }
+    override val resourceIds: List<Int> = FlightFrames.bloop(bridge.petStage)
 
     init {
         loadFramesAsync()
@@ -299,7 +274,10 @@ class BloopBehavior(bridge: PetViewBridge, override val random: PetRandom) : Bas
         decisionTimer = 0f
     }
 
-    override fun updateIdle(dt: Float) {
+    override fun canPauseFlight(): Boolean =
+        !scheduledRestRequested && mode == Mode.FLOAT_VISIBLE && anticsCountdown > 3f
+
+    override fun updateFlight(dt: Float) {
         if (isLoading || frames.isEmpty()) return
         time += dt
 

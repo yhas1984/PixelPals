@@ -102,6 +102,33 @@ class SharedHabitsTest {
         }
     }
 
+    @Test fun flyersRememberAcceptedPlayAcrossAWeekAndForgetAnAbandonedHour(): Unit {
+        val rest = prefs.restSchedule.copy(enabled = false)
+        for ((pet, expected) in listOf(PetType.BLOOP to CompanionRitual.HEART_BUBBLE,
+            PetType.ANGEL to CompanionRitual.STAR_ARCH, PetType.DIABLILLO to CompanionRitual.FIREWORK)) {
+            for (day in 1..3) encounter(pet, CareSceneAction.PLAY, time(7 - day, 12), day)
+            var lastAnswer = 0L
+            var playedDays = 3
+            for (day in 4..7) {
+                val at = time(7 - day, 12)
+                val label = "$pet day $day"
+                val habits = prefs.habits(pet)
+                assertEquals(label, expected, habits.startInstinct(at, rest, 75) { true })
+                // Respond twice during the week. Ignore day five, cancel on day six.
+                if (day != 5) encounter(pet, CareSceneAction.PLAY, at + 5000L, day, cancelled = day == 6)
+                if (day == 4 || day == 7) {
+                    lastAnswer = at + 5000L
+                    playedDays++
+                }
+                val reopened = CompanionPreferences(context).habits(pet)
+                assertNull(label, reopened.startInstinct(at + 6000L, rest, 75) { error(label) })
+                assertEquals(label, lastAnswer, reopened.lastResponse())
+                assertEquals(label, playedDays, reopened.current(at + 6000L)?.days)
+            }
+            assertNull(prefs.habits(pet).startInstinct(time(-7, 12), rest, 75) { error("Stale hour") })
+        }
+    }
+
     @Test fun exclusiveRitualsUseOneLocalDateAcrossHostsAndOnlyRealAnswersTeach(): Unit {
         for ((pet, hour, action) in listOf(Triple(PetType.CORGI, 17, CareSceneAction.PLAY),
             Triple(PetType.GINGER, 13, CareSceneAction.PET), Triple(PetType.LUMI, 22, CareSceneAction.REST))) {
@@ -317,7 +344,9 @@ class SharedHabitsTest {
     @Test fun learnedOutingsRespectTheLastCareAndOneLocalDayEvenAcrossTwoPlayTimes() {
         val rest = prefs.restSchedule
         for ((pet, ritual) in listOf(PetType.MOKI to CompanionRitual.LOOKOUT,
-            PetType.TARO to CompanionRitual.PINWHEEL, PetType.PATITO to CompanionRitual.ROUND_TRIP)) {
+            PetType.TARO to CompanionRitual.PINWHEEL, PetType.PATITO to CompanionRitual.ROUND_TRIP,
+            PetType.BLOOP to CompanionRitual.HEART_BUBBLE, PetType.ANGEL to CompanionRitual.STAR_ARCH,
+            PetType.DIABLILLO to CompanionRitual.FIREWORK)) {
             val habits = prefs.habits(pet)
             for (day in 3 downTo 1) {
                 encounter(pet, CareSceneAction.PLAY, time(day, 9), day, cancelled = true)
@@ -333,10 +362,11 @@ class SharedHabitsTest {
             encounter(pet, CareSceneAction.FEED, now - 80 * 60_000L, 0)
             assertNull(habits.startInstinct(now, rest, 75) { error("Recent encounter") })
             val start = now + 10 * 60_000L
-            assertNull(habits.startInstinct(start, rest, 49) { error("Too tired") })
+            val minimum = if (pet in listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)) 60 else 50
+            assertNull(habits.startInstinct(start, rest, minimum - 1) { error("Too tired") })
             assertNull(habits.startInstinct(start, rest.copy(enabled = true, endMinute = 660), 75) { error("Rest") })
             assertNull(habits.startInstinct(start, rest, 75) { false })
-            assertEquals(ritual, habits.startInstinct(start, rest, 75) { true })
+            assertEquals(ritual, habits.startInstinct(start, rest, minimum) { true })
             assertEquals(0L, habits.lastResponse())
             encounter(pet, CareSceneAction.PLAY, start + 5_000, 0, cancelled = true)
             assertEquals(0L, habits.lastResponse())
@@ -348,7 +378,7 @@ class SharedHabitsTest {
             assertEquals(ritual, reopened.startInstinct(time(-1, 9), rest, 75) { true })
         }
         prefs.restoreEmotions(emptyList(), now)
-        for (pet in listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)) {
+        for (pet in listOf(PetType.MOKI, PetType.TARO, PetType.PATITO, PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)) {
             assertNull(prefs.habits(pet).current(now))
             assertEquals(0L, prefs.habits(pet).lastResponse())
         }
@@ -366,7 +396,9 @@ class SharedHabitsTest {
                     val toggle = (panel.getChildAt(0) as ViewGroup).getChildAt(0) as Button
                     val text = panel.getChildAt(3) as TextView
                     for ((pet, detail) in listOf(PetType.MOKI to R.string.ritual_detail_lookout,
-                        PetType.TARO to R.string.ritual_detail_pinwheel, PetType.PATITO to R.string.ritual_detail_round_trip)) {
+                        PetType.TARO to R.string.ritual_detail_pinwheel, PetType.PATITO to R.string.ritual_detail_round_trip,
+                        PetType.BLOOP to R.string.ritual_detail_heart_bubble, PetType.ANGEL to R.string.ritual_detail_star_arch,
+                        PetType.DIABLILLO to R.string.ritual_detail_firework)) {
                         panel.render(pet, LearnedPersonality.initial)
                         assertEquals(View.VISIBLE, panel.visibility)
                         assertEquals(View.GONE, text.visibility)
@@ -380,10 +412,24 @@ class SharedHabitsTest {
                         assertTrue(text.text.contains(local.getString(detail)))
                         assertTrue(text.text.contains(local.getString(R.string.habit_play)))
                         assertTrue(text.text.contains(if (language == "es") "3 días" else "3 days"))
+                        if (pet in listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)) {
+                            val width = (320 * local.resources.displayMetrics.density).toInt()
+                            panel.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                            panel.layout(0, 0, width, panel.measuredHeight)
+                            assertTrue(text.lineCount > 0 && text.layout.getEllipsisCount(text.lineCount - 1) == 0)
+                            val image = Bitmap.createBitmap(width, panel.height, Bitmap.Config.ARGB_8888)
+                            try {
+                                panel.draw(Canvas(image))
+                                File(local.cacheDir, "routine-$language-${pet.name.lowercase()}.png").outputStream().use {
+                                    check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+                                }
+                            } finally { image.recycle() }
+                        }
                         toggle.performClick()
                         assertEquals(View.GONE, text.visibility)
                     }
-                    panel.render(PetType.BLOOP, LearnedPersonality.initial)
+                    panel.render(PetType.YUKI, LearnedPersonality.initial)
                     assertEquals(View.GONE, panel.visibility)
                 } finally { local.clearPreferences() }
             }

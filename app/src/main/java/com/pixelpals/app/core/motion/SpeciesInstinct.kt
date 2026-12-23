@@ -34,9 +34,18 @@ internal object TaroPinwheel {
 internal class InstinctClock private constructor(private val pet: PetType, private val random: PetRandom) {
     private var remaining = 8f + 6f * random.nextFloat()
 
+    // A hidden surface stops ticking, so it cannot report its unavailability via due().
+    fun onHostHidden(): Unit {
+        if (FlightGesture.supports(pet)) deferUntilSettled()
+    }
+
+    private fun deferUntilSettled(): Unit {
+        remaining = maxOf(remaining, 5f)
+    }
+
     fun due(dt: Float, available: Boolean): Boolean {
         if (!available) {
-            remaining = maxOf(remaining, 5f)
+            deferUntilSettled()
             return false
         }
         remaining -= dt.coerceIn(0f, .1f)
@@ -48,11 +57,11 @@ internal class InstinctClock private constructor(private val pet: PetType, priva
     }
 
     companion object {
-        fun supports(pet: PetType): Boolean =
-            pet == PetType.MOKI || pet == PetType.TARO || pet == PetType.PATITO
+        fun supportsContinuity(pet: PetType): Boolean =
+            pet == PetType.MOKI || pet == PetType.TARO || pet == PetType.PATITO || FlightGesture.supports(pet)
 
         fun create(pet: PetType, random: PetRandom): InstinctClock? =
-            if (supports(pet)) InstinctClock(pet, random) else null
+            if (supportsContinuity(pet)) InstinctClock(pet, random) else null
     }
 }
 

@@ -1,6 +1,7 @@
 package com.pixelpals.app.feature.overlay.behavior
 
 import com.pixelpals.app.core.motion.InstinctChapter
+import com.pixelpals.app.core.visuals.FlightFrames
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -196,7 +197,7 @@ abstract class BaseBehavior(
                         if (cached != null) {
                             cached
                         } else {
-                            val b = BitmapFactory.decodeResource(context.resources, id)
+                            val b = FlightFrames.decode(context.resources, id)
                             val scaled = b?.let {
                                 Bitmap.createScaledBitmap(it, spriteSize, spriteSize, true)
                             }

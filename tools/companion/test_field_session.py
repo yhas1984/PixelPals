@@ -77,12 +77,12 @@ class SessionTest(unittest.TestCase):
             session(rows)
 
     def test_separates_species_ages_and_unlabelled_sessions(self):
-        pets = ("moki", "taro", "patito")
+        pets = ("moki", "taro", "patito", "bloop", "angel", "diablillo")
         self.assertTrue(set(pets).issubset(PETS))
         rows = self.rows()
         groups = {series(dict(rows[0], pet=pet, stage=age))
                   for pet in pets for age in ("bebe", "adulto", "")}
-        self.assertEqual(9, len(groups))
+        self.assertEqual(3 * len(pets), len(groups))
         self.assertEqual(series(rows[0]), series(dict(rows[0], stage="")))
         for row in rows:
             row.update(pet="moki", stage="bebe")

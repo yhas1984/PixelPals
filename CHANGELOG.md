@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.20] — 2026-12-23
+
+Tercera tanda: Bloop, Angel y Diablillo ganan vida propia.
+
+### Added
+- **Gestos propios:** Bloop se asoma, se retrae y se vuelve translúcido; Angel aletea, recoge las manos y reparte luces; Diablillo prueba el soplido y lanza una llama breve. Variantes adultas y tranquilas en Inicio y escritorio.
+- **Emociones, historias y rituales:** los tres amplían el registro emocional, las historias de tres capítulos, los rituales y los hábitos de las tandas anteriores, con pausa al volver a una vista y recuerdos que pasan entre Inicio y escritorio.
+- **Arte y cuidado:** reconstruidos alas y llama de Diablillo bebé; recuperados los objetos recortados de Bloop/Angel/Diablillo y la estrella de la estantería; alineación de camas y nube, y escalas infantiles diferenciadas (Bloop 0,55; Angel 0,73; Diablillo 0,72).
+- **Validación:** auditoría de recursos, documentación de la tercera tanda y medidor ampliado a nueve especies; pruebas nuevas de vuelo, arte, cuidado y continuidad.
+
+### Verificación
+- 661 tests JVM debug y 650 release, sin fallos. Selección instrumentada dirigida de 22 clases: 83/83; `LauncherContinuityTest` se omite sin paquete desechable. No se ejecutó la batería instrumentada completa ni la convivencia real de siete días, documentadas en `docs/companion/`. Release 2.7.20/55 verificada.
+
 ## [2.7.19] — 2026-12-23
 
 Primera pasada de identidad y vida propia para Moki, Taro y Patito.

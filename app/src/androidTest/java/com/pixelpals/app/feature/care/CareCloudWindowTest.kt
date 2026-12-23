@@ -16,6 +16,7 @@ import com.pixelpals.app.PetView
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
@@ -29,6 +30,7 @@ class CareCloudWindowTest {
     private val companions = listOf(
         PetType.CORGI, PetType.GINGER, PetType.LUMI,
         PetType.MOKI, PetType.TARO, PetType.PATITO,
+        PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO,
     )
 
     // Exercise real WindowManager traversal without requesting system overlay permission.
@@ -146,9 +148,9 @@ class CareCloudWindowTest {
         ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val windows = PanelWindows(activity)
-                for (pet in companions) {
+                for (pet in companions) for (stage in PetStage.entries) {
                     val service = PetService()
-                    val view = PetView(activity, 1080, 2400, 240, pet)
+                    val view = PetView(activity, 1080, 2400, 240, pet, stage)
                     val cloud = CorgiCareCloud(activity, windows, 128, pet, readStatus = { null }) { _, _ ->
                         throw AssertionError("Unexpected action")
                     }
@@ -169,8 +171,8 @@ class CareCloudWindowTest {
                         val panel = windows.added.last()
                         assertTrue(cloud.isShowing)
                         callback()
-                        assertFalse("$pet $reason", cloud.isShowing)
-                        assertTrue("$pet $reason", panel.parent == null)
+                        assertFalse("$pet $stage $reason", cloud.isShowing)
+                        assertTrue("$pet $stage $reason", panel.parent == null)
                     }
                     try {
                         set("currentPetType", pet)
