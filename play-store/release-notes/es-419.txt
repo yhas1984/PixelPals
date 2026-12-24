@@ -1,1 +1,1 @@
-Prueba interna: gran pulido visual de las 12 mascotas y sus hogares, con luz y ambientes nuevos, muebles exclusivos e interacción con objetos; tienda de extras y looks renovada y microanimaciones en Inicio y Compañeros. Seguimos validando la convivencia antes de producción.
+Prueba interna: al explorar muebles con tu mascota, si no puede visitarlos ahora verás el motivo concreto (energía, descanso, enfermedad, juego…) y podrás actuar en consecuencia, incluida la opción de despertar en hibernación. El resto de novedades de la 2.7.23 se mantiene. Gracias por cuidarlos.

@@ -15,6 +15,7 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.motion.BondMoment
@@ -201,6 +202,7 @@ class HomeSceneView(context: Context) : View(context) {
             invalidate()
         }
     var onObject: ((Decoration) -> Unit)? = null
+    internal var onVisitBlocked: ((FurnitureBlock) -> Unit)? = null
     var onPet: (() -> Unit)? = null
     var onPlace: ((String, Int, Int) -> Unit)? = null
     private var pendingPlacement: String? = null
@@ -637,8 +639,23 @@ class HomeSceneView(context: Context) : View(context) {
 
     private fun canPlayInRoom(): Boolean = signatureVisit == null && roomReady()
 
-    private fun roomReady(): Boolean = !isEditing && !isTravelling && showPet && !restPreview &&
-        !loadingPet && isPetLoaded && !isMotionReduced && !isUnwell && energy > 25 && !isPaused && treeVisit == null
+    private fun roomReady(): Boolean = roomBlock() == null
+
+    private fun roomBlock(): FurnitureBlock? = when {
+        isEditing -> FurnitureBlock.EDITING
+        isTravelling -> FurnitureBlock.AWAY
+        loadingPet || !isPetLoaded || !showPet || restPreview || isPaused -> FurnitureBlock.LOADING
+        isMotionReduced -> FurnitureBlock.REDUCED
+        isUnwell -> when (invitationStatus?.takeIf { it.petId.equals(pet.name, true) }?.condition) {
+            PetCondition.HIBERNATING -> FurnitureBlock.HIBERNATING
+            PetCondition.RECOVERING -> FurnitureBlock.RECOVERING
+            PetCondition.SICK -> FurnitureBlock.SICK
+            else -> FurnitureBlock.LOADING
+        }
+        energy <= 25 -> FurnitureBlock.ENERGY
+        treeVisit != null -> FurnitureBlock.VISITING
+        else -> null
+    }
 
     private fun hasDedicatedGame(toy: HomeDecorationEntity): Boolean {
         val decorationId = toy.decorationId
@@ -700,16 +717,31 @@ class HomeSceneView(context: Context) : View(context) {
             ?: placements.firstOrNull { it.decorationId == home?.favoriteObject && DecorationCatalog.find(it.decorationId)?.kind == DecorationKind.TOY }
             ?: placements.firstOrNull { DecorationCatalog.find(it.decorationId)?.kind == DecorationKind.TOY }
 
-    private fun canVisit(): Boolean = canPlayInRoom() && energy >= 35 && furniture == null &&
-        !web.isHunting && !web.isEating && !yukiHeat.active && requestedToy == null && yarnPlay == null &&
-        ballPlay == null && motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE &&
-        motion.activity != CompanionActivity.APPROACH_BED && motion.activity != CompanionActivity.PLAY &&
-        (reviewSeed != null || !deviceRest.shouldRest(preferences.restSchedule))
+    private fun canVisit(): Boolean = visitBlock() == null
+
+    internal fun visitBlock(): FurnitureBlock? = roomBlock() ?: when {
+        energy < VISIT_ENERGY -> FurnitureBlock.ENERGY
+        signatureVisit != null || furniture != null -> FurnitureBlock.VISITING
+        web.isEating -> FurnitureBlock.EATING
+        yukiHeat.active -> FurnitureBlock.COOLING
+        web.isHunting || requestedToy != null || yarnPlay != null || ballPlay != null ||
+            motion.activity == CompanionActivity.PLAY -> FurnitureBlock.PLAYING
+        motion.activity == CompanionActivity.WAKE -> FurnitureBlock.WAKING
+        reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule) -> FurnitureBlock.BEDTIME
+        motion.activity == CompanionActivity.REST || motion.activity == CompanionActivity.APPROACH_BED ->
+            FurnitureBlock.SLEEPING
+        else -> null
+    }
+
+    private fun rejectVisit(reason: FurnitureBlock, invited: Boolean): Boolean {
+        if (invited) onVisitBlocked?.invoke(reason)
+        return false
+    }
 
     internal fun visitFurniture(item: HomeDecorationEntity, invited: Boolean = true): Boolean {
-        if (item !in placements || !FurnitureVisit.accepts(item, pet)) return false
+        if (item !in placements || !FurnitureVisit.accepts(item, pet)) return rejectVisit(FurnitureBlock.UNAVAILABLE, invited)
         if (invited) cancelAutonomousSignature()
-        if (!canVisit()) return false
+        visitBlock()?.let { return rejectVisit(it, invited) }
         clearInvitation(acknowledge = invited)
         expressions?.cancel()
         reactions?.interrupt()
@@ -742,7 +774,7 @@ class HomeSceneView(context: Context) : View(context) {
             val choice = FurnitureVisit.choose(placements, pet, favorite, lastFurniture, energy)
             return choice != null && visitFurniture(choice, invited = false)
         }
-        if (!canPlayInRoom() || energy < 35 || visit.item !in placements ||
+        if (!canPlayInRoom() || energy < VISIT_ENERGY || visit.item !in placements ||
             reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule) ||
             !visit.invited && invitationStatus?.let { !InstinctExpression.eligible(pet, it) } == true) {
             cancelFurniture()
@@ -799,7 +831,10 @@ class HomeSceneView(context: Context) : View(context) {
 
     private fun startSignature(rhythm: SignatureRhythm?): Boolean {
         val tree = pet == PetType.GINGER
-        if (!canVisit() || (if (tree) art3d?.catTree else art3d?.signature) == null) return false
+        visitBlock()?.let { return rejectVisit(it, rhythm == null) }
+        if ((if (tree) art3d?.catTree else art3d?.signature) == null) {
+            return rejectVisit(FurnitureBlock.UNAVAILABLE, rhythm == null)
+        }
         if (rhythm == null) {
             clearInvitation(acknowledge = true)
             expressions?.cancel()
@@ -833,7 +868,7 @@ class HomeSceneView(context: Context) : View(context) {
 
     private fun advanceSignature(delta: Float): Boolean {
         val visit: SignatureVisit = signatureVisit ?: return false
-        if (!roomReady() || energy < 35 || web.isHunting || web.isEating ||
+        if (!roomReady() || energy < VISIT_ENERGY || web.isHunting || web.isEating ||
             reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule)) {
             cancelSignature()
             return false
@@ -1071,7 +1106,7 @@ class HomeSceneView(context: Context) : View(context) {
             }
             if (wasHot) motion.settleWithoutMovement(false)
         }
-        if (treeVisit != null && (isMotionReduced || energy < 35 || isUnwell ||
+        if (treeVisit != null && (isMotionReduced || energy < VISIT_ENERGY || isUnwell ||
                 reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule))) treeVisit = null
         if (autonomousSignature && (!liveSignatureRoom() || !signatureChoice.eligible(invitationStatus, energy))) {
             cancelAutonomousSignature()

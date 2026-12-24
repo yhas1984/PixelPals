@@ -2,6 +2,17 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.24] — 2026-12-24
+
+Avisos claros al explorar muebles.
+
+### Fixed
+- **Motivo concreto al bloquear una visita:** al intentar explorar un mueble o iniciar la acción propia de la especie sin que la mascota pueda hacerlo, se explica el motivo (energía insuficiente, sueño programado, enfermedad, recuperación, hibernación, juego, comida, aseo, carga, edición, viaje, movimiento reducido o mueble no disponible) en un aviso contextual en lugar del Toast genérico «ahora necesita una pausa». En hibernación incluye la acción «Despertar».
+- **Centralización y pruebas:** nuevo `FurnitureBlock`/`FurnitureNotice` con la elegibilidad de visitas compartida por toques, selector de muebles y acción de especie; pruebas unitarias e instrumentadas.
+
+### Verificación
+- 728 tests JVM debug y 717 release, sin fallos. `FurnitureNoticeTest` 2/2 y regresión dirigida 22/22 (`CompanionEnduranceTest` 11/11, `RoomToySceneTest` 2/2, `RosterInteractionTest` 2/2; `LauncherContinuityTest` se omite sin paquete desechable). Release 2.7.24/59 verificada.
+
 ## [2.7.23] — 2026-12-24
 
 Gran pulido visual, hogares con vida propia, muebles exclusivos y tienda de extras.

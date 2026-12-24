@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.*
+import com.google.android.material.snackbar.Snackbar
 import com.pixelpals.app.*
 import com.pixelpals.app.core.care.scene.*
 import com.pixelpals.app.core.domain.PetType
@@ -54,6 +55,7 @@ open class LivingHomeFragment : Fragment() {
     private var favorite: TextView? = null
     private var travel: Button? = null
     private var signatureButton: Button? = null
+    private var visitNotice: Snackbar? = null
     private var furnitureButton: View? = null
     private var webButton: Button? = null
     private var webFeeding: TelaWebFeeding? = null
@@ -212,7 +214,9 @@ open class LivingHomeFragment : Fragment() {
             column.addView(room, LinearLayout.LayoutParams(-1, -2).apply { topMargin = HomeUi.dp(context, 10) })
             view.beginLoad()
             view.onPet = { openCare(CareSceneAction.PET) }
+            view.onVisitBlocked = { reason -> showVisitNotice(view, reason) }
             view.onEditingChanged = { editing ->
+                if (editing) dismissVisitNotice()
                 finishDecorating.isEnabled = editing && isResumed
                 if (editing) webFeeding?.cancel()
                 furnitureButton?.isEnabled = !editing && !view.isTravelling
@@ -346,7 +350,7 @@ open class LivingHomeFragment : Fragment() {
         signatureButton = HomeUi.button(context, getString(SignatureSpot.action(model.pet.value))) {
             val room = scene ?: return@button
             revealContent(room)
-            if (!room.useSignature()) Toast.makeText(context, R.string.home_furniture_busy, Toast.LENGTH_SHORT).show()
+            room.useSignature()
         }.also {
             it.visibility = View.GONE
             actionsPanel.addView(it)
@@ -680,6 +684,7 @@ open class LivingHomeFragment : Fragment() {
         val stage: PetStage = PetStageRegistry.stageOf(pet)
         val petChanged: Boolean = currentPet != pet
         if (!petChanged && loadedStage == stage) return
+        dismissVisitNotice()
         if (petChanged) {
             webFeeding?.cancel()
             closeCare()
@@ -748,6 +753,25 @@ open class LivingHomeFragment : Fragment() {
         Toast.makeText(requireContext(), getString(R.string.debug_stage_changed, stageName), Toast.LENGTH_SHORT).show()
     }
 
+    private fun dismissVisitNotice() {
+        visitNotice?.dismiss()
+        visitNotice = null
+    }
+
+    private fun showVisitNotice(room: HomeSceneView, reason: FurnitureBlock) {
+        val pet = room.pet
+        if (!isResumed || isCareOpen || scene !== room || model.pet.value != pet) return
+        dismissVisitNotice()
+        val notice = room.createVisitNotice(requireView(), reason) { action ->
+            if (isResumed && !isCareOpen && scene === room && model.pet.value == pet && careModel?.pet == pet) {
+                openCare(action)
+            }
+        }
+        requireActivity().findViewById<View>(R.id.bottomNavigation)?.let { notice.setAnchorView(it) }
+        visitNotice = notice
+        notice.show()
+    }
+
     private fun showFurniture(): Unit {
         val room = scene ?: return
         val pet = room.pet
@@ -768,9 +792,7 @@ open class LivingHomeFragment : Fragment() {
         com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
             .setTitle(R.string.home_explore_furniture)
             .setItems(choices.toTypedArray()) { _, index ->
-                if (scene === room && room.pet == pet && !room.visitFurniture(items[index])) {
-                    android.widget.Toast.makeText(context, R.string.home_furniture_busy, android.widget.Toast.LENGTH_SHORT).show()
-                }
+                if (scene === room && room.pet == pet) room.visitFurniture(items[index])
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -979,6 +1001,7 @@ open class LivingHomeFragment : Fragment() {
 
     private fun openCare(action: CareSceneAction? = null, objectId: String? = null, answersSignal: Boolean = false): Unit {
         if (lastWorld.expedition?.petId == model.pet.value.name.lowercase()) return
+        dismissVisitNotice()
         val answered: Boolean = answersSignal || (action != null && scene?.currentSignal() == action)
         webFeeding?.cancel()
         pendingCareObject = objectId
@@ -1268,6 +1291,7 @@ open class LivingHomeFragment : Fragment() {
         super.onStop()
     }
     override fun onPause() {
+        dismissVisitNotice()
         // Other tabs keep Home STARTED. They must handle Back themselves.
         finishDecorating.isEnabled = false
         desktopPermissionJob?.cancel()
@@ -1284,6 +1308,8 @@ open class LivingHomeFragment : Fragment() {
         super.onPause()
     }
     override fun onDestroyView(): Unit {
+        dismissVisitNotice()
+        scene?.onVisitBlocked = null
         requireView().context.unregisterReceiver(unlockReceiver)
         introductionDialog?.dismiss()
         introductionDialog = null
