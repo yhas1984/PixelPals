@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pixelpals.app.PetService
+import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.data.catalog.Cosmetic
@@ -20,6 +21,8 @@ import com.pixelpals.app.feature.store.billing.PurchaseResult
 import com.pixelpals.app.feature.store.billing.RestoreResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,6 +62,7 @@ sealed interface ActiveStoreOperation {
     val id: String
 
     data class UnlockPet(override val id: String) : ActiveStoreOperation
+    data class Wardrobe(override val id: String = CorgiExplorer.PRODUCT) : ActiveStoreOperation
     data class PurchaseCosmetic(override val id: String) : ActiveStoreOperation
     data class EquipCosmetic(override val id: String) : ActiveStoreOperation
     data class PurchaseCoins(override val id: String) : ActiveStoreOperation
@@ -72,12 +76,17 @@ data class StoreUiState(
     val cosmetics: List<Cosmetic> = emptyList(),
     val ownedCosmeticIds: Set<String> = emptySet(),
     val equippedCosmeticId: String? = null,
+    val explorerOwned: Boolean = false,
+    val explorerEquipped: Boolean = false,
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val activeOperation: ActiveStoreOperation? = null,
     val notice: StoreNotice? = null,
     val coinCatalogState: CoinCatalogState = CoinCatalogState.NotRequested,
 )
+
+internal val StoreUiState.explorerAction: CosmeticAction
+    get() = StoreCatalogPolicy.cosmeticAction(explorerOwned, explorerEquipped)
 
 interface StoreDataSource {
     suspend fun getCatalog(selectedPet: PetType): List<PetCatalogItem>
@@ -86,6 +95,7 @@ interface StoreDataSource {
     suspend fun isCosmeticOwned(productId: String): Boolean
     fun getEquippedCosmetic(petId: String): String?
     suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?)
+    suspend fun changeExplorer(pet: PetType, action: CosmeticAction): CoinSpendResult
     suspend fun purchasePet(petType: PetType): CoinSpendResult
     suspend fun purchaseCosmetic(petId: String, cosmeticId: String): CoinSpendResult
 }
@@ -109,6 +119,16 @@ class RepositoryStoreDataSource(context: Context) : StoreDataSource {
 
     override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?) {
         repository.setEquippedCosmetic(petId, cosmeticId)
+    }
+
+    override suspend fun changeExplorer(pet: PetType, action: CosmeticAction): CoinSpendResult {
+        if (action == CosmeticAction.BUY) return repository.purchaseExplorer(pet)
+        // Closing the tab during a disk write must not leave the desktop on the previous look.
+        withContext(NonCancellable) {
+            repository.equipExplorer(pet, action == CosmeticAction.EQUIP)
+            PetService.requestOverlayReload(applicationContext)
+        }
+        return CoinSpendResult.AlreadyOwned
     }
 
     override suspend fun purchasePet(petType: PetType): CoinSpendResult =
@@ -136,6 +156,7 @@ class StoreViewModel(
         val balance: Int,
         val ownedCosmeticIds: Set<String>,
         val equippedCosmeticId: String?,
+        val explorerOwned: Boolean,
     )
 
     private val mutableUiState = MutableStateFlow(StoreUiState())
@@ -156,7 +177,8 @@ class StoreViewModel(
     }
 
     private fun refresh(preserveNotice: Boolean) {
-        if (mutableUiState.value.activeOperation == ActiveStoreOperation.RestorePurchases) return
+        val active = mutableUiState.value.activeOperation
+        if (active == ActiveStoreOperation.RestorePurchases || active is ActiveStoreOperation.Wardrobe) return
         val selectedPet: PetType = selectedPetProvider()
         val isBlocking: Boolean = mutableUiState.value.lockedPremiumPets.isEmpty() &&
             mutableUiState.value.cosmetics.isEmpty()
@@ -200,6 +222,29 @@ class StoreViewModel(
             val result: CoinSpendResult = runCatching { dataSource.purchasePet(petType) }
                 .getOrElse { CoinSpendResult.Failure(it.message ?: "Purchase failed") }
             completeCoinSpend(result)
+        }
+    }
+
+    fun changeExplorer(action: CosmeticAction) {
+        val state = uiState.value
+        if (selectedPetProvider() != PetType.CORGI || state.selectedPet != PetType.CORGI ||
+            state.isInitialLoading || state.isRefreshing || state.explorerAction != action ||
+            !startOperation(ActiveStoreOperation.Wardrobe())) return
+        viewModelScope.launch {
+            val result = try {
+                dataSource.changeExplorer(PetType.CORGI, action)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                CoinSpendResult.Failure("wardrobe")
+            }
+            if (result is CoinSpendResult.Failure) {
+                completeCoinSpend(CoinSpendResult.Failure(
+                    getApplication<Application>().getString(com.pixelpals.app.R.string.explorer_error)
+                ))
+            } else {
+                completeCoinSpend(result)
+            }
         }
     }
 
@@ -496,6 +541,8 @@ class StoreViewModel(
                         cosmetics = snapshot.cosmetics,
                         ownedCosmeticIds = snapshot.ownedCosmeticIds,
                         equippedCosmeticId = snapshot.equippedCosmeticId,
+                        explorerOwned = snapshot.explorerOwned,
+                        explorerEquipped = snapshot.explorerOwned && CorgiExplorer.selection.value,
                         isInitialLoading = false,
                         isRefreshing = false,
                         activeOperation = if (clearActiveOperation) null else state.activeOperation,
@@ -528,6 +575,7 @@ class StoreViewModel(
             cosmetics = cosmetics,
             balance = dataSource.getBalance(),
             ownedCosmeticIds = ownedCosmeticIds,
+            explorerOwned = selectedPet == PetType.CORGI && dataSource.isCosmeticOwned(CorgiExplorer.PRODUCT),
             equippedCosmeticId = dataSource.getEquippedCosmetic(selectedPet.name.lowercase()),
         )
     }

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corgi Explorador · Revisión de atlas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(960px,94%);background:#f6f3eb;color:#233f34;font:16px/1.5 system-ui,sans-serif}
+header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:17px 0}
+header{justify-content:space-between}
+h1{font:normal clamp(30px,5vw,46px) Georgia,serif;letter-spacing:-.03em;margin:0}
+small{font-size:12px;letter-spacing:2px;font-weight:bold}
+video{width:100%;display:block;border-radius:14px;background:#202333;max-height:68vh}
+button,select{padding:10px 12px;color:#25382e;background:#fffdf6;border:1px solid #ccc9bb;font:600 14px system-ui;border-radius:10px;cursor:pointer}
+button:hover,select:hover{border-color:#2c5948}
+button[aria-pressed=true]{background:#2c5948;color:white}
+footer,p{font-size:14px}a{color:#245844}
+output{font-variant-numeric:tabular-nums;margin-left:auto}
+</style>
+<header><div><small>PIXELPALS · FASE 3</small><h1>Corgi Explorador</h1></div><b>OnePlus · 2 etapas · 94 poses</b></header>
+<video playsinline muted controls preload="auto" src="comparativa.mp4" aria-label="Comparativa con el original arriba y Explorador abajo. Bebé a la izquierda y adulto a la derecha."></video>
+<nav aria-label="Revisión">
+<select aria-label="Secuencia">
+<option value="0">Comida</option><option value="4">Juego</option><option value="9">Caricias</option><option value="12">Aseo</option><option value="16">Descanso</option><option value="21">Medicina</option><option value="24">Galería M0–22</option>
+</select>
+<button id="flip" aria-pressed="false">Vista en espejo</button>
+<button id="speed" aria-pressed="false">Cámara lenta · ¼</button>
+<button data-step="-1" aria-label="Paso anterior">− 0,5 s</button><button data-step="1" aria-label="Paso siguiente">+ 0,5 s</button>
+<output>0,0 s</output>
+</nav>
+<p>Los seis cuidados siguen los tiempos del atlas. La galería muestra los índices de movimiento en orden, incluidos los que no forman un ciclo. Para ver la marcha y el giro a su velocidad habitual, abre el <a href="../fase2/index.html">ensayo de movimiento</a>.</p>
+<footer><b>Bebé</b> <a href="bebe-corgi_motion_v2.png">Movimiento</a> · <a href="bebe-care_v1.png">Cuidados</a> &nbsp;
+<b>Adulto</b> <a href="adulto-corgi_motion_v2.png">Movimiento</a> · <a href="adulto-care_v1.png">Cuidados</a></footer>
+<script>
+const video=document.querySelector('video'), section=document.querySelector('select');
+const flip=document.getElementById('flip'), speed=document.getElementById('speed');
+const take=35.5;
+const position=()=>Math.min(video.currentTime,2*take-0.01);
+const mirrored=()=>position()>=take;
+function refresh(){
+  const local=position()%take;
+  document.querySelector('output').value=video.currentTime.toFixed(1).replace('.',',')+' s';
+  flip.setAttribute('aria-pressed',String(mirrored()));
+  if(document.activeElement!==section) section.selectedIndex=Array.from(section.options).filter(opt=>Number(opt.value)<=local).length-1;
+}
+section.onchange=()=>{video.currentTime=Number(section.value)+(mirrored()?take:0);video.play()};
+flip.onclick=()=>{video.currentTime=position()+(mirrored()?-take:take);refresh()};
+speed.onclick=()=>{
+  video.playbackRate=video.playbackRate===1?0.25:1;
+  speed.setAttribute('aria-pressed',String(video.playbackRate===0.25));
+  video.play();
+};
+for(const button of document.querySelectorAll('[data-step]')) button.onclick=()=>{
+  video.pause();
+  video.currentTime=Math.max(0,Math.min(141,Math.floor(position()*2)+Number(button.dataset.step)))/2;
+  refresh();
+};
+video.ontimeupdate=refresh;
+</script>
+</html>

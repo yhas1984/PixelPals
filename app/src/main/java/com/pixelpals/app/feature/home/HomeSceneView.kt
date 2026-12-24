@@ -193,6 +193,7 @@ class HomeSceneView(context: Context) : View(context) {
     var bond: Int = 0
         set(value) { field = value; refreshTraits() }
     private val cosmetics: SceneCosmeticPainter = SceneCosmeticPainter(context)
+    internal var previewCosmetics: Boolean = false
     private var cosmeticFilter: ColorFilter? = null
     var cosmeticEffect: com.pixelpals.app.data.catalog.CosmeticEffect? = null
         set(value) {
@@ -1033,6 +1034,22 @@ class HomeSceneView(context: Context) : View(context) {
 
     internal val renderedActorSize: Float get() = actor.width()
     internal val isPetLoaded: Boolean get() = locomotion != null
+    internal val explorerPortrait: Bitmap? get() = locomotion?.explorer?.portrait
+    private var lookRequest: Int = 0
+
+    /** Replace the art between frames. The room clock, pose, orientation and interactions stay live. */
+    internal suspend fun switchExplorer(enabled: Boolean, canApply: () -> Boolean): Boolean {
+        if (pet != PetType.CORGI || loadingPet || !isPetLoaded) return false
+        val request: Int = ++lookRequest
+        val generation: Int = loadGeneration
+        val stage: PetStage = currentStage
+        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, explorerEnabled = enabled)
+        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
+            pet != PetType.CORGI || currentStage != stage || !canApply() || (next.explorer != null) != enabled) return false
+        locomotion = next
+        invalidate()
+        return true
+    }
 
     /** Hides stale vector/old art while a pet scene is loading. */
     internal fun beginLoad(): Unit {
@@ -1531,7 +1548,9 @@ class HomeSceneView(context: Context) : View(context) {
         if (!restPreview && HomeExpressions.supports(type)) {
             if (reactions == null) reactions = ContextReactions.create(type, stage)
             val random = reviewSeed?.let { kotlin.random.Random(it) } ?: kotlin.random.Random.Default
-            expressions = HomeExpressions(type, stage, DefaultPetRandom(random), walk::clipDurationSeconds)
+            expressions = HomeExpressions(type, stage, DefaultPetRandom(random)) { clip ->
+                locomotion?.clipDurationSeconds(clip) ?: 0f
+            }
             if (onInvitation != null) {
                 reactions?.growth = { memory?.growth() }
                 signals = CompanionSignals(type, stage)
@@ -1958,7 +1977,8 @@ class HomeSceneView(context: Context) : View(context) {
             contactShadow.draw(canvas, x, floor, radius * (1f - elevation * .28f), size * .061f, density)
         }
         paint.color = Color.WHITE
-        paint.colorFilter = cosmeticFilter ?: if (night && !restPreview) palette.moonlight else palette.daylight
+        val allowExtras = sprites.explorer == null || previewCosmetics
+        paint.colorFilter = cosmeticFilter?.takeIf { allowExtras } ?: if (night && !restPreview) palette.moonlight else palette.daylight
         canvas.save()
         canvas.translate(0f, -lift)
         canvas.rotate(if (reduced) 0f else sin(phase) * gait.sway * amount, x, actorY)
@@ -2009,7 +2029,8 @@ class HomeSceneView(context: Context) : View(context) {
         }
         canvas.save()
         if (onWeb) canvas.rotate(webAngle, x, actorY - size * .4f)
-        cosmetics.draw(canvas, cosmeticEffect, actor, if (reduced) 0f else activeTime / 1000f)
+        if (allowExtras || cosmeticEffect is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect)
+            cosmetics.draw(canvas, cosmeticEffect, actor, if (reduced) 0f else activeTime / 1000f)
         canvas.restore()
         if (visit == null && motion.activity == CompanionActivity.REST && !isEditing && (reduced || motion.elapsed >= 1.4f))
             dreamPainter.draw(canvas, x, actorY, size, motion.elapsed, reduced)

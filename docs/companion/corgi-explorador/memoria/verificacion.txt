@@ -1,0 +1,42 @@
+> Task :app:mergeReleaseAssets UP-TO-DATE
+> Task :app:compileReleaseKotlin
+> Task :app:testDebugUnitTest
+BUILD SUCCESSFUL in 9s
+148 {'tests': 730, 'skipped': 0, 'failures': 0, 'errors': 0}
+[]
+
+integration
+com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest:....
+com.pixelpals.app.feature.care.CorgiDesktopCarePlaybackTest:...
+Time: 5,884
+OK (7 tests)
+
+before
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 37,807
+OK (1 test)
+
+after
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 37,57
+OK (1 test)
+
+panelcopy
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 8,058
+OK (1 test)
+
+smoke
+com.pixelpals.app.feature.home.LauncherContinuityTest:.
+Time: 84,977
+OK (1 test)
+
+shop
+com.pixelpals.app.feature.home.ExplorerLiveTest:
+12-24 17:29:16.393 18797 18823 I TestRunner: finished: shop(com.pixelpals.app.feature.home.ExplorerLiveTest)
+12-24 17:29:16.395 18797 18823 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
+
+stress2
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 93,261
+OK (1 test)

@@ -1,0 +1,12 @@
+
+com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest:....
+com.pixelpals.app.feature.growth.EvolutionPacksTest:.
+com.pixelpals.app.feature.home.CorgiSleepContinuityTest:..
+com.pixelpals.app.feature.home.HomeCorgiContinuityTest:...
+com.pixelpals.app.feature.care.CorgiDesktopFeedRendererTest:.......
+
+Time: 7,908
+
+OK (17 tests)
+
+

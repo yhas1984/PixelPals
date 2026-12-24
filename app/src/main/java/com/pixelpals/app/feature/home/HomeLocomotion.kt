@@ -1,8 +1,11 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.motion.CorgiArtworkScale
 import com.pixelpals.app.core.motion.GingerArtworkScale
 import android.content.Context
 import android.graphics.*
+import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.ExplorerArt
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
@@ -45,6 +48,7 @@ class HomeLocomotion private constructor(
     private val usesGingerTurnPack: Boolean = false,
     private val usesTelaGait: Boolean = false,
     private val lumiStage: PetStage? = null,
+    internal val explorer: ExplorerArt? = null,
     private val corgiIdle: CorgiIdle? = null,
     private val gingerIdle: GingerIdle? = null,
     private val body: BodyLanguage? = null,
@@ -485,7 +489,41 @@ class HomeLocomotion private constructor(
         return kotlin.math.sin(response * Math.PI.toFloat()).coerceAtLeast(0f)
     }
     companion object {
-        suspend fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
+        /** The shop only needs the motion sheet. Keep the same fixed camera as the home actor. */
+        internal suspend fun fittingFrames(context: Context, stage: PetStage, dressed: Boolean): HomeSpriteFrames? =
+            withContext(Dispatchers.IO) {
+                val folder = PetStageVisuals.assetFolder(PetType.CORGI, stage)
+                val spec = context.assets.open("$folder/corgi_motion_v2.json").bufferedReader().use {
+                    PetAtlasSpec.fromJson(JSONObject(it.readText()))
+                }
+                val poses = if (dressed) CorgiExplorer.motion(context.assets, stage) ?: return@withContext null else null
+                val bitmap = poses?.first() ?: PetMotionAtlas.decode(context.assets,
+                    PetStageVisuals.stageAssetPath(PetType.CORGI, stage, spec.atlasPath)) ?: return@withContext null
+                require(spec.frameCount == 23)
+                val width = spec.frameWidth
+                val height = spec.frameHeight
+                // With a fixed pivot and scale there is no need to scan alpha for a crop.
+                HomeSpriteFrames(corgiCells(bitmap, spec, poses), PointF(width / 2f, height * CorgiArtworkScale.ORIGINAL_GROUND),
+                    CorgiArtworkScale.ORIGINAL_CELL, List(spec.frameCount) { CorgiArtworkScale.originalFrame(it) },
+                    referenceBounds = List(spec.frameCount) { Rect(0, 0, width, height) })
+            }
+
+        private fun corgiCells(bitmap: Bitmap, spec: PetAtlasSpec, poses: List<Bitmap>?): List<Pair<Bitmap, Rect>> {
+            if (poses != null) {
+                require(poses.size == spec.frameCount)
+                return poses.map { it to Rect(0, 0, it.width, it.height) }
+            }
+            val width = bitmap.width / spec.columns
+            val height = bitmap.height / spec.rows
+            return List(spec.frameCount) {
+                val x = it % spec.columns * width
+                val y = it / spec.columns * height
+                bitmap to Rect(x, y, x + width, y + height)
+            }
+        }
+
+        suspend fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet),
+                         explorerEnabled: Boolean = CorgiExplorer.equipped(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
             val folder: String = PetStageVisuals.assetFolder(pet, stage)
             // Only the reviewed supplemental pack may extend Corgi's original bank.
             if (pet == PetType.CORGI && "corgi_motion_v2.json" !in context.assets.list(folder).orEmpty())
@@ -513,9 +551,10 @@ class HomeLocomotion private constructor(
                 PetType.CORGI, PetType.PATITO, PetType.YUKI, PetType.MENTA -> 1
                 else -> 2
             }
-            val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
-            val width: Int = bitmap.width / spec.columns
-            val height: Int = bitmap.height / spec.rows
+            val look: ExplorerArt? = PetStageVisuals.explorer(context.assets, pet, stage, explorerEnabled)
+            val bitmap: Bitmap = look?.motion?.first() ?: requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
+            val width: Int = if (look == null) bitmap.width / spec.columns else spec.frameWidth
+            val height: Int = if (look == null) bitmap.height / spec.rows else spec.frameHeight
             fun choose(vararg ids: String): PetClipSpec = ids.firstNotNullOfOrNull { spec.clip(it) } ?: spec.clips.first()
             val idle: PetClipSpec = choose("idle", "sit", "perch_loop", "hover").let { clip ->
                 if (pet == PetType.ANGEL) clip.copy(frames = clip.frames.map { FlightGesture.angelHoverFrame(stage, it) })
@@ -558,14 +597,13 @@ class HomeLocomotion private constructor(
                 spec.pivot?.let { PointF(it.x * width.toFloat() / spec.frameWidth, it.y * height.toFloat() / spec.frameHeight) } else null
             if (pet == PetType.CORGI) {
                 require(spec.frameCount == 20 || spec.frameCount == 23) { "Unsupported Corgi posture pack" }
-                return@withContext HomeLocomotion(pet, (0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
-                    (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, false,
-                    anchor = PointF(width / 2f, height * com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_GROUND),
-                    restArtwork = HomeRestArtwork.load(context, pet, stage),
-                    cellScale = com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_CELL,
-                    frameScales = List(spec.frameCount) { com.pixelpals.app.core.motion.CorgiArtworkScale.originalFrame(it) },
+                return@withContext HomeLocomotion(pet, corgiCells(bitmap, spec, look?.motion), withWake, false,
+                    anchor = PointF(width / 2f, height * CorgiArtworkScale.ORIGINAL_GROUND),
+                    explorer = look, restArtwork = HomeRestArtwork.load(context, pet, stage, look),
+                    cellScale = CorgiArtworkScale.ORIGINAL_CELL,
+                    frameScales = List(spec.frameCount) { CorgiArtworkScale.originalFrame(it) },
                     usesCorgiPostures = true, usesCorgiTurns = spec.frameCount == 23,
-                    corgiIdle = CorgiIdle(stage), body = BodyLanguage.load(pet, stage, spec, bitmap))
+                    corgiIdle = CorgiIdle(stage), body = BodyLanguage.load(pet, stage, spec, bitmap, cells = look?.motion))
             }
             if (pet == PetType.GINGER && spec.frameCount in setOf(19, 22, 24)) {
                 return@withContext HomeLocomotion(pet, (0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
@@ -616,10 +654,10 @@ class HomeLocomotion private constructor(
             if (pet == PetType.CORGI) {
                 val size: Float = frames.first().second.width().toFloat()
                 return HomeLocomotion(pet, frames, bank.clips, false,
-                    anchor = PointF(size / 2f, size * com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_GROUND),
+                    anchor = PointF(size / 2f, size * CorgiArtworkScale.ORIGINAL_GROUND),
                     restArtwork = HomeRestArtwork.load(context, pet, stage),
-                    cellScale = com.pixelpals.app.core.motion.CorgiArtworkScale.ORIGINAL_CELL,
-                    frameScales = listOf(0, 2, 6, 7, 10, 11, 12, 13).map { com.pixelpals.app.core.motion.CorgiArtworkScale.originalFrame(it) })
+                    cellScale = CorgiArtworkScale.ORIGINAL_CELL,
+                    frameScales = listOf(0, 2, 6, 7, 10, 11, 12, 13).map { CorgiArtworkScale.originalFrame(it) })
             }
             // The new shy and tender poses are taller. Keep the original adult float camera.
             val cellScale: Float? = if (pet == PetType.BLOOP && stage == PetStage.ADULT) .8f * 768f / 496f else null

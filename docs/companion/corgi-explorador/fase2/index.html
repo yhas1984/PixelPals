@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corgi Explorador · Movimiento</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;width:min(960px,94%);background:#f5f2e9;color:#25382e;font:16px/1.45 system-ui,sans-serif}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:16px 0}
+h1{font:normal clamp(30px,5vw,46px) Georgia,serif;letter-spacing:-.03em;margin:0}
+small{font-size:12px;letter-spacing:2px;font-weight:bold}
+video{width:100%;display:block;border-radius:14px;background:#232437}
+button,select{padding:10px 12px;color:#25382e;background:#fffdf6;border:1px solid #d6d3c7;font:600 14px system-ui;border-radius:12px;cursor:pointer}
+button:hover,select:hover{border-color:#2c5948}
+button[aria-pressed=true]{background:#2c5948;color:white}
+footer{justify-content:flex-start;font-size:14px}a{color:#245844}
+output{font-variant-numeric:tabular-nums;margin-left:auto}
+</style>
+<header><div><small>PIXELPALS · ESTUDIO DE MOVIMIENTO</small><h1>Corgi Explorador</h1></div><b>OnePlus · 2 etapas · 46 poses</b></header>
+<video playsinline muted controls preload="auto" poster="marcha.png" src="corgi-explorador.mp4" aria-label="Comparación de Corgi bebé y adulto. Arriba el original y debajo el conjunto Explorador."></video>
+<nav><select aria-label="Secuencia">
+<option value="0">Marcha</option><option value="1.56">Giro</option><option value="4.24">Cola y orejas</option><option value="5.8">Descanso</option><option value="8.8">Despertar</option><option value="10">Sentido contrario</option><option value="20">Parpadeo</option><option value="22.8">Caricias</option><option value="25.8">Expresiones</option><option value="28.4">Olfateo y juego</option>
+</select>
+<button data-speed="1" aria-pressed="true">Normal</button><button data-speed="0.25" aria-pressed="false">Cámara lenta · ¼</button>
+<button data-step="-1" aria-label="Fotograma anterior">−1</button><button data-step="1" aria-label="Fotograma siguiente">+1</button>
+<output>0,00 s</output></nav>
+<footer>Ver poses ampliadas <a href="qa-bebe-main.png">Bebé</a> · <a href="qa-adulto-main.png">Adulto</a> · <a href="qa-bebe-extra.png">Gestos del bebé</a> · <a href="qa-adulto-extra.png">Gestos del adulto</a></footer>
+<script>
+const video=document.querySelector('video'),section=document.querySelector('select');
+section.onchange=()=>{video.currentTime=Number(section.value);video.play()};
+for(const b of document.querySelectorAll('[data-speed]')) b.onclick=()=>{
+  video.playbackRate=Number(b.dataset.speed);
+  for(const other of document.querySelectorAll('[data-speed]')) other.setAttribute('aria-pressed',String(other===b));
+  video.play();
+};
+for(const b of document.querySelectorAll('[data-step]')) b.onclick=()=>{
+  video.pause();
+  video.currentTime=Math.max(0,Math.min(1499,Math.round(video.currentTime*50)+Number(b.dataset.step)))/50;
+};
+video.ontimeupdate=()=>{
+  document.querySelector('output').value=video.currentTime.toFixed(2).replace('.',',')+' s';
+  if(document.activeElement!==section) section.selectedIndex=Array.from(section.options).filter(opt=>Number(opt.value)<=video.currentTime).length-1;
+};
+</script>
+</html>

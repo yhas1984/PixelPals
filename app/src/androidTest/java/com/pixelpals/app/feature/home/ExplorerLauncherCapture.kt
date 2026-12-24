@@ -1,0 +1,144 @@
+package com.pixelpals.app.feature.home
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.SystemClock
+import android.view.View
+import android.view.WindowManager
+import android.view.inspector.WindowInspector
+import androidx.annotation.RequiresApi
+import com.pixelpals.app.PetService
+import com.pixelpals.app.PetView
+import com.pixelpals.app.R
+import com.pixelpals.app.core.care.scene.CareSceneAction
+import com.pixelpals.app.core.motion.CorgiExpression
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.database.AppDatabase
+import com.pixelpals.app.database.PetStatusEntity
+import com.pixelpals.app.feature.care.DesktopCarePlayback
+import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
+import com.pixelpals.app.feature.overlay.behavior.CorgiBehavior
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+
+/** Only called from the disposable shop test. The launcher and other apps never enter the canvas. */
+@RequiresApi(29)
+internal class ExplorerLauncherCapture(private val dir: File, private val stage: PetStage) {
+    private val animating = PetView::class.java.getDeclaredField("isAnimating").apply { isAccessible = true }
+    private val sheet = BaseBehavior::class.java.getDeclaredField("spriteSheetBitmap").apply { isAccessible = true }
+    private val timeline = File(dir, "timeline-$stage.csv")
+    private val video = File(dir, "video-$stage")
+    private var number = 0
+
+    private fun pet() = WindowInspector.getGlobalWindowViews().filterIsInstance<PetView>().singleOrNull()
+
+    suspend fun hidden(previous: PetView? = null): PetView = withTimeout(12000) {
+        while (true) {
+            val current = pet()
+            if (current != null && current !== previous && !current.isShown && !animating.getBoolean(current) &&
+                current.petStage == stage && PetService.isOwnAppForeground) break
+            delay(20)
+        }
+        checkNotNull(pet())
+    }
+
+    suspend fun record(view: PetView) {
+        withTimeout(12000) {
+            while (PetService.isOwnAppForeground || !view.isShown || !animating.getBoolean(view)) delay(25)
+        }
+        check(view == pet() && view.petStage == stage)
+        check((view.layoutParams as WindowManager.LayoutParams).type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        val actor = view.awaitInstinctActor() as CorgiBehavior
+        val motion = withContext(Dispatchers.IO) { checkNotNull(CorgiExplorer.motion(view.context.assets, stage)) }
+        check(sheet.get(actor) === motion.first())
+        val location = IntArray(2)
+        val target = Bitmap.createBitmap(view.screenWidth, view.height + 80, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(target)
+        // Care uses canvas.width and canvas.height for its camera. Draw each window at its own size.
+        val layers = mutableMapOf<Pair<Int, Int>, Bitmap>()
+        val ballName = view.context.getString(R.string.desktop_bounce_ball)
+        fun draw(child: View, top: Int) {
+            child.getLocationOnScreen(location)
+            canvas.save()
+            canvas.translate(location[0].toFloat(), (location[1] - top).toFloat())
+            canvas.clipRect(0, 0, child.width, child.height)
+            canvas.scale(child.scaleX, child.scaleY, child.pivotX, child.pivotY)
+            val layer = layers.getOrPut(child.width to child.height) {
+                Bitmap.createBitmap(child.width, child.height, Bitmap.Config.ARGB_8888)
+            }
+            layer.eraseColor(0)
+            child.draw(Canvas(layer))
+            if (child === view) {
+                val pixels = IntArray(layer.width * layer.height)
+                layer.getPixels(pixels, 0, layer.width, 0, 0, layer.width, layer.height)
+                check(pixels.count { it ushr 24 >= 128 } > 300) { "Empty pet frame $number" }
+            }
+            canvas.drawBitmap(layer, 0f, 0f, null)
+            canvas.restore()
+        }
+        val trace = StringBuilder("frame,ms,event,pose,x,ball\n")
+        video.mkdirs()
+        val start = SystemClock.uptimeMillis()
+        suspend fun capture(event: String, ms: Int, active: () -> Boolean = { true }) {
+            val since = SystemClock.uptimeMillis()
+            do {
+                val now = SystemClock.uptimeMillis()
+                check(view.isAttachedToWindow && view.isShown && !PetService.isOwnAppForeground)
+                target.eraseColor(0xff282737.toInt())
+                view.getLocationOnScreen(location)
+                val top = location[1] - 40
+                draw(view, top)
+                val ball = WindowInspector.getGlobalWindowViews().singleOrNull { it.isShown && it.contentDescription == ballName }
+                if (ball != null) draw(ball, top)
+                trace.appendLine("$number,${now-start},$event,${view.currentFrame},${view.windowX},${ball != null}")
+                val path = File(video, number++.toString().padStart(4, '0') + ".png")
+                withContext(Dispatchers.IO) {
+                    path.outputStream().use { check(target.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+                }
+                delay((80 - (SystemClock.uptimeMillis() - now)).coerceAtLeast(1L))
+            } while (active() && SystemClock.uptimeMillis() - since < ms)
+        }
+        val dao = AppDatabase.getDatabase(view.context).petStatusDao()
+        val previous = dao.getByPetId("corgi")
+        try {
+            // Cue the production timelines. Do not set frame indices or replace the live clock.
+            val type = CorgiBehavior::class.java
+            val walk = type.getDeclaredMethod("startWalk", Float::class.javaPrimitiveType, CorgiExpression::class.java)
+                .apply { isAccessible = true }
+            val turn = type.getDeclaredMethod("startEdgeTurn").apply { isAccessible = true }
+            capture("arrival", 850)
+            walk.invoke(actor, 4f, CorgiExpression.SNIFF)
+            capture("walk", 1300)
+            turn.invoke(actor)
+            capture("turn", 760)
+            capture("walk-sniff", 4000)
+            walk.invoke(actor, .75f, CorgiExpression.LOOK)
+            capture("look", 3450)
+            val field = PetView::class.java.getDeclaredField("desktopCare").apply { isAccessible = true }
+            for (action in listOf(CareSceneAction.PET, CareSceneAction.PLAY, CareSceneAction.FEED,
+                CareSceneAction.CLEAN, CareSceneAction.REST, CareSceneAction.MEDICINE)) {
+                if (action == CareSceneAction.MEDICINE) {
+                    dao.upsert(PetStatusEntity("corgi", condition = "SICK", conditionStartedAt = System.currentTimeMillis()))
+                }
+                view.startDesktopCare(action)
+                val care = field.get(view) as DesktopCarePlayback
+                check(care.isActive) { "$stage $action did not start" }
+                val first = number
+                capture(action.name, 16000) { care.isActive }
+                check(!care.isActive && number - first > 5) { "$stage $action frames=" + (number-first) }
+                capture("return", 650)
+                check(sheet.get(actor) === motion.first())
+            }
+        } finally {
+            view.cancelDesktopCare()
+            layers.values.forEach(Bitmap::recycle)
+            target.recycle()
+            withContext(Dispatchers.IO) { timeline.writeText(trace.toString()) }
+            if (previous != null) dao.upsert(previous)
+        }
+    }
+}

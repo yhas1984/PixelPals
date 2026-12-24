@@ -1,6 +1,7 @@
 package com.pixelpals.app.feature.home
 
 import android.os.SystemClock
+import com.pixelpals.app.core.visuals.CorgiExplorer
 import android.os.Debug
 import android.os.Process
 import android.view.MotionEvent
@@ -132,6 +133,99 @@ class LauncherContinuityTest {
                 }
             }
         } finally { frame.recycle() }
+    }
+
+    /** Opt in only on the owned, isolated pilot after the shop purchase. */
+    @Test fun explorerOnLauncher(): Unit = runBlocking {
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue(context.packageName == "com.pixelpals.app.backupqaexplorer7" &&
+            context.packageName == args.getString("disposablePackage"))
+        check(Settings.canDrawOverlays(context) && !PetService.isRunning)
+        val repo = com.pixelpals.app.core.services.AppServices.repository(context)
+        val pet = PetType.CORGI
+        check(repo.isCosmeticOwned(CorgiExplorer.PRODUCT))
+        val seconds = args.getString("seconds")?.toInt() ?: 60
+        require(seconds in 1..60)
+        val dir = File(context.filesDir, "phase7").apply { mkdirs() }
+        val selected = args.getString("pair")
+        val metrics = ExplorerFrameMetrics(dir, seconds, selected)
+        var matched = false
+        val previous = CorgiExplorer.equipped(pet)
+        val growth = PetGrowthStore(context)
+        val age = growth.stageOf(pet)
+        try {
+            repeat(if (seconds == 60) 3 else 1) { run ->
+                for (stage in PetStage.entries) for (look in listOf(run == 1, run != 1)) {
+                    val key = "${run+1},$stage,$look"
+                    if (selected != null && selected != key.replace(',', '-')) continue
+                    matched = true
+                    check(growth.debugSetStage(pet, stage))
+                    repo.equipExplorer(pet, look)
+                    lateinit var desktop: PetView
+                    try {
+                        ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
+                            lateinit var room: HomeSceneView
+                            scenario.onActivity { activity ->
+                                activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                                room = HomeSceneView(activity).apply { reviewSeed = 42; reviewHour = 14 }
+                                activity.setContentView(InvitationRoom(room) { fail("unexpected care") })
+                                PetService.requestPetChange(activity, pet)
+                            }
+                            withContext(Dispatchers.Main) {
+                                try {
+                                    await("$key hidden") {
+                                        windows().singleOrNull()?.let { it.petType == pet && !it.isShown &&
+                                            loaded.getBoolean(it) && !animating.getBoolean(it) } == true && PetService.isOwnAppForeground
+                                    }
+                                    desktop = windows().single()
+                                    assertEquals(stage, desktop.petStage)
+                                    desktop.petStatus = TestPetBridge(context, pet).petStatus
+                                    room.invitationStatus = desktop.petStatus
+                                    room.loadPet(pet, stage)
+                                    await("focus") { room.isShown && room.hasWindowFocus() }
+                                    room.resume()
+                                    assertEquals(look, room.explorerPortrait != null)
+                                    metrics.measure(room, "$key,home") { room.hasWindowFocus() && !desktop.isShown }
+                                } finally {
+                                    room.pause()
+                                    room.releasePet()
+                                }
+                            }
+                        }
+                        withContext(Dispatchers.Main) {
+                            await("$key visible") { !PetService.isOwnAppForeground && desktop.isShown && animating.getBoolean(desktop) }
+                            check((desktop.layoutParams as WindowManager.LayoutParams).type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                            val actor = desktop.awaitInstinctActor()
+                            val sheet = BaseBehavior::class.java.getDeclaredField("spriteSheetBitmap").apply { isAccessible = true }
+                            assertNotNull(sheet.get(actor))
+                            val dressed = BaseBehavior::class.java.getDeclaredField("explorer").apply { isAccessible = true }
+                            assertEquals(look, dressed.get(actor) != null)
+                            if (look) assertSame(withContext(Dispatchers.IO) {
+                                requireNotNull(CorgiExplorer.motion(context.assets, stage)).first()
+                            }, sheet.get(actor))
+                            metrics.measure(desktop, "$key,desktop") {
+                                !PetService.isOwnAppForeground && animating.getBoolean(desktop) && clouds().isEmpty()
+                            }
+                            if (seconds < 60) {
+                                captureArt(desktop, "launcher-$stage-$look")
+                                exerciseCloud(desktop)
+                                touch(clouds().single(), MotionEvent.ACTION_OUTSIDE)
+                                await("dismiss") { clouds().isEmpty() }
+                            }
+                        }
+                    } finally {
+                        withContext(Dispatchers.Main) {
+                            PetService.stopPet(context)
+                            await("$key stopped") { !PetService.isRunning && windows().isEmpty() && clouds().isEmpty() }
+                        }
+                    }
+                }
+            }
+            check(matched)
+        } finally {
+            growth.debugSetStage(pet, age)
+            repo.equipExplorer(pet, previous)
+        }
     }
 
     @Test fun rosterWindowsAndProcessCost(): Unit = runBlocking {

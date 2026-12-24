@@ -167,6 +167,8 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
     }
 
     private fun connect(): Unit {
+        // Home binds while hidden. Opening the panel calls resumePresentation after making it visible.
+        if (visibility == GONE && model?.pet == com.pixelpals.app.core.domain.PetType.CORGI) return
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         loadPack()

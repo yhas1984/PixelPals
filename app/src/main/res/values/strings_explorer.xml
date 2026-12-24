@@ -1,0 +1,38 @@
+<resources>
+    <string name="explorer_title">Explorer Corgi</string>
+    <string name="explorer_looks">Outfits</string>
+    <string name="explorer_description">Round glasses and a trail vest for both baby and adult Corgi.</string>
+    <string name="explorer_wardrobe">Open wardrobe</string>
+    <string name="explorer_owned">In your wardrobe</string>
+    <string name="explorer_try">Try for free</string>
+    <string name="explorer_plain">Original</string>
+    <string name="explorer_look">Explorer</string>
+    <string name="explorer_walk">Walk</string>
+    <string name="explorer_turn">Turn</string>
+    <string name="explorer_stand">Stand</string>
+    <string name="explorer_loading">Preparing outfit…</string>
+    <string name="explorer_saving">Updating your wardrobe…</string>
+    <string name="explorer_wardrobe_busy">Please wait…</string>
+    <string name="explorer_error">Could not update the wardrobe. Try again.</string>
+    <string name="explorer_missing">The outfit is unavailable. Try loading it again.</string>
+    <string name="explorer_both">One purchase covers baby and adult Corgi.</string>
+    <string name="explorer_hint">Tints and floating extras pause while you wear this outfit. Auras stay on.</string>
+    <string name="explorer_buy">Buy for %1$d coins</string>
+    <plurals name="explorer_confirm">
+        <item quantity="one">Add Explorer Corgi to your wardrobe for %1$d coins? You will have 1 coin left. You can equip it whenever you like.</item>
+        <item quantity="other">Add Explorer Corgi to your wardrobe for %1$d coins? You will have %2$d coins left. You can equip it whenever you like.</item>
+    </plurals>
+    <plurals name="explorer_balance">
+        <item quantity="one">Balance · 1 coin</item>
+        <item quantity="other">Balance · %1$d coins</item>
+    </plurals>
+    <plurals name="explorer_short">
+        <item quantity="one">You need 1 more coin.</item>
+        <item quantity="other">You need %1$d more coins.</item>
+    </plurals>
+    <string name="explorer_close">Close</string>
+    <string name="explorer_retry">Try again</string>
+    <string name="explorer_paused">Saved · Paused by Explorer</string>
+    <string name="explorer_active">Equipped in Home and on the desktop</string>
+    <string name="explorer_yes">Confirm</string>
+</resources>

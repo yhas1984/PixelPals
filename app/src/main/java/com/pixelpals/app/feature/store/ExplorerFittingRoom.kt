@@ -1,0 +1,305 @@
+package com.pixelpals.app.feature.store
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
+import android.os.SystemClock
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.pixelpals.app.R
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.CorgiGait
+import com.pixelpals.app.core.motion.CorgiTurnMotion
+import com.pixelpals.app.core.motion.PetArtworkScale
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.feature.home.CompanionPreferences
+import com.pixelpals.app.feature.home.HomeLocomotion
+import com.pixelpals.app.feature.home.HomeSpriteFrames
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+/** A local camera and clock. No live pet, growth store or service in the fitting room. */
+internal class ExplorerFittingRoom(
+    context: Context,
+    private val scope: CoroutineScope,
+    initialStage: PetStage,
+    private val change: (CosmeticAction) -> Unit,
+    private val openCoins: () -> Unit,
+) : ScrollView(context) {
+    private val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val stageView = ExplorerModel(context)
+    private var stage = initialStage
+    private var dressed = true
+    private var request: Job? = null
+    // At most the two comparison sheets for the current age, only while this dialog is open.
+    private val comparison = mutableMapOf<Boolean, HomeSpriteFrames>()
+    private var confirming = false
+    private var confirmationStarted = 0L
+    private val confirmButtons: List<Button>
+    private var state = StoreUiState()
+    private val status: TextView
+    private val price: TextView
+    private val action: Button
+    private val age: List<Button>
+    private val style: List<Button>
+    private val poses: List<Button>
+    private var failed = false
+    internal var ready = false
+        private set
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density + .5f).toInt()
+
+    private fun label(id: Int, size: Float, color: Int = R.color.text_primary) = TextView(context).apply {
+        if (id != 0) setText(id)
+        textSize = size
+        gravity = Gravity.CENTER
+        setTextColor(context.getColor(color))
+        setPadding(0, dp(4), 0, dp(4))
+        column.addView(this, -1, -2)
+    }
+
+    private fun options(vararg labels: Int, choose: (Int) -> Unit): List<Button> {
+        val row = LinearLayout(context)
+        column.addView(row, -1, -2)
+        return labels.mapIndexed { index, id ->
+            Button(context).apply {
+                setText(id)
+                isAllCaps = false
+                textSize = 14f
+                minWidth = 0
+                minHeight = dp(48)
+                setPadding(dp(2), 0, dp(2), 0)
+                setOnClickListener { choose(index) }
+                row.addView(this, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                    setMargins(dp(2), 0, dp(2), 0)
+                })
+            }
+        }
+    }
+
+    private fun highlight(buttons: List<Button>, selection: Int) {
+        buttons.forEachIndexed { index, button ->
+            button.isSelected = index == selection
+            button.backgroundTintList = context.getColorStateList(
+                if (button.isSelected) R.color.brand_primary else R.color.surface_tinted)
+            button.setTextColor(context.getColor(if (button.isSelected) R.color.on_brand else R.color.text_primary))
+        }
+    }
+
+    init {
+        addView(column, -1, -2)
+        column.setPadding(dp(16), dp(12), dp(16), dp(10))
+        column.setBackgroundColor(context.getColor(R.color.surface_elevated))
+        label(R.string.explorer_title, 21f).paint.isFakeBoldText = true
+        label(R.string.explorer_both, 14f, R.color.text_secondary)
+        age = options(R.string.growth_stage_baby, R.string.growth_stage_adult) {
+            if (stage.ordinal == it && !failed) return@options
+            if (stage.ordinal != it) {
+                comparison.clear()
+                stageView.show(null, stage)
+            }
+            stage = PetStage.entries[it]
+            load()
+        }
+        column.addView(stageView, -1, dp(176))
+        style = options(R.string.explorer_plain, R.string.explorer_look) {
+            if (dressed == (it == 1) && !failed) return@options
+            dressed = it == 1
+            load()
+        }
+        poses = options(R.string.explorer_stand, R.string.explorer_walk, R.string.explorer_turn) {
+            stageView.pose = it
+            updateOptions()
+        }
+        label(R.string.explorer_hint, 13f, R.color.text_secondary)
+        status = label(0, 14f, R.color.brand_primary)
+        price = label(0, 14f, R.color.price_text)
+        action = options(R.string.explorer_try) { act() }.single()
+        action.backgroundTintList = context.getColorStateList(R.color.golden_accent)
+        action.setTextColor(context.getColor(R.color.on_golden))
+        confirmButtons = options(android.R.string.cancel, R.string.explorer_yes) { index ->
+            // The new buttons occupy the purchase row. Ignore the second half of a double tap.
+            if (confirming && (index == 0 || SystemClock.uptimeMillis() - confirmationStarted >=
+                    android.view.ViewConfiguration.getDoubleTapTimeout())) {
+                confirming = false
+                render(state)
+                if (index == 1 && action.isEnabled) change(CosmeticAction.BUY)
+            }
+        }
+        highlight(confirmButtons, 1)
+        status.accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+
+    private fun updateOptions() {
+        highlight(age, stage.ordinal)
+        highlight(style, if (dressed) 1 else 0)
+        highlight(poses, stageView.pose)
+    }
+
+    fun load() {
+        request?.cancel()
+        confirming = false
+        ready = false
+        failed = false
+        stageView.running = false
+        updateOptions()
+        render(state)
+        val selected = dressed
+        val age = stage
+        request = scope.launch {
+            val art = comparison[selected] ?: try {
+                HomeLocomotion.fittingFrames(context, age, selected)?.also { comparison[selected] = it }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            ready = art != null
+            failed = !ready
+            stageView.show(art, stage)
+            render(state)
+        }
+    }
+
+    fun render(newState: StoreUiState) {
+        if (newState.balance != state.balance || newState.explorerOwned || newState.activeOperation != null ||
+            newState.isRefreshing) confirming = false
+        state = newState
+        val buy = state.explorerAction == CosmeticAction.BUY
+        val saving = state.activeOperation is ActiveStoreOperation.Wardrobe
+        val gap = CorgiExplorer.PRICE - state.balance
+        val remaining = state.balance - CorgiExplorer.PRICE
+        status.text = when {
+            saving -> context.getString(R.string.explorer_saving)
+            confirming -> resources.getQuantityString(R.plurals.explorer_confirm, remaining, CorgiExplorer.PRICE, remaining)
+            state.notice?.type == StoreNoticeType.STORE_FAILURE -> context.getString(R.string.explorer_error)
+            failed -> context.getString(R.string.explorer_missing)
+            !ready -> context.getString(R.string.explorer_loading)
+            state.explorerEquipped -> context.getString(R.string.explorer_active)
+            state.explorerOwned -> context.getString(R.string.explorer_owned)
+            else -> resources.getQuantityString(R.plurals.explorer_balance, state.balance, state.balance)
+        }
+        price.visibility = if (buy && gap > 0) VISIBLE else GONE
+        if (gap > 0) price.text = resources.getQuantityString(R.plurals.explorer_short, gap, gap)
+        action.visibility = if (confirming) GONE else VISIBLE
+        (confirmButtons.first().parent as View).visibility = if (confirming) VISIBLE else GONE
+        action.text = when {
+            saving -> context.getString(R.string.explorer_wardrobe_busy)
+            state.explorerEquipped -> context.getString(R.string.store_unequip_button)
+            failed -> context.getString(R.string.explorer_retry)
+            state.explorerOwned -> context.getString(R.string.store_equip_button)
+            gap > 0 -> context.getString(R.string.store_open_coins)
+            else -> context.getString(R.string.explorer_buy, CorgiExplorer.PRICE)
+        }
+        action.isEnabled = !state.isInitialLoading && !state.isRefreshing && state.activeOperation == null &&
+            (ready || failed || state.explorerEquipped)
+    }
+
+    private fun act() {
+        if (!action.isEnabled || confirming) return
+        when {
+            state.explorerEquipped -> change(CosmeticAction.EQUIPPED)
+            failed -> {
+                dressed = true
+                CorgiExplorer.retry()
+                load()
+            }
+            state.explorerOwned -> change(CosmeticAction.EQUIP)
+            state.balance < CorgiExplorer.PRICE -> openCoins()
+            else -> {
+                confirming = true
+                confirmationStarted = SystemClock.uptimeMillis()
+                render(state)
+                post { fullScroll(FOCUS_DOWN) }
+            }
+        }
+    }
+
+    fun release() {
+        confirming = false
+        request?.cancel()
+        comparison.clear()
+        stageView.show(null, stage)
+    }
+}
+
+private class ExplorerModel(context: Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val target = RectF()
+    private val animated = ValueAnimator.areAnimatorsEnabled() && !CompanionPreferences(context).reducedMotion
+    private var art: HomeSpriteFrames? = null
+    private var stage = PetStage.ADULT
+    private var elapsed = 0L
+    private var last = 0L
+    var running = false
+        set(value) {
+            field = value
+            last = 0
+            invalidate()
+        }
+    var pose = 0
+        set(value) {
+            field = value
+            elapsed = 0
+            last = 0
+            invalidate()
+        }
+
+    init {
+        background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xfffcf5dd.toInt(), 0xfff0dfc3.toInt())).apply {
+            cornerRadius = 16f * resources.displayMetrics.density
+        }
+    }
+
+    fun show(model: HomeSpriteFrames?, age: PetStage) {
+        art = model
+        stage = age
+        running = model != null
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val model = art ?: return
+        val moving = running && animated && pose != 0 && isShown && hasWindowFocus()
+        val now = SystemClock.uptimeMillis()
+        if (moving && last != 0L) elapsed += (now - last).coerceIn(0L, 80L)
+        last = if (moving) now else 0
+        val side = minOf(width * .86f, height * 1.05f) * PetArtworkScale.growthScale(PetType.CORGI, stage)
+        val ground = height * .88f
+        val x = width * .5f
+        target.set(x - side / 2, ground - side * .96f, x + side / 2, ground + side * .04f)
+        paint.color = 0x262f2515
+        canvas.drawOval(x - side * .31f, ground - side * .035f, x + side * .31f, ground + side * .04f, paint)
+        paint.color = android.graphics.Color.WHITE
+        canvas.save()
+        val frame = when (pose) {
+            1 -> CorgiGait.frameAt((elapsed % 640) * .44f * side / 640f, side)
+            2 -> {
+                val turn = CorgiTurnMotion.poseAt(if (animated) (elapsed % 1100) / 1000f else .26f)
+                if (turn.mirrored != (elapsed / 1100 % 2 == 1L)) canvas.scale(-1f, 1f, x, ground)
+                turn.frame
+            }
+            else -> 0
+        }
+        model.draw(canvas, paint, target, frame)
+        canvas.restore()
+        if (moving) postInvalidateDelayed(40)
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        last = 0
+        if (hasWindowFocus) invalidate()
+    }
+}

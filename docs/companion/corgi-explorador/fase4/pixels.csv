@@ -1,0 +1,5 @@
+age,sheet,full_vs_png,delta_vs_png,delta_vs_full,alpha_diff,max_channel_error
+bebe,corgi_motion_v2,0,0,0,0,0
+bebe,care_v1,0,0,0,0,0
+adulto,corgi_motion_v2,0,0,0,0,0
+adulto,care_v1,0,0,0,0,0

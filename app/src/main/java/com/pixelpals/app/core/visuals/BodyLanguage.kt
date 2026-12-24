@@ -75,7 +75,8 @@ internal class BodyLanguage private constructor(
 
     companion object {
         /** Called on the atlas loading dispatcher only. Never copy or decode bitmaps in onDraw. */
-        fun load(pet: PetType?, stage: PetStage, spec: PetAtlasSpec, atlas: Bitmap, inset: Int = 0): BodyLanguage? {
+        fun load(pet: PetType?, stage: PetStage, spec: PetAtlasSpec, atlas: Bitmap, inset: Int = 0,
+                 cells: List<Bitmap>? = null): BodyLanguage? {
             val poses: List<Int> = when (pet) {
                 PetType.CORGI -> if (stage == PetStage.BABY) listOf(0, 2, 22) else listOf(0, 22)
                 PetType.GINGER -> listOf(0, 15, 16)
@@ -86,7 +87,11 @@ internal class BodyLanguage private constructor(
             val width: Int = atlas.width / spec.columns
             val height: Int = atlas.height / spec.rows
             val textures: Map<Int, Bitmap> = poses.associateWith { frame ->
-                Bitmap.createBitmap(atlas, (frame % spec.columns) * width + inset,
+                if (cells != null) {
+                    val cell = cells[frame]
+                    if (inset == 0) cell else Bitmap.createBitmap(cell, inset, inset,
+                        cell.width - 2 * inset, cell.height - 2 * inset)
+                } else Bitmap.createBitmap(atlas, (frame % spec.columns) * width + inset,
                     (frame / spec.columns) * height + inset, width - inset * 2, height - inset * 2)
             }
             val rigs: Map<Int, BodyRig> = if (pet == PetType.LUMI) {

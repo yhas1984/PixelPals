@@ -94,8 +94,8 @@ internal class HomeIdentity(context: Context) : LinearLayout(context) {
         setPadding(0, unit * 8, 0, unit * 4)
     }
 
-    fun bind(style: CompanionStyle) {
-        style.bindPortrait(portrait)
+    fun bind(style: CompanionStyle, artwork: android.graphics.Bitmap? = null) {
+        style.bindPortrait(portrait, artwork)
         style.bindStage(stageLabel)
     }
 }

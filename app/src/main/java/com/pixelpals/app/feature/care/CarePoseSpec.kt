@@ -4,6 +4,7 @@ import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.pixelpals.app.core.visuals.PetMotionAtlas
+import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneTiming
@@ -56,8 +57,8 @@ data class CarePoseSpec(
     }
 }
 
-/** Owned by one visible stage; never retained in the locomotion/global bitmap caches. */
-data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage)
+/** Look sheets may also be in use by the room and the desktop. */
+data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage, val shared: Boolean = false)
 
 object CarePoseLoader {
     fun isAvailable(assets: AssetManager, pet: PetType): Boolean =
@@ -81,9 +82,10 @@ object CarePoseLoader {
         assets.open(spec.atlas.atlasPath).use { BitmapFactory.decodeStream(it, null, options) }
         require(options.outWidth == spec.atlas.frameWidth * spec.atlas.columns)
         require(options.outHeight == spec.atlas.frameHeight * spec.atlas.rows)
-        val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(assets, spec.atlas.atlasPath))
+        val look = if (CorgiExplorer.equipped(pet)) CorgiExplorer.care(assets, stage) else null
+        val bitmap: Bitmap = look ?: requireNotNull(PetMotionAtlas.decode(assets, spec.atlas.atlasPath))
         require(bitmap.hasAlpha()) { "Care atlas must contain real transparency" }
         require(bitmap.allocationByteCount <= CarePoseSpec.MAX_BYTES)
-        CarePosePack(spec, bitmap, stage)
+        CarePosePack(spec, bitmap, stage, shared = look != null)
     }
 }

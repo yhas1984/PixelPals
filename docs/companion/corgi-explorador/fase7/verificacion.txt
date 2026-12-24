@@ -1,0 +1,113 @@
+PixelPals 2.7.24-debug (59) · OnePlus NE2213 Android 16 · emulador Android 8 x86_64
+Salida de pruebas dirigidas y mediciones. No incluye datos del perfil habitual.
+
+art7
+94 cells verified, 2865392 bytes in 27 files
+A median ms 25.956 range 24.259 30.058
+B median ms 53.441 range 51.274 62.704
+
+final-size7
+APK 181472764 assets 29 raw 2982276 packed 2980092
+APK 178487532 assets 0 raw 0 packed 0
+Delta 2985232
+Others different: []
+
+shop7c
+
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+
+Time: 26,424
+
+OK (1 test)
+
+
+
+launcher7
+
+com.pixelpals.app.feature.home.LauncherContinuityTest:.
+
+Time: 52,791
+
+OK (1 test)
+
+
+
+oneplus-final7
+
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+
+Time: 128,786
+
+OK (1 test)
+
+
+
+oneplus-integration7
+
+com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest:....
+com.pixelpals.app.feature.care.CorgiDesktopCarePlaybackTest:...
+com.pixelpals.app.feature.home.FurnitureReviewTest:.
+
+Time: 11,177
+
+OK (8 tests)
+
+
+
+emushop7
+
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+
+Time: 86.746
+
+OK (1 test)
+
+
+
+emushop7-update
+
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+
+Time: 77.939
+
+OK (1 test)
+
+
+
+compat7b
+
+com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest:....
+com.pixelpals.app.feature.care.CorgiDesktopCarePlaybackTest:...
+
+Time: 28.054
+
+OK (7 tests)
+
+
+pet,stage,shortTap,nap,peek,interruptions,autonomous
+CORGI,BABY,OK,OK,OK,OK,OK
+CORGI,ADULT,OK,OK,OK,OK,OK
+Parejas instrumentadas posteriores a la primera tanda interrumpida
+pair-1-ADULT-false.log OK (1 test)
+pair-1-ADULT-true.log OK (1 test)
+pair-2-ADULT-false.log OK (1 test)
+pair-2-ADULT-true.log OK (1 test)
+pair-2-BABY-false.log OK (1 test)
+pair-2-BABY-true.log OK (1 test)
+pair-3-ADULT-false.log OK (1 test)
+pair-3-ADULT-true.log OK (1 test)
+pair-3-BABY-false.log OK (1 test)
+pair-3-BABY-true.log OK (1 test)
+
+Gradle
+BUILD SUCCESSFUL in 18s
+
+Grabación final con las ventanas a tamaño real
+
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+
+Time: 86,669
+
+OK (1 test)
+
+

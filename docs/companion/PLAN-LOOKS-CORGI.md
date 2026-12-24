@@ -1,6 +1,6 @@
 # Looks integrados de PixelPals · Piloto con Corgi
 
-**Estado** — Propuesta de diseño y medición de los originales. Quedan por crear el arte vestido y el prototipo. Este plan amplía el [análisis de la tienda y los extras](TIENDA-EXTRAS-Y-LOOKS.md).
+**Estado** — Disponibles el [estudio artístico](corgi-explorador/README.md), el [ensayo de movimiento](corgi-explorador/fase2/README.md) y los [cuatro atlas maestros de la fase 3](corgi-explorador/fase3/README.md). La [fase 4](corgi-explorador/fase4/README.md) seleccionó las regiones de sustitución sin pérdida, con 2,73 MiB para ambas edades. La [fase 5](corgi-explorador/fase5/README.md) integra la vista de prueba en debug para Inicio, escritorio, cuidados y evolución. La [fase 6](corgi-explorador/fase6/README.md) sustituye el interruptor de prueba por el probador y el armario de la tienda. La compra local cuesta 200 monedas para las dos edades. Este plan amplía el [análisis de la tienda y los extras](TIENDA-EXTRAS-Y-LOOKS.md).
 
 ## Decisión recomendada
 
@@ -92,12 +92,16 @@ Los avatares estáticos, la escena de evolución y las ilustraciones de bienveni
 
 ## 6. Probador, compra y armario
 
+[Resultado y límites de la validación en el OnePlus](corgi-explorador/fase6/README.md)
+
 1. **Probar gratis.** Alternar original y look en la misma pose. Permitir ver bebé, adulto, marcha y giro. Cerrar el probador conserva el saldo, la selección y el escritorio.
-2. **Desbloquear una vez.** Un solo producto para las dos edades y las dos superficies. Reutilizar la lógica de propiedad y compra con monedas de [PixelPalsRepository](../../app/src/main/java/com/pixelpals/app/data/repository/PixelPalsRepository.kt#L139). Validar especie y propiedad. Probar doble toque, saldo insuficiente e interrupción. Dejar el precio para después del ensayo.
+2. **Desbloquear una vez.** Un solo producto para las dos edades y las dos superficies. Reutilizar la lógica de propiedad y compra con monedas de [PixelPalsRepository](../../app/src/main/java/com/pixelpals/app/data/repository/PixelPalsRepository.kt#L139). Validar especie y propiedad. Probar doble toque, saldo insuficiente e interrupción. El piloto utiliza 200 monedas.
 3. **Equipar o quitar.** Guardar el look por mascota, separado del extra actual. Para el piloto, suspender tintes y flotantes incompatibles mientras se usa el conjunto, avisarlo en el probador y recuperar la selección al quitarlo. Revisar las auras por separado. Mantener los 27 productos existentes y las compras previas.
 4. **Crecer y recuperar.** Cambiar de etapa con la misma compra. Probar reinicio, falta de espacio, paquete incompleto, reintento sin conexión y vuelta a la versión original sin perder propiedad ni cobrar otra vez.
 
 ## 7. Validación y criterio para ampliar
+
+[Informe del piloto en OnePlus y Android 8](corgi-explorador/fase7/README.md), con los vídeos de ambas edades, las mediciones de fluidez y el seguimiento pendiente de memoria gráfica.
 
 | Control | Evidencia necesaria para aprobar |
 |---|---|

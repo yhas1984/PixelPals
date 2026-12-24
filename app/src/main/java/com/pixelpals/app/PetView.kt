@@ -34,6 +34,7 @@ import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CorgiFetchMotion
 import com.pixelpals.app.core.care.scene.CorgiFetchPlan
 import com.pixelpals.app.core.domain.PetState
+import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
@@ -1344,6 +1345,9 @@ class PetView(
         val equippedId = repository.getEquippedCosmetic(petType.name.lowercase())
         equippedCosmetic = equippedId?.let { id ->
             com.pixelpals.app.data.catalog.CosmeticCatalog.findById(context, id)
+        }
+        if (CorgiExplorer.equipped(petType) && equippedCosmetic?.effect !is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect) {
+            equippedCosmetic = null
         }
         val tint = (equippedCosmetic?.effect as? com.pixelpals.app.data.catalog.CosmeticEffect.TintEffect)
         cosmeticColorFilter = tint?.let { android.graphics.ColorMatrixColorFilter(it.toColorMatrix()) }

@@ -380,6 +380,27 @@ class StoreViewModelTest {
         assertNull(viewModel.uiState.value.activeOperation)
     }
 
+    @Test fun wardrobeIgnoresDoubleTapStaleConfirmationAndWrongSpecies() = runTest(dispatcher) {
+        val source = FakeStoreDataSource(balance = 200)
+        var pet = PetType.CORGI
+        val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { pet })
+        advanceUntilIdle()
+        model.changeExplorer(CosmeticAction.EQUIP)
+        pet = PetType.GINGER
+        model.changeExplorer(CosmeticAction.BUY)
+        assertNull(model.uiState.value.activeOperation)
+        pet = PetType.CORGI
+        model.changeExplorer(CosmeticAction.BUY)
+        model.changeExplorer(CosmeticAction.BUY)
+        advanceUntilIdle()
+        assertEquals(1, source.lookRequests)
+        assertTrue(model.uiState.value.explorerOwned)
+        assertEquals(0, model.uiState.value.balance)
+        model.changeExplorer(CosmeticAction.BUY)
+        advanceUntilIdle()
+        assertEquals(1, source.lookRequests)
+    }
+
     private fun createViewModel(
         dataSource: StoreDataSource,
         billing: BillingRepository,
@@ -462,12 +483,20 @@ class StoreViewModelTest {
 
         override fun getCosmetics(): List<Cosmetic> = emptyList()
 
-        override suspend fun isCosmeticOwned(productId: String): Boolean = false
+        var lookRequests = 0
+        override suspend fun isCosmeticOwned(productId: String): Boolean =
+            productId == com.pixelpals.app.core.visuals.CorgiExplorer.PRODUCT && lookRequests > 0
 
         override fun getEquippedCosmetic(petId: String): String? = null
 
         override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?) = Unit
 
+        override suspend fun changeExplorer(pet: PetType, action: CosmeticAction): CoinSpendResult {
+            lookRequests++
+            delay(100)
+            balance -= 200
+            return CoinSpendResult.Purchased
+        }
         override suspend fun purchasePet(petType: PetType): CoinSpendResult {
             petPurchaseCalls += 1
             delay(100)
@@ -501,6 +530,7 @@ class StoreViewModelTest {
             if (failEquip) { failEquip = false; error("equip failed") }
             equipped = cosmeticId
         }
+        override suspend fun changeExplorer(pet: PetType, action: CosmeticAction) = CoinSpendResult.Failure("unused")
         override suspend fun purchasePet(petType: PetType) = CoinSpendResult.Failure("unused")
         override suspend fun purchaseCosmetic(petId: String, cosmeticId: String): CoinSpendResult {
             purchaseCalls++

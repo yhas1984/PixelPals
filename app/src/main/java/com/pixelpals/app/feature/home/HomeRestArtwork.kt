@@ -2,6 +2,7 @@ package com.pixelpals.app.feature.home
 
 import android.content.Context
 import android.graphics.*
+import com.pixelpals.app.core.visuals.ExplorerArt
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
@@ -32,7 +33,8 @@ internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private va
         wings.draw(canvas, center, body.height(), fold, true)
     }
     companion object {
-        fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet)): HomeRestArtwork? {
+        fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet),
+                 explorer: ExplorerArt? = PetStageVisuals.explorer(context.assets, pet, stage)): HomeRestArtwork? {
             val sequence: List<Int> = when (pet) {
                 PetType.CORGI -> listOf(16, 17, 18, 19)
                 PetType.PATITO, PetType.BLOOP, PetType.MOKI, PetType.MENTA -> listOf(16, 17, 18)
@@ -46,6 +48,17 @@ internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private va
             }
             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(metadata)
             val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
+            if (explorer != null) {
+                val row: Bitmap = explorer.rest
+                require(spec.columns == sequence.size && row.width == spec.frameWidth * spec.columns &&
+                    row.height == spec.frameHeight && sequence == (16..19).toList())
+                val cells = sequence.indices.map { index ->
+                    row to Rect(index * spec.frameWidth, 0, (index + 1) * spec.frameWidth, row.height)
+                }
+                val frames = HomeSpriteFrames(cells, PointF(spec.frameWidth / 2f, row.height * .93f),
+                    com.pixelpals.app.core.motion.CorgiArtworkScale.SEATED_CARE_CELL)
+                return HomeRestArtwork(frames, sequence.indices.toList(), false)
+            }
             val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath))
             val width: Int = bitmap.width / spec.columns
             val height: Int = bitmap.height / spec.rows

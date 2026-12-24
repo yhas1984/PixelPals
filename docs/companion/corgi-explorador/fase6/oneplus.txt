@@ -1,0 +1,51 @@
+purchase6
+
+com.pixelpals.app.feature.store.ExplorerWardrobeTest:.
+
+Time: 4,151
+
+OK (1 test)
+
+
+restart6
+
+com.pixelpals.app.feature.store.ExplorerWardrobeTest:.
+
+Time: 0,32
+
+OK (1 test)
+
+
+phase6-phone
+
+com.pixelpals.app.feature.store.ExplorerWardrobeTest:.
+com.pixelpals.app.feature.store.CosmeticPreviewActionTest:.
+com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest:....
+com.pixelpals.app.feature.growth.EvolutionPacksTest:.
+com.pixelpals.app.feature.home.CorgiSleepContinuityTest:..
+com.pixelpals.app.feature.home.HomeCorgiContinuityTest:...
+com.pixelpals.app.feature.care.CorgiDesktopFeedRendererTest:.......
+
+Time: 8,706
+
+OK (19 tests)
+
+
+strip6-unowned
+
+com.pixelpals.app.feature.store.ExplorerWardrobeTest:.
+
+Time: 0,199
+
+OK (1 test)
+
+
+strip6-owned
+
+com.pixelpals.app.feature.store.ExplorerWardrobeTest:.
+
+Time: 0,173
+
+OK (1 test)
+
+

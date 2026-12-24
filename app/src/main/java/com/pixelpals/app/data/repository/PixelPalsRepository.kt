@@ -25,6 +25,9 @@ import com.pixelpals.app.core.stage.GrowthRules
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.visuals.PetStageVisuals
+import com.pixelpals.app.core.visuals.CorgiExplorer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.PetCatalogItem
 import com.pixelpals.app.data.catalog.PetCatalogPreviewPolicy
@@ -164,8 +167,34 @@ class PixelPalsRepository(
         val cosmetic = com.pixelpals.app.data.catalog.CosmeticCatalog.findById(appContext, cosmeticId)
             ?: return CoinSpendResult.Failure("Unknown cosmetic")
         val price = cosmetic.coinPrice ?: return CoinSpendResult.Failure("Cosmetic has no coin price")
+        return purchaseProduct(cosmetic.productId, "cosmetic", price)
+    }
+
+    /** One entitlement covers every stage. Do not spend if the bundled art cannot be read. */
+    suspend fun purchaseExplorer(pet: PetType): CoinSpendResult {
+        if (pet != PetType.CORGI) return CoinSpendResult.Failure("species")
+        if (isCosmeticOwned(CorgiExplorer.PRODUCT)) return CoinSpendResult.AlreadyOwned
+        if (!prepareExplorer()) return CoinSpendResult.Failure("artwork")
+        ensureWalletMigrated()
+        return purchaseProduct(CorgiExplorer.PRODUCT, "look", CorgiExplorer.PRICE)
+    }
+
+    private suspend fun prepareExplorer(): Boolean = withContext(Dispatchers.IO) {
+        CorgiExplorer.prepare(appContext.assets, PetStageRegistry.stageOf(PetType.CORGI))
+    }
+
+    suspend fun equipExplorer(pet: PetType, enabled: Boolean) {
+        require(pet == PetType.CORGI)
+        if (enabled) {
+            check(isCosmeticOwned(CorgiExplorer.PRODUCT))
+            check(prepareExplorer())
+        }
+        withContext(Dispatchers.IO) { CorgiExplorer.saveSelection(appContext, enabled) }
+    }
+
+    private suspend fun purchaseProduct(productId: String, type: String, price: Int): CoinSpendResult {
         return db.withTransaction {
-            if (db.ownedProductDao().getByProductId(cosmetic.productId)
+            if (db.ownedProductDao().getByProductId(productId)
                     ?.let(::isEligibleEntitlement) == true
             ) {
                 return@withTransaction CoinSpendResult.AlreadyOwned
@@ -175,8 +204,8 @@ class PixelPalsRepository(
             db.petBondDao().upsert(wallet.copy(softCurrency = wallet.softCurrency - price))
             db.ownedProductDao().upsert(
                 com.pixelpals.app.database.OwnedProductEntity(
-                    productId = cosmetic.productId,
-                    productType = "cosmetic",
+                    productId = productId,
+                    productType = type,
                     source = "soft_currency",
                     purchasedAt = System.currentTimeMillis(),
                 )

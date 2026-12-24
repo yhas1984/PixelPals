@@ -15,6 +15,12 @@ import com.pixelpals.app.core.stage.PetStage
  * Gameplay never calls this object; only renderers and visual loaders do.
  */
 object PetStageVisuals {
+    /** IO only. A null result keeps the entire stage on its original artwork. */
+    internal fun explorer(
+        assets: android.content.res.AssetManager, pet: PetType?, stage: PetStage,
+        equipped: Boolean = CorgiExplorer.equipped(pet),
+    ): ExplorerArt? = if (pet == PetType.CORGI && equipped) CorgiExplorer.load(assets, stage) else null
+
     fun assetFolder(pet: PetType, stage: PetStage): String {
         val base: String = "pets/" + pet.name.lowercase()
         return if (stage == PetStage.ADULT) base else base + "/" + stage.id

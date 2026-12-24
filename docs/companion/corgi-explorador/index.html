@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corgi Explorador · Estudio de vestuario de PixelPals</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#25382e;background:#f5f2e9;font:16px/1.45 system-ui,sans-serif}
+main{width:min(1200px,96%);margin:26px auto}
+header,nav,footer,.title,fieldset{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,footer,.title{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font:normal clamp(32px,5vw,56px)/1.2 Georgia,serif;letter-spacing:-.04em}
+small,h2{font:bold 12px system-ui;letter-spacing:.13em;text-transform:uppercase}
+.price{padding:10px 18px;background:#ffe5a7;border:1px solid #e8c473;border-radius:20px;text-align:center;color:#573810;font-size:13px}
+.price strong{font-size:21px;display:block}
+nav{margin:18px 0;justify-content:space-between}
+fieldset{border:0;padding:4px;gap:3px;background:#e6e5d9;border-radius:14px;margin:0}
+button{color:inherit;cursor:pointer;border:none;background:none;border-radius:10px;font:600 14px system-ui;padding:9px 14px}
+button[aria-pressed=true]{color:white;background:#2c5948}
+button:focus-visible,button:hover{outline:2px solid #9a6a22;outline-offset:1px}
+.pane{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+article{background:#fffdf6;border:1px solid #dedaca;border-radius:16px;overflow:hidden}
+.title{padding:9px 14px;font-size:13px}
+.title span,footer{font-size:13px;color:#5a6255}
+.stage{display:flex;align-items:end;justify-content:space-evenly;position:relative;background:#262538;height:clamp(155px,17vw,208px);overflow:hidden;padding-bottom:10px}
+body[data-bg=claro] .stage{background:#fffefa}
+body[data-bg=hogar] .stage{background:#e8c195 url(../../../app/src/main/assets/home3d/backdrops/corgi_cozy.webp) center 81%/cover}
+.sprite{width:47%;flex:none;aspect-ratio:1;background-size:300% 200%;background-repeat:no-repeat;background-position:var(--x) var(--y);transform-origin:center bottom}
+.bebe{width:34.31%;background-image:url(explorador-bebe.png)}
+.adulto{background-image:url(explorador-adulto.png)}
+[data-mode=original] .pane .bebe,.bebe.old{background-image:url(base-bebe.png)}
+[data-mode=original] .pane .adulto,.adulto.old{background-image:url(base-adulto.png)}
+[data-mode=par] .stage{height:auto;min-height:0;padding:5px 0}
+[data-mode=par] .sprite{width:47%}
+.ages{display:flex;justify-content:space-around;font-size:12px;color:#656751;padding:5px 0}
+footer{padding:14px 0;border-top:1px solid #d5d4c8;margin-top:18px}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:bold}
+.zoom{display:grid;grid-template-columns:1fr 1fr}
+.zoom .stage{height:auto;aspect-ratio:1;padding:0}
+.zoom .sprite{width:100%}
+select{font:inherit;padding:5px;margin:10px 0}
+@media(max-width:900px){.pane{grid-template-columns:1fr 1fr}.stage{height:auto;aspect-ratio:1.88}}
+@media(max-width:580px){.pane{grid-template-columns:1fr}button{padding:7px 9px;font-size:13px}.stage{height:auto;aspect-ratio:1.88}h2{font-size:11px}}
+</style>
+<body data-bg="oscuro" data-mode="look">
+<main>
+<header><div><small>PixelPals &nbsp; / &nbsp; Prueba de vestuario &nbsp; · &nbsp; 01</small>
+<h1>Corgi Explorador</h1><p>Chaleco de campo y gafas redondas · Bebé y adulto incluidos</p></div>
+<div class="price"><strong>200 monedas</strong>Precio propuesto · Una sola compra</div></header>
+<nav>
+<fieldset aria-label="Comparar" data-key="mode"><button value="look">Explorador</button><button value="original">Original</button><button value="par">Antes y después</button></fieldset>
+<fieldset aria-label="Mostrar" data-key="age"><button value="bebe">Bebé</button><button value="adulto">Adulto</button></fieldset>
+<fieldset aria-label="Fondo" data-key="bg"><button value="oscuro">Oscuro</button><button value="claro">Claro</button><button value="hogar">Hogar</button></fieldset>
+</nav>
+<div class="pane"></div>
+<details><summary>Inspeccionar una pose ampliada</summary>
+<label>Etapa y pose <select></select></label>
+<div class="zoom"></div><div class="ages"><b>Original</b><b>Explorador</b></div></details>
+<footer><span id="note"></span><span>Estudio estático · Sin compras activas</span></footer>
+</main>
+<script>
+const poses=[['M0','Reposo'],['M20','Giro'],['M22','De frente'],['M11','Marcha'],['M3','Olfateo'],['C19','Descanso']];
+const ages={bebe:'Bebé',adulto:'Adulto'};
+const settings=document.body.dataset, params=new URLSearchParams(location.search);
+for(const key of ['bg','mode','age']){
+ const value=params.get(key);
+ if([...document.querySelectorAll('[data-key='+key+'] button')].some(b=>b.value===value))settings[key]=value;
+}
+settings.age ||= 'bebe';
+function sprite(age,i,original=false){
+ return '<div class="sprite '+age+(original?' old':'')+'" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*100+'%" role="img" aria-label="Corgi '+ages[age]+' · '+poses[i][1]+'"></div>'
+}
+function draw(){
+ const par=settings.mode==='par';
+ document.querySelector('[data-key=age]').style.display=par?'flex':'none';
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.value===settings[b.parentNode.dataset.key])));
+ document.querySelector('.pane').innerHTML=poses.map(([id,name],i)=>
+ '<article><div class="title"><h2>'+name+'</h2><span>'+id+'</span></div><div class="stage">'+
+ (par?sprite(settings.age,i,true)+sprite(settings.age,i):sprite('bebe',i)+sprite('adulto',i))+
+ '</div><div class="ages">'+(par?'<span>Original</span><b>Explorador</b>':'<span>Bebé</span><span>Adulto</span>')+'</div></article>').join('');
+ document.querySelector('#note').textContent=par?'Comparación a igual escala · '+ages[settings.age]:'Tamaño relativo de las celdas · Bebé 73 % y adulto 100 %';
+}
+const select=document.querySelector('select');
+for(const [age,label] of Object.entries(ages)) poses.forEach(([id,name],i)=>select.add(new Option(label+' · '+name,age+'-'+i)));
+function zoom(){
+ const [age,index]=select.value.split('-');
+ document.querySelector('.zoom').innerHTML=[true,false].map(old=>'<div class="stage">'+sprite(age,+index,old)+'</div>').join('');
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{settings[b.parentNode.dataset.key]=b.value;draw()});
+select.onchange=zoom;draw();zoom();
+</script>
+</body></html>

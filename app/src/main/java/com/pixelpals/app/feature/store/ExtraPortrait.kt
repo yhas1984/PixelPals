@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.feature.home.CompanionMotion
@@ -48,6 +49,9 @@ class ExtraPortrait(context: Context, attrs: AttributeSet?) : AppCompatImageView
 /** Render one idle pose off the UI thread, then share only its cropped pixels across the cards. */
 internal suspend fun renderExtraPose(context: Context, pet: PetType, stage: PetStage): Bitmap =
     withContext(Dispatchers.Default) {
+        if (CorgiExplorer.equipped(pet)) {
+            CorgiExplorer.portrait(context.assets, stage)?.let { return@withContext it }
+        }
         val motion = HomeLocomotion.load(context, pet, stage)
         val side = 384
         val sheet = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)

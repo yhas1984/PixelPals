@@ -17,6 +17,7 @@ import androidx.lifecycle.*
 import com.google.android.material.snackbar.Snackbar
 import com.pixelpals.app.*
 import com.pixelpals.app.core.care.scene.*
+import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.core.stage.PetStage
@@ -89,6 +90,7 @@ open class LivingHomeFragment : Fragment() {
     private var treasureJob: Job? = null
     private var postcardJob: Job? = null
     private var postcardButton: Button? = null
+    private var lookJob: Job? = null
     private var debugStageSwitch: SwitchCompat? = null
     private var pendingCareObject: String? = null
     private var isCareOpen: Boolean = false
@@ -547,6 +549,7 @@ open class LivingHomeFragment : Fragment() {
                         renderGrowth()
                     }
                 } }
+                launch { CorgiExplorer.selection.collect { refreshExplorer() } }
                 launch { model.error.collect { errorText?.visibility = if (it) View.VISIBLE else View.GONE; if (it) autoAdoptPet = null } }
                 launch { while (isActive) { model.refresh(); syncStageIfNeeded(); renderGrowth(); delay(30_000) } }
             }
@@ -684,6 +687,7 @@ open class LivingHomeFragment : Fragment() {
         val stage: PetStage = PetStageRegistry.stageOf(pet)
         val petChanged: Boolean = currentPet != pet
         if (!petChanged && loadedStage == stage) return
+        lookJob?.cancel()
         dismissVisitNotice()
         if (petChanged) {
             webFeeding?.cancel()
@@ -700,7 +704,7 @@ open class LivingHomeFragment : Fragment() {
             identity?.description?.text = getString(CompanionProfiles.forPet(pet).description)
             if (model.status.value?.petId != pet.name.lowercase()) needs?.visibility = View.GONE
         } else {
-            // bind() also preloads a hidden panel. Discard its old pack and any in-flight load.
+            // Discard any previous stage pack or in-flight load.
             personalityView?.render(pet, scene?.personality ?: LearnedPersonality.initial)
             panel?.pausePresentation()
             if (isCareOpen) panel?.resumePresentation()
@@ -730,6 +734,33 @@ open class LivingHomeFragment : Fragment() {
         )
         stageSwitch.text = getString(R.string.debug_stage_switch_format, stageName)
         stageSwitch.isEnabled = GrowthFeature.enabled && GrowthRules.supports(pet)
+    }
+
+    private fun refreshExplorer() {
+        if (currentPet != PetType.CORGI) return
+        val room = scene ?: return
+        val stage = loadedStage ?: return
+        if (!room.isPetLoaded || isCareOpen) return
+        val enabled = CorgiExplorer.equipped(PetType.CORGI)
+        if ((room.explorerPortrait != null) == enabled) {
+            identity?.bind(CompanionStyle(requireContext(), PetType.CORGI, stage), room.explorerPortrait)
+            return
+        }
+        lookJob?.cancel()
+        lookJob = viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                if (room.switchExplorer(enabled) {
+                    scene === room && !isCareOpen && enabled == CorgiExplorer.equipped(PetType.CORGI)
+                }) {
+                    panel?.pausePresentation()
+                    identity?.bind(CompanionStyle(requireContext(), PetType.CORGI, stage), room.explorerPortrait)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                model.error.value = true
+            }
+        }
     }
 
     private fun toggleDebugStage(): Unit {
@@ -802,7 +833,9 @@ open class LivingHomeFragment : Fragment() {
         loadJob?.cancel()
         scene?.beginLoad()
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
-            try { scene?.loadPet(pet, PetStageRegistry.stageOf(pet))
+            try {
+                scene?.loadPet(pet, PetStageRegistry.stageOf(pet))
+                refreshExplorer()
             } catch (exception: CancellationException) { throw exception
             } catch (_: Exception) { model.error.value = true }
         }
@@ -1021,6 +1054,7 @@ open class LivingHomeFragment : Fragment() {
         val returning = isCareOpen && isResumed
         pendingCareObject = null
         isCareOpen = false
+        if (returning) refreshExplorer()
         UiMotion.finish(panel)
         panel?.pausePresentation()
         panel?.visibility = View.GONE
@@ -1278,7 +1312,7 @@ open class LivingHomeFragment : Fragment() {
         val restoreScene: Boolean = petSceneReleased
         petSceneReleased = false
         scene?.resume()
-        if (restoreScene) currentPet?.let(::loadScene)
+        if (restoreScene) currentPet?.let(::loadScene) else refreshExplorer()
     }
     override fun onStop(): Unit {
         // Do not retain the pet atlas while Home is not visible (background/cached).
@@ -1291,6 +1325,7 @@ open class LivingHomeFragment : Fragment() {
         super.onStop()
     }
     override fun onPause() {
+        lookJob?.cancel()
         dismissVisitNotice()
         // Other tabs keep Home STARTED. They must handle Back themselves.
         finishDecorating.isEnabled = false
@@ -1328,6 +1363,7 @@ open class LivingHomeFragment : Fragment() {
         desktopObjectButton = null
         decorationTrayScroll = null; decorationTrayEmpty = null
         editingDecorationId = null; decorationTrayKey = null
+        lookJob = null
         growthCard = null; loadedStage = null; debugStageSwitch = null
         petSceneReleased = false
         super.onDestroyView()

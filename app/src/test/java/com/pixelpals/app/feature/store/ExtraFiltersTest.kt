@@ -1,6 +1,7 @@
 package com.pixelpals.app.feature.store
 
 import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.data.catalog.Cosmetic
 import com.pixelpals.app.data.catalog.CosmeticEffect
 import org.junit.Assert.*
@@ -14,6 +15,27 @@ class ExtraFiltersTest {
         Cosmetic("d", "d", "", "p4", CosmeticEffect.AuraEffect("*"), null),
     )
     private val state = StoreUiState(cosmetics = catalog, balance = 40, ownedCosmeticIds = setOf("p1"))
+
+    @Test fun explorerBelongsToBothAgesAndRespectsEachCollection() {
+        val corgi = state.copy(isInitialLoading = false, balance = 200)
+        val filter = ExtraFilters(ExtraType.LOOK, ExtraCollection.AFFORDABLE)
+        for (stage in PetStage.entries) {
+            assertTrue(filter.rows(corgi.copy(balance = 199), stage).isEmpty())
+            assertTrue(filter.rows(corgi.copy(selectedPet = PetType.GINGER), stage).isEmpty())
+            val row = filter.rows(corgi, stage).last() as CosmeticCatalogRow.Explorer
+            assertEquals(stage, row.stage)
+            assertEquals(CosmeticAction.BUY, row.action)
+            val owned = corgi.copy(explorerOwned = true)
+            assertTrue(filter.rows(owned, stage).isEmpty())
+            val wardrobe = filter.copy(collection = ExtraCollection.OWNED)
+            assertEquals(CosmeticAction.EQUIP, (wardrobe.rows(owned, stage).last() as CosmeticCatalogRow.Explorer).action)
+            val equipped = owned.copy(explorerEquipped = true, equippedCosmeticId = "a")
+            assertEquals(CosmeticAction.EQUIPPED, (wardrobe.rows(equipped, stage).last() as CosmeticCatalogRow.Explorer).action)
+            val items = ExtraFilters().rows(equipped, stage).filterIsInstance<CosmeticCatalogRow.Item>()
+            assertTrue(items.single { it.cosmetic.id == "a" }.pausedByLook)
+            assertFalse(items.single { it.cosmetic.id == "c" }.pausedByLook)
+        }
+    }
 
     @Test fun priceBoundaryAndCategoriesIntersectWithoutEmptyHeaders() {
         val filter = ExtraFilters(ExtraType.AURA, ExtraCollection.AFFORDABLE)

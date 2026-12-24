@@ -17,6 +17,7 @@ import android.util.LruCache
 import android.view.View
 import androidx.annotation.StringRes
 import com.pixelpals.app.core.domain.PetState
+import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.care.PetCondition
@@ -107,6 +108,7 @@ abstract class BaseBehavior(
     // Lista que soporta frames nulos para no perder el orden de los índices
     protected val frames = mutableListOf<Bitmap?>()
     protected val spriteFrameRects = mutableListOf<Rect>()
+    private var explorer: List<Bitmap>? = null
     protected var spriteSheetBitmap: Bitmap? = null
     protected var spriteSheetSpec: PetAtlasSpec? = null
     private var spriteHitMask: PetAlphaHitMask? = null
@@ -303,21 +305,25 @@ abstract class BaseBehavior(
                     val specJson = context.assets.open(resolvedSpecPath).bufferedReader().use { it.readText() }
                     val spec = PetAtlasSpec.fromJson(JSONObject(specJson))
                     val resolvedAtlasPath: String = if (petType == null) spec.atlasPath else PetStageVisuals.stageAssetPath(petType, stage, spec.atlasPath)
-                    // Cache de atlas por ruta: cambiar de pet no re-decodifica el PNG grande.
-                    var atlasBitmap = ATLAS_CACHE.get(resolvedAtlasPath)
+                    val look: List<Bitmap>? = if (CorgiExplorer.equipped(petType))
+                        CorgiExplorer.motion(context.assets, stage) else null
+                    val maskKey: String = if (look == null) resolvedAtlasPath else "explorer-v1/$resolvedAtlasPath"
+                    // The equipped atlas is shared with Home and is never placed in the original LRU.
+                    if (look != null) ATLAS_CACHE.remove(resolvedAtlasPath)
+                    var atlasBitmap = look?.first() ?: ATLAS_CACHE.get(resolvedAtlasPath)
                     if (atlasBitmap == null) {
                         atlasBitmap = PetMotionAtlas.decode(context.assets, resolvedAtlasPath)
                         if (atlasBitmap != null) ATLAS_CACHE.put(resolvedAtlasPath, atlasBitmap)
                     }
-                    var hitMask = HIT_MASK_CACHE.get(resolvedAtlasPath)
+                    var hitMask = HIT_MASK_CACHE.get(maskKey)
                     if (hitMask == null && atlasBitmap != null) {
-                        hitMask = PetAlphaHitMask.fromBitmap(atlasBitmap, spec)
-                        HIT_MASK_CACHE.put(resolvedAtlasPath, hitMask)
+                        hitMask = PetAlphaHitMask.fromBitmap(atlasBitmap, spec, look)
+                        HIT_MASK_CACHE.put(maskKey, hitMask)
                     }
                     val body: BodyLanguage? = atlasBitmap?.let {
-                        BodyLanguage.load(petType, stage, spec, it, spec.renderHints.recommendedBleedInsetPx.coerceAtLeast(0))
+                        BodyLanguage.load(petType, stage, spec, it, spec.renderHints.recommendedBleedInsetPx.coerceAtLeast(0), look)
                     }
-                    AtlasLoadResult(spec, atlasBitmap, hitMask, null, body)
+                    AtlasLoadResult(spec, atlasBitmap, hitMask, null, body, look)
                 } catch (e: Exception) {
                     AtlasLoadResult(null, null, null, e)
                 }
@@ -328,12 +334,13 @@ abstract class BaseBehavior(
             val error = result.error
 
             spriteSheetSpec = spec
+            explorer = result.explorer
             bodyLanguage = result.body
             spriteSheetBitmap = loadedSheet
             spriteHitMask = result.hitMask
             spriteFrameRects.clear()
             if (spec != null) {
-                spriteFrameRects.addAll(buildFrameRects(spec))
+                spriteFrameRects.addAll(result.explorer?.map { Rect(0, 0, it.width, it.height) } ?: buildFrameRects(spec))
                 spriteBleedInsetPx = spec.renderHints.recommendedBleedInsetPx.coerceAtLeast(0)
                 spriteFilterBitmap = spec.renderHints.filterBitmap
                 spriteAtlasDrawScale = spec.renderHints.drawScale
@@ -636,7 +643,8 @@ abstract class BaseBehavior(
                 }
             }
         }
-        val spriteSheet = spriteSheetBitmap
+        val cells = explorer
+        val spriteSheet = cells?.get(frameIdx.coerceIn(0, cells.lastIndex)) ?: spriteSheetBitmap
         val srcRect = if (spriteSheet != null && spriteFrameRects.isNotEmpty()) {
             spriteFrameRects[frameIdx.coerceIn(0, spriteFrameRects.size - 1)]
         } else {
@@ -770,10 +778,12 @@ abstract class BaseBehavior(
         }
         frames.clear()
         val cachedAtlases = ATLAS_CACHE.snapshot().values
-        if (spriteSheetBitmap != null && !cachedAtlases.contains(spriteSheetBitmap)) {
+        // A wardrobe change can evict an original that another Corgi view still shares.
+        if (bridge.petType != PetType.CORGI && explorer == null && spriteSheetBitmap != null && !cachedAtlases.contains(spriteSheetBitmap)) {
             spriteSheetBitmap?.recycle()
         }
         spriteSheetBitmap = null
+        explorer = null
         spriteHitMask = null
         bodyLanguage = null
     }
@@ -842,4 +852,5 @@ private data class AtlasLoadResult(
     val hitMask: PetAlphaHitMask?,
     val error: Exception?,
     val body: BodyLanguage? = null,
+    val explorer: List<Bitmap>? = null,
 )
