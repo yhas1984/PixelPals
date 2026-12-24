@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ginger Coquette · Animaciones</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px 16px 48px;background:#fff7f2;color:#412335;font:16px/1.5 system-ui;max-width:1120px}
+h1,h2{font-family:Georgia,serif;line-height:1.12;margin:.45em 0}
+h1{font-size:clamp(34px,6vw,58px)} h2{font-size:27px}
+small{font-weight:bold;letter-spacing:2px;color:#8e4351}a{color:#833956}
+nav,section{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:15px 0}
+button,select{font:inherit;border:1px solid #ddb5ab;background:white;color:#57283c;border-radius:22px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true],button:hover{background:#713653;color:white}
+video,img{width:100%;display:block;border-radius:16px;background:#261e33}
+output{margin-left:auto;font-variant-numeric:tabular-nums}
+aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+figure{margin:0}figcaption{padding:8px 0}
+</style>
+<main>
+<small>PIXELPALS &nbsp; / &nbsp; ESTUDIO DE MOVIMIENTO &nbsp; 03</small>
+<h1>Ginger Coquette</h1>
+<p>Bebé a la izquierda y adulta a la derecha. Dibujos obtenidos en el OnePlus. En las comparaciones de detalle, la fila superior muestra la referencia original.</p>
+<nav aria-label="Secuencias"></nav>
+<video id="screen" controls playsinline preload="auto" poster="trepador.jpg" src="hogar.mp4"></video>
+<section aria-label="Controles de revisión">
+<button id="prev">−1 fotograma</button><button id="next">+1 fotograma</button>
+<label>Velocidad <select id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></label>
+<output></output>
+</section>
+<p><a href="hogar.mp4">Hogar completo</a> · <a href="detalle.mp4">Aseo, salto y cuidados</a> · <a href="../fase2/index.html">Marcha, giro y descanso</a></p>
+<h2>El primer aterrizaje junto al ovillo</h2>
+<p>La misma jugada en el fotograma 402. Ahora Ginger deja espacio para tomar impulso antes del segundo golpe.</p>
+<aside>
+<figure><img src="ovillo-antes.jpg" alt="Ginger se superpone al ovillo en ambas edades"><figcaption>Antes</figcaption></figure>
+<figure><img src="ovillo-despues.jpg" alt="Ginger aterriza en el suelo a la izquierda del ovillo"><figcaption>Después</figcaption></figure>
+</aside>
+</main>
+<script>
+const film=document.querySelector('video'), speed=document.querySelector('select')
+const cuts=[['Trepador',0,0],['Ovillo',0,12.92],['Aseo',1,0],['Acecho y salto',1,1.08],['Comida',1,2.44],['Juego',1,6.44],['Caricias',1,11.44],['Limpieza',1,14.44],['Descanso',1,18.44],['Medicina',1,23.44]]
+let reel=0
+const buttons=cuts.map(([name,id,t])=>{
+  const button=document.createElement('button')
+  button.textContent=name
+  button.onclick=()=>{
+    if(id!==reel){reel=id;film.removeAttribute('poster');film.src=id?'detalle.mp4':'hogar.mp4'}
+    film.currentTime=t
+    film.playbackRate=Number(speed.value)
+    film.play().catch(()=>{})
+  }
+  document.querySelector('nav').append(button)
+  return button
+})
+function update(){
+  const time=film.currentTime
+  const active=cuts.findLastIndex(([,id,t])=>id===reel && t<=time+.001)
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)))
+  document.querySelector('output').textContent=time.toFixed(2)+' s'
+}
+function step(n){
+  film.pause()
+  const fps=reel?50:25
+  const f=Math.floor(film.currentTime*fps+.0001)+n
+  film.currentTime=Math.max(0,Math.min(film.duration-1/fps,f/fps))
+}
+document.querySelector('#prev').onclick=()=>step(-1)
+document.querySelector('#next').onclick=()=>step(1)
+speed.onchange=()=>{film.playbackRate=Number(speed.value)}
+film.ontimeupdate=update
+update()
+</script>
+</html>

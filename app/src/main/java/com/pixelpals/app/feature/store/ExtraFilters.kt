@@ -2,7 +2,7 @@ package com.pixelpals.app.feature.store
 
 import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetType
-import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.data.catalog.Cosmetic
 import com.pixelpals.app.data.catalog.CosmeticEffect
@@ -29,15 +29,16 @@ internal data class ExtraFilters(
     val collection: ExtraCollection = ExtraCollection.ALL,
 ) {
     fun rows(state: StoreUiState, stage: PetStage, portrait: android.graphics.Bitmap? = null,
-             explorerIcon: android.graphics.Bitmap? = null): List<CosmeticCatalogRow> = buildList {
-        if (!state.isInitialLoading && state.selectedPet == PetType.CORGI &&
+             lookIcon: android.graphics.Bitmap? = null): List<CosmeticCatalogRow> = buildList {
+        val look = PetLook.forPet(state.selectedPet)
+        if (!state.isInitialLoading && look != null &&
             (type == ExtraType.ALL || type == ExtraType.LOOK) && when (collection) {
                 ExtraCollection.ALL -> true
-                ExtraCollection.OWNED -> state.explorerOwned
-                ExtraCollection.AFFORDABLE -> !state.explorerOwned && state.balance >= CorgiExplorer.PRICE
+                ExtraCollection.OWNED -> state.lookOwned
+                ExtraCollection.AFFORDABLE -> !state.lookOwned && state.balance >= look.price
             }) {
             add(CosmeticCatalogRow.Header("header_LOOK", ExtraType.LOOK.label))
-            add(CosmeticCatalogRow.Explorer(stage, state.explorerAction, state.activeOperation == null, explorerIcon))
+            add(CosmeticCatalogRow.Look(look, stage, state.lookAction, state.activeOperation == null && !state.isRefreshing, lookIcon))
         }
         val groups = state.cosmetics.groupBy { ExtraType.of(it.effect) }
         for (category in ExtraType.entries) {
@@ -51,7 +52,7 @@ internal data class ExtraFilters(
                 val available = action != CosmeticAction.BUY || extra.coinPrice != null
                 add(CosmeticCatalogRow.Item(extra, action, state.activeOperation == null && available,
                     state.selectedPet, stage, state.balance, portrait,
-                    pausedByLook = state.explorerEquipped && category != ExtraType.AURA))
+                    pausedByLook = state.lookEquipped && category != ExtraType.AURA))
             }
         }
     }

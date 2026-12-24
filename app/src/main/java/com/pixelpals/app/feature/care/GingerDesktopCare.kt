@@ -105,12 +105,7 @@ class GingerDesktopCare(
                 }
                 art = loaded
                 val activePlan: GingerYarnDesktopPlan = requireNotNull(plan)
-                play = GingerYarnPlay(
-                    startX = activePlan.startWorldX,
-                    startY = GingerYarnPlay.FLOOR_Y,
-                    ballStartX = activePlan.ballStartWorldX,
-                    kitten = stage == PetStage.BABY,
-                )
+                play = activePlan.play(stage)
                 emitFrame()
                 coordinator.session.collect { current: CareSceneSession? ->
                     if (current?.request?.owner != sessionOwner) {

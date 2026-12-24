@@ -14,6 +14,7 @@ import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.motion.CorgiExpression
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.feature.overlay.behavior.GingerBehavior
 import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.feature.care.DesktopCarePlayback
@@ -52,15 +53,21 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
         }
         check(view == pet() && view.petStage == stage)
         check((view.layoutParams as WindowManager.LayoutParams).type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-        val actor = view.awaitInstinctActor() as CorgiBehavior
-        val motion = withContext(Dispatchers.IO) { checkNotNull(CorgiExplorer.motion(view.context.assets, stage)) }
+        val actor = view.awaitInstinctActor()
+        val ginger = actor is GingerBehavior
+        val id = if (ginger) "ginger" else "corgi"
+        val motion = when (actor) {
+            is GingerBehavior -> checkNotNull(actor.coquetteArt).motion
+            is CorgiBehavior -> withContext(Dispatchers.IO) { checkNotNull(CorgiExplorer.motion(view.context.assets, stage)) }
+            else -> error("Unexpected actor")
+        }
         check(sheet.get(actor) === motion.first())
         val location = IntArray(2)
         val target = Bitmap.createBitmap(view.screenWidth, view.height + 80, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(target)
         // Care uses canvas.width and canvas.height for its camera. Draw each window at its own size.
         val layers = mutableMapOf<Pair<Int, Int>, Bitmap>()
-        val ballName = view.context.getString(R.string.desktop_bounce_ball)
+        val ballName = view.context.getString(if (ginger) R.string.desktop_bounce_yarn else R.string.desktop_bounce_ball)
         fun draw(child: View, top: Int) {
             child.getLocationOnScreen(location)
             canvas.save()
@@ -77,10 +84,13 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
                 layer.getPixels(pixels, 0, layer.width, 0, 0, layer.width, layer.height)
                 check(pixels.count { it ushr 24 >= 128 } > 300) { "Empty pet frame $number" }
             }
-            canvas.drawBitmap(layer, 0f, 0f, null)
+            val opacity = (child.layoutParams as WindowManager.LayoutParams).alpha
+            canvas.drawBitmap(layer, 0f, 0f, android.graphics.Paint().apply { alpha = (255 * opacity).toInt() })
             canvas.restore()
         }
         val trace = StringBuilder("frame,ms,event,pose,x,ball\n")
+        val poses = mutableSetOf<Int>()
+        var sawYarn = false
         video.mkdirs()
         val start = SystemClock.uptimeMillis()
         suspend fun capture(event: String, ms: Int, active: () -> Boolean = { true }) {
@@ -92,8 +102,13 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
                 view.getLocationOnScreen(location)
                 val top = location[1] - 40
                 draw(view, top)
-                val ball = WindowInspector.getGlobalWindowViews().singleOrNull { it.isShown && it.contentDescription == ballName }
+                // WindowInspector can report the toy just before its first layout.
+                val ball = WindowInspector.getGlobalWindowViews().singleOrNull {
+                    it.isShown && it.isLaidOut && it.width > 0 && it.height > 0 && it.contentDescription == ballName
+                }
                 if (ball != null) draw(ball, top)
+                if (event == "PLAY" && ball != null) sawYarn = true
+                if (event == "turn" || event == "walk-back") poses += view.currentFrame
                 trace.appendLine("$number,${now-start},$event,${view.currentFrame},${view.windowX},${ball != null}")
                 val path = File(video, number++.toString().padStart(4, '0') + ".png")
                 withContext(Dispatchers.IO) {
@@ -103,26 +118,40 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
             } while (active() && SystemClock.uptimeMillis() - since < ms)
         }
         val dao = AppDatabase.getDatabase(view.context).petStatusDao()
-        val previous = dao.getByPetId("corgi")
+        val previous = dao.getByPetId(id)
         try {
             // Cue the production timelines. Do not set frame indices or replace the live clock.
-            val type = CorgiBehavior::class.java
-            val walk = type.getDeclaredMethod("startWalk", Float::class.javaPrimitiveType, CorgiExpression::class.java)
-                .apply { isAccessible = true }
-            val turn = type.getDeclaredMethod("startEdgeTurn").apply { isAccessible = true }
-            capture("arrival", 850)
-            walk.invoke(actor, 4f, CorgiExpression.SNIFF)
-            capture("walk", 1300)
-            turn.invoke(actor)
-            capture("turn", 760)
-            capture("walk-sniff", 4000)
-            walk.invoke(actor, .75f, CorgiExpression.LOOK)
-            capture("look", 3450)
+            if (ginger) {
+                val walk = GingerBehavior::class.java.getDeclaredMethod("startWalk", Float::class.javaObjectType)
+                    .apply { isAccessible = true }
+                delay(250)
+                capture("arrival", 950)
+                val right = view.windowX > view.screenWidth * .4f
+                walk.invoke(actor, if (right) .15f else .85f)
+                capture("walk", 3300)
+                walk.invoke(actor, if (right) .85f else .15f)
+                capture("turn", 1350)
+                capture("walk-back", 3800)
+                check(23 in poses && 22 in poses) { "$stage missing turn $poses" }
+            } else {
+                val type = CorgiBehavior::class.java
+                val walk = type.getDeclaredMethod("startWalk", Float::class.javaPrimitiveType, CorgiExpression::class.java)
+                    .apply { isAccessible = true }
+                val turn = type.getDeclaredMethod("startEdgeTurn").apply { isAccessible = true }
+                capture("arrival", 850)
+                walk.invoke(actor, 4f, CorgiExpression.SNIFF)
+                capture("walk", 1300)
+                turn.invoke(actor)
+                capture("turn", 760)
+                capture("walk-sniff", 4000)
+                walk.invoke(actor, .75f, CorgiExpression.LOOK)
+                capture("look", 3450)
+            }
             val field = PetView::class.java.getDeclaredField("desktopCare").apply { isAccessible = true }
             for (action in listOf(CareSceneAction.PET, CareSceneAction.PLAY, CareSceneAction.FEED,
                 CareSceneAction.CLEAN, CareSceneAction.REST, CareSceneAction.MEDICINE)) {
                 if (action == CareSceneAction.MEDICINE) {
-                    dao.upsert(PetStatusEntity("corgi", condition = "SICK", conditionStartedAt = System.currentTimeMillis()))
+                    dao.upsert(PetStatusEntity(id, condition = "SICK", conditionStartedAt = System.currentTimeMillis()))
                 }
                 view.startDesktopCare(action)
                 val care = field.get(view) as DesktopCarePlayback
@@ -131,6 +160,7 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
                 capture(action.name, 16000) { care.isActive }
                 check(!care.isActive && number - first > 5) { "$stage $action frames=" + (number-first) }
                 capture("return", 650)
+                if (ginger && action == CareSceneAction.PLAY) check(sawYarn)
                 check(sheet.get(actor) === motion.first())
             }
         } finally {

@@ -1,4 +1,11 @@
 <resources>
+    <string name="look_return">Volver a %1$s</string>
+    <string name="coquette_title">Ginger Coquette</string>
+    <string name="coquette_description">Vestido rosa con margarita bordada, lazo de satén y corazón dorado.</string>
+    <string name="coquette_look">Coquette</string>
+    <string name="coquette_both">Una sola compra para Ginger bebé y adulta.</string>
+    <string name="coquette_sit">Sentada</string>
+    <string name="coquette_adult">Adulta</string>
     <string name="explorer_title">Corgi Explorador</string>
     <string name="explorer_looks">Conjuntos</string>
     <string name="explorer_description">Gafas redondas y chaleco de aventura para bebé y adulto.</string>
@@ -19,8 +26,8 @@
     <string name="explorer_hint">Los tintes y flotantes se pausan al usar el conjunto. Las auras siguen activas.</string>
     <string name="explorer_buy">Comprar por %1$d monedas</string>
     <plurals name="explorer_confirm">
-        <item quantity="one">¿Añadir Corgi Explorador a tu armario por %1$d monedas? Te quedará 1 moneda. Podrás equiparlo cuando quieras.</item>
-        <item quantity="other">¿Añadir Corgi Explorador a tu armario por %1$d monedas? Te quedarán %2$d monedas. Podrás equiparlo cuando quieras.</item>
+        <item quantity="one">¿Añadir %3$s a tu armario por %1$d monedas? Te quedará 1 moneda. Podrás equiparlo cuando quieras.</item>
+        <item quantity="other">¿Añadir %3$s a tu armario por %1$d monedas? Te quedarán %2$d monedas. Podrás equiparlo cuando quieras.</item>
     </plurals>
     <plurals name="explorer_balance">
         <item quantity="one">Saldo · 1 moneda</item>
@@ -32,7 +39,7 @@
     </plurals>
     <string name="explorer_close">Cerrar</string>
     <string name="explorer_retry">Reintentar</string>
-    <string name="explorer_paused">Guardado · En pausa con Explorador</string>
+    <string name="explorer_paused">Guardado · En pausa con el conjunto</string>
     <string name="explorer_active">Equipado en Inicio y escritorio</string>
     <string name="explorer_yes">Confirmar</string>
 </resources>

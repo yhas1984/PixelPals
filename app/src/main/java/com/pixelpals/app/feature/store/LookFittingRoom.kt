@@ -14,12 +14,13 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.pixelpals.app.R
-import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.GingerTurnMotion
 import com.pixelpals.app.core.motion.CorgiGait
 import com.pixelpals.app.core.motion.CorgiTurnMotion
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.stage.PetStage
-import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.core.visuals.GingerCoquette
 import com.pixelpals.app.feature.home.CompanionPreferences
 import com.pixelpals.app.feature.home.HomeLocomotion
 import com.pixelpals.app.feature.home.HomeSpriteFrames
@@ -29,15 +30,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** A local camera and clock. No live pet, growth store or service in the fitting room. */
-internal class ExplorerFittingRoom(
+internal class LookFittingRoom(
     context: Context,
     private val scope: CoroutineScope,
     initialStage: PetStage,
+    val look: PetLook,
     private val change: (CosmeticAction) -> Unit,
     private val openCoins: () -> Unit,
 ) : ScrollView(context) {
     private val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    private val stageView = ExplorerModel(context)
+    private val stageView = FittingModel(context, look)
     private var stage = initialStage
     private var dressed = true
     private var request: Job? = null
@@ -100,9 +102,10 @@ internal class ExplorerFittingRoom(
         addView(column, -1, -2)
         column.setPadding(dp(16), dp(12), dp(16), dp(10))
         column.setBackgroundColor(context.getColor(R.color.surface_elevated))
-        label(R.string.explorer_title, 21f).paint.isFakeBoldText = true
-        label(R.string.explorer_both, 14f, R.color.text_secondary)
-        age = options(R.string.growth_stage_baby, R.string.growth_stage_adult) {
+        label(look.title, 21f).paint.isFakeBoldText = true
+        label(look.coverage, 14f, R.color.text_secondary)
+        val adult = if (look == PetLook.COQUETTE) R.string.coquette_adult else R.string.growth_stage_adult
+        age = options(R.string.growth_stage_baby, adult) {
             if (stage.ordinal == it && !failed) return@options
             if (stage.ordinal != it) {
                 comparison.clear()
@@ -112,12 +115,13 @@ internal class ExplorerFittingRoom(
             load()
         }
         column.addView(stageView, -1, dp(176))
-        style = options(R.string.explorer_plain, R.string.explorer_look) {
+        style = options(R.string.explorer_plain, look.style) {
             if (dressed == (it == 1) && !failed) return@options
             dressed = it == 1
             load()
         }
-        poses = options(R.string.explorer_stand, R.string.explorer_walk, R.string.explorer_turn) {
+        val idle = if (look == PetLook.COQUETTE) R.string.coquette_sit else R.string.explorer_stand
+        poses = options(idle, R.string.explorer_walk, R.string.explorer_turn) {
             stageView.pose = it
             updateOptions()
         }
@@ -158,7 +162,7 @@ internal class ExplorerFittingRoom(
         val age = stage
         request = scope.launch {
             val art = comparison[selected] ?: try {
-                HomeLocomotion.fittingFrames(context, age, selected)?.also { comparison[selected] = it }
+                HomeLocomotion.fittingFrames(context, look.pet, age, selected)?.also { comparison[selected] = it }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -166,27 +170,27 @@ internal class ExplorerFittingRoom(
             }
             ready = art != null
             failed = !ready
-            stageView.show(art, stage)
+            stageView.show(art, age, selected)
             render(state)
         }
     }
 
     fun render(newState: StoreUiState) {
-        if (newState.balance != state.balance || newState.explorerOwned || newState.activeOperation != null ||
+        if (newState.balance != state.balance || newState.lookOwned || newState.activeOperation != null ||
             newState.isRefreshing) confirming = false
         state = newState
-        val buy = state.explorerAction == CosmeticAction.BUY
+        val buy = state.lookAction == CosmeticAction.BUY
         val saving = state.activeOperation is ActiveStoreOperation.Wardrobe
-        val gap = CorgiExplorer.PRICE - state.balance
-        val remaining = state.balance - CorgiExplorer.PRICE
+        val gap = look.price - state.balance
+        val remaining = state.balance - look.price
         status.text = when {
             saving -> context.getString(R.string.explorer_saving)
-            confirming -> resources.getQuantityString(R.plurals.explorer_confirm, remaining, CorgiExplorer.PRICE, remaining)
+            confirming -> resources.getQuantityString(R.plurals.explorer_confirm, remaining, look.price, remaining, context.getString(look.title))
             state.notice?.type == StoreNoticeType.STORE_FAILURE -> context.getString(R.string.explorer_error)
             failed -> context.getString(R.string.explorer_missing)
             !ready -> context.getString(R.string.explorer_loading)
-            state.explorerEquipped -> context.getString(R.string.explorer_active)
-            state.explorerOwned -> context.getString(R.string.explorer_owned)
+            state.lookEquipped -> context.getString(R.string.explorer_active)
+            state.lookOwned -> context.getString(R.string.explorer_owned)
             else -> resources.getQuantityString(R.plurals.explorer_balance, state.balance, state.balance)
         }
         price.visibility = if (buy && gap > 0) VISIBLE else GONE
@@ -195,27 +199,32 @@ internal class ExplorerFittingRoom(
         (confirmButtons.first().parent as View).visibility = if (confirming) VISIBLE else GONE
         action.text = when {
             saving -> context.getString(R.string.explorer_wardrobe_busy)
-            state.explorerEquipped -> context.getString(R.string.store_unequip_button)
+            !dressed -> context.getString(R.string.look_return, context.getString(look.style))
+            state.lookEquipped -> context.getString(R.string.store_unequip_button)
             failed -> context.getString(R.string.explorer_retry)
-            state.explorerOwned -> context.getString(R.string.store_equip_button)
+            state.lookOwned -> context.getString(R.string.store_equip_button)
             gap > 0 -> context.getString(R.string.store_open_coins)
-            else -> context.getString(R.string.explorer_buy, CorgiExplorer.PRICE)
+            else -> context.getString(R.string.explorer_buy, look.price)
         }
-        action.isEnabled = !state.isInitialLoading && !state.isRefreshing && state.activeOperation == null &&
-            (ready || failed || state.explorerEquipped)
+        action.isEnabled = state.selectedPet == look.pet && !state.isInitialLoading && !state.isRefreshing && state.activeOperation == null &&
+            (ready || failed || state.lookEquipped)
     }
 
     private fun act() {
         if (!action.isEnabled || confirming) return
         when {
-            state.explorerEquipped -> change(CosmeticAction.EQUIPPED)
-            failed -> {
+            !dressed -> {
                 dressed = true
-                CorgiExplorer.retry()
                 load()
             }
-            state.explorerOwned -> change(CosmeticAction.EQUIP)
-            state.balance < CorgiExplorer.PRICE -> openCoins()
+            state.lookEquipped -> change(CosmeticAction.EQUIPPED)
+            failed -> {
+                dressed = true
+                look.retry()
+                load()
+            }
+            state.lookOwned -> change(CosmeticAction.EQUIP)
+            state.balance < look.price -> openCoins()
             else -> {
                 confirming = true
                 confirmationStarted = SystemClock.uptimeMillis()
@@ -233,7 +242,7 @@ internal class ExplorerFittingRoom(
     }
 }
 
-private class ExplorerModel(context: Context) : View(context) {
+private class FittingModel(context: Context, private val look: PetLook) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val target = RectF()
     private val animated = ValueAnimator.areAnimatorsEnabled() && !CompanionPreferences(context).reducedMotion
@@ -262,7 +271,10 @@ private class ExplorerModel(context: Context) : View(context) {
         }
     }
 
-    fun show(model: HomeSpriteFrames?, age: PetStage) {
+    private var dressed = false
+
+    fun show(model: HomeSpriteFrames?, age: PetStage, wearing: Boolean = false) {
+        dressed = wearing
         art = model
         stage = age
         running = model != null
@@ -275,7 +287,8 @@ private class ExplorerModel(context: Context) : View(context) {
         val now = SystemClock.uptimeMillis()
         if (moving && last != 0L) elapsed += (now - last).coerceIn(0L, 80L)
         last = if (moving) now else 0
-        val side = minOf(width * .86f, height * 1.05f) * PetArtworkScale.growthScale(PetType.CORGI, stage)
+        val zoom = if (look == PetLook.COQUETTE) 1.27f else 1.05f
+        val side = minOf(width * .86f, height * zoom) * PetArtworkScale.growthScale(look.pet, stage)
         val ground = height * .88f
         val x = width * .5f
         target.set(x - side / 2, ground - side * .96f, x + side / 2, ground + side * .04f)
@@ -283,7 +296,20 @@ private class ExplorerModel(context: Context) : View(context) {
         canvas.drawOval(x - side * .31f, ground - side * .035f, x + side * .31f, ground + side * .04f, paint)
         paint.color = android.graphics.Color.WHITE
         canvas.save()
-        val frame = when (pose) {
+        val frame = if (look == PetLook.COQUETTE) {
+            when (pose) {
+                1 -> 4 + ((elapsed / 135) % 4).toInt()
+                2 -> {
+                    val turn = GingerTurnMotion.poseAt(if (animated) (elapsed % 1100) / 1000f else .25f)
+                    val simple = stage == PetStage.BABY && !dressed
+                    val index = if (simple) 18 else turn.frame
+                    val flip = turn.mirrored xor (elapsed / 1100 % 2 == 1L)
+                    if (index != 23 && flip) canvas.scale(-1f, 1f, x, ground)
+                    index
+                }
+                else -> 0
+            }
+        } else when (pose) {
             1 -> CorgiGait.frameAt((elapsed % 640) * .44f * side / 640f, side)
             2 -> {
                 val turn = CorgiTurnMotion.poseAt(if (animated) (elapsed % 1100) / 1000f else .26f)
@@ -292,7 +318,8 @@ private class ExplorerModel(context: Context) : View(context) {
             }
             else -> 0
         }
-        model.draw(canvas, paint, target, frame)
+        val index = if (look == PetLook.COQUETTE) GingerCoquette.previewIndex(frame) else frame
+        model.draw(canvas, paint, target, index)
         canvas.restore()
         if (moving) postInvalidateDelayed(40)
     }

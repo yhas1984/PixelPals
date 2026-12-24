@@ -1,6 +1,6 @@
 package com.pixelpals.app.feature.store
 
-import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +35,7 @@ class CosmeticsTabFragment : Fragment() {
     private lateinit var storeFragment: StoreFragment
     private lateinit var adapter: CosmeticCatalogAdapter
     private var previewDialog: AlertDialog? = null
-    private var fitting: ExplorerFittingRoom? = null
+    private var fitting: LookFittingRoom? = null
     private var lookIcon: android.graphics.Bitmap? = null
     private var filters = ExtraFilters()
     private var resetScroll = false
@@ -74,13 +74,13 @@ class CosmeticsTabFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         storeFragment = requireParentFragment() as StoreFragment
-        adapter = CosmeticCatalogAdapter(::handleCosmeticAction, ::previewCosmetic, ::openExplorer)
+        adapter = CosmeticCatalogAdapter(::handleCosmeticAction, ::previewCosmetic, ::openLook)
         binding.storeList.layoutManager = LinearLayoutManager(requireContext())
         binding.storeList.adapter = adapter
         adapter.stateRestorationPolicy = androidx.recyclerview.widget.RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         binding.extraCategory.setOnClickListener {
-            val corgi = storeFragment.getStoreViewModel().uiState.value.selectedPet == PetType.CORGI
-            val types = ExtraType.entries.filter { corgi || it != ExtraType.LOOK }
+            val hasLook = PetLook.forPet(storeFragment.getStoreViewModel().uiState.value.selectedPet) != null
+            val types = ExtraType.entries.filter { hasLook || it != ExtraType.LOOK }
             choose(binding.extraCategory, types.map { it.label }, types.indexOf(filters.type).coerceAtLeast(0)) {
                 updateFilters(filters.copy(type = types[it]))
             }
@@ -130,15 +130,16 @@ class CosmeticsTabFragment : Fragment() {
     }
 
     private fun render(state: StoreUiState) {
-        if (state.selectedPet != PetType.CORGI) {
+        val look = PetLook.forPet(state.selectedPet)
+        if (fitting != null && fitting?.look != look) previewDialog?.dismiss()
+        if (look == null) {
             if (filters.type == ExtraType.LOOK) filters = filters.copy(type = ExtraType.ALL)
-            if (fitting != null) previewDialog?.dismiss()
         }
         fitting?.render(state)
         binding.extraCategory.text = getString(filters.type.label) + " ▾"
         binding.extraCollection.text = getString(filters.collection.label) + " ▾"
         val stage = PetStageRegistry.stageOf(state.selectedPet)
-        val key = Triple(state.selectedPet, stage, CorgiExplorer.equipped(state.selectedPet))
+        val key = Triple(state.selectedPet, stage, look?.equipped() == true)
         if (!state.isInitialLoading && portraitKey != key) {
             portraitKey = key
             portrait = null
@@ -146,8 +147,8 @@ class CosmeticsTabFragment : Fragment() {
             portraitJob?.cancel()
             val context = requireContext().applicationContext
             portraitJob = viewLifecycleOwner.lifecycleScope.launch {
-                if (state.selectedPet == PetType.CORGI) {
-                    lookIcon = withContext(Dispatchers.IO) { CorgiExplorer.portrait(context.assets, stage) }
+                if (look != null) {
+                    lookIcon = withContext(Dispatchers.IO) { look.portrait(context.assets, stage) }
                     if (portraitKey == key && bindingReference != null) render(storeFragment.getStoreViewModel().uiState.value)
                 }
                 val pose = try {
@@ -182,11 +183,11 @@ class CosmeticsTabFragment : Fragment() {
         }
     }
 
-    private fun openExplorer(stage: PetStage) {
+    private fun openLook(look: PetLook, stage: PetStage) {
         val model = storeFragment.getStoreViewModel()
-        if (model.uiState.value.selectedPet != PetType.CORGI) return
+        if (model.uiState.value.selectedPet != look.pet) return
         previewDialog?.dismiss()
-        val room = ExplorerFittingRoom(requireContext(), viewLifecycleOwner.lifecycleScope, stage, model::changeExplorer) {
+        val room = LookFittingRoom(requireContext(), viewLifecycleOwner.lifecycleScope, stage, look, { model.changeLook(look, it) }) {
             previewDialog?.dismiss()
             storeFragment.openCoinsTab()
         }

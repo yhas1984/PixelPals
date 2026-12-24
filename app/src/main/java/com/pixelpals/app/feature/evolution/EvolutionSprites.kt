@@ -5,6 +5,7 @@ import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.GingerCoquette
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.domain.PetType
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +27,9 @@ internal data class EvolutionSprites(
 internal object EvolutionSpritesLoader {
     suspend fun load(context: Context, pet: PetType): EvolutionSprites = withContext(Dispatchers.IO) {
         val assets: AssetManager = context.applicationContext.assets
+        if (GingerCoquette.equipped(pet)) {
+            GingerCoquette.evolution(assets)?.let { return@withContext EvolutionSprites(it.first, it.second) }
+        }
         if (CorgiExplorer.equipped(pet)) {
             val babyLook = CorgiExplorer.evolution(assets, PetStage.BABY)
             val adultLook = CorgiExplorer.evolution(assets, PetStage.ADULT)

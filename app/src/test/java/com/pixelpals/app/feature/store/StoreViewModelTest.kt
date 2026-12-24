@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.store
 import android.app.Activity
 import android.app.Application
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.Cosmetic
 import com.pixelpals.app.data.catalog.PetCatalogItem
@@ -22,6 +23,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -385,18 +387,40 @@ class StoreViewModelTest {
         var pet = PetType.CORGI
         val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { pet })
         advanceUntilIdle()
-        model.changeExplorer(CosmeticAction.EQUIP)
+        model.changeLook(PetLook.EXPLORER, CosmeticAction.EQUIP)
         pet = PetType.GINGER
-        model.changeExplorer(CosmeticAction.BUY)
+        model.changeLook(PetLook.EXPLORER, CosmeticAction.BUY)
         assertNull(model.uiState.value.activeOperation)
         pet = PetType.CORGI
-        model.changeExplorer(CosmeticAction.BUY)
-        model.changeExplorer(CosmeticAction.BUY)
+        model.changeLook(PetLook.EXPLORER, CosmeticAction.BUY)
+        model.changeLook(PetLook.EXPLORER, CosmeticAction.BUY)
         advanceUntilIdle()
         assertEquals(1, source.lookRequests)
-        assertTrue(model.uiState.value.explorerOwned)
+        assertTrue(model.uiState.value.lookOwned)
         assertEquals(0, model.uiState.value.balance)
-        model.changeExplorer(CosmeticAction.BUY)
+        model.changeLook(PetLook.EXPLORER, CosmeticAction.BUY)
+        advanceUntilIdle()
+        assertEquals(1, source.lookRequests)
+    }
+
+    @Test fun coquetteBelongsOnlyToGingerWhenChangingPets() = runTest(dispatcher) {
+        val source = FakeStoreDataSource(balance = 237)
+        var pet = PetType.GINGER
+        val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { pet })
+        advanceUntilIdle()
+        model.changeLook(PetLook.EXPLORER, CosmeticAction.BUY)
+        assertNull(model.uiState.value.activeOperation)
+        model.changeLook(PetLook.COQUETTE, CosmeticAction.BUY)
+        assertEquals(PetLook.COQUETTE.product, model.uiState.value.activeOperation?.id)
+        model.changeLook(PetLook.COQUETTE, CosmeticAction.BUY)
+        advanceUntilIdle()
+        assertTrue(model.uiState.value.lookOwned)
+        assertEquals(37, model.uiState.value.balance)
+        pet = PetType.CORGI
+        model.refreshIfPetChanged()
+        advanceUntilIdle()
+        assertFalse(model.uiState.value.lookOwned)
+        model.changeLook(PetLook.COQUETTE, CosmeticAction.BUY)
         advanceUntilIdle()
         assertEquals(1, source.lookRequests)
     }
@@ -483,18 +507,21 @@ class StoreViewModelTest {
 
         override fun getCosmetics(): List<Cosmetic> = emptyList()
 
+        private val ownedLooks = mutableSetOf<String>()
         var lookRequests = 0
         override suspend fun isCosmeticOwned(productId: String): Boolean =
-            productId == com.pixelpals.app.core.visuals.CorgiExplorer.PRODUCT && lookRequests > 0
+            productId in ownedLooks
 
         override fun getEquippedCosmetic(petId: String): String? = null
 
         override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?) = Unit
 
-        override suspend fun changeExplorer(pet: PetType, action: CosmeticAction): CoinSpendResult {
+        override suspend fun changeLook(pet: PetType, action: CosmeticAction): CoinSpendResult {
             lookRequests++
             delay(100)
-            balance -= 200
+            val look = requireNotNull(PetLook.forPet(pet))
+            ownedLooks.add(look.product)
+            balance -= look.price
             return CoinSpendResult.Purchased
         }
         override suspend fun purchasePet(petType: PetType): CoinSpendResult {
@@ -530,7 +557,7 @@ class StoreViewModelTest {
             if (failEquip) { failEquip = false; error("equip failed") }
             equipped = cosmeticId
         }
-        override suspend fun changeExplorer(pet: PetType, action: CosmeticAction) = CoinSpendResult.Failure("unused")
+        override suspend fun changeLook(pet: PetType, action: CosmeticAction) = CoinSpendResult.Failure("unused")
         override suspend fun purchasePet(petType: PetType) = CoinSpendResult.Failure("unused")
         override suspend fun purchaseCosmetic(petId: String, cosmeticId: String): CoinSpendResult {
             purchaseCalls++

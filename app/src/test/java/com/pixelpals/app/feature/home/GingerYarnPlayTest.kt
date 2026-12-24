@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.stage.PetStage
 import kotlin.math.abs
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -8,6 +9,28 @@ import org.junit.Test
 
 /** Reactive yarn play: hits move the ball, chases follow it and hops land randomly. */
 class GingerYarnPlayTest {
+    @Test fun roomHopsClearTheYarnBetweenHitsAndAtTheEnd() {
+        val slots = listOf(525f, 137.5f, 312.5f, 487.5f, 662.5f, 837.5f)
+        for (stage in PetStage.entries) for (slot in slots) for (seed in 1..48) {
+            val play = GingerYarnPlay(GingerYarnPlay.standX(slot, stage), 620f, slot,
+                Random(seed), roomStage = stage)
+            var steps = 0
+            var landings = 0
+            while (play.phase != GingerYarnPlay.Phase.DONE && steps++ < 1000) {
+                val before = play.phase
+                play.advance(.04f)
+                if (before == GingerYarnPlay.Phase.HOP && play.phase == GingerYarnPlay.Phase.HOP_LAND) {
+                    landings++
+                    assertTrue("$stage slot=$slot seed=$seed hop=$landings x=${play.x} ball=${play.ballX}",
+                        abs(play.x - play.ballX) >= GingerYarnPlay.BALL_SIDE_OFFSET - .01f)
+                }
+            }
+            assertEquals(GingerYarnPlay.Phase.DONE, play.phase)
+            assertEquals(play.hitCount, landings)
+            assertEquals(slot, play.ballX, .01f)
+        }
+    }
+
     @Test fun yarnNeverJumpsBackToItsSlotBetweenHits() {
         for (kitten in listOf(true, false)) for (seed in 1..16) {
             val slot = 608.5f

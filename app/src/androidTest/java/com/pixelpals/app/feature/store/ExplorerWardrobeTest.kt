@@ -15,7 +15,7 @@ import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.core.stage.EvolutionResult
 import com.pixelpals.app.core.stage.GrowthRules
 import com.pixelpals.app.core.stage.PetStage
-import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.data.catalog.CosmeticCatalog
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.prefs.SelectedPetStore
@@ -44,14 +44,24 @@ import org.junit.Test
 import java.io.File
 
 /** Two independent instrumentation invocations against a new disposable install. */
-class ExplorerWardrobeTest {
+class ExplorerWardrobeTest : WardrobeContract(PetLook.EXPLORER, "backupqaexplorer6", "explorer")
+class CoquetteWardrobeTest : WardrobeContract(PetLook.COQUETTE, "backupqacoquette6", "coquette")
+
+abstract class WardrobeContract(private val look: PetLook, private val suffix: String, directory: String) {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val pet = PetType.CORGI
+    private val pet = look.pet
+    private val petId = pet.name.lowercase()
+    private val other = PetLook.entries.first { it.pet != pet }
+    private fun HomeLocomotion.outfit() = when (look) {
+        PetLook.EXPLORER -> explorer?.portrait
+        PetLook.COQUETTE -> coquette?.portrait
+    }
     private val repo by lazy { AppServices.repository(context) }
-    private val dir = File(context.filesDir, "explorer")
+    private val dir = File(context.filesDir, directory)
 
     @Before fun disposableOnly() {
-        assumeTrue(context.packageName == "com.pixelpals.app.backupqaexplorer6" &&
+        val phaseSeven = look == PetLook.COQUETTE && context.packageName == "com.pixelpals.app.backupqacoquette7"
+        assumeTrue((phaseSeven || context.packageName == "com.pixelpals.app.$suffix") &&
             context.packageName == InstrumentationRegistry.getArguments().getString("disposablePackage"))
         dir.mkdirs()
     }
@@ -59,19 +69,20 @@ class ExplorerWardrobeTest {
     @Test fun missingAdultStripNeverChargesBabyOrLosesOwnership(): Unit = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("missingStrip") == "true")
         assertTrue(PetGrowthStore(context).beginBaby(pet))
-        assertFalse(context.assets.list("looks/corgi_explorer").orEmpty().contains("adulto-care_v1-0.webp"))
-        if (repo.isCosmeticOwned(CorgiExplorer.PRODUCT)) {
-            assertEquals(CoinSpendResult.AlreadyOwned, repo.purchaseExplorer(pet))
-            assertTrue(runCatching { repo.equipExplorer(pet, true) }.isFailure)
-            assertTrue(repo.isCosmeticOwned(CorgiExplorer.PRODUCT))
+        val missing = if (look == PetLook.COQUETTE) "ginger_coquette/adulta-C0.webp" else "corgi_explorer/adulto-care_v1-0.webp"
+        assertTrue(runCatching { context.assets.open("looks/$missing").close() }.isFailure)
+        if (repo.isCosmeticOwned(look.product)) {
+            assertEquals(CoinSpendResult.AlreadyOwned, repo.purchaseLook(pet, look))
+            assertTrue(runCatching { repo.equipLook(pet, look, true) }.isFailure)
+            assertTrue(repo.isCosmeticOwned(look.product))
             assertEquals(37, repo.getCoinBalance(null))
         } else {
-            repo.grantCoins(null, CorgiExplorer.PRICE)
-            assertTrue(repo.purchaseExplorer(pet) is CoinSpendResult.Failure)
-            assertEquals(CorgiExplorer.PRICE, repo.getCoinBalance(null))
-            assertFalse(repo.isCosmeticOwned(CorgiExplorer.PRODUCT))
+            repo.grantCoins(null, look.price)
+            assertTrue(repo.purchaseLook(pet, look) is CoinSpendResult.Failure)
+            assertEquals(look.price, repo.getCoinBalance(null))
+            assertFalse(repo.isCosmeticOwned(look.product))
         }
-        assertNull(HomeLocomotion.load(context, pet, PetStage.BABY, explorerEnabled = true).explorer)
+        assertNull(HomeLocomotion.load(context, pet, PetStage.BABY, explorerEnabled = true, coquetteEnabled = true).outfit())
     }
 
     @Test fun interruptionBetweenDebitAndEntitlementRollsBack(): Unit = runBlocking {
@@ -83,30 +94,60 @@ class ExplorerWardrobeTest {
                 "CREATE TRIGGER fail_entitlement BEFORE INSERT ON owned_product " +
                     "BEGIN SELECT RAISE(ABORT, 'simulated failed insert'); END"
             )
-            assertTrue(runCatching { isolated.purchaseExplorer(pet) }.isFailure)
+            assertTrue(runCatching { isolated.purchaseLook(pet, look) }.isFailure)
             assertEquals(237, isolated.getCoinBalance(null))
-            assertFalse(isolated.isCosmeticOwned(CorgiExplorer.PRODUCT))
+            assertFalse(isolated.isCosmeticOwned(look.product))
         } finally {
             memory.close()
         }
     }
 
+    @Test fun adultPurchaseAndIndependentSelections(): Unit = runBlocking {
+        val growth = PetGrowthStore(context)
+        val oldStage = growth.stageOf(pet)
+        val memory = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val previous = PetLook.entries.associateWith { it.selection.value }
+        try {
+            check(growth.debugSetStage(pet, PetStage.ADULT))
+            val isolated = PixelPalsRepository(context, memory)
+            isolated.grantCoins(null, look.price + other.price)
+            assertEquals(CoinSpendResult.Purchased, isolated.purchaseLook(pet, look))
+            assertEquals(other.price, isolated.getCoinBalance(null))
+            assertFalse(isolated.isCosmeticOwned(other.product))
+            isolated.equipLook(pet, look, true)
+            assertNotNull(HomeLocomotion.load(context, pet, PetStage.ADULT).outfit())
+            assertEquals(CoinSpendResult.Purchased, isolated.purchaseLook(other.pet, other))
+            isolated.equipLook(other.pet, other, true)
+            assertTrue(look.equipped() && other.equipped())
+            isolated.equipLook(pet, look, false)
+            assertFalse(look.equipped())
+            assertTrue(other.equipped())
+            check(growth.debugSetStage(pet, PetStage.BABY))
+            assertEquals(CoinSpendResult.AlreadyOwned, isolated.purchaseLook(pet, look))
+            assertEquals(0, isolated.getCoinBalance(null))
+        } finally {
+            previous.forEach { (item, enabled) -> item.saveSelection(context, enabled) }
+            growth.debugSetStage(pet, oldStage)
+            memory.close()
+        }
+    }
+
     @Test fun purchasesOnceAndGrows(): Unit = runBlocking {
-        assertFalse(repo.isCosmeticOwned(CorgiExplorer.PRODUCT))
+        assertFalse(repo.isCosmeticOwned(look.product))
         SelectedPetStore(context).save(pet)
         val growth = PetGrowthStore(context)
         assertTrue(growth.beginBaby(pet, System.currentTimeMillis() - 8 * 86400000L))
-        assertTrue(repo.purchaseExplorer(PetType.GINGER) is CoinSpendResult.Failure)
-        assertTrue(runCatching { repo.equipExplorer(pet, true) }.isFailure)
+        assertTrue(repo.purchaseLook(other.pet, look) is CoinSpendResult.Failure)
+        assertTrue(runCatching { repo.equipLook(pet, look, true) }.isFailure)
         val extra = CosmeticCatalog.all(context).first { it.coinPrice != null }
         repo.grantCoins(null, 199 + requireNotNull(extra.coinPrice))
-        assertEquals(CoinSpendResult.Purchased, repo.purchaseCosmeticWithCoins("corgi", extra.id))
-        repo.setEquippedCosmetic("corgi", extra.id)
-        assertEquals(CoinSpendResult.InsufficientFunds, repo.purchaseExplorer(pet))
+        assertEquals(CoinSpendResult.Purchased, repo.purchaseCosmeticWithCoins(petId, extra.id))
+        repo.setEquippedCosmetic(petId, extra.id)
+        assertEquals(CoinSpendResult.InsufficientFunds, repo.purchaseLook(pet, look))
         assertEquals(199, repo.getCoinBalance(null))
-        val before = StoreUiState(balance = 199, isInitialLoading = false)
+        val before = StoreUiState(selectedPet = pet, balance = 199, isInitialLoading = false)
         fitting(PetStage.BABY, before, "try")
-        assertFalse(CorgiExplorer.equipped(pet))
+        assertFalse(look.equipped())
         assertEquals(PetStage.BABY, growth.stageOf(pet))
         assertEquals(199, repo.getCoinBalance(null))
         repo.grantCoins(null, 38)
@@ -114,7 +155,7 @@ class ExplorerWardrobeTest {
         val concurrent = PixelPalsRepository(context, memory)
         concurrent.grantCoins(null, 237)
         val results = try {
-            List(3) { async(Dispatchers.IO) { concurrent.purchaseExplorer(pet) } }.awaitAll().also {
+            List(3) { async(Dispatchers.IO) { concurrent.purchaseLook(pet, look) } }.awaitAll().also {
                 assertEquals(37, concurrent.getCoinBalance(null))
             }
         } finally {
@@ -124,37 +165,39 @@ class ExplorerWardrobeTest {
         assertEquals(2, results.count { it == CoinSpendResult.AlreadyOwned })
         fitting(PetStage.BABY, before.copy(balance = 237), "shop")
         assertEquals(37, repo.getCoinBalance(null))
-        assertTrue(repo.isCosmeticOwned(CorgiExplorer.PRODUCT))
-        assertFalse(CorgiExplorer.equipped(pet))
-        assertTrue(runCatching { repo.equipExplorer(PetType.GINGER, true) }.isFailure)
-        repo.equipExplorer(pet, true)
-        assertNotNull(HomeLocomotion.load(context, pet, PetStage.BABY).explorer)
-        assertEquals(extra.id, repo.getEquippedCosmetic("corgi"))
+        assertTrue(repo.isCosmeticOwned(look.product))
+        assertFalse(repo.isCosmeticOwned(other.product))
+        assertFalse(other.equipped())
+        assertFalse(look.equipped())
+        assertTrue(runCatching { repo.equipLook(other.pet, look, true) }.isFailure)
+        repo.equipLook(pet, look, true)
+        assertNotNull(HomeLocomotion.load(context, pet, PetStage.BABY).outfit())
+        assertEquals(extra.id, repo.getEquippedCosmetic(petId))
         val rules = GrowthRules.ruleFor(pet)
         rules.requiredCare.forEach { growth.recordBasicCare(pet, it) }
-        AppDatabase.getDatabase(context).petBondDao().upsert(PetBondEntity("corgi", bondPoints = rules.requiredBond))
+        AppDatabase.getDatabase(context).petBondDao().upsert(PetBondEntity(petId, bondPoints = rules.requiredBond))
         assertTrue(repo.getGrowthProgress(pet).canEvolve)
         assertEquals(EvolutionResult.Evolved(pet), repo.evolvePet(pet))
-        assertTrue(CorgiExplorer.equipped(pet))
+        assertTrue(look.equipped())
         assertEquals(PetStage.ADULT, growth.stageOf(pet))
-        assertNotNull(HomeLocomotion.load(context, pet, PetStage.ADULT).explorer)
-        assertEquals(CoinSpendResult.AlreadyOwned, repo.purchaseExplorer(pet))
+        assertNotNull(HomeLocomotion.load(context, pet, PetStage.ADULT).outfit())
+        assertEquals(CoinSpendResult.AlreadyOwned, repo.purchaseLook(pet, look))
         assertEquals(37, repo.getCoinBalance(null))
-        fitting(PetStage.ADULT, before.copy(balance = 37, explorerOwned = true, explorerEquipped = true), "owned")
+        fitting(PetStage.ADULT, before.copy(balance = 37, lookOwned = true, lookEquipped = true), "owned")
     }
 
     @Test fun restoredAfterProcessDeath(): Unit = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("cold") == "true")
         assertEquals(PetStage.ADULT, PetGrowthStore(context).stageOf(pet))
-        assertTrue(CorgiExplorer.equipped(pet))
-        assertTrue(repo.isCosmeticOwned(CorgiExplorer.PRODUCT))
-        assertNotNull(HomeLocomotion.load(context, pet).explorer)
-        repo.equipExplorer(pet, false)
-        assertNull(HomeLocomotion.load(context, pet).explorer)
-        assertEquals(CosmeticCatalog.all(context).first { it.coinPrice != null }.id, repo.getEquippedCosmetic("corgi"))
-        repo.equipExplorer(pet, true)
+        assertTrue(look.equipped())
+        assertTrue(repo.isCosmeticOwned(look.product))
+        assertNotNull(HomeLocomotion.load(context, pet).outfit())
+        repo.equipLook(pet, look, false)
+        assertNull(HomeLocomotion.load(context, pet).outfit())
+        assertEquals(CosmeticCatalog.all(context).first { it.coinPrice != null }.id, repo.getEquippedCosmetic(petId))
+        repo.equipLook(pet, look, true)
         assertEquals(37, repo.getCoinBalance(null))
-        repo.equipExplorer(pet, false)
+        repo.equipLook(pet, look, false)
     }
 
     private fun find(view: View, text: String): Button? {
@@ -171,8 +214,8 @@ class ExplorerWardrobeTest {
         val store = if (name == "shop") androidx.lifecycle.ViewModelProvider(
             owner, StoreViewModel.Factory(context.applicationContext as Application)
         )[StoreViewModel::class.java] else null
-        val room = ExplorerFittingRoom(theme, this, age, { action ->
-            if (store == null) fail("Unexpected spend") else store.changeExplorer(action)
+        val room = LookFittingRoom(theme, this, age, look, { action ->
+            if (store == null) fail("Unexpected spend") else store.changeLook(look, action)
         }, { fail("Unexpected packs") })
         fun capture(view: View, id: String) {
             val width = (320 * context.resources.displayMetrics.density).toInt()
@@ -202,7 +245,7 @@ class ExplorerWardrobeTest {
                 buy.performClick()
                 capture(room, "confirm")
                 press(android.R.string.cancel)
-                assertFalse(repo.isCosmeticOwned(CorgiExplorer.PRODUCT))
+                assertFalse(repo.isCosmeticOwned(look.product))
                 assertEquals(237, repo.getCoinBalance(null))
                 buy.performClick()
                 press(R.string.explorer_yes)
@@ -210,15 +253,16 @@ class ExplorerWardrobeTest {
                 delay(android.view.ViewConfiguration.getDoubleTapTimeout().toLong() + 40)
                 press(R.string.explorer_yes)
                 refresh()
-                assertTrue(store.uiState.value.explorerOwned)
+                assertTrue(store.uiState.value.lookOwned)
                 capture(room, "purchased")
                 press(R.string.store_equip_button)
                 refresh()
-                assertTrue(CorgiExplorer.equipped(pet))
+                assertTrue(look.equipped())
                 capture(room, "equipped")
+                assertFalse(other.equipped())
                 press(R.string.store_unequip_button)
                 refresh()
-                assertFalse(CorgiExplorer.equipped(pet))
+                assertFalse(look.equipped())
                 return@withContext
             }
             press(R.string.explorer_walk)
@@ -226,12 +270,17 @@ class ExplorerWardrobeTest {
             press(R.string.explorer_plain)
             withTimeout(8000) { while (!room.ready) delay(20) }
             capture(room, "original")
-            press(if (age == PetStage.BABY) R.string.growth_stage_adult else R.string.growth_stage_baby)
-            press(R.string.explorer_look)
+            val back = context.getString(R.string.look_return, context.getString(look.style))
+            assertTrue(checkNotNull(find(room, back)).performClick())
+            withTimeout(8000) { while (!room.ready) delay(20) }
+            assertEquals(state.lookEquipped, look.equipped())
+            val adult = if (look == PetLook.COQUETTE) R.string.coquette_adult else R.string.growth_stage_adult
+            press(if (age == PetStage.BABY) adult else R.string.growth_stage_baby)
+            press(look.style)
             withTimeout(8000) { while (!room.ready) delay(20) }
             press(R.string.explorer_turn)
             // Sample the central pose, even with no foreground window or animation clock.
-            val model = ExplorerFittingRoom::class.java.getDeclaredField("stageView").apply {
+            val model = LookFittingRoom::class.java.getDeclaredField("stageView").apply {
                 isAccessible = true
             }.get(room)
             model.javaClass.getDeclaredField("elapsed").apply {
@@ -241,12 +290,13 @@ class ExplorerWardrobeTest {
             capture(room, "switched")
             val adapter = CosmeticCatalogAdapter({}, {})
             val card = adapter.onCreateViewHolder(FrameLayout(theme), 2)
-            val row = CosmeticCatalogRow.Explorer(age, state.explorerAction, true,
-                withContext(Dispatchers.IO) { CorgiExplorer.portrait(context.assets, age) })
+            val row = CosmeticCatalogRow.Look(look, age, state.lookAction, true,
+                withContext(Dispatchers.IO) { look.portrait(context.assets, age) })
             val done = kotlinx.coroutines.CompletableDeferred<Unit>()
             adapter.submitList(listOf(row)) { done.complete(Unit) }
             done.await()
             adapter.onBindViewHolder(card, 0)
+            assertEquals(context.getString(look.title), card.itemView.findViewById<android.widget.TextView>(R.id.lookTitle).text.toString())
             capture(card.itemView, "card")
         } finally {
             room.release()

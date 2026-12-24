@@ -55,6 +55,35 @@ class DesktopToyWindowTest {
         try { dispatchTouchEvent(event) } finally { event.recycle() }
     }
 
+    @Test fun rollingYarnFitsItsTouchWindowAtBothSizes() {
+        ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                for (sprite in listOf(168, 240)) {
+                    val windows = CareCloudWindowTest.PanelWindows(activity)
+                    val yarn = GingerYarnBallOverlay(activity, windows, sprite)
+                    try {
+                        for (angle in 0 until 360 step 15) {
+                            assertTrue(yarn.render(GingerYarnDesktopFrame(300f, 600f, 500f, 700f, angle.toFloat(), false)))
+                            val toy = windows.added.single()
+                            val size = toy.layoutParams.width
+                            toy.layout(0, 0, size, size)
+                            val image = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+                            toy.draw(android.graphics.Canvas(image))
+                            assertTrue(image.getPixel(size / 2, size / 2) ushr 24 > 128)
+                            for (i in 0 until size) {
+                                assertEquals(0, (image.getPixel(0, i) or image.getPixel(size - 1, i) or
+                                    image.getPixel(i, 0) or image.getPixel(i, size - 1)) ushr 24)
+                            }
+                            image.recycle()
+                        }
+                    } finally {
+                        yarn.close()
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun onlyTapsOnAnActiveVisibleToyLiftItsOwnWindow() {
         ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->

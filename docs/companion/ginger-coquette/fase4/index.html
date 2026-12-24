@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ginger Coquette · Paquete optimizado</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px 16px 48px;background:#fff7f2;color:#412335;font:16px/1.5 system-ui;max-width:1120px}
+h1,h2{font-family:Georgia,serif;line-height:1.12;margin:.45em 0}
+h1{font-size:clamp(34px,6vw,58px)} h2{font-size:27px}
+small{font-weight:bold;letter-spacing:2px;color:#8e4351}a{color:#833956}
+nav,section{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:15px 0}
+button,select{font:inherit;border:1px solid #ddb5ab;background:white;color:#57283c;border-radius:22px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true],button:hover{background:#713653;color:white}
+video,img{width:100%;display:block;border-radius:16px;background:#261e33}
+output{margin-left:auto;font-variant-numeric:tabular-nums}
+aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+figure{margin:0}figcaption{padding:8px 0}
+</style>
+<main>
+<small>PIXELPALS &nbsp; / &nbsp; PRUEBA DE VESTUARIO &nbsp; 04</small>
+<h1>Ginger Coquette</h1>
+<p>Compara los originales PNG y las poses WebP del paquete de 1,95 MiB. El OnePlus dibujó ambas versiones sobre fondo oscuro y claro. Las dos edades se amplían para comparar detalles.</p>
+<nav aria-label="Secuencias"></nav>
+<video id="screen" controls playsinline preload="auto" poster="frente.png" src="comparativa.mp4"></video>
+<section aria-label="Controles de revisión">
+<button id="prev">−1 fotograma</button><button id="next">+1 fotograma</button>
+<label>Velocidad <select id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></label>
+<output></output>
+</section>
+<p><a href="comparativa.mp4">Descargar vídeo</a> · <a href="frente.png">Frente</a> · <a href="marcha.png">Marcha</a> · <a href="aseo.png">Aseo</a> · <a href="../fase3/index.html">Ensayo del hogar</a></p>
+<h2>El lazo durante el giro</h2>
+<p>La pose frontal alinea el nudo con el corazón de la frente y deja que las patas se vean por delante de la falda. En los perfiles el lazo sigue la orientación de la cabeza.</p>
+<aside>
+<figure><img src="base-frontal.png" alt="Antes, con el lazo desplazado hacia la oreja"><figcaption>Fase 3 · Referencia</figcaption></figure>
+<figure><img src="arte-frontal.png" alt="Nuevo lazo centrado, con las mangas por delante de la falda"><figcaption>Fase 4 · Nuevo dibujo frontal</figcaption></figure>
+</aside>
+</main>
+<script>
+const film=document.querySelector('video'),speed=document.querySelector('select')
+const cuts=[['Marcha',0],['Giro',.54],['Regreso',1.04],['Aseo',2.08],['Salto',4.24],['Reposo',6.16],['Comida',7.92],['Juego',9.92],['Caricias',11.92],['Limpieza',13.92],['Descanso',15.92],['Medicina',17.92],['Retrato',19.92]]
+const buttons=cuts.map(([name,time])=>{
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>{film.currentTime=time;film.play()}
+ document.querySelector('nav').append(b)
+ return b
+})
+function update(){
+ const t=film.currentTime
+ const index=cuts.findLastIndex(([,start])=>start<=t+.001)
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+ document.querySelector('output').textContent=t.toFixed(2)+' s'
+}
+function step(n){
+ if(!Number.isFinite(film.duration)) return
+ film.pause()
+ film.currentTime=Math.max(0,Math.min(film.duration-.02,(Math.floor(film.currentTime*50+.0001)+n)/50))
+}
+document.querySelector('#prev').onclick=()=>step(-1)
+document.querySelector('#next').onclick=()=>step(1)
+speed.onchange=()=>{film.playbackRate=Number(speed.value)}
+film.ontimeupdate=update
+update()
+</script>
+</html>

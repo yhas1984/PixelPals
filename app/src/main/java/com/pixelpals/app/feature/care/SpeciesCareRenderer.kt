@@ -191,8 +191,11 @@ class SpeciesCareRenderer {
             source.set(meltFrame % melt.columns * melt.frameWidth, meltFrame / melt.columns * melt.frameHeight,
                 (meltFrame % melt.columns + 1) * melt.frameWidth, (meltFrame / melt.columns + 1) * melt.frameHeight)
         } else {
-            source.set(frame % atlas.columns * atlas.frameWidth, frame / atlas.columns * atlas.frameHeight,
-                (frame % atlas.columns + 1) * atlas.frameWidth, (frame / atlas.columns + 1) * atlas.frameHeight)
+            val width = pack.cellSize ?: atlas.frameWidth
+            val height = pack.cellSize ?: atlas.frameHeight
+            val left = frame % atlas.columns * width
+            val top = (frame / atlas.columns - pack.firstRow) * height
+            source.set(left, top, left + width, top + height)
         }
         paint.alpha = (255 * pose.alpha).toInt()
         paint.isFilterBitmap = if (meltFrame != null) true else atlas.renderHints.filterBitmap

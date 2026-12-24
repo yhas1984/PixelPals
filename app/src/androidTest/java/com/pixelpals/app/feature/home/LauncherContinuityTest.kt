@@ -160,7 +160,7 @@ class LauncherContinuityTest {
                     if (selected != null && selected != key.replace(',', '-')) continue
                     matched = true
                     check(growth.debugSetStage(pet, stage))
-                    repo.equipExplorer(pet, look)
+                    repo.equipLook(pet, com.pixelpals.app.core.visuals.PetLook.EXPLORER, look)
                     lateinit var desktop: PetView
                     try {
                         ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
@@ -198,7 +198,7 @@ class LauncherContinuityTest {
                             val actor = desktop.awaitInstinctActor()
                             val sheet = BaseBehavior::class.java.getDeclaredField("spriteSheetBitmap").apply { isAccessible = true }
                             assertNotNull(sheet.get(actor))
-                            val dressed = BaseBehavior::class.java.getDeclaredField("explorer").apply { isAccessible = true }
+                            val dressed = BaseBehavior::class.java.getDeclaredField("lookCells").apply { isAccessible = true }
                             assertEquals(look, dressed.get(actor) != null)
                             if (look) assertSame(withContext(Dispatchers.IO) {
                                 requireNotNull(CorgiExplorer.motion(context.assets, stage)).first()
@@ -224,7 +224,7 @@ class LauncherContinuityTest {
             check(matched)
         } finally {
             growth.debugSetStage(pet, age)
-            repo.equipExplorer(pet, previous)
+            repo.equipLook(pet, com.pixelpals.app.core.visuals.PetLook.EXPLORER, previous)
         }
     }
 

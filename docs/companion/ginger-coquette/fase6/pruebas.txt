@@ -1,0 +1,84 @@
+purchase
+
+com.pixelpals.app.feature.store.CoquetteWardrobeTest:.
+
+Time: 3,48
+
+OK (1 test)
+
+
+cold
+
+com.pixelpals.app.feature.store.CoquetteWardrobeTest:.
+
+Time: 0,289
+
+OK (1 test)
+
+
+rollback
+
+com.pixelpals.app.feature.store.CoquetteWardrobeTest:.
+
+Time: 0,091
+
+OK (1 test)
+
+
+adult
+
+com.pixelpals.app.feature.store.CoquetteWardrobeTest:.
+
+Time: 0,512
+
+OK (1 test)
+
+
+partial-new
+
+com.pixelpals.app.feature.store.CoquetteWardrobeTest:.
+
+Time: 0,236
+
+OK (1 test)
+
+
+partial-owned
+
+com.pixelpals.app.feature.store.CoquetteWardrobeTest:.
+
+Time: 0,204
+
+OK (1 test)
+
+
+regression
+
+com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest:........
+com.pixelpals.app.feature.home.GingerHomeTurnRenderingTest:..
+com.pixelpals.app.feature.home.GingerHomePostureRenderingTest:..
+com.pixelpals.app.feature.home.GingerTreeHandoffTest:.
+com.pixelpals.app.feature.home.GingerYarnPlaySceneTest:..
+com.pixelpals.app.feature.overlay.behavior.GingerDesktopMotionTest:..
+com.pixelpals.app.feature.overlay.behavior.GingerTurnContinuityTest:...
+com.pixelpals.app.feature.overlay.behavior.GingerPostureTransitionTest:...
+com.pixelpals.app.feature.overlay.behavior.GingerStalkMotionTest:..
+com.pixelpals.app.feature.overlay.behavior.GingerGroundRenderingTest:.
+com.pixelpals.app.feature.overlay.behavior.GingerRestContinuityTest:....
+com.pixelpals.app.feature.care.GingerCareContinuityTest:...
+com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest:....
+
+Time: 26,425
+
+OK (40 tests)
+
+
+live
+
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+
+Time: 26,416
+
+OK (1 test)
+
+

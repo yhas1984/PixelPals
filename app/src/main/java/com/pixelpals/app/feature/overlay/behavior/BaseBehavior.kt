@@ -18,6 +18,8 @@ import android.view.View
 import androidx.annotation.StringRes
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.GingerCoquette
+import com.pixelpals.app.core.visuals.CoquetteArt
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.care.PetCondition
@@ -108,7 +110,9 @@ abstract class BaseBehavior(
     // Lista que soporta frames nulos para no perder el orden de los índices
     protected val frames = mutableListOf<Bitmap?>()
     protected val spriteFrameRects = mutableListOf<Rect>()
-    private var explorer: List<Bitmap>? = null
+    internal var coquetteArt: CoquetteArt? = null
+        private set
+    private var lookCells: List<Bitmap>? = null
     protected var spriteSheetBitmap: Bitmap? = null
     protected var spriteSheetSpec: PetAtlasSpec? = null
     private var spriteHitMask: PetAlphaHitMask? = null
@@ -303,11 +307,17 @@ abstract class BaseBehavior(
             val result = withContext(Dispatchers.IO) {
                 try {
                     val specJson = context.assets.open(resolvedSpecPath).bufferedReader().use { it.readText() }
-                    val spec = PetAtlasSpec.fromJson(JSONObject(specJson))
+                    val base = PetAtlasSpec.fromJson(JSONObject(specJson))
+                    val dress = if (GingerCoquette.equipped(petType)) GingerCoquette.load(context.assets, stage) else null
+                    val spec = dress?.runtimeSpec(base) ?: base
                     val resolvedAtlasPath: String = if (petType == null) spec.atlasPath else PetStageVisuals.stageAssetPath(petType, stage, spec.atlasPath)
                     val look: List<Bitmap>? = if (CorgiExplorer.equipped(petType))
-                        CorgiExplorer.motion(context.assets, stage) else null
-                    val maskKey: String = if (look == null) resolvedAtlasPath else "explorer-v1/$resolvedAtlasPath"
+                        CorgiExplorer.motion(context.assets, stage) else dress?.motion
+                    val maskKey: String = when {
+                        dress != null -> "coquette-v1/$resolvedAtlasPath"
+                        look != null -> "explorer-v1/$resolvedAtlasPath"
+                        else -> resolvedAtlasPath
+                    }
                     // The equipped atlas is shared with Home and is never placed in the original LRU.
                     if (look != null) ATLAS_CACHE.remove(resolvedAtlasPath)
                     var atlasBitmap = look?.first() ?: ATLAS_CACHE.get(resolvedAtlasPath)
@@ -323,7 +333,7 @@ abstract class BaseBehavior(
                     val body: BodyLanguage? = atlasBitmap?.let {
                         BodyLanguage.load(petType, stage, spec, it, spec.renderHints.recommendedBleedInsetPx.coerceAtLeast(0), look)
                     }
-                    AtlasLoadResult(spec, atlasBitmap, hitMask, null, body, look)
+                    AtlasLoadResult(spec, atlasBitmap, hitMask, null, body, look, dress)
                 } catch (e: Exception) {
                     AtlasLoadResult(null, null, null, e)
                 }
@@ -334,13 +344,14 @@ abstract class BaseBehavior(
             val error = result.error
 
             spriteSheetSpec = spec
-            explorer = result.explorer
+            coquetteArt = result.dress
+            lookCells = result.lookCells
             bodyLanguage = result.body
             spriteSheetBitmap = loadedSheet
             spriteHitMask = result.hitMask
             spriteFrameRects.clear()
             if (spec != null) {
-                spriteFrameRects.addAll(result.explorer?.map { Rect(0, 0, it.width, it.height) } ?: buildFrameRects(spec))
+                spriteFrameRects.addAll(result.lookCells?.map { Rect(0, 0, it.width, it.height) } ?: buildFrameRects(spec))
                 spriteBleedInsetPx = spec.renderHints.recommendedBleedInsetPx.coerceAtLeast(0)
                 spriteFilterBitmap = spec.renderHints.filterBitmap
                 spriteAtlasDrawScale = spec.renderHints.drawScale
@@ -643,7 +654,7 @@ abstract class BaseBehavior(
                 }
             }
         }
-        val cells = explorer
+        val cells = lookCells
         val spriteSheet = cells?.get(frameIdx.coerceIn(0, cells.lastIndex)) ?: spriteSheetBitmap
         val srcRect = if (spriteSheet != null && spriteFrameRects.isNotEmpty()) {
             spriteFrameRects[frameIdx.coerceIn(0, spriteFrameRects.size - 1)]
@@ -779,11 +790,12 @@ abstract class BaseBehavior(
         frames.clear()
         val cachedAtlases = ATLAS_CACHE.snapshot().values
         // A wardrobe change can evict an original that another Corgi view still shares.
-        if (bridge.petType != PetType.CORGI && explorer == null && spriteSheetBitmap != null && !cachedAtlases.contains(spriteSheetBitmap)) {
+        if (bridge.petType != PetType.CORGI && lookCells == null && spriteSheetBitmap != null && !cachedAtlases.contains(spriteSheetBitmap)) {
             spriteSheetBitmap?.recycle()
         }
         spriteSheetBitmap = null
-        explorer = null
+        coquetteArt = null
+        lookCells = null
         spriteHitMask = null
         bodyLanguage = null
     }
@@ -852,5 +864,6 @@ private data class AtlasLoadResult(
     val hitMask: PetAlphaHitMask?,
     val error: Exception?,
     val body: BodyLanguage? = null,
-    val explorer: List<Bitmap>? = null,
+    val lookCells: List<Bitmap>? = null,
+    val dress: CoquetteArt? = null,
 )

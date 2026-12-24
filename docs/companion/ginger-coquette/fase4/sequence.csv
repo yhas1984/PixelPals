@@ -1,0 +1,63 @@
+index,action,key,mirrored,durationMs
+0,Marcha,M4,false,135
+1,Marcha,M5,false,135
+2,Marcha,M6,false,135
+3,Marcha,M7,false,135
+4,Giro,M18,false,100
+5,Giro,M22,false,100
+6,Giro,M23,false,100
+7,Giro,M22,true,100
+8,Giro,M18,true,100
+9,Marcha,M4,true,135
+10,Marcha,M5,true,135
+11,Marcha,M6,true,135
+12,Marcha,M7,true,135
+13,Giro,M18,true,100
+14,Giro,M22,true,100
+15,Giro,M23,false,100
+16,Giro,M22,false,100
+17,Giro,M18,false,100
+18,Aseo,M18,false,360
+19,Aseo,M17,false,360
+20,Aseo,M16,false,360
+21,Aseo,M0,false,360
+22,Aseo,M1,false,360
+23,Aseo,M0,false,360
+24,Salto y apoyo,M8,false,240
+25,Salto y apoyo,M9,false,240
+26,Salto y apoyo,M10,false,240
+27,Salto y apoyo,M11,false,240
+28,Salto y apoyo,M12,false,240
+29,Salto y apoyo,M13,false,240
+30,Salto y apoyo,M14,false,240
+31,Salto y apoyo,M15,false,240
+32,Descanso adulto,M19,false,350
+33,Descanso adulto,M20,false,350
+34,Descanso adulto,M21,false,350
+35,Reposo,M2,false,350
+36,Reposo,M3,false,350
+37,Comida,C0,false,500
+38,Comida,C1,false,500
+39,Comida,C2,false,500
+40,Comida,C3,false,500
+41,Juego,C4,false,500
+42,Juego,C5,false,500
+43,Juego,C6,false,500
+44,Juego,C7,false,500
+45,Caricias,C8,false,500
+46,Caricias,C9,false,500
+47,Caricias,C10,false,500
+48,Caricias,C11,false,500
+49,Limpieza,C12,false,500
+50,Limpieza,C13,false,500
+51,Limpieza,C14,false,500
+52,Limpieza,C15,false,500
+53,Descanso,C16,false,500
+54,Descanso,C17,false,500
+55,Descanso,C18,false,500
+56,Descanso,C19,false,500
+57,Medicina,C20,false,500
+58,Medicina,C21,false,500
+59,Medicina,C22,false,500
+60,Medicina,C23,false,500
+61,Retrato,P0,false,1200

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ginger Coquette · Movimiento</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;width:min(1120px,94%);background:#fbf4ef;color:#452634;font:16px/1.45 system-ui,sans-serif}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:16px 0}
+h1{font:normal clamp(30px,5vw,46px) Georgia,serif;letter-spacing:-.03em;margin:0}
+small{font-size:12px;letter-spacing:2px;font-weight:bold}
+video{width:100%;display:block;border-radius:14px;background:#232437}
+button,select{padding:10px 12px;color:#452634;background:#fffdf6;border:1px solid #d6d3c7;font:600 14px system-ui;border-radius:12px;cursor:pointer}
+button:hover,select:hover{border-color:#923452}
+button[aria-pressed=true]{background:#923452;color:white}
+footer{justify-content:flex-start;font-size:14px}a{color:#913452}
+output{font-variant-numeric:tabular-nums;margin-left:auto}
+</style>
+<header><div><small>PIXELPALS · ESTUDIO DE MOVIMIENTO</small><h1>Ginger Coquette</h1></div><b>OnePlus · 2 etapas · 25 poses</b></header>
+<video playsinline muted controls preload="auto" poster="marcha.png" src="ginger-coquette.mp4" aria-label="Comparación de Ginger bebé y adulta. Arriba el original y debajo el conjunto Coquette."></video>
+<nav><select aria-label="Secuencia">
+<option value="0">Inicio · Marcha</option><option value="0.8">Primer giro</option><option value="2.9">Segundo giro</option><option value="4.2">Sentarse</option><option value="5.34">Dormirse sentada</option><option value="7.14">Despertar</option><option value="8.94">Dormirse de pie</option><option value="10.5">Despertar</option><option value="12">Escritorio · Marcha</option><option value="12.8">Primer giro</option><option value="14.9">Segundo giro</option><option value="16.2">Sentarse</option><option value="17.34">Dormirse sentada</option><option value="19.14">Despertar</option><option value="20.94">Dormirse de pie</option><option value="22.5">Despertar</option>
+</select>
+<button data-speed="1" aria-pressed="true">Normal</button><button data-speed="0.25" aria-pressed="false">Cámara lenta · ¼</button>
+<button data-step="-1" aria-label="Fotograma anterior">−1</button><button data-step="1" aria-label="Fotograma siguiente">+1</button>
+<output>0,00 s</output></nav>
+<footer>Poses ampliadas <a href="qa-bebe.png">Bebé</a> · <a href="qa-adulta.png">Adulta</a> · <a href="giro.png">Giro</a> · <a href="../index.html">Fase 1</a></footer>
+<script>
+const video=document.querySelector('video'),section=document.querySelector('select');
+section.onchange=()=>{video.currentTime=Number(section.value);video.play()};
+for(const b of document.querySelectorAll('[data-speed]')) b.onclick=()=>{
+  video.playbackRate=Number(b.dataset.speed);
+  for(const other of document.querySelectorAll('[data-speed]')) other.setAttribute('aria-pressed',String(other===b));
+  video.play();
+};
+for(const b of document.querySelectorAll('[data-step]')) b.onclick=()=>{
+  video.pause();
+  video.currentTime=Math.max(0,Math.min(1199,Math.round(video.currentTime*50)+Number(b.dataset.step)))/50;
+};
+video.ontimeupdate=()=>{
+  document.querySelector('output').value=video.currentTime.toFixed(2).replace('.',',')+' s';
+  if(document.activeElement!==section) section.selectedIndex=Array.from(section.options).filter(opt=>Number(opt.value)<=video.currentTime).length-1;
+};
+</script>
+</html>

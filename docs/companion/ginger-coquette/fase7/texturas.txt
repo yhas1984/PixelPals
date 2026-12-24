@@ -1,0 +1,36 @@
+desktop-adult-1-coquette.txt
+    Texture: 675.00 KB (3 entries)
+    Texture: 4.47 MB (12 entries)
+desktop-adult-1-original.txt
+    Texture: 13.50 MB (1 entry)
+    Texture: 4.57 MB (15 entries)
+desktop-adult-2-coquette.txt
+    Texture: 450.00 KB (2 entries)
+    Texture: 4.47 MB (12 entries)
+desktop-adult-2-original.txt
+    Texture: 13.50 MB (1 entry)
+    Texture: 4.47 MB (12 entries)
+desktop-adult-3-coquette.txt
+    Texture: 675.00 KB (3 entries)
+    Texture: 4.47 MB (12 entries)
+desktop-adult-3-original.txt
+    Texture: 13.50 MB (1 entry)
+    Texture: 4.47 MB (12 entries)
+desktop-baby-1-coquette.txt
+    Texture: 450.00 KB (2 entries)
+    Texture: 4.47 MB (12 entries)
+desktop-baby-1-original.txt
+    Texture: 11.25 MB (1 entry)
+    Texture: 4.57 MB (15 entries)
+desktop-baby-2-coquette.txt
+    Texture: 675.00 KB (3 entries)
+    Texture: 4.47 MB (12 entries)
+desktop-baby-2-original.txt
+    Texture: 11.25 MB (1 entry)
+    Texture: 4.47 MB (12 entries)
+desktop-baby-3-coquette.txt
+    Texture: 675.00 KB (3 entries)
+    Texture: 15.72 MB (13 entries)
+desktop-baby-3-original.txt
+    Texture: 11.25 MB (1 entry)
+    Texture: 4.47 MB (12 entries)

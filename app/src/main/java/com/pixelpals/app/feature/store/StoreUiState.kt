@@ -6,7 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pixelpals.app.PetService
-import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.data.catalog.Cosmetic
@@ -62,7 +62,7 @@ sealed interface ActiveStoreOperation {
     val id: String
 
     data class UnlockPet(override val id: String) : ActiveStoreOperation
-    data class Wardrobe(override val id: String = CorgiExplorer.PRODUCT) : ActiveStoreOperation
+    data class Wardrobe(override val id: String) : ActiveStoreOperation
     data class PurchaseCosmetic(override val id: String) : ActiveStoreOperation
     data class EquipCosmetic(override val id: String) : ActiveStoreOperation
     data class PurchaseCoins(override val id: String) : ActiveStoreOperation
@@ -76,8 +76,8 @@ data class StoreUiState(
     val cosmetics: List<Cosmetic> = emptyList(),
     val ownedCosmeticIds: Set<String> = emptySet(),
     val equippedCosmeticId: String? = null,
-    val explorerOwned: Boolean = false,
-    val explorerEquipped: Boolean = false,
+    val lookOwned: Boolean = false,
+    val lookEquipped: Boolean = false,
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val activeOperation: ActiveStoreOperation? = null,
@@ -85,8 +85,8 @@ data class StoreUiState(
     val coinCatalogState: CoinCatalogState = CoinCatalogState.NotRequested,
 )
 
-internal val StoreUiState.explorerAction: CosmeticAction
-    get() = StoreCatalogPolicy.cosmeticAction(explorerOwned, explorerEquipped)
+internal val StoreUiState.lookAction: CosmeticAction
+    get() = StoreCatalogPolicy.cosmeticAction(lookOwned, lookEquipped)
 
 interface StoreDataSource {
     suspend fun getCatalog(selectedPet: PetType): List<PetCatalogItem>
@@ -95,7 +95,7 @@ interface StoreDataSource {
     suspend fun isCosmeticOwned(productId: String): Boolean
     fun getEquippedCosmetic(petId: String): String?
     suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?)
-    suspend fun changeExplorer(pet: PetType, action: CosmeticAction): CoinSpendResult
+    suspend fun changeLook(pet: PetType, action: CosmeticAction): CoinSpendResult
     suspend fun purchasePet(petType: PetType): CoinSpendResult
     suspend fun purchaseCosmetic(petId: String, cosmeticId: String): CoinSpendResult
 }
@@ -121,11 +121,12 @@ class RepositoryStoreDataSource(context: Context) : StoreDataSource {
         repository.setEquippedCosmetic(petId, cosmeticId)
     }
 
-    override suspend fun changeExplorer(pet: PetType, action: CosmeticAction): CoinSpendResult {
-        if (action == CosmeticAction.BUY) return repository.purchaseExplorer(pet)
+    override suspend fun changeLook(pet: PetType, action: CosmeticAction): CoinSpendResult {
+        val look = PetLook.forPet(pet) ?: return CoinSpendResult.Failure("species")
+        if (action == CosmeticAction.BUY) return repository.purchaseLook(pet, look)
         // Closing the tab during a disk write must not leave the desktop on the previous look.
         withContext(NonCancellable) {
-            repository.equipExplorer(pet, action == CosmeticAction.EQUIP)
+            repository.equipLook(pet, look, action == CosmeticAction.EQUIP)
             PetService.requestOverlayReload(applicationContext)
         }
         return CoinSpendResult.AlreadyOwned
@@ -156,7 +157,7 @@ class StoreViewModel(
         val balance: Int,
         val ownedCosmeticIds: Set<String>,
         val equippedCosmeticId: String?,
-        val explorerOwned: Boolean,
+        val lookOwned: Boolean,
     )
 
     private val mutableUiState = MutableStateFlow(StoreUiState())
@@ -225,14 +226,14 @@ class StoreViewModel(
         }
     }
 
-    fun changeExplorer(action: CosmeticAction) {
+    fun changeLook(look: PetLook, action: CosmeticAction) {
         val state = uiState.value
-        if (selectedPetProvider() != PetType.CORGI || state.selectedPet != PetType.CORGI ||
-            state.isInitialLoading || state.isRefreshing || state.explorerAction != action ||
-            !startOperation(ActiveStoreOperation.Wardrobe())) return
+        if (selectedPetProvider() != look.pet || state.selectedPet != look.pet ||
+            state.isInitialLoading || state.isRefreshing || state.lookAction != action ||
+            !startOperation(ActiveStoreOperation.Wardrobe(look.product))) return
         viewModelScope.launch {
             val result = try {
-                dataSource.changeExplorer(PetType.CORGI, action)
+                dataSource.changeLook(look.pet, action)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -541,8 +542,8 @@ class StoreViewModel(
                         cosmetics = snapshot.cosmetics,
                         ownedCosmeticIds = snapshot.ownedCosmeticIds,
                         equippedCosmeticId = snapshot.equippedCosmeticId,
-                        explorerOwned = snapshot.explorerOwned,
-                        explorerEquipped = snapshot.explorerOwned && CorgiExplorer.selection.value,
+                        lookOwned = snapshot.lookOwned,
+                        lookEquipped = snapshot.lookOwned && PetLook.forPet(snapshot.selectedPet)?.selection?.value == true,
                         isInitialLoading = false,
                         isRefreshing = false,
                         activeOperation = if (clearActiveOperation) null else state.activeOperation,
@@ -575,7 +576,7 @@ class StoreViewModel(
             cosmetics = cosmetics,
             balance = dataSource.getBalance(),
             ownedCosmeticIds = ownedCosmeticIds,
-            explorerOwned = selectedPet == PetType.CORGI && dataSource.isCosmeticOwned(CorgiExplorer.PRODUCT),
+            lookOwned = PetLook.forPet(selectedPet)?.let { dataSource.isCosmeticOwned(it.product) } ?: false,
             equippedCosmeticId = dataSource.getEquippedCosmetic(selectedPet.name.lowercase()),
         )
     }

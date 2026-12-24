@@ -17,7 +17,7 @@ import androidx.lifecycle.*
 import com.google.android.material.snackbar.Snackbar
 import com.pixelpals.app.*
 import com.pixelpals.app.core.care.scene.*
-import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.core.stage.PetStage
@@ -549,7 +549,9 @@ open class LivingHomeFragment : Fragment() {
                         renderGrowth()
                     }
                 } }
-                launch { CorgiExplorer.selection.collect { refreshExplorer() } }
+                PetLook.entries.forEach { look ->
+                    launch { look.selection.collect { if (currentPet == look.pet) refreshLook() } }
+                }
                 launch { model.error.collect { errorText?.visibility = if (it) View.VISIBLE else View.GONE; if (it) autoAdoptPet = null } }
                 launch { while (isActive) { model.refresh(); syncStageIfNeeded(); renderGrowth(); delay(30_000) } }
             }
@@ -736,24 +738,35 @@ open class LivingHomeFragment : Fragment() {
         stageSwitch.isEnabled = GrowthFeature.enabled && GrowthRules.supports(pet)
     }
 
-    private fun refreshExplorer() {
-        if (currentPet != PetType.CORGI) return
+    private fun refreshLook() {
+        val look = PetLook.forPet(currentPet) ?: return
         val room = scene ?: return
         val stage = loadedStage ?: return
         if (!room.isPetLoaded || isCareOpen) return
-        val enabled = CorgiExplorer.equipped(PetType.CORGI)
-        if ((room.explorerPortrait != null) == enabled) {
-            identity?.bind(CompanionStyle(requireContext(), PetType.CORGI, stage), room.explorerPortrait)
+        val enabled = look.equipped()
+        fun portrait() = when (look) {
+            PetLook.EXPLORER -> room.explorerPortrait
+            PetLook.COQUETTE -> room.coquetteArt?.portrait
+        }
+        fun bind() = identity?.bind(CompanionStyle(requireContext(), look.pet, stage), portrait())
+        lookJob?.cancel()
+        if ((portrait() != null) == enabled) {
+            bind()
             return
         }
-        lookJob?.cancel()
         lookJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
-                if (room.switchExplorer(enabled) {
-                    scene === room && !isCareOpen && enabled == CorgiExplorer.equipped(PetType.CORGI)
-                }) {
+                val current = {
+                    scene === room && currentPet == look.pet && loadedStage == stage && !isCareOpen &&
+                        enabled == look.equipped()
+                }
+                val applied = when (look) {
+                    PetLook.EXPLORER -> room.switchExplorer(enabled, current)
+                    PetLook.COQUETTE -> room.switchCoquette(enabled, current)
+                }
+                if (applied) {
                     panel?.pausePresentation()
-                    identity?.bind(CompanionStyle(requireContext(), PetType.CORGI, stage), room.explorerPortrait)
+                    bind()
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -834,8 +847,9 @@ open class LivingHomeFragment : Fragment() {
         scene?.beginLoad()
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
-                scene?.loadPet(pet, PetStageRegistry.stageOf(pet))
-                refreshExplorer()
+                val stage = PetStageRegistry.stageOf(pet)
+                scene?.loadPet(pet, stage)
+                refreshLook()
             } catch (exception: CancellationException) { throw exception
             } catch (_: Exception) { model.error.value = true }
         }
@@ -1039,6 +1053,7 @@ open class LivingHomeFragment : Fragment() {
         webFeeding?.cancel()
         pendingCareObject = objectId
         isCareOpen = true
+        renderDebugStage()
         UiMotion.finish(scene)
         scene?.beginCarePresentation()
         scene?.visibility = View.GONE
@@ -1054,7 +1069,8 @@ open class LivingHomeFragment : Fragment() {
         val returning = isCareOpen && isResumed
         pendingCareObject = null
         isCareOpen = false
-        if (returning) refreshExplorer()
+        renderDebugStage()
+        if (returning) refreshLook()
         UiMotion.finish(panel)
         panel?.pausePresentation()
         panel?.visibility = View.GONE
@@ -1312,7 +1328,7 @@ open class LivingHomeFragment : Fragment() {
         val restoreScene: Boolean = petSceneReleased
         petSceneReleased = false
         scene?.resume()
-        if (restoreScene) currentPet?.let(::loadScene) else refreshExplorer()
+        if (restoreScene) currentPet?.let(::loadScene) else refreshLook()
     }
     override fun onStop(): Unit {
         // Do not retain the pet atlas while Home is not visible (background/cached).

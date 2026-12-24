@@ -1,0 +1,27 @@
+
+com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest:........
+
+Time: 15,625
+
+OK (8 tests)
+
+
+
+com.pixelpals.app.feature.home.GingerHomeTurnRenderingTest:..
+com.pixelpals.app.feature.home.GingerHomePostureRenderingTest:..
+com.pixelpals.app.feature.home.GingerTreeHandoffTest:.
+com.pixelpals.app.feature.home.GingerYarnPlaySceneTest:..
+com.pixelpals.app.feature.overlay.behavior.GingerDesktopMotionTest:..
+com.pixelpals.app.feature.overlay.behavior.GingerTurnContinuityTest:...
+com.pixelpals.app.feature.overlay.behavior.GingerPostureTransitionTest:...
+com.pixelpals.app.feature.overlay.behavior.GingerStalkMotionTest:..
+com.pixelpals.app.feature.overlay.behavior.GingerGroundRenderingTest:.
+com.pixelpals.app.feature.overlay.behavior.GingerRestContinuityTest:....
+com.pixelpals.app.feature.care.GingerCareContinuityTest:...
+com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest:....
+
+Time: 10,721
+
+OK (32 tests)
+
+

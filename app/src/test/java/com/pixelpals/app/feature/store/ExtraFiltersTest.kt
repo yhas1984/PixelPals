@@ -16,21 +16,22 @@ class ExtraFiltersTest {
     )
     private val state = StoreUiState(cosmetics = catalog, balance = 40, ownedCosmeticIds = setOf("p1"))
 
-    @Test fun explorerBelongsToBothAgesAndRespectsEachCollection() {
-        val corgi = state.copy(isInitialLoading = false, balance = 200)
+    @Test fun eachLookBelongsToBothAgesAndRespectsEachCollection() {
         val filter = ExtraFilters(ExtraType.LOOK, ExtraCollection.AFFORDABLE)
-        for (stage in PetStage.entries) {
-            assertTrue(filter.rows(corgi.copy(balance = 199), stage).isEmpty())
-            assertTrue(filter.rows(corgi.copy(selectedPet = PetType.GINGER), stage).isEmpty())
-            val row = filter.rows(corgi, stage).last() as CosmeticCatalogRow.Explorer
+        for (look in com.pixelpals.app.core.visuals.PetLook.entries) for (stage in PetStage.entries) {
+            val selected = state.copy(selectedPet = look.pet, isInitialLoading = false, balance = 200)
+            assertTrue(filter.rows(selected.copy(balance = 199), stage).isEmpty())
+            assertTrue(filter.rows(selected.copy(selectedPet = PetType.LUMI), stage).isEmpty())
+            val row = filter.rows(selected, stage).last() as CosmeticCatalogRow.Look
+            assertEquals(look.product, row.stableId)
             assertEquals(stage, row.stage)
             assertEquals(CosmeticAction.BUY, row.action)
-            val owned = corgi.copy(explorerOwned = true)
+            val owned = selected.copy(lookOwned = true)
             assertTrue(filter.rows(owned, stage).isEmpty())
             val wardrobe = filter.copy(collection = ExtraCollection.OWNED)
-            assertEquals(CosmeticAction.EQUIP, (wardrobe.rows(owned, stage).last() as CosmeticCatalogRow.Explorer).action)
-            val equipped = owned.copy(explorerEquipped = true, equippedCosmeticId = "a")
-            assertEquals(CosmeticAction.EQUIPPED, (wardrobe.rows(equipped, stage).last() as CosmeticCatalogRow.Explorer).action)
+            assertEquals(CosmeticAction.EQUIP, (wardrobe.rows(owned, stage).last() as CosmeticCatalogRow.Look).action)
+            val equipped = owned.copy(lookEquipped = true, equippedCosmeticId = "a")
+            assertEquals(CosmeticAction.EQUIPPED, (wardrobe.rows(equipped, stage).last() as CosmeticCatalogRow.Look).action)
             val items = ExtraFilters().rows(equipped, stage).filterIsInstance<CosmeticCatalogRow.Item>()
             assertTrue(items.single { it.cosmetic.id == "a" }.pausedByLook)
             assertFalse(items.single { it.cosmetic.id == "c" }.pausedByLook)

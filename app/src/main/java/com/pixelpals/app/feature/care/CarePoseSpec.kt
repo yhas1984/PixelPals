@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.pixelpals.app.core.visuals.PetMotionAtlas
 import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.GingerCoquette
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneTiming
@@ -58,7 +59,8 @@ data class CarePoseSpec(
 }
 
 /** Look sheets may also be in use by the room and the desktop. */
-data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage, val shared: Boolean = false)
+data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage, val shared: Boolean = false,
+                        val firstRow: Int = 0, val cellSize: Int? = null)
 
 object CarePoseLoader {
     fun isAvailable(assets: AssetManager, pet: PetType): Boolean =
@@ -73,7 +75,7 @@ object CarePoseLoader {
     suspend fun load(assets: AssetManager, pet: PetType): CarePosePack =
         load(assets, pet, PetStageRegistry.stageOf(pet))
 
-    suspend fun load(assets: AssetManager, pet: PetType, stage: PetStage): CarePosePack = withContext(Dispatchers.IO) {
+    suspend fun load(assets: AssetManager, pet: PetType, stage: PetStage, action: CareSceneAction? = null): CarePosePack = withContext(Dispatchers.IO) {
         val specPath: String = PetStageVisuals.careSpecPath(pet, stage)
         val spec: CarePoseSpec = assets.open(specPath)
             .bufferedReader().use { CarePoseSpec.parse(JSONObject(it.readText())) }
@@ -82,6 +84,13 @@ object CarePoseLoader {
         assets.open(spec.atlas.atlasPath).use { BitmapFactory.decodeStream(it, null, options) }
         require(options.outWidth == spec.atlas.frameWidth * spec.atlas.columns)
         require(options.outHeight == spec.atlas.frameHeight * spec.atlas.rows)
+        if (GingerCoquette.equipped(pet)) {
+            val row = action?.let { spec.getFrame(it, 0L) / spec.atlas.columns }
+            GingerCoquette.care(assets, stage, row)?.let { sheet ->
+                return@withContext CarePosePack(spec, sheet, stage, firstRow = if (row == 4) 3 else row ?: 0,
+                    cellSize = sheet.width / spec.atlas.columns)
+            }
+        }
         val look = if (CorgiExplorer.equipped(pet)) CorgiExplorer.care(assets, stage) else null
         val bitmap: Bitmap = look ?: requireNotNull(PetMotionAtlas.decode(assets, spec.atlas.atlasPath))
         require(bitmap.hasAlpha()) { "Care atlas must contain real transparency" }

@@ -25,7 +25,7 @@ import com.pixelpals.app.core.stage.GrowthRules
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.visuals.PetStageVisuals
-import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.PetLook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.pixelpals.app.data.catalog.CatalogItemState
@@ -171,25 +171,25 @@ class PixelPalsRepository(
     }
 
     /** One entitlement covers every stage. Do not spend if the bundled art cannot be read. */
-    suspend fun purchaseExplorer(pet: PetType): CoinSpendResult {
-        if (pet != PetType.CORGI) return CoinSpendResult.Failure("species")
-        if (isCosmeticOwned(CorgiExplorer.PRODUCT)) return CoinSpendResult.AlreadyOwned
-        if (!prepareExplorer()) return CoinSpendResult.Failure("artwork")
+    suspend fun purchaseLook(pet: PetType, look: PetLook): CoinSpendResult {
+        if (look.pet != pet) return CoinSpendResult.Failure("species")
+        if (isCosmeticOwned(look.product)) return CoinSpendResult.AlreadyOwned
+        if (!prepareLook(look)) return CoinSpendResult.Failure("artwork")
         ensureWalletMigrated()
-        return purchaseProduct(CorgiExplorer.PRODUCT, "look", CorgiExplorer.PRICE)
+        return purchaseProduct(look.product, "look", look.price)
     }
 
-    private suspend fun prepareExplorer(): Boolean = withContext(Dispatchers.IO) {
-        CorgiExplorer.prepare(appContext.assets, PetStageRegistry.stageOf(PetType.CORGI))
+    private suspend fun prepareLook(look: PetLook): Boolean = withContext(Dispatchers.IO) {
+        look.prepare(appContext.assets, PetStageRegistry.stageOf(look.pet))
     }
 
-    suspend fun equipExplorer(pet: PetType, enabled: Boolean) {
-        require(pet == PetType.CORGI)
+    suspend fun equipLook(pet: PetType, look: PetLook, enabled: Boolean) {
+        require(look.pet == pet)
         if (enabled) {
-            check(isCosmeticOwned(CorgiExplorer.PRODUCT))
-            check(prepareExplorer())
+            check(isCosmeticOwned(look.product))
+            check(prepareLook(look))
         }
-        withContext(Dispatchers.IO) { CorgiExplorer.saveSelection(appContext, enabled) }
+        withContext(Dispatchers.IO) { look.saveSelection(appContext, enabled) }
     }
 
     private suspend fun purchaseProduct(productId: String, type: String, price: Int): CoinSpendResult {

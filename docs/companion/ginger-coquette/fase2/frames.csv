@@ -1,0 +1,2401 @@
+ms,age,host,action,base,look,mirror,x,y,angle
+0,bebe,Inicio,Marcha,M4,M4,false,-5.25E-6,-1.4361567E-6,-6.2831856E-7
+0,adulta,Inicio,Marcha,M4,M4,false,-7.5000003E-6,-1.4361567E-6,-6.2831856E-7
+20,bebe,Inicio,Marcha,M4,M4,false,-0.21210526,-0.058009457,-0.025379138
+20,adulta,Inicio,Marcha,M4,M4,false,-0.3030075,-0.058009457,-0.025379138
+40,bebe,Inicio,Marcha,M4,M4,false,-0.8442052,-0.23013444,-0.100683816
+40,adulta,Inicio,Marcha,M4,M4,false,-1.2060075,-0.23013444,-0.100683816
+60,bebe,Inicio,Marcha,M4,M4,false,-1.8963051,-0.50970095,-0.22299416
+60,adulta,Inicio,Marcha,M4,M4,false,-2.7090073,-0.50970095,-0.22299416
+80,bebe,Inicio,Marcha,M4,M4,false,-3.368405,-0.8713433,-0.3812127
+80,adulta,Inicio,Marcha,M4,M4,false,-4.8120074,-0.8713433,-0.3812127
+100,bebe,Inicio,Marcha,M4,M4,false,-5.2604995,-1.2527193,-0.54806465
+100,adulta,Inicio,Marcha,M4,M4,false,-7.5149994,-1.2527193,-0.54806465
+120,bebe,Inicio,Marcha,M4,M4,false,-7.3604994,-1.5225756,-0.6661268
+120,adulta,Inicio,Marcha,M4,M4,false,-10.514999,-1.5225756,-0.6661268
+140,bebe,Inicio,Marcha,M4,M4,false,-9.460501,-1.5982574,-0.69923764
+140,adulta,Inicio,Marcha,M4,M4,false,-13.515,-1.5982574,-0.69923764
+160,bebe,Inicio,Marcha,M4,M4,false,-11.5605,-1.4701132,-0.64317447
+160,adulta,Inicio,Marcha,M4,M4,false,-16.515001,-1.4701132,-0.64317447
+180,bebe,Inicio,Marcha,M4,M4,false,-13.660501,-1.1544849,-0.50508714
+180,adulta,Inicio,Marcha,M4,M4,false,-19.515001,-1.1544846,-0.50508696
+200,bebe,Inicio,Marcha,M4,M4,false,-15.7605,-0.69162506,-0.30258593
+200,adulta,Inicio,Marcha,M4,M4,false,-22.515,-0.69162506,-0.30258593
+220,bebe,Inicio,Marcha,M4,M4,false,-17.8605,-0.14056168,-0.061495733
+220,adulta,Inicio,Marcha,M4,M4,false,-25.515001,-0.1405613,-0.061495565
+240,bebe,Inicio,Marcha,M5,M5,false,-19.9605,-0.4284272,0.18743688
+240,adulta,Inicio,Marcha,M5,M5,false,-28.515,-0.4284272,0.18743688
+260,bebe,Inicio,Marcha,M5,M5,false,-22.0605,-0.9427786,0.41246563
+260,adulta,Inicio,Marcha,M5,M5,false,-31.515,-0.9427786,0.41246563
+280,bebe,Inicio,Marcha,M5,M5,false,-24.1605,-1.3368973,0.5848926
+280,adulta,Inicio,Marcha,M5,M5,false,-34.515,-1.3368973,0.5848926
+300,bebe,Inicio,Marcha,M5,M5,false,-26.2605,-1.5605214,0.68272805
+300,adulta,Inicio,Marcha,M5,M5,false,-37.515,-1.5605214,0.68272805
+320,bebe,Inicio,Marcha,M5,M5,false,-28.360502,-1.5851314,0.693495
+320,adulta,Inicio,Marcha,M5,M5,false,-40.515003,-1.5851314,0.693495
+340,bebe,Inicio,Marcha,M5,M5,false,-30.4605,-1.4075893,0.6158203
+340,adulta,Inicio,Marcha,M5,M5,false,-43.515003,-1.4075893,0.6158203
+360,bebe,Inicio,Marcha,M5,M5,false,-32.5605,-1.0505366,0.45960978
+360,adulta,Inicio,Marcha,M5,M5,false,-46.515003,-1.0505366,0.45960978
+380,bebe,Inicio,Marcha,M5,M5,false,-34.6605,-0.55950946,0.24478538
+380,adulta,Inicio,Marcha,M5,M5,false,-49.515003,-0.55950874,0.24478507
+400,bebe,Inicio,Marcha,M6,M6,false,-36.7605,-0.0028727453,-0.0012568261
+400,adulta,Inicio,Marcha,M6,M6,false,-52.515003,-0.0028727453,-0.0012568261
+420,bebe,Inicio,Marcha,M6,M6,false,-38.8605,-0.5648886,-0.24713875
+420,adulta,Inicio,Marcha,M6,M6,false,-55.515003,-0.5648886,-0.24713875
+440,bebe,Inicio,Marcha,M6,M6,false,-40.960503,-1.054864,-0.461503
+440,adulta,Inicio,Marcha,M6,M6,false,-58.515,-1.054864,-0.461503
+460,bebe,Inicio,Marcha,M6,M6,false,-43.0605,-1.4103119,-0.6170114
+460,adulta,Inicio,Marcha,M6,M6,false,-61.515,-1.4103119,-0.6170114
+480,bebe,Inicio,Marcha,M6,M6,false,-45.1605,-1.5859027,-0.6938324
+480,adulta,Inicio,Marcha,M6,M6,false,-64.515,-1.5859027,-0.6938324
+500,bebe,Inicio,Marcha,M6,M6,false,-47.2605,-1.5592431,-0.6821688
+500,adulta,Inicio,Marcha,M6,M6,false,-67.515,-1.5592431,-0.6821688
+520,bebe,Inicio,Marcha,M6,M6,false,-49.360497,-1.3337334,-0.5835083
+520,adulta,Inicio,Marcha,M6,M6,false,-70.51499,-1.3337334,-0.5835083
+540,bebe,Inicio,Marcha,M6,M6,false,-51.460495,-0.9381319,-0.4104327
+540,adulta,Inicio,Marcha,M6,M6,false,-73.51499,-0.9381319,-0.4104327
+560,bebe,Inicio,Marcha,M6,M6,false,-53.560497,-0.4228902,-0.18501446
+560,adulta,Inicio,Marcha,M6,M6,false,-76.51499,-0.4228902,-0.18501446
+580,bebe,Inicio,Marcha,M7,M7,false,-55.660496,-0.1462829,0.063998766
+580,adulta,Inicio,Marcha,M7,M7,false,-79.51499,-0.1462829,0.063998766
+600,bebe,Inicio,Marcha,M7,M7,false,-57.760494,-0.6968005,0.3048502
+600,adulta,Inicio,Marcha,M7,M7,false,-82.51499,-0.6968005,0.3048502
+620,bebe,Inicio,Marcha,M7,M7,false,-59.860497,-1.1584538,0.5068235
+620,adulta,Inicio,Marcha,M7,M7,false,-85.51499,-1.1584538,0.5068235
+640,bebe,Inicio,Marcha,M7,M7,false,-61.9605,-1.472371,0.6441623
+640,adulta,Inicio,Marcha,M7,M7,false,-88.515,-1.472371,0.6441623
+660,bebe,Inicio,Marcha,M7,M7,false,-64.0605,-1.5985153,0.6993504
+660,adulta,Inicio,Marcha,M7,M7,false,-91.515,-1.5985153,0.6993504
+680,bebe,Inicio,Marcha,M7,M7,false,-66.1605,-1.5208002,0.6653501
+680,adulta,Inicio,Marcha,M7,M7,false,-94.515,-1.5208002,0.6653501
+700,bebe,Inicio,Marcha,M7,M7,false,-68.26049,-1.2491388,0.54649824
+700,adulta,Inicio,Marcha,M7,M7,false,-97.514984,-1.2491388,0.54649824
+720,bebe,Inicio,Marcha,M7,M7,false,-70.14839,-0.86748517,0.37952474
+720,adulta,Inicio,Marcha,M7,M7,false,-100.21199,-0.86748517,0.37952474
+740,bebe,Inicio,Marcha,M7,M7,false,-71.616295,-0.5064316,0.22156382
+740,adulta,Inicio,Marcha,M7,M7,false,-102.30899,-0.506433,0.22156444
+760,bebe,Inicio,Marcha,M7,M7,false,-72.66419,-0.22786132,0.09968932
+760,adulta,Inicio,Marcha,M7,M7,false,-103.80599,-0.22785981,0.099688664
+780,bebe,Inicio,Marcha,M7,M7,false,-73.29209,-0.05686155,0.024876928
+780,adulta,Inicio,Marcha,M7,M7,false,-104.70299,-0.05686155,0.024876928
+800,bebe,Inicio,Giro,M18,M18,false,-73.5,0.0,0.0
+800,adulta,Inicio,Giro,M18,M18,false,-105.0,0.0,0.0
+820,bebe,Inicio,Giro,M18,M18,false,-73.5,0.0,0.0
+820,adulta,Inicio,Giro,M18,M18,false,-105.0,0.0,0.0
+840,bebe,Inicio,Giro,M18,M18,false,-73.5,0.0,0.0
+840,adulta,Inicio,Giro,M18,M18,false,-105.0,0.0,0.0
+860,bebe,Inicio,Giro,M18,M18,false,-73.5,0.0,0.0
+860,adulta,Inicio,Giro,M18,M18,false,-105.0,0.0,0.0
+880,bebe,Inicio,Giro,M18,M18,false,-73.5,0.0,0.0
+880,adulta,Inicio,Giro,M18,M18,false,-105.0,0.0,0.0
+900,bebe,Inicio,Giro,M18,T22,false,-73.5,0.0,0.0
+900,adulta,Inicio,Giro,M22,T22,false,-105.0,0.0,0.0
+920,bebe,Inicio,Giro,M18,T22,false,-73.5,0.0,0.0
+920,adulta,Inicio,Giro,M22,T22,false,-105.0,0.0,0.0
+940,bebe,Inicio,Giro,M18,T22,false,-73.5,0.0,0.0
+940,adulta,Inicio,Giro,M22,T22,false,-105.0,0.0,0.0
+960,bebe,Inicio,Giro,M18,T22,false,-73.5,0.0,0.0
+960,adulta,Inicio,Giro,M22,T22,false,-105.0,0.0,0.0
+980,bebe,Inicio,Giro,M18,T22,false,-73.5,0.0,0.0
+980,adulta,Inicio,Giro,M22,T22,false,-105.0,0.0,0.0
+1000,bebe,Inicio,Giro,M18,T23,false,-73.5,0.0,0.0
+1000,adulta,Inicio,Giro,M23,T23,false,-105.0,0.0,0.0
+1020,bebe,Inicio,Giro,M18,T23,false,-73.5,0.0,0.0
+1020,adulta,Inicio,Giro,M23,T23,false,-105.0,0.0,0.0
+1040,bebe,Inicio,Giro,M18,T23,false,-73.5,0.0,0.0
+1040,adulta,Inicio,Giro,M23,T23,false,-105.0,0.0,0.0
+1060,bebe,Inicio,Giro,M18,T23,false,-73.5,0.0,0.0
+1060,adulta,Inicio,Giro,M23,T23,false,-105.0,0.0,0.0
+1080,bebe,Inicio,Giro,M18,T23,false,-73.5,0.0,0.0
+1080,adulta,Inicio,Giro,M23,T23,false,-105.0,0.0,0.0
+1100,bebe,Inicio,Giro,M18,T22,true,-73.5,0.0,0.0
+1100,adulta,Inicio,Giro,M22,T22,true,-105.0,0.0,0.0
+1120,bebe,Inicio,Giro,M18,T22,true,-73.5,0.0,0.0
+1120,adulta,Inicio,Giro,M22,T22,true,-105.0,0.0,0.0
+1140,bebe,Inicio,Giro,M18,T22,true,-73.5,0.0,0.0
+1140,adulta,Inicio,Giro,M22,T22,true,-105.0,0.0,0.0
+1160,bebe,Inicio,Giro,M18,T22,true,-73.5,0.0,0.0
+1160,adulta,Inicio,Giro,M22,T22,true,-105.0,0.0,0.0
+1180,bebe,Inicio,Giro,M18,T22,true,-73.5,0.0,0.0
+1180,adulta,Inicio,Giro,M22,T22,true,-105.0,0.0,0.0
+1200,bebe,Inicio,Giro,M18,M18,true,-73.5,0.0,0.0
+1200,adulta,Inicio,Giro,M18,M18,true,-105.0,0.0,0.0
+1220,bebe,Inicio,Giro,M18,M18,true,-73.5,0.0,0.0
+1220,adulta,Inicio,Giro,M18,M18,true,-105.0,0.0,0.0
+1240,bebe,Inicio,Giro,M18,M18,true,-73.5,0.0,0.0
+1240,adulta,Inicio,Giro,M18,M18,true,-105.0,0.0,0.0
+1260,bebe,Inicio,Giro,M18,M18,true,-73.5,0.0,0.0
+1260,adulta,Inicio,Giro,M18,M18,true,-105.0,0.0,0.0
+1280,bebe,Inicio,Giro,M18,M18,true,-73.5,0.0,0.0
+1280,adulta,Inicio,Giro,M18,M18,true,-105.0,0.0,0.0
+1300,bebe,Inicio,Marcha,M4,M4,true,-73.49999,-1.3404131E-6,5.864307E-7
+1300,adulta,Inicio,Marcha,M4,M4,true,-104.99999,-1.3404131E-6,5.864307E-7
+1320,bebe,Inicio,Marcha,M4,M4,true,-73.30203,-0.05414368,0.02368786
+1320,adulta,Inicio,Marcha,M4,M4,true,-104.71719,-0.05414368,0.02368786
+1340,bebe,Inicio,Marcha,M4,M4,true,-72.712074,-0.21488841,0.094013676
+1340,adulta,Inicio,Marcha,M4,M4,true,-103.87439,-0.21488841,0.094013676
+1360,bebe,Inicio,Marcha,M4,M4,true,-71.73012,-0.47680345,0.2086015
+1360,adulta,Inicio,Marcha,M4,M4,true,-102.471596,-0.47680345,0.2086015
+1380,bebe,Inicio,Marcha,M4,M4,true,-70.356155,-0.819193,0.35839692
+1380,adulta,Inicio,Marcha,M4,M4,true,-100.50879,-0.819193,0.35839692
+1400,bebe,Inicio,Marcha,M4,M4,true,-68.5902,-1.1908239,0.5209854
+1400,adulta,Inicio,Marcha,M4,M4,true,-97.986,-1.1908239,0.5209854
+1420,bebe,Inicio,Marcha,M4,M4,true,-66.6302,-1.4760178,0.64575773
+1420,adulta,Inicio,Marcha,M4,M4,true,-95.186005,-1.4760178,0.64575773
+1440,bebe,Inicio,Marcha,M4,M4,true,-64.6702,-1.597009,0.69869137
+1440,adulta,Inicio,Marcha,M4,M4,true,-92.386,-1.597009,0.69869137
+1460,bebe,Inicio,Marcha,M4,M4,true,-62.710197,-1.540337,0.67389745
+1460,adulta,Inicio,Marcha,M4,M4,true,-89.586,-1.540337,0.67389745
+1480,bebe,Inicio,Marcha,M4,M4,true,-60.7502,-1.3123068,0.57413423
+1480,adulta,Inicio,Marcha,M4,M4,true,-86.785995,-1.3123068,0.57413423
+1500,bebe,Inicio,Marcha,M4,M4,true,-58.7902,-0.938286,0.41050014
+1500,adulta,Inicio,Marcha,M4,M4,true,-83.986,-0.938286,0.41050014
+1520,bebe,Inicio,Marcha,M4,M4,true,-56.8302,-0.45988384,0.20119917
+1520,adulta,Inicio,Marcha,M4,M4,true,-81.186,-0.4598835,0.20119902
+1540,bebe,Inicio,Marcha,M5,M5,true,-54.8702,-0.069679484,-0.030484773
+1540,adulta,Inicio,Marcha,M5,M5,true,-78.386,-0.069679484,-0.030484773
+1560,bebe,Inicio,Marcha,M5,M5,true,-52.910202,-0.59149116,-0.25877738
+1560,adulta,Inicio,Marcha,M5,M5,true,-75.586,-0.59149116,-0.25877738
+1580,bebe,Inicio,Marcha,M5,M5,true,-50.9502,-1.0475011,-0.45828173
+1580,adulta,Inicio,Marcha,M5,M5,true,-72.785995,-1.0475011,-0.45828173
+1600,bebe,Inicio,Marcha,M5,M5,true,-48.9902,-1.3869793,-0.6068034
+1600,adulta,Inicio,Marcha,M5,M5,true,-69.986,-1.3869793,-0.6068034
+1620,bebe,Inicio,Marcha,M5,M5,true,-47.030197,-1.5721599,-0.68781996
+1620,adulta,Inicio,Marcha,M5,M5,true,-67.186,-1.5721599,-0.68781996
+1640,bebe,Inicio,Marcha,M5,M5,true,-45.070198,-1.5824418,-0.69231826
+1640,adulta,Inicio,Marcha,M5,M5,true,-64.386,-1.5824418,-0.69231826
+1660,bebe,Inicio,Marcha,M5,M5,true,-43.1102,-1.4166816,-0.6197982
+1660,adulta,Inicio,Marcha,M5,M5,true,-61.586002,-1.416682,-0.61979836
+1680,bebe,Inicio,Marcha,M5,M5,true,-41.1502,-1.0933197,-0.47832733
+1680,adulta,Inicio,Marcha,M5,M5,true,-58.786,-1.0933197,-0.47832733
+1700,bebe,Inicio,Marcha,M5,M5,true,-39.1902,-0.64832896,-0.28364393
+1700,adulta,Inicio,Marcha,M5,M5,true,-55.986,-0.6483283,-0.28364363
+1720,bebe,Inicio,Marcha,M5,M5,true,-37.230198,-0.13121207,-0.057405278
+1720,adulta,Inicio,Marcha,M5,M5,true,-53.186,-0.13121283,-0.057405613
+1740,bebe,Inicio,Marcha,M6,M6,true,-35.270203,-0.40049967,0.17521861
+1740,adulta,Inicio,Marcha,M6,M6,true,-50.386,-0.40049967,0.17521861
+1760,bebe,Inicio,Marcha,M6,M6,true,-33.3102,-0.8876584,0.38835055
+1760,adulta,Inicio,Marcha,M6,M6,true,-47.586,-0.8876584,0.38835055
+1780,bebe,Inicio,Marcha,M6,M6,true,-31.3502,-1.2760669,0.5582793
+1780,adulta,Inicio,Marcha,M6,M6,true,-44.786,-1.2760669,0.5582793
+1800,bebe,Inicio,Marcha,M6,M6,true,-29.390198,-1.5225168,0.6661011
+1800,adulta,Inicio,Marcha,M6,M6,true,-41.985996,-1.5225168,0.6661011
+1820,bebe,Inicio,Marcha,M6,M6,true,-27.430202,-1.5995907,0.69982094
+1820,adulta,Inicio,Marcha,M6,M6,true,-39.186005,-1.5995907,0.69982094
+1840,bebe,Inicio,Marcha,M6,M6,true,-25.470203,-1.4987147,0.65568763
+1840,adulta,Inicio,Marcha,M6,M6,true,-36.386,-1.4987147,0.65568763
+1860,bebe,Inicio,Marcha,M6,M6,true,-23.510204,-1.2311109,0.538611
+1860,adulta,Inicio,Marcha,M6,M6,true,-33.586006,-1.2311109,0.538611
+1880,bebe,Inicio,Marcha,M6,M6,true,-21.550201,-0.82654953,0.36161542
+1880,adulta,Inicio,Marcha,M6,M6,true,-30.786003,-0.82654953,0.36161542
+1900,bebe,Inicio,Marcha,M6,M6,true,-19.590202,-0.33003697,0.14439116
+1900,adulta,Inicio,Marcha,M6,M6,true,-27.986008,-0.33003697,0.14439116
+1920,bebe,Inicio,Marcha,M7,M7,true,-17.6302,-0.20319283,-0.08889686
+1920,adulta,Inicio,Marcha,M7,M7,true,-25.185997,-0.20319436,-0.088897526
+1940,bebe,Inicio,Marcha,M7,M7,true,-15.670204,-0.7138165,-0.31229472
+1940,adulta,Inicio,Marcha,M7,M7,true,-22.386002,-0.7138165,-0.31229472
+1960,bebe,Inicio,Marcha,M7,M7,true,-13.710205,-1.1450301,-0.5009507
+1960,adulta,Inicio,Marcha,M7,M7,true,-19.586006,-1.1450301,-0.5009507
+1980,bebe,Inicio,Marcha,M7,M7,true,-11.750202,-1.4488624,-0.63387734
+1980,adulta,Inicio,Marcha,M7,M7,true,-16.786003,-1.4488624,-0.63387734
+2000,bebe,Inicio,Marcha,M7,M7,true,-9.790203,-1.591513,-0.6962869
+2000,adulta,Inicio,Marcha,M7,M7,true,-13.986008,-1.591513,-0.6962869
+2020,bebe,Inicio,Marcha,M7,M7,true,-7.8302,-1.5571119,-0.68123645
+2020,adulta,Inicio,Marcha,M7,M7,true,-11.186005,-1.5571119,-0.68123645
+2040,bebe,Inicio,Marcha,M7,M7,true,-5.870201,-1.3494862,-0.5904002
+2040,adulta,Inicio,Marcha,M7,M7,true,-8.386002,-1.3494862,-0.5904002
+2060,bebe,Inicio,Marcha,M7,M7,true,-3.910202,-0.9917343,-0.43388376
+2060,adulta,Inicio,Marcha,M7,M7,true,-5.5859985,-0.9917343,-0.43388376
+2080,bebe,Inicio,Marcha,M7,M7,true,-1.950203,-0.5236547,-0.22909893
+2080,adulta,Inicio,Marcha,M7,M7,true,-2.786003,-0.5236547,-0.22909893
+2100,bebe,Inicio,Marcha,M4,M4,true,0.009796143,-0.0026800015,0.0011725007
+2100,adulta,Inicio,Marcha,M4,M4,true,0.01399231,-0.0026800015,0.0011725007
+2120,bebe,Inicio,Marcha,M4,M4,true,1.9697952,-0.52871656,0.2313135
+2120,adulta,Inicio,Marcha,M4,M4,true,2.8139877,-0.52871656,0.2313135
+2140,bebe,Inicio,Marcha,M4,M4,true,3.929802,-0.9959361,0.43572205
+2140,adulta,Inicio,Marcha,M4,M4,true,5.6139984,-0.9959361,0.43572205
+2160,bebe,Inicio,Marcha,M4,M4,true,5.889801,-1.3523592,0.59165716
+2160,adulta,Inicio,Marcha,M4,M4,true,8.414001,-1.3523592,0.59165716
+2180,bebe,Inicio,Marcha,M4,M4,true,7.8498,-1.5583361,0.68177205
+2180,adulta,Inicio,Marcha,M4,M4,true,11.213997,-1.5583361,0.68177205
+2200,bebe,Inicio,Marcha,M4,M4,true,9.809792,-1.5909528,0.69604176
+2200,adulta,Inicio,Marcha,M4,M4,true,14.013992,-1.5909528,0.69604176
+2220,bebe,Inicio,Marcha,M4,M4,true,11.769791,-1.4465803,0.63287884
+2220,adulta,Inicio,Marcha,M4,M4,true,16.813988,-1.4465803,0.63287884
+2240,bebe,Inicio,Marcha,M4,M4,true,13.729797,-1.1412789,0.49930948
+2240,adulta,Inicio,Marcha,M4,M4,true,19.613998,-1.1412789,0.49930948
+2260,bebe,Inicio,Marcha,M4,M4,true,15.689796,-0.7090141,0.3101937
+2260,adulta,Inicio,Marcha,M4,M4,true,22.414001,-0.7090141,0.3101937
+2280,bebe,Inicio,Marcha,M4,M4,true,17.649796,-0.19787359,0.0865697
+2280,adulta,Inicio,Marcha,M4,M4,true,25.21399,-0.19787359,0.0865697
+2300,bebe,Inicio,Marcha,M5,M5,true,19.609795,-0.33527982,-0.14668491
+2300,adulta,Inicio,Marcha,M5,M5,true,28.013992,-0.33527982,-0.14668491
+2320,bebe,Inicio,Marcha,M5,M5,true,21.569801,-0.8311369,-0.3636224
+2320,adulta,Inicio,Marcha,M5,M5,true,30.813995,-0.8311343,-0.36362126
+2340,bebe,Inicio,Marcha,M5,M5,true,23.5298,-1.2345284,-0.5401062
+2340,adulta,Inicio,Marcha,M5,M5,true,33.614,-1.2345284,-0.5401062
+2360,bebe,Inicio,Marcha,M5,M5,true,25.4898,-1.500584,-0.6565055
+2360,adulta,Inicio,Marcha,M5,M5,true,36.414,-1.500584,-0.6565055
+2380,bebe,Inicio,Marcha,M5,M5,true,27.449799,-1.5997031,-0.69987005
+2380,adulta,Inicio,Marcha,M5,M5,true,39.21399,-1.5997031,-0.69987005
+2400,bebe,Inicio,Marcha,M5,M5,true,29.409798,-1.5208606,-0.6653765
+2400,adulta,Inicio,Marcha,M5,M5,true,42.013992,-1.5208606,-0.6653765
+2420,bebe,Inicio,Marcha,M5,M5,true,31.369804,-1.2728239,-0.55686045
+2420,adulta,Inicio,Marcha,M5,M5,true,44.813995,-1.2728239,-0.55686045
+2440,bebe,Inicio,Marcha,M5,M5,true,33.329796,-0.88319206,-0.38639653
+2440,adulta,Inicio,Marcha,M5,M5,true,47.614,-0.88319206,-0.38639653
+2460,bebe,Inicio,Marcha,M5,M5,true,35.289795,-0.39530513,-0.17294599
+2460,adulta,Inicio,Marcha,M5,M5,true,50.414,-0.39530513,-0.17294599
+2480,bebe,Inicio,Marcha,M6,M6,true,37.249794,-0.13655555,0.059743054
+2480,adulta,Inicio,Marcha,M6,M6,true,53.21399,-0.13655555,0.059743054
+2500,bebe,Inicio,Marcha,M6,M6,true,39.209793,-0.6532249,0.28578588
+2500,adulta,Inicio,Marcha,M6,M6,true,56.013992,-0.6532249,0.28578588
+2520,bebe,Inicio,Marcha,M6,M6,true,41.1698,-1.0972297,0.480038
+2520,adulta,Inicio,Marcha,M6,M6,true,58.813995,-1.0972297,0.480038
+2540,bebe,Inicio,Marcha,M6,M6,true,43.1298,-1.419166,0.62088513
+2540,adulta,Inicio,Marcha,M6,M6,true,61.614,-1.419166,0.62088513
+2560,bebe,Inicio,Marcha,M6,M6,true,45.089798,-1.583225,0.6926609
+2560,adulta,Inicio,Marcha,M6,M6,true,64.414,-1.5832254,0.6926611
+2580,bebe,Inicio,Marcha,M6,M6,true,47.049797,-1.5711551,0.6873803
+2580,adulta,Inicio,Marcha,M6,M6,true,67.21399,-1.5711551,0.6873803
+2600,bebe,Inicio,Marcha,M6,M6,true,49.009804,-1.3842977,0.6056303
+2600,adulta,Inicio,Marcha,M6,M6,true,70.01401,-1.3842977,0.6056303
+2620,bebe,Inicio,Marcha,M6,M6,true,50.969803,-1.0434403,0.45650515
+2620,adulta,Inicio,Marcha,M6,M6,true,72.813995,-1.0434403,0.45650515
+2640,bebe,Inicio,Marcha,M6,M6,true,52.929794,-0.5865054,0.25659612
+2640,adulta,Inicio,Marcha,M6,M6,true,75.614,-0.5865054,0.25659612
+2660,bebe,Inicio,Marcha,M6,M6,true,54.8898,-0.06432075,0.028140327
+2660,adulta,Inicio,Marcha,M6,M6,true,78.414,-0.06432075,0.028140327
+2680,bebe,Inicio,Marcha,M7,M7,true,56.849792,-0.46501657,-0.20344473
+2680,adulta,Inicio,Marcha,M7,M7,true,81.21399,-0.46501657,-0.20344473
+2700,bebe,Inicio,Marcha,M7,M7,true,58.8098,-0.94262487,-0.41239837
+2700,adulta,Inicio,Marcha,M7,M7,true,84.01401,-0.94262487,-0.41239837
+2720,bebe,Inicio,Marcha,M7,M7,true,60.769806,-1.3153683,-0.5754736
+2720,adulta,Inicio,Marcha,M7,M7,true,86.813995,-1.3153665,-0.57547283
+2740,bebe,Inicio,Marcha,M7,M7,true,62.729797,-1.541779,-0.6745283
+2740,adulta,Inicio,Marcha,M7,M7,true,89.614,-1.541779,-0.6745283
+2760,bebe,Inicio,Marcha,M7,M7,true,64.68979,-1.5966723,-0.6985441
+2760,adulta,Inicio,Marcha,M7,M7,true,92.41399,-1.5966723,-0.6985441
+2780,bebe,Inicio,Marcha,M7,M7,true,66.649796,-1.4739401,-0.64484876
+2780,adulta,Inicio,Marcha,M7,M7,true,95.21399,-1.4739401,-0.64484876
+2800,bebe,Inicio,Marcha,M7,M7,true,68.60979,-1.1872395,-0.5194172
+2800,adulta,Inicio,Marcha,M7,M7,true,98.01399,-1.1872375,-0.5194164
+2820,bebe,Inicio,Marcha,M7,M7,true,70.371826,-0.8155082,-0.35678482
+2820,adulta,Inicio,Marcha,M7,M7,true,100.53119,-0.8155056,-0.3567837
+2840,bebe,Inicio,Marcha,M7,M7,true,71.74188,-0.473728,-0.20725599
+2840,adulta,Inicio,Marcha,M7,M7,true,102.48839,-0.4737309,-0.20725727
+2860,bebe,Inicio,Marcha,M7,M7,true,72.71991,-0.21276401,-0.093084246
+2860,adulta,Inicio,Marcha,M7,M7,true,103.88559,-0.21276401,-0.093084246
+2880,bebe,Inicio,Marcha,M7,M7,true,73.305954,-0.05307142,-0.023218747
+2880,adulta,Inicio,Marcha,M7,M7,true,104.72279,-0.05306837,-0.023217412
+2900,bebe,Inicio,Giro,M18,M18,true,73.5,0.0,0.0
+2900,adulta,Inicio,Giro,M18,M18,true,105.0,0.0,0.0
+2920,bebe,Inicio,Giro,M18,M18,true,73.5,0.0,0.0
+2920,adulta,Inicio,Giro,M18,M18,true,105.0,0.0,0.0
+2940,bebe,Inicio,Giro,M18,M18,true,73.5,0.0,0.0
+2940,adulta,Inicio,Giro,M18,M18,true,105.0,0.0,0.0
+2960,bebe,Inicio,Giro,M18,M18,true,73.5,0.0,0.0
+2960,adulta,Inicio,Giro,M18,M18,true,105.0,0.0,0.0
+2980,bebe,Inicio,Giro,M18,M18,true,73.5,0.0,0.0
+2980,adulta,Inicio,Giro,M18,M18,true,105.0,0.0,0.0
+3000,bebe,Inicio,Giro,M18,T22,true,73.5,0.0,0.0
+3000,adulta,Inicio,Giro,M22,T22,true,105.0,0.0,0.0
+3020,bebe,Inicio,Giro,M18,T22,true,73.5,0.0,0.0
+3020,adulta,Inicio,Giro,M22,T22,true,105.0,0.0,0.0
+3040,bebe,Inicio,Giro,M18,T22,true,73.5,0.0,0.0
+3040,adulta,Inicio,Giro,M22,T22,true,105.0,0.0,0.0
+3060,bebe,Inicio,Giro,M18,T22,true,73.5,0.0,0.0
+3060,adulta,Inicio,Giro,M22,T22,true,105.0,0.0,0.0
+3080,bebe,Inicio,Giro,M18,T22,true,73.5,0.0,0.0
+3080,adulta,Inicio,Giro,M22,T22,true,105.0,0.0,0.0
+3100,bebe,Inicio,Giro,M18,T23,true,73.5,0.0,0.0
+3100,adulta,Inicio,Giro,M23,T23,true,105.0,0.0,0.0
+3120,bebe,Inicio,Giro,M18,T23,true,73.5,0.0,0.0
+3120,adulta,Inicio,Giro,M23,T23,true,105.0,0.0,0.0
+3140,bebe,Inicio,Giro,M18,T23,true,73.5,0.0,0.0
+3140,adulta,Inicio,Giro,M23,T23,true,105.0,0.0,0.0
+3160,bebe,Inicio,Giro,M18,T23,true,73.5,0.0,0.0
+3160,adulta,Inicio,Giro,M23,T23,true,105.0,0.0,0.0
+3180,bebe,Inicio,Giro,M18,T23,true,73.5,0.0,0.0
+3180,adulta,Inicio,Giro,M23,T23,true,105.0,0.0,0.0
+3200,bebe,Inicio,Giro,M18,T22,false,73.5,0.0,0.0
+3200,adulta,Inicio,Giro,M22,T22,false,105.0,0.0,0.0
+3220,bebe,Inicio,Giro,M18,T22,false,73.5,0.0,0.0
+3220,adulta,Inicio,Giro,M22,T22,false,105.0,0.0,0.0
+3240,bebe,Inicio,Giro,M18,T22,false,73.5,0.0,0.0
+3240,adulta,Inicio,Giro,M22,T22,false,105.0,0.0,0.0
+3260,bebe,Inicio,Giro,M18,T22,false,73.5,0.0,0.0
+3260,adulta,Inicio,Giro,M22,T22,false,105.0,0.0,0.0
+3280,bebe,Inicio,Giro,M18,T22,false,73.5,0.0,0.0
+3280,adulta,Inicio,Giro,M22,T22,false,105.0,0.0,0.0
+3300,bebe,Inicio,Giro,M18,M18,false,73.5,0.0,0.0
+3300,adulta,Inicio,Giro,M18,M18,false,105.0,0.0,0.0
+3320,bebe,Inicio,Giro,M18,M18,false,73.5,0.0,0.0
+3320,adulta,Inicio,Giro,M18,M18,false,105.0,0.0,0.0
+3340,bebe,Inicio,Giro,M18,M18,false,73.5,0.0,0.0
+3340,adulta,Inicio,Giro,M18,M18,false,105.0,0.0,0.0
+3360,bebe,Inicio,Giro,M18,M18,false,73.5,0.0,0.0
+3360,adulta,Inicio,Giro,M18,M18,false,105.0,0.0,0.0
+3380,bebe,Inicio,Giro,M18,M18,false,73.5,0.0,0.0
+3380,adulta,Inicio,Giro,M18,M18,false,105.0,0.0,0.0
+3400,bebe,Inicio,Marcha,M4,M4,false,73.49999,-1.4361567E-6,-6.2831856E-7
+3400,adulta,Inicio,Marcha,M4,M4,false,104.99999,-1.4361567E-6,-6.2831856E-7
+3420,bebe,Inicio,Marcha,M4,M4,false,73.287895,-0.058009457,-0.025379138
+3420,adulta,Inicio,Marcha,M4,M4,false,104.69699,-0.058009457,-0.025379138
+3440,bebe,Inicio,Marcha,M4,M4,false,72.65579,-0.23013444,-0.100683816
+3440,adulta,Inicio,Marcha,M4,M4,false,103.79399,-0.23013444,-0.100683816
+3460,bebe,Inicio,Marcha,M4,M4,false,71.6037,-0.50970095,-0.22299416
+3460,adulta,Inicio,Marcha,M4,M4,false,102.29099,-0.50970095,-0.22299416
+3480,bebe,Inicio,Marcha,M4,M4,false,70.13159,-0.8713433,-0.3812127
+3480,adulta,Inicio,Marcha,M4,M4,false,100.187996,-0.8713433,-0.3812127
+3500,bebe,Inicio,Marcha,M4,M4,false,68.2395,-1.2527193,-0.54806465
+3500,adulta,Inicio,Marcha,M4,M4,false,97.485,-1.2527193,-0.54806465
+3520,bebe,Inicio,Marcha,M4,M4,false,66.1395,-1.5225756,-0.6661268
+3520,adulta,Inicio,Marcha,M4,M4,false,94.485,-1.5225756,-0.6661268
+3540,bebe,Inicio,Marcha,M4,M4,false,64.0395,-1.5982574,-0.69923764
+3540,adulta,Inicio,Marcha,M4,M4,false,91.485,-1.5982574,-0.69923764
+3560,bebe,Inicio,Marcha,M4,M4,false,61.9395,-1.4701132,-0.64317447
+3560,adulta,Inicio,Marcha,M4,M4,false,88.485,-1.4701132,-0.64317447
+3580,bebe,Inicio,Marcha,M4,M4,false,59.8395,-1.1544849,-0.50508714
+3580,adulta,Inicio,Marcha,M4,M4,false,85.485,-1.1544846,-0.50508696
+3600,bebe,Inicio,Marcha,M4,M4,false,57.739502,-0.69162506,-0.30258593
+3600,adulta,Inicio,Marcha,M4,M4,false,82.485,-0.69162506,-0.30258593
+3620,bebe,Inicio,Marcha,M4,M4,false,55.6395,-0.14056168,-0.061495733
+3620,adulta,Inicio,Marcha,M4,M4,false,79.485,-0.1405613,-0.061495565
+3640,bebe,Inicio,Marcha,M5,M5,false,53.539497,-0.4284272,0.18743688
+3640,adulta,Inicio,Marcha,M5,M5,false,76.485,-0.4284272,0.18743688
+3660,bebe,Inicio,Marcha,M5,M5,false,51.4395,-0.9427786,0.41246563
+3660,adulta,Inicio,Marcha,M5,M5,false,73.485,-0.9427786,0.41246563
+3680,bebe,Inicio,Marcha,M5,M5,false,49.3395,-1.3368973,0.5848926
+3680,adulta,Inicio,Marcha,M5,M5,false,70.485,-1.3368973,0.5848926
+3700,bebe,Inicio,Marcha,M5,M5,false,47.239502,-1.5605214,0.68272805
+3700,adulta,Inicio,Marcha,M5,M5,false,67.485,-1.5605214,0.68272805
+3720,bebe,Inicio,Marcha,M5,M5,false,45.139496,-1.5851314,0.693495
+3720,adulta,Inicio,Marcha,M5,M5,false,64.485,-1.5851314,0.693495
+3740,bebe,Inicio,Marcha,M5,M5,false,43.039497,-1.4075893,0.6158203
+3740,adulta,Inicio,Marcha,M5,M5,false,61.484997,-1.4075893,0.6158203
+3760,bebe,Inicio,Marcha,M5,M5,false,40.9395,-1.0505366,0.45960978
+3760,adulta,Inicio,Marcha,M5,M5,false,58.484997,-1.0505366,0.45960978
+3780,bebe,Inicio,Marcha,M5,M5,false,38.8395,-0.55950946,0.24478538
+3780,adulta,Inicio,Marcha,M5,M5,false,55.484997,-0.55950874,0.24478507
+3800,bebe,Inicio,Marcha,M6,M6,false,36.7395,-0.0028727453,-0.0012568261
+3800,adulta,Inicio,Marcha,M6,M6,false,52.484997,-0.0028727453,-0.0012568261
+3820,bebe,Inicio,Marcha,M6,M6,false,34.6395,-0.5648886,-0.24713875
+3820,adulta,Inicio,Marcha,M6,M6,false,49.484997,-0.5648886,-0.24713875
+3840,bebe,Inicio,Marcha,M6,M6,false,32.539497,-1.054864,-0.461503
+3840,adulta,Inicio,Marcha,M6,M6,false,46.485,-1.054864,-0.461503
+3860,bebe,Inicio,Marcha,M6,M6,false,30.439499,-1.4103119,-0.6170114
+3860,adulta,Inicio,Marcha,M6,M6,false,43.485,-1.4103119,-0.6170114
+3880,bebe,Inicio,Marcha,M6,M6,false,28.3395,-1.5859027,-0.6938324
+3880,adulta,Inicio,Marcha,M6,M6,false,40.485,-1.5859027,-0.6938324
+3900,bebe,Inicio,Marcha,M6,M6,false,26.239498,-1.5592431,-0.6821688
+3900,adulta,Inicio,Marcha,M6,M6,false,37.485,-1.5592431,-0.6821688
+3920,bebe,Inicio,Marcha,M6,M6,false,24.139503,-1.3337334,-0.5835083
+3920,adulta,Inicio,Marcha,M6,M6,false,34.48501,-1.3337334,-0.5835083
+3940,bebe,Inicio,Marcha,M6,M6,false,22.039505,-0.9381319,-0.4104327
+3940,adulta,Inicio,Marcha,M6,M6,false,31.485008,-0.9381319,-0.4104327
+3960,bebe,Inicio,Marcha,M6,M6,false,19.939503,-0.4228902,-0.18501446
+3960,adulta,Inicio,Marcha,M6,M6,false,28.485008,-0.4228902,-0.18501446
+3980,bebe,Inicio,Marcha,M7,M7,false,17.839504,-0.1462829,0.063998766
+3980,adulta,Inicio,Marcha,M7,M7,false,25.485008,-0.1462829,0.063998766
+4000,bebe,Inicio,Marcha,M7,M7,false,15.739506,-0.6968005,0.3048502
+4000,adulta,Inicio,Marcha,M7,M7,false,22.485008,-0.6968005,0.3048502
+4020,bebe,Inicio,Marcha,M7,M7,false,13.6395035,-1.1584538,0.5068235
+4020,adulta,Inicio,Marcha,M7,M7,false,19.485008,-1.1584538,0.5068235
+4040,bebe,Inicio,Marcha,M7,M7,false,11.539501,-1.472371,0.6441623
+4040,adulta,Inicio,Marcha,M7,M7,false,16.485,-1.472371,0.6441623
+4060,bebe,Inicio,Marcha,M7,M7,false,9.439499,-1.5985153,0.6993504
+4060,adulta,Inicio,Marcha,M7,M7,false,13.485001,-1.5985153,0.6993504
+4080,bebe,Inicio,Marcha,M7,M7,false,7.3395004,-1.5208002,0.6653501
+4080,adulta,Inicio,Marcha,M7,M7,false,10.485001,-1.5208002,0.6653501
+4100,bebe,Inicio,Marcha,M7,M7,false,5.2395096,-1.2491388,0.54649824
+4100,adulta,Inicio,Marcha,M7,M7,false,7.485016,-1.2491388,0.54649824
+4120,bebe,Inicio,Marcha,M7,M7,false,3.3516083,-0.86748517,0.37952474
+4120,adulta,Inicio,Marcha,M7,M7,false,4.7880096,-0.86748517,0.37952474
+4140,bebe,Inicio,Marcha,M7,M7,false,1.8837051,-0.5064316,0.22156382
+4140,adulta,Inicio,Marcha,M7,M7,false,2.6910095,-0.506433,0.22156444
+4160,bebe,Inicio,Marcha,M7,M7,false,0.8358078,-0.22786132,0.09968932
+4160,adulta,Inicio,Marcha,M7,M7,false,1.1940079,-0.22785981,0.099688664
+4180,bebe,Inicio,Marcha,M7,M7,false,0.20790863,-0.05686155,0.024876928
+4180,adulta,Inicio,Marcha,M7,M7,false,0.29701233,-0.05686155,0.024876928
+4200,bebe,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+4200,adulta,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+4220,bebe,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+4220,adulta,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+4240,bebe,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+4240,adulta,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+4260,bebe,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+4260,adulta,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+4280,bebe,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+4280,adulta,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+4300,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4300,adulta,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4320,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4320,adulta,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4340,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4340,adulta,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4360,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4360,adulta,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4380,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4380,adulta,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4400,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4400,adulta,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4420,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4420,adulta,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4440,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4440,adulta,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4460,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4460,adulta,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+4480,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4480,adulta,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4500,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4500,adulta,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4520,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4520,adulta,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4540,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4540,adulta,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4560,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4560,adulta,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4580,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4580,adulta,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4600,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4600,adulta,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4620,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4620,adulta,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4640,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4640,adulta,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4660,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4660,adulta,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+4680,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4680,adulta,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4700,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4700,adulta,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4720,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4720,adulta,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4740,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4740,adulta,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4760,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4760,adulta,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4780,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4780,adulta,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4800,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4800,adulta,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4820,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4820,adulta,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4840,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4840,adulta,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+4860,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4860,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4880,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4880,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4900,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4900,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4920,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4920,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4940,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4940,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4960,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4960,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4980,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+4980,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5000,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5000,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5020,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5020,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5040,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5040,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5060,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5060,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5080,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5080,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5100,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5100,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5120,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5120,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5140,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5140,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5160,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5160,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5180,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5180,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5200,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5200,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5220,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5220,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5240,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5240,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5260,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5260,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5280,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5280,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5300,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5300,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5320,bebe,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5320,adulta,Inicio,Sentada,M0,M0,false,0.0,0.0,0.0
+5340,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5340,adulta,Inicio,Descanso,M0,M0,false,0.0,0.0,0.0
+5360,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5360,adulta,Inicio,Descanso,M0,M0,false,0.0,0.0,0.0
+5380,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5380,adulta,Inicio,Descanso,M0,M0,false,0.0,0.0,0.0
+5400,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5400,adulta,Inicio,Descanso,M0,M0,false,0.0,0.0,0.0
+5420,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5420,adulta,Inicio,Descanso,M0,M0,false,0.0,0.0,0.0
+5440,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5440,adulta,Inicio,Descanso,M0,M0,false,0.0,0.0,0.0
+5460,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5460,adulta,Inicio,Descanso,M0,M0,false,0.0,0.0,0.0
+5480,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5480,adulta,Inicio,Descanso,M0,M0,false,0.0,0.0,0.0
+5500,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5500,adulta,Inicio,Descanso,M0,M0,false,0.0,0.0,0.0
+5520,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5520,adulta,Inicio,Descanso,M16,M16,false,0.0,0.0,0.0
+5540,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5540,adulta,Inicio,Descanso,M16,M16,false,0.0,0.0,0.0
+5560,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5560,adulta,Inicio,Descanso,M16,M16,false,0.0,0.0,0.0
+5580,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5580,adulta,Inicio,Descanso,M16,M16,false,0.0,0.0,0.0
+5600,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5600,adulta,Inicio,Descanso,M16,M16,false,0.0,0.0,0.0
+5620,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5620,adulta,Inicio,Descanso,M16,M16,false,0.0,0.0,0.0
+5640,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5640,adulta,Inicio,Descanso,M16,M16,false,0.0,0.0,0.0
+5660,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5660,adulta,Inicio,Descanso,M16,M16,false,0.0,0.0,0.0
+5680,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5680,adulta,Inicio,Descanso,M16,M16,false,0.0,0.0,0.0
+5700,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5700,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+5720,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5720,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+5740,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5740,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+5760,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5760,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+5780,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5780,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+5800,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5800,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+5820,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5820,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+5840,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5840,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+5860,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5860,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+5880,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5880,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+5900,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5900,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+5920,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5920,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+5940,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5940,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+5960,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5960,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+5980,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+5980,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+6000,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6000,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+6020,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6020,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+6040,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6040,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+6060,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6060,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6080,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6080,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6100,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6100,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6120,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6120,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6140,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6140,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6160,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6160,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6180,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6180,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6200,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6200,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6220,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6220,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6240,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6240,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6260,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6260,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6280,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6280,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6300,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6300,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6320,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6320,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6340,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6340,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6360,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6360,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6380,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6380,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6400,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6400,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6420,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6420,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6440,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6440,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6460,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6460,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6480,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6480,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6500,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6500,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6520,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6520,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6540,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6540,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6560,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6560,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6580,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6580,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6600,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6600,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6620,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6620,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6640,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6640,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6660,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6660,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6680,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6680,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6700,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6700,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6720,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6720,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6740,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6740,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6760,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6760,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6780,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6780,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6800,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6800,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6820,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6820,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6840,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6840,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6860,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6860,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6880,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6880,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6900,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6900,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6920,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6920,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6940,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6940,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6960,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6960,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+6980,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+6980,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+7000,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+7000,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+7020,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+7020,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+7040,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+7040,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+7060,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+7060,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+7080,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+7080,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+7100,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+7100,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+7120,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+7120,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+7140,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+7140,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+7160,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+7160,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+7180,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+7180,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+7200,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+7200,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+7220,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+7220,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+7240,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+7240,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+7260,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+7260,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+7280,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+7280,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+7300,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+7300,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+7320,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+7320,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+7340,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+7340,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+7360,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+7360,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+7380,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+7380,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+7400,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+7400,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+7420,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+7420,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+7440,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+7440,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+7460,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+7460,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+7480,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+7480,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+7500,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+7500,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+7520,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+7520,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+7540,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+7540,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+7560,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+7560,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+7580,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+7580,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+7600,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+7600,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+7620,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+7620,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+7640,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+7640,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+7660,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+7660,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+7680,bebe,Inicio,Se levanta,M0,M0,false,0.0,0.0,0.0
+7680,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7700,bebe,Inicio,Se levanta,M0,M0,false,0.0,0.0,0.0
+7700,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7720,bebe,Inicio,Se levanta,M0,M0,false,0.0,0.0,0.0
+7720,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7740,bebe,Inicio,Se levanta,M0,M0,false,0.0,0.0,0.0
+7740,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7760,bebe,Inicio,Se levanta,M0,M0,false,0.0,0.0,0.0
+7760,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7780,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+7780,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7800,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+7800,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7820,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+7820,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7840,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+7840,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7860,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+7860,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7880,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+7880,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7900,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+7900,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7920,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+7920,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7940,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+7940,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7960,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+7960,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+7980,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+7980,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8000,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+8000,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8020,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+8020,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8040,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+8040,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8060,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+8060,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8080,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+8080,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8100,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+8100,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8120,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+8120,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8140,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+8140,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8160,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8160,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8180,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8180,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8200,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8200,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8220,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8220,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8240,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8240,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8260,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8260,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8280,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8280,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8300,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8300,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8320,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8320,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8340,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8340,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8360,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8360,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8380,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8380,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8400,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8400,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8420,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8420,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8440,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8440,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8460,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8460,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8480,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8480,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8500,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8500,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8520,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8520,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8540,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8540,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8560,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8560,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8580,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8580,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8600,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8600,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8620,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+8620,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+8640,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8640,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8660,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8660,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8680,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8680,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8700,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8700,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8720,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8720,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8740,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8740,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8760,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8760,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8780,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8780,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8800,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8800,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8820,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8820,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8840,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8840,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8860,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8860,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8880,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8880,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8900,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8900,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8920,bebe,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8920,adulta,Inicio,De pie,M18,M18,false,0.0,0.0,0.0
+8940,bebe,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+8940,adulta,Inicio,Descanso,M18,M18,false,0.0,0.0,0.0
+8960,bebe,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+8960,adulta,Inicio,Descanso,M18,M18,false,0.0,0.0,0.0
+8980,bebe,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+8980,adulta,Inicio,Descanso,M18,M18,false,0.0,0.0,0.0
+9000,bebe,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+9000,adulta,Inicio,Descanso,M18,M18,false,0.0,0.0,0.0
+9020,bebe,Inicio,Se sienta,M18,M18,false,0.0,0.0,0.0
+9020,adulta,Inicio,Descanso,M18,M18,false,0.0,0.0,0.0
+9040,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+9040,adulta,Inicio,Descanso,M18,M18,false,0.0,0.0,0.0
+9060,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+9060,adulta,Inicio,Descanso,M18,M18,false,0.0,0.0,0.0
+9080,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+9080,adulta,Inicio,Descanso,M18,M18,false,0.0,0.0,0.0
+9100,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+9100,adulta,Inicio,Descanso,M18,M18,false,0.0,0.0,0.0
+9120,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+9120,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+9140,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+9140,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+9160,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+9160,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+9180,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+9180,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+9200,bebe,Inicio,Se sienta,M17,M17,false,0.0,0.0,0.0
+9200,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+9220,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+9220,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+9240,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+9240,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+9260,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+9260,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+9280,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+9280,adulta,Inicio,Descanso,M19,M19,false,0.0,0.0,0.0
+9300,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+9300,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+9320,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+9320,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+9340,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+9340,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+9360,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+9360,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+9380,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+9380,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+9400,bebe,Inicio,Se sienta,M16,M16,false,0.0,0.0,0.0
+9400,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+9420,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+9420,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+9440,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+9440,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+9460,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+9460,adulta,Inicio,Descanso,M20,M20,false,0.0,0.0,0.0
+9480,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+9480,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9500,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+9500,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9520,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+9520,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9540,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+9540,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9560,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+9560,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9580,bebe,Inicio,Se sienta,M0,M0,false,0.0,0.0,0.0
+9580,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9600,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9600,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9620,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9620,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9640,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9640,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9660,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9660,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9680,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9680,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9700,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9700,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9720,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9720,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9740,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9740,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9760,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9760,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9780,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9780,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9800,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9800,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9820,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9820,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9840,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9840,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9860,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9860,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9880,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9880,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9900,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9900,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9920,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9920,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9940,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9940,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9960,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9960,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+9980,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+9980,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10000,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10000,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10020,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10020,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10040,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10040,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10060,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10060,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10080,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10080,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10100,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10100,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10120,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10120,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10140,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10140,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10160,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10160,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10180,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10180,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10200,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10200,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10220,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10220,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10240,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10240,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10260,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10260,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10280,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10280,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10300,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10300,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10320,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10320,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10340,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10340,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10360,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10360,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10380,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10380,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10400,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10400,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10420,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10420,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10440,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10440,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10460,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10460,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10480,bebe,Inicio,Descanso,M2,M2,false,0.0,0.0,0.0
+10480,adulta,Inicio,Descanso,M21,M21,false,0.0,0.0,0.0
+10500,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+10500,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+10520,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+10520,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+10540,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+10540,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+10560,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+10560,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+10580,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+10580,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+10600,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+10600,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+10620,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+10620,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+10640,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+10640,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+10660,bebe,Inicio,Despertar,M2,M2,false,0.0,0.0,0.0
+10660,adulta,Inicio,Despertar,M21,M21,false,0.0,0.0,0.0
+10680,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+10680,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+10700,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+10700,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+10720,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+10720,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+10740,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+10740,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+10760,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+10760,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+10780,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+10780,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+10800,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+10800,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+10820,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+10820,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+10840,bebe,Inicio,Despertar,M3,M3,false,0.0,0.0,0.0
+10840,adulta,Inicio,Despertar,M20,M20,false,0.0,0.0,0.0
+10860,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+10860,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+10880,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+10880,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+10900,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+10900,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+10920,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+10920,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+10940,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+10940,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+10960,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+10960,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+10980,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+10980,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+11000,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+11000,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+11020,bebe,Inicio,Despertar,M0,M0,false,0.0,0.0,0.0
+11020,adulta,Inicio,Despertar,M19,M19,false,0.0,0.0,0.0
+11040,bebe,Inicio,Se levanta,M0,M0,false,0.0,0.0,0.0
+11040,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11060,bebe,Inicio,Se levanta,M0,M0,false,0.0,0.0,0.0
+11060,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11080,bebe,Inicio,Se levanta,M0,M0,false,0.0,0.0,0.0
+11080,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11100,bebe,Inicio,Se levanta,M0,M0,false,0.0,0.0,0.0
+11100,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11120,bebe,Inicio,Se levanta,M0,M0,false,0.0,0.0,0.0
+11120,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11140,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+11140,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11160,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+11160,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11180,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+11180,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11200,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+11200,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11220,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+11220,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11240,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+11240,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11260,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+11260,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11280,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+11280,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11300,bebe,Inicio,Se levanta,M16,M16,false,0.0,0.0,0.0
+11300,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11320,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+11320,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11340,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+11340,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11360,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+11360,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11380,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+11380,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11400,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+11400,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11420,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+11420,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11440,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+11440,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11460,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+11460,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11480,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+11480,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11500,bebe,Inicio,Se levanta,M17,M17,false,0.0,0.0,0.0
+11500,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11520,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11520,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11540,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11540,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11560,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11560,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11580,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11580,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11600,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11600,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11620,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11620,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11640,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11640,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11660,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11660,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11680,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11680,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11700,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11700,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11720,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11720,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11740,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11740,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11760,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11760,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11780,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11780,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11800,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11800,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11820,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11820,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11840,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11840,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11860,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11860,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11880,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11880,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11900,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11900,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11920,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11920,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11940,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11940,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11960,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11960,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+11980,bebe,Inicio,Se levanta,M18,M18,false,0.0,0.0,0.0
+11980,adulta,Inicio,Despertar,M18,M18,false,0.0,0.0,0.0
+12000,bebe,Escritorio,Marcha,M4,M4,true,5.774519E-6,-5.3003335E-10,3.533556E-10
+12000,adulta,Escritorio,Marcha,M4,M4,true,8.249313E-6,-5.3003335E-10,3.533556E-10
+12020,bebe,Escritorio,Marcha,M4,M4,true,0.22940773,-0.0041262456,0.0027508307
+12020,adulta,Escritorio,Marcha,M4,M4,true,0.32772532,-0.004126245,0.0027508303
+12040,bebe,Escritorio,Marcha,M4,M4,true,0.8975941,-0.03134192,0.020894615
+12040,adulta,Escritorio,Marcha,M4,M4,true,1.2822773,-0.03134192,0.020894615
+12060,bebe,Escritorio,Marcha,M4,M4,true,1.9814652,-0.10042109,0.0669474
+12060,adulta,Escritorio,Marcha,M4,M4,true,2.8306646,-0.10042109,0.0669474
+12080,bebe,Escritorio,Marcha,M4,M4,true,3.4579208,-0.2240935,0.14939567
+12080,adulta,Escritorio,Marcha,M4,M4,true,4.939887,-0.2240935,0.14939567
+12100,bebe,Escritorio,Marcha,M4,M4,true,5.3038597,-0.40589973,0.27059984
+12100,adulta,Escritorio,Marcha,M4,M4,true,7.5769424,-0.40589973,0.27059984
+12120,bebe,Escritorio,Marcha,M4,M4,true,7.4961843,-0.635926,0.4239507
+12120,adulta,Escritorio,Marcha,M4,M4,true,10.708836,-0.63592607,0.42395073
+12140,bebe,Escritorio,Marcha,M4,M4,true,10.011794,-0.8869176,0.59127843
+12140,adulta,Escritorio,Marcha,M4,M4,true,14.302563,-0.8869176,0.59127843
+12160,bebe,Escritorio,Marcha,M4,M4,true,12.827588,-1.1130931,0.7420621
+12160,adulta,Escritorio,Marcha,M4,M4,true,18.325127,-1.1130931,0.7420621
+12180,bebe,Escritorio,Marcha,M4,M4,true,15.920466,-1.2542254,0.8361503
+12180,adulta,Escritorio,Marcha,M4,M4,true,22.743525,-1.2542254,0.8361503
+12200,bebe,Escritorio,Marcha,M4,M4,true,19.26733,-1.2467375,0.8311584
+12200,adulta,Escritorio,Marcha,M4,M4,true,27.524757,-1.2467375,0.8311584
+12220,bebe,Escritorio,Marcha,M4,M4,true,22.845074,-1.041393,0.6942621
+12220,adulta,Escritorio,Marcha,M4,M4,true,32.63582,-1.041393,0.6942621
+12240,bebe,Escritorio,Marcha,M4,M4,true,26.630606,-0.6239589,0.41597262
+12240,adulta,Escritorio,Marcha,M4,M4,true,38.043724,-0.6239589,0.41597262
+12260,bebe,Escritorio,Marcha,M4,M4,true,30.600824,-0.032092996,0.021395331
+12260,adulta,Escritorio,Marcha,M4,M4,true,43.715466,-0.032092616,0.02139508
+12280,bebe,Escritorio,Marcha,M5,M5,true,34.732624,-0.63967276,-0.42644855
+12280,adulta,Escritorio,Marcha,M5,M5,true,49.618034,-0.6396721,-0.42644808
+12300,bebe,Escritorio,Marcha,M5,M5,true,39.00291,-1.2530231,-0.8353488
+12300,adulta,Escritorio,Marcha,M5,M5,true,55.718445,-1.2530231,-0.8353488
+12320,bebe,Escritorio,Marcha,M5,M5,true,43.388577,-1.6576078,-1.1050719
+12320,adulta,Escritorio,Marcha,M5,M5,true,61.98368,-1.6576078,-1.1050719
+12340,bebe,Escritorio,Marcha,M5,M5,true,47.86653,-1.7342736,-1.1561825
+12340,adulta,Escritorio,Marcha,M5,M5,true,68.38076,-1.7342736,-1.1561825
+12360,bebe,Escritorio,Marcha,M5,M5,true,52.41367,-1.4359852,-0.95732355
+12360,adulta,Escritorio,Marcha,M5,M5,true,74.87667,-1.4359852,-0.95732355
+12380,bebe,Escritorio,Marcha,M5,M5,true,57.00689,-0.8107685,-0.5405123
+12380,adulta,Escritorio,Marcha,M5,M5,true,81.438416,-0.8107685,-0.5405123
+12400,bebe,Escritorio,Marcha,M6,M6,true,61.6231,-0.004242063,0.0028280423
+12400,adulta,Escritorio,Marcha,M6,M6,true,88.033005,-0.004242063,0.0028280423
+12420,bebe,Escritorio,Marcha,M6,M6,true,66.2392,-0.81825066,0.54550046
+12420,adulta,Escritorio,Marcha,M6,M6,true,94.627426,-0.81825066,0.54550046
+12440,bebe,Escritorio,Marcha,M6,M6,true,70.83207,-1.4407474,0.9604983
+12440,adulta,Escritorio,Marcha,M6,M6,true,101.18867,-1.4407474,0.9604983
+12460,bebe,Escritorio,Marcha,M6,M6,true,75.378624,-1.73536,1.1569067
+12460,adulta,Escritorio,Marcha,M6,M6,true,107.68375,-1.73536,1.1569067
+12480,bebe,Escritorio,Marcha,M6,M6,true,79.855774,-1.6550347,1.1033566
+12480,adulta,Escritorio,Marcha,M6,M6,true,114.07968,-1.6550347,1.1033566
+12500,bebe,Escritorio,Marcha,M6,M6,true,84.2404,-1.247682,0.831788
+12500,adulta,Escritorio,Marcha,M6,M6,true,120.34344,-1.247682,0.831788
+12520,bebe,Escritorio,Marcha,M6,M6,true,88.509415,-0.6329894,0.42199296
+12520,adulta,Escritorio,Marcha,M6,M6,true,126.44202,-0.6329894,0.42199296
+12540,bebe,Escritorio,Marcha,M7,M7,true,92.6397,-0.03860774,-0.025738494
+12540,adulta,Escritorio,Marcha,M7,M7,true,132.34244,-0.03860774,-0.025738494
+12560,bebe,Escritorio,Marcha,M7,M7,true,96.60819,-0.62910795,-0.4194053
+12560,adulta,Escritorio,Marcha,M7,M7,true,138.01172,-0.6291092,-0.41940618
+12580,bebe,Escritorio,Marcha,M7,M7,true,100.39176,-1.0445108,-0.6963406
+12580,adulta,Escritorio,Marcha,M7,M7,true,143.41681,-1.0445108,-0.6963406
+12600,bebe,Escritorio,Marcha,M7,M7,true,103.96732,-1.2477325,-0.83182174
+12600,adulta,Escritorio,Marcha,M7,M7,true,148.52475,-1.2477325,-0.83182174
+12620,bebe,Escritorio,Marcha,M7,M7,true,107.31175,-1.2534491,-0.83563274
+12620,adulta,Escritorio,Marcha,M7,M7,true,153.3025,-1.2534491,-0.83563274
+12640,bebe,Escritorio,Marcha,M7,M7,true,110.40197,-1.1111447,-0.7407631
+12640,adulta,Escritorio,Marcha,M7,M7,true,157.7171,-1.1111447,-0.7407631
+12660,bebe,Escritorio,Marcha,M7,M7,true,113.21488,-0.8844397,-0.58962655
+12660,adulta,Escritorio,Marcha,M7,M7,true,161.73555,-0.8844397,-0.58962655
+12680,bebe,Escritorio,Marcha,M7,M7,true,115.72737,-0.63346106,-0.4223074
+12680,adulta,Escritorio,Marcha,M7,M7,true,165.32483,-0.63346106,-0.4223074
+12700,bebe,Escritorio,Marcha,M7,M7,true,117.91635,-0.40381303,-0.2692087
+12700,adulta,Escritorio,Marcha,M7,M7,true,168.45193,-0.40381303,-0.2692087
+12720,bebe,Escritorio,Marcha,M7,M7,true,119.758705,-0.22256549,-0.148377
+12720,adulta,Escritorio,Marcha,M7,M7,true,171.08386,-0.22256549,-0.148377
+12740,bebe,Escritorio,Marcha,M7,M7,true,121.23135,-0.09947467,-0.06631645
+12740,adulta,Escritorio,Marcha,M7,M7,true,173.18765,-0.09947467,-0.06631645
+12760,bebe,Escritorio,Marcha,M7,M7,true,122.31118,-0.030889522,-0.020593015
+12760,adulta,Escritorio,Marcha,M7,M7,true,174.73026,-0.030889845,-0.02059323
+12780,bebe,Escritorio,Marcha,M7,M7,true,122.9751,-0.0040058927,-0.0026705954
+12780,adulta,Escritorio,Marcha,M7,M7,true,175.67871,-0.0040058927,-0.0026705954
+12800,bebe,Escritorio,Giro,M18,M18,true,123.2,0.0,-0.0
+12800,adulta,Escritorio,Giro,M18,M18,true,176.0,0.0,-0.0
+12820,bebe,Escritorio,Giro,M18,M18,true,123.2,0.0,-0.0
+12820,adulta,Escritorio,Giro,M18,M18,true,176.0,0.0,-0.0
+12840,bebe,Escritorio,Giro,M18,M18,true,123.2,0.0,-0.0
+12840,adulta,Escritorio,Giro,M18,M18,true,176.0,0.0,-0.0
+12860,bebe,Escritorio,Giro,M18,M18,true,123.2,0.0,-0.0
+12860,adulta,Escritorio,Giro,M18,M18,true,176.0,0.0,-0.0
+12880,bebe,Escritorio,Giro,M18,M18,true,123.2,0.0,-0.0
+12880,adulta,Escritorio,Giro,M18,M18,true,176.0,0.0,-0.0
+12900,bebe,Escritorio,Giro,M18,T22,true,123.2,0.0,-0.0
+12900,adulta,Escritorio,Giro,M22,T22,true,176.0,0.0,-0.0
+12920,bebe,Escritorio,Giro,M18,T22,true,123.2,0.0,-0.0
+12920,adulta,Escritorio,Giro,M22,T22,true,176.0,0.0,-0.0
+12940,bebe,Escritorio,Giro,M18,T22,true,123.2,0.0,-0.0
+12940,adulta,Escritorio,Giro,M22,T22,true,176.0,0.0,-0.0
+12960,bebe,Escritorio,Giro,M18,T22,true,123.2,0.0,-0.0
+12960,adulta,Escritorio,Giro,M22,T22,true,176.0,0.0,-0.0
+12980,bebe,Escritorio,Giro,M18,T22,true,123.2,0.0,-0.0
+12980,adulta,Escritorio,Giro,M22,T22,true,176.0,0.0,-0.0
+13000,bebe,Escritorio,Giro,M18,T23,true,123.2,0.0,-0.0
+13000,adulta,Escritorio,Giro,M23,T23,true,176.0,0.0,-0.0
+13020,bebe,Escritorio,Giro,M18,T23,true,123.2,0.0,-0.0
+13020,adulta,Escritorio,Giro,M23,T23,true,176.0,0.0,-0.0
+13040,bebe,Escritorio,Giro,M18,T23,true,123.2,0.0,-0.0
+13040,adulta,Escritorio,Giro,M23,T23,true,176.0,0.0,-0.0
+13060,bebe,Escritorio,Giro,M18,T23,true,123.2,0.0,-0.0
+13060,adulta,Escritorio,Giro,M23,T23,true,176.0,0.0,-0.0
+13080,bebe,Escritorio,Giro,M18,T23,true,123.2,0.0,-0.0
+13080,adulta,Escritorio,Giro,M23,T23,true,176.0,0.0,-0.0
+13100,bebe,Escritorio,Giro,M18,T22,false,123.2,0.0,-0.0
+13100,adulta,Escritorio,Giro,M22,T22,false,176.0,0.0,-0.0
+13120,bebe,Escritorio,Giro,M18,T22,false,123.2,0.0,-0.0
+13120,adulta,Escritorio,Giro,M22,T22,false,176.0,0.0,-0.0
+13140,bebe,Escritorio,Giro,M18,T22,false,123.2,0.0,-0.0
+13140,adulta,Escritorio,Giro,M22,T22,false,176.0,0.0,-0.0
+13160,bebe,Escritorio,Giro,M18,T22,false,123.2,0.0,-0.0
+13160,adulta,Escritorio,Giro,M22,T22,false,176.0,0.0,-0.0
+13180,bebe,Escritorio,Giro,M18,T22,false,123.2,0.0,-0.0
+13180,adulta,Escritorio,Giro,M22,T22,false,176.0,0.0,-0.0
+13200,bebe,Escritorio,Giro,M18,M18,false,123.2,0.0,-0.0
+13200,adulta,Escritorio,Giro,M18,M18,false,176.0,0.0,-0.0
+13220,bebe,Escritorio,Giro,M18,M18,false,123.2,0.0,-0.0
+13220,adulta,Escritorio,Giro,M18,M18,false,176.0,0.0,-0.0
+13240,bebe,Escritorio,Giro,M18,M18,false,123.2,0.0,-0.0
+13240,adulta,Escritorio,Giro,M18,M18,false,176.0,0.0,-0.0
+13260,bebe,Escritorio,Giro,M18,M18,false,123.2,0.0,-0.0
+13260,adulta,Escritorio,Giro,M18,M18,false,176.0,0.0,-0.0
+13280,bebe,Escritorio,Giro,M18,M18,false,123.2,0.0,-0.0
+13280,adulta,Escritorio,Giro,M18,M18,false,176.0,0.0,-0.0
+13300,bebe,Escritorio,Marcha,M4,M4,false,123.2,-1.3252216E-10,-8.8348114E-11
+13300,adulta,Escritorio,Marcha,M4,M4,false,176.0,-1.3252215E-10,-8.83481E-11
+13320,bebe,Escritorio,Marcha,M4,M4,false,123.08431,-0.0010538258,-7.0255063E-4
+13320,adulta,Escritorio,Marcha,M4,M4,false,175.83475,-0.0010538258,-7.0255063E-4
+13340,bebe,Escritorio,Marcha,M4,M4,false,122.74344,-0.008189717,-0.005459812
+13340,adulta,Escritorio,Marcha,M4,M4,false,175.34778,-0.008189717,-0.005459812
+13360,bebe,Escritorio,Marcha,M4,M4,false,122.18314,-0.026948635,-0.017965758
+13360,adulta,Escritorio,Marcha,M4,M4,false,174.54736,-0.026948635,-0.017965758
+13380,bebe,Escritorio,Marcha,M4,M4,false,121.4092,-0.06219659,-0.041464396
+13380,adulta,Escritorio,Marcha,M4,M4,false,173.44173,-0.06219659,-0.041464396
+13400,bebe,Escritorio,Marcha,M4,M4,false,120.42739,-0.11783417,-0.07855612
+13400,adulta,Escritorio,Marcha,M4,M4,false,172.03914,-0.11783417,-0.07855612
+13420,bebe,Escritorio,Marcha,M4,M4,false,119.243484,-0.1963028,-0.13086854
+13420,adulta,Escritorio,Marcha,M4,M4,false,170.34784,-0.1963028,-0.13086854
+13440,bebe,Escritorio,Marcha,M4,M4,false,117.86325,-0.29789653,-0.1985977
+13440,adulta,Escritorio,Marcha,M4,M4,false,168.37608,-0.29789653,-0.1985977
+13460,bebe,Escritorio,Marcha,M4,M4,false,116.29248,-0.41994452,-0.27996305
+13460,adulta,Escritorio,Marcha,M4,M4,false,166.13211,-0.41994452,-0.27996305
+13480,bebe,Escritorio,Marcha,M4,M4,false,114.536934,-0.55599385,-0.3706626
+13480,adulta,Escritorio,Marcha,M4,M4,false,163.62419,-0.55599385,-0.3706626
+13500,bebe,Escritorio,Marcha,M4,M4,false,112.60239,-0.69519323,-0.4634622
+13500,adulta,Escritorio,Marcha,M4,M4,false,160.86057,-0.69519323,-0.4634622
+13520,bebe,Escritorio,Marcha,M4,M4,false,110.49463,-0.8221392,-0.54809284
+13520,adulta,Escritorio,Marcha,M4,M4,false,157.84947,-0.8221392,-0.54809284
+13540,bebe,Escritorio,Marcha,M4,M4,false,108.21941,-0.9174748,-0.6116499
+13540,adulta,Escritorio,Marcha,M4,M4,false,154.59917,-0.9174748,-0.6116499
+13560,bebe,Escritorio,Marcha,M4,M4,false,105.78253,-0.9594986,-0.6396657
+13560,adulta,Escritorio,Marcha,M4,M4,false,151.1179,-0.9594986,-0.6396657
+13580,bebe,Escritorio,Marcha,M4,M4,false,103.18976,-0.9269311,-0.6179541
+13580,adulta,Escritorio,Marcha,M4,M4,false,147.41394,-0.9269311,-0.6179541
+13600,bebe,Escritorio,Marcha,M4,M4,false,100.44685,-0.80276275,-0.5351752
+13600,adulta,Escritorio,Marcha,M4,M4,false,143.49551,-0.80276275,-0.5351752
+13620,bebe,Escritorio,Marcha,M4,M4,false,97.559616,-0.57880807,-0.3858721
+13620,adulta,Escritorio,Marcha,M4,M4,false,139.37088,-0.57880807,-0.3858721
+13640,bebe,Escritorio,Marcha,M4,M4,false,94.5338,-0.2602278,-0.17348522
+13640,adulta,Escritorio,Marcha,M4,M4,false,135.04828,-0.26022807,-0.1734854
+13660,bebe,Escritorio,Marcha,M5,M5,false,91.37518,-0.1310255,0.08735033
+13660,adulta,Escritorio,Marcha,M5,M5,false,130.53598,-0.1310255,0.08735033
+13680,bebe,Escritorio,Marcha,M5,M5,false,88.08955,-0.555077,0.37005138
+13680,adulta,Escritorio,Marcha,M5,M5,false,125.84221,-0.555077,0.37005138
+13700,bebe,Escritorio,Marcha,M5,M5,false,84.68267,-0.95643914,0.6376261
+13700,adulta,Escritorio,Marcha,M5,M5,false,120.97525,-0.95643914,0.6376261
+13720,bebe,Escritorio,Marcha,M5,M5,false,81.16032,-1.2704413,0.8469609
+13720,adulta,Escritorio,Marcha,M5,M5,false,115.94331,-1.2704413,0.8469609
+13740,bebe,Escritorio,Marcha,M5,M5,false,77.528275,-1.4336185,0.95574576
+13740,adulta,Escritorio,Marcha,M5,M5,false,110.754684,-1.4336185,0.95574576
+13760,bebe,Escritorio,Marcha,M5,M5,false,73.79231,-1.3968158,0.9312106
+13760,adulta,Escritorio,Marcha,M5,M5,false,105.417595,-1.3968161,0.9312108
+13780,bebe,Escritorio,Marcha,M5,M5,false,69.95819,-1.1385959,0.759064
+13780,adulta,Escritorio,Marcha,M5,M5,false,99.94028,-1.1385959,0.759064
+13800,bebe,Escritorio,Marcha,M5,M5,false,66.03171,-0.67574185,0.4504946
+13800,adulta,Escritorio,Marcha,M5,M5,false,94.33102,-0.67574185,0.4504946
+13820,bebe,Escritorio,Marcha,M5,M5,false,62.018635,-0.06743181,0.04495454
+13820,adulta,Escritorio,Marcha,M5,M5,false,88.59805,-0.06743181,0.04495454
+13840,bebe,Escritorio,Marcha,M6,M6,false,57.92473,-0.5895225,-0.39301503
+13840,adulta,Escritorio,Marcha,M6,M6,false,82.74962,-0.58952177,-0.39301455
+13860,bebe,Escritorio,Marcha,M6,M6,false,53.755783,-1.1752495,-0.78349966
+13860,adulta,Escritorio,Marcha,M6,M6,false,76.793976,-1.1752495,-0.78349966
+13880,bebe,Escritorio,Marcha,M6,M6,false,49.517563,-1.5696334,-1.0464224
+13880,adulta,Escritorio,Marcha,M6,M6,false,70.73938,-1.5696334,-1.0464224
+13900,bebe,Escritorio,Marcha,M6,M6,false,45.215836,-1.6791166,-1.1194111
+13900,adulta,Escritorio,Marcha,M6,M6,false,64.594055,-1.6791166,-1.1194111
+13920,bebe,Escritorio,Marcha,M6,M6,false,40.856415,-1.4613528,-0.9742353
+13920,adulta,Escritorio,Marcha,M6,M6,false,58.36631,-1.4613528,-0.9742353
+13940,bebe,Escritorio,Marcha,M6,M6,false,36.44503,-0.9409427,-0.6272952
+13940,adulta,Escritorio,Marcha,M6,M6,false,52.06433,-0.9409427,-0.6272952
+13960,bebe,Escritorio,Marcha,M6,M6,false,31.987465,-0.2108348,-0.14055654
+13960,adulta,Escritorio,Marcha,M6,M6,false,45.69638,-0.2108348,-0.14055654
+13980,bebe,Escritorio,Marcha,M7,M7,false,27.489517,-0.5829237,0.38861585
+13980,adulta,Escritorio,Marcha,M7,M7,false,39.270737,-0.5829237,0.38861585
+14000,bebe,Escritorio,Marcha,M7,M7,false,22.956947,-1.271093,0.8473954
+14000,adulta,Escritorio,Marcha,M7,M7,false,32.79564,-1.271093,0.8473954
+14020,bebe,Escritorio,Marcha,M7,M7,false,18.395538,-1.6995065,1.1330044
+14020,adulta,Escritorio,Marcha,M7,M7,false,26.279343,-1.6995065,1.1330044
+14040,bebe,Escritorio,Marcha,M7,M7,false,13.811043,-1.7664516,1.1776345
+14040,adulta,Escritorio,Marcha,M7,M7,false,19.730057,-1.7664516,1.1776345
+14060,bebe,Escritorio,Marcha,M7,M7,false,9.209259,-1.4492917,0.9661945
+14060,adulta,Escritorio,Marcha,M7,M7,false,13.156082,-1.4492917,0.9661945
+14080,bebe,Escritorio,Marcha,M7,M7,false,4.595955,-0.81274307,0.54182875
+14080,adulta,Escritorio,Marcha,M7,M7,false,6.5656433,-0.81274307,0.54182875
+14100,bebe,Escritorio,Marcha,M4,M4,false,-0.023086548,-0.004238945,-0.0028259635
+14100,adulta,Escritorio,Marcha,M4,M4,false,-0.032989502,-0.004238945,-0.0028259635
+14120,bebe,Escritorio,Marcha,M4,M4,false,-4.6421204,-0.82028234,-0.546855
+14120,adulta,Escritorio,Marcha,M4,M4,false,-6.631607,-0.82028234,-0.546855
+14140,bebe,Escritorio,Marcha,M4,M4,false,-9.255356,-1.4542234,-0.96948236
+14140,adulta,Escritorio,Marcha,M4,M4,false,-13.221939,-1.4542234,-0.96948236
+14160,bebe,Escritorio,Marcha,M4,M4,false,-13.856964,-1.7677186,-1.1784792
+14160,adulta,Escritorio,Marcha,M4,M4,false,-19.79567,-1.7677186,-1.1784792
+14180,bebe,Escritorio,Marcha,M4,M4,false,-18.441269,-1.6969017,-1.1312678
+14180,adulta,Escritorio,Marcha,M4,M4,false,-26.344666,-1.6969017,-1.1312678
+14200,bebe,Escritorio,Marcha,M4,M4,false,-23.00241,-1.2652739,-0.843516
+14200,adulta,Escritorio,Marcha,M4,M4,false,-32.86058,-1.2652739,-0.843516
+14220,bebe,Escritorio,Marcha,M4,M4,false,-27.534668,-0.5752266,-0.38348442
+14220,adulta,Escritorio,Marcha,M4,M4,false,-39.33525,-0.5752266,-0.38348442
+14240,bebe,Escritorio,Marcha,M5,M5,false,-32.03224,-0.21872512,0.14581676
+14240,adulta,Escritorio,Marcha,M5,M5,false,-45.76036,-0.21872512,0.14581676
+14260,bebe,Escritorio,Marcha,M5,M5,false,-36.48938,-0.9473916,0.6315944
+14260,adulta,Escritorio,Marcha,M5,M5,false,-52.127686,-0.9473916,0.6315944
+14280,bebe,Escritorio,Marcha,M5,M5,false,-40.900253,-1.4651275,0.9767517
+14280,adulta,Escritorio,Marcha,M5,M5,false,-58.42894,-1.4651275,0.9767517
+14300,bebe,Escritorio,Marcha,M5,M5,false,-45.25914,-1.6796234,1.119749
+14300,adulta,Escritorio,Marcha,M5,M5,false,-64.65593,-1.6796234,1.119749
+14320,bebe,Escritorio,Marcha,M5,M5,false,-49.560257,-1.5669795,1.044653
+14320,adulta,Escritorio,Marcha,M5,M5,false,-70.80037,-1.5669795,1.044653
+14340,bebe,Escritorio,Marcha,M5,M5,false,-53.79782,-1.1701525,0.7801017
+14340,adulta,Escritorio,Marcha,M5,M5,false,-76.854034,-1.1701525,0.7801017
+14360,bebe,Escritorio,Marcha,M5,M5,false,-57.966034,-0.5830971,0.38873142
+14360,adulta,Escritorio,Marcha,M5,M5,false,-82.808624,-0.5830971,0.38873142
+14380,bebe,Escritorio,Marcha,M6,M6,false,-62.05916,-0.073941454,-0.049294304
+14380,adulta,Escritorio,Marcha,M6,M6,false,-88.655945,-0.073941454,-0.049294304
+14400,bebe,Escritorio,Marcha,M6,M6,false,-66.071396,-0.6812238,-0.45414925
+14400,adulta,Escritorio,Marcha,M6,M6,false,-94.387726,-0.6812238,-0.45414925
+14420,bebe,Escritorio,Marcha,M6,M6,false,-69.996994,-1.1422553,-0.7615036
+14420,adulta,Escritorio,Marcha,M6,M6,false,-99.9957,-1.1422534,-0.7615023
+14440,bebe,Escritorio,Marcha,M6,M6,false,-73.83017,-1.3982733,-0.9321823
+14440,adulta,Escritorio,Marcha,M6,M6,false,-105.47168,-1.3982743,-0.9321829
+14460,bebe,Escritorio,Marcha,M6,M6,false,-77.56511,-1.4329137,-0.95527583
+14460,adulta,Escritorio,Marcha,M6,M6,false,-110.80731,-1.4329135,-0.9552758
+14480,bebe,Escritorio,Marcha,M6,M6,false,-81.196106,-1.2679486,-0.8452991
+14480,adulta,Escritorio,Marcha,M6,M6,false,-115.994446,-1.2679474,-0.84529835
+14500,bebe,Escritorio,Marcha,M6,M6,false,-84.717316,-0.952747,-0.63516474
+14500,adulta,Escritorio,Marcha,M6,M6,false,-121.02475,-0.9527451,-0.6351634
+14520,bebe,Escritorio,Marcha,M6,M6,false,-88.12303,-0.5508435,-0.367229
+14520,adulta,Escritorio,Marcha,M6,M6,false,-125.890045,-0.5508435,-0.367229
+14540,bebe,Escritorio,Marcha,M6,M6,false,-91.407425,-0.12686808,-0.08457872
+14540,adulta,Escritorio,Marcha,M6,M6,false,-130.58203,-0.12686808,-0.08457872
+14560,bebe,Escritorio,Marcha,M7,M7,false,-94.56473,-0.26382536,0.17588358
+14560,adulta,Escritorio,Marcha,M7,M7,false,-135.09247,-0.26382536,0.17588358
+14580,bebe,Escritorio,Marcha,M7,M7,false,-97.58916,-0.5815366,0.38769108
+14580,adulta,Escritorio,Marcha,M7,M7,false,-139.41309,-0.5815366,0.38769108
+14600,bebe,Escritorio,Marcha,M7,M7,false,-100.475006,-0.80449516,0.53633016
+14600,adulta,Escritorio,Marcha,M7,M7,false,-143.53574,-0.8044966,0.5363311
+14620,bebe,Escritorio,Marcha,M7,M7,false,-103.21643,-0.9276879,0.6184586
+14620,adulta,Escritorio,Marcha,M7,M7,false,-147.45206,-0.9276879,0.6184586
+14640,bebe,Escritorio,Marcha,M7,M7,false,-105.80769,-0.95941436,0.6396096
+14640,adulta,Escritorio,Marcha,M7,M7,false,-151.15384,-0.95941436,0.6396096
+14660,bebe,Escritorio,Marcha,M7,M7,false,-108.24298,-0.91674834,0.6111656
+14660,adulta,Escritorio,Marcha,M7,M7,false,-154.63281,-0.91674834,0.6111656
+14680,bebe,Escritorio,Marcha,M7,M7,false,-110.516525,-0.8209915,0.54732776
+14680,adulta,Escritorio,Marcha,M7,M7,false,-157.88077,-0.8209915,0.54732776
+14700,bebe,Escritorio,Marcha,M7,M7,false,-112.622604,-0.6938323,0.4625549
+14700,adulta,Escritorio,Marcha,M7,M7,false,-160.88943,-0.6938323,0.4625549
+14720,bebe,Escritorio,Marcha,M7,M7,false,-114.55539,-0.5545952,0.36973014
+14720,adulta,Escritorio,Marcha,M7,M7,false,-163.65054,-0.55459607,0.3697307
+14740,bebe,Escritorio,Marcha,M7,M7,false,-116.30913,-0.41863942,0.27909297
+14740,adulta,Escritorio,Marcha,M7,M7,false,-166.15588,-0.41864038,0.2790936
+14760,bebe,Escritorio,Marcha,M7,M7,false,-117.878006,-0.29677236,0.19784826
+14760,adulta,Escritorio,Marcha,M7,M7,false,-168.39716,-0.29677236,0.19784826
+14780,bebe,Escritorio,Marcha,M7,M7,false,-119.25632,-0.19540098,0.13026734
+14780,adulta,Escritorio,Marcha,M7,M7,false,-170.36615,-0.19540188,0.13026792
+14800,bebe,Escritorio,Marcha,M7,M7,false,-120.43822,-0.11716776,0.07811185
+14800,adulta,Escritorio,Marcha,M7,M7,false,-172.0546,-0.11716776,0.07811185
+14820,bebe,Escritorio,Marcha,M7,M7,false,-121.417984,-0.061748292,0.04116553
+14820,adulta,Escritorio,Marcha,M7,M7,false,-173.45428,-0.061747655,0.041165106
+14840,bebe,Escritorio,Marcha,M7,M7,false,-122.189804,-0.02668685,0.017791234
+14840,adulta,Escritorio,Marcha,M7,M7,false,-174.55688,-0.02668685,0.017791234
+14860,bebe,Escritorio,Marcha,M7,M7,false,-122.74794,-0.008069639,0.0053797597
+14860,adulta,Escritorio,Marcha,M7,M7,false,-175.35422,-0.008069639,0.0053797597
+14880,bebe,Escritorio,Marcha,M7,M7,false,-123.08659,-0.0010229535,6.8196905E-4
+14880,adulta,Escritorio,Marcha,M7,M7,false,-175.83798,-0.0010229535,6.8196905E-4
+14900,bebe,Escritorio,Giro,M18,M18,false,-123.2,0.0,-0.0
+14900,adulta,Escritorio,Giro,M18,M18,false,-176.0,0.0,-0.0
+14920,bebe,Escritorio,Giro,M18,M18,false,-123.2,0.0,-0.0
+14920,adulta,Escritorio,Giro,M18,M18,false,-176.0,0.0,-0.0
+14940,bebe,Escritorio,Giro,M18,M18,false,-123.2,0.0,-0.0
+14940,adulta,Escritorio,Giro,M18,M18,false,-176.0,0.0,-0.0
+14960,bebe,Escritorio,Giro,M18,M18,false,-123.2,0.0,-0.0
+14960,adulta,Escritorio,Giro,M18,M18,false,-176.0,0.0,-0.0
+14980,bebe,Escritorio,Giro,M18,M18,false,-123.2,0.0,-0.0
+14980,adulta,Escritorio,Giro,M18,M18,false,-176.0,0.0,-0.0
+15000,bebe,Escritorio,Giro,M18,T22,false,-123.2,0.0,-0.0
+15000,adulta,Escritorio,Giro,M22,T22,false,-176.0,0.0,-0.0
+15020,bebe,Escritorio,Giro,M18,T22,false,-123.2,0.0,-0.0
+15020,adulta,Escritorio,Giro,M22,T22,false,-176.0,0.0,-0.0
+15040,bebe,Escritorio,Giro,M18,T22,false,-123.2,0.0,-0.0
+15040,adulta,Escritorio,Giro,M22,T22,false,-176.0,0.0,-0.0
+15060,bebe,Escritorio,Giro,M18,T22,false,-123.2,0.0,-0.0
+15060,adulta,Escritorio,Giro,M22,T22,false,-176.0,0.0,-0.0
+15080,bebe,Escritorio,Giro,M18,T22,false,-123.2,0.0,-0.0
+15080,adulta,Escritorio,Giro,M22,T22,false,-176.0,0.0,-0.0
+15100,bebe,Escritorio,Giro,M18,T23,false,-123.2,0.0,-0.0
+15100,adulta,Escritorio,Giro,M23,T23,false,-176.0,0.0,-0.0
+15120,bebe,Escritorio,Giro,M18,T23,false,-123.2,0.0,-0.0
+15120,adulta,Escritorio,Giro,M23,T23,false,-176.0,0.0,-0.0
+15140,bebe,Escritorio,Giro,M18,T23,false,-123.2,0.0,-0.0
+15140,adulta,Escritorio,Giro,M23,T23,false,-176.0,0.0,-0.0
+15160,bebe,Escritorio,Giro,M18,T23,false,-123.2,0.0,-0.0
+15160,adulta,Escritorio,Giro,M23,T23,false,-176.0,0.0,-0.0
+15180,bebe,Escritorio,Giro,M18,T23,false,-123.2,0.0,-0.0
+15180,adulta,Escritorio,Giro,M23,T23,false,-176.0,0.0,-0.0
+15200,bebe,Escritorio,Giro,M18,T22,true,-123.2,0.0,-0.0
+15200,adulta,Escritorio,Giro,M22,T22,true,-176.0,0.0,-0.0
+15220,bebe,Escritorio,Giro,M18,T22,true,-123.2,0.0,-0.0
+15220,adulta,Escritorio,Giro,M22,T22,true,-176.0,0.0,-0.0
+15240,bebe,Escritorio,Giro,M18,T22,true,-123.2,0.0,-0.0
+15240,adulta,Escritorio,Giro,M22,T22,true,-176.0,0.0,-0.0
+15260,bebe,Escritorio,Giro,M18,T22,true,-123.2,0.0,-0.0
+15260,adulta,Escritorio,Giro,M22,T22,true,-176.0,0.0,-0.0
+15280,bebe,Escritorio,Giro,M18,T22,true,-123.2,0.0,-0.0
+15280,adulta,Escritorio,Giro,M22,T22,true,-176.0,0.0,-0.0
+15300,bebe,Escritorio,Giro,M18,M18,true,-123.2,0.0,-0.0
+15300,adulta,Escritorio,Giro,M18,M18,true,-176.0,0.0,-0.0
+15320,bebe,Escritorio,Giro,M18,M18,true,-123.2,0.0,-0.0
+15320,adulta,Escritorio,Giro,M18,M18,true,-176.0,0.0,-0.0
+15340,bebe,Escritorio,Giro,M18,M18,true,-123.2,0.0,-0.0
+15340,adulta,Escritorio,Giro,M18,M18,true,-176.0,0.0,-0.0
+15360,bebe,Escritorio,Giro,M18,M18,true,-123.2,0.0,-0.0
+15360,adulta,Escritorio,Giro,M18,M18,true,-176.0,0.0,-0.0
+15380,bebe,Escritorio,Giro,M18,M18,true,-123.2,0.0,-0.0
+15380,adulta,Escritorio,Giro,M18,M18,true,-176.0,0.0,-0.0
+15400,bebe,Escritorio,Marcha,M4,M4,true,-123.19999,-5.3003335E-10,3.533556E-10
+15400,adulta,Escritorio,Marcha,M4,M4,true,-175.99998,-5.3003335E-10,3.533556E-10
+15420,bebe,Escritorio,Marcha,M4,M4,true,-122.97059,-0.0041262456,0.0027508307
+15420,adulta,Escritorio,Marcha,M4,M4,true,-175.67227,-0.004126245,0.0027508303
+15440,bebe,Escritorio,Marcha,M4,M4,true,-122.30241,-0.03134192,0.020894615
+15440,adulta,Escritorio,Marcha,M4,M4,true,-174.71773,-0.03134192,0.020894615
+15460,bebe,Escritorio,Marcha,M4,M4,true,-121.21853,-0.10042109,0.0669474
+15460,adulta,Escritorio,Marcha,M4,M4,true,-173.16934,-0.10042109,0.0669474
+15480,bebe,Escritorio,Marcha,M4,M4,true,-119.74207,-0.2240935,0.14939567
+15480,adulta,Escritorio,Marcha,M4,M4,true,-171.06012,-0.2240935,0.14939567
+15500,bebe,Escritorio,Marcha,M4,M4,true,-117.89613,-0.40589973,0.27059984
+15500,adulta,Escritorio,Marcha,M4,M4,true,-168.42307,-0.40589973,0.27059984
+15520,bebe,Escritorio,Marcha,M4,M4,true,-115.70381,-0.635926,0.4239507
+15520,adulta,Escritorio,Marcha,M4,M4,true,-165.29117,-0.63592607,0.42395073
+15540,bebe,Escritorio,Marcha,M4,M4,true,-113.1882,-0.8869176,0.59127843
+15540,adulta,Escritorio,Marcha,M4,M4,true,-161.69743,-0.8869176,0.59127843
+15560,bebe,Escritorio,Marcha,M4,M4,true,-110.372406,-1.1130931,0.7420621
+15560,adulta,Escritorio,Marcha,M4,M4,true,-157.67487,-1.1130931,0.7420621
+15580,bebe,Escritorio,Marcha,M4,M4,true,-107.27953,-1.2542254,0.8361503
+15580,adulta,Escritorio,Marcha,M4,M4,true,-153.25647,-1.2542254,0.8361503
+15600,bebe,Escritorio,Marcha,M4,M4,true,-103.93266,-1.2467375,0.8311584
+15600,adulta,Escritorio,Marcha,M4,M4,true,-148.47525,-1.2467375,0.8311584
+15620,bebe,Escritorio,Marcha,M4,M4,true,-100.35492,-1.041393,0.6942621
+15620,adulta,Escritorio,Marcha,M4,M4,true,-143.36418,-1.041393,0.6942621
+15640,bebe,Escritorio,Marcha,M4,M4,true,-96.56939,-0.6239589,0.41597262
+15640,adulta,Escritorio,Marcha,M4,M4,true,-137.95627,-0.6239589,0.41597262
+15660,bebe,Escritorio,Marcha,M4,M4,true,-92.599174,-0.032092996,0.021395331
+15660,adulta,Escritorio,Marcha,M4,M4,true,-132.28453,-0.032092616,0.02139508
+15680,bebe,Escritorio,Marcha,M5,M5,true,-88.46738,-0.63967276,-0.42644855
+15680,adulta,Escritorio,Marcha,M5,M5,true,-126.381966,-0.6396721,-0.42644808
+15700,bebe,Escritorio,Marcha,M5,M5,true,-84.19708,-1.2530231,-0.8353488
+15700,adulta,Escritorio,Marcha,M5,M5,true,-120.281555,-1.2530231,-0.8353488
+15720,bebe,Escritorio,Marcha,M5,M5,true,-79.81142,-1.6576078,-1.1050719
+15720,adulta,Escritorio,Marcha,M5,M5,true,-114.01632,-1.6576078,-1.1050719
+15740,bebe,Escritorio,Marcha,M5,M5,true,-75.333466,-1.7342736,-1.1561825
+15740,adulta,Escritorio,Marcha,M5,M5,true,-107.61924,-1.7342736,-1.1561825
+15760,bebe,Escritorio,Marcha,M5,M5,true,-70.78633,-1.4359852,-0.95732355
+15760,adulta,Escritorio,Marcha,M5,M5,true,-101.12333,-1.4359852,-0.95732355
+15780,bebe,Escritorio,Marcha,M5,M5,true,-66.19311,-0.8107685,-0.5405123
+15780,adulta,Escritorio,Marcha,M5,M5,true,-94.561584,-0.8107685,-0.5405123
+15800,bebe,Escritorio,Marcha,M6,M6,true,-61.576897,-0.004242063,0.0028280423
+15800,adulta,Escritorio,Marcha,M6,M6,true,-87.966995,-0.004242063,0.0028280423
+15820,bebe,Escritorio,Marcha,M6,M6,true,-56.9608,-0.81825066,0.54550046
+15820,adulta,Escritorio,Marcha,M6,M6,true,-81.372574,-0.81825066,0.54550046
+15840,bebe,Escritorio,Marcha,M6,M6,true,-52.367928,-1.4407474,0.9604983
+15840,adulta,Escritorio,Marcha,M6,M6,true,-74.81133,-1.4407474,0.9604983
+15860,bebe,Escritorio,Marcha,M6,M6,true,-47.821373,-1.73536,1.1569067
+15860,adulta,Escritorio,Marcha,M6,M6,true,-68.31625,-1.73536,1.1569067
+15880,bebe,Escritorio,Marcha,M6,M6,true,-43.344223,-1.6550347,1.1033566
+15880,adulta,Escritorio,Marcha,M6,M6,true,-61.92032,-1.6550347,1.1033566
+15900,bebe,Escritorio,Marcha,M6,M6,true,-38.959595,-1.247682,0.831788
+15900,adulta,Escritorio,Marcha,M6,M6,true,-55.656563,-1.247682,0.831788
+15920,bebe,Escritorio,Marcha,M6,M6,true,-34.690582,-0.6329894,0.42199296
+15920,adulta,Escritorio,Marcha,M6,M6,true,-49.557983,-0.6329894,0.42199296
+15940,bebe,Escritorio,Marcha,M7,M7,true,-30.560295,-0.03860774,-0.025738494
+15940,adulta,Escritorio,Marcha,M7,M7,true,-43.657562,-0.03860774,-0.025738494
+15960,bebe,Escritorio,Marcha,M7,M7,true,-26.591805,-0.62910795,-0.4194053
+15960,adulta,Escritorio,Marcha,M7,M7,true,-37.98828,-0.6291092,-0.41940618
+15980,bebe,Escritorio,Marcha,M7,M7,true,-22.808235,-1.0445108,-0.6963406
+15980,adulta,Escritorio,Marcha,M7,M7,true,-32.58319,-1.0445108,-0.6963406
+16000,bebe,Escritorio,Marcha,M7,M7,true,-19.232674,-1.2477325,-0.83182174
+16000,adulta,Escritorio,Marcha,M7,M7,true,-27.47525,-1.2477325,-0.83182174
+16020,bebe,Escritorio,Marcha,M7,M7,true,-15.888245,-1.2534491,-0.83563274
+16020,adulta,Escritorio,Marcha,M7,M7,true,-22.697495,-1.2534491,-0.83563274
+16040,bebe,Escritorio,Marcha,M7,M7,true,-12.798027,-1.1111447,-0.7407631
+16040,adulta,Escritorio,Marcha,M7,M7,true,-18.282898,-1.1111447,-0.7407631
+16060,bebe,Escritorio,Marcha,M7,M7,true,-9.985115,-0.8844397,-0.58962655
+16060,adulta,Escritorio,Marcha,M7,M7,true,-14.26445,-0.8844397,-0.58962655
+16080,bebe,Escritorio,Marcha,M7,M7,true,-7.4726257,-0.63346106,-0.4223074
+16080,adulta,Escritorio,Marcha,M7,M7,true,-10.675171,-0.63346106,-0.4223074
+16100,bebe,Escritorio,Marcha,M7,M7,true,-5.2836456,-0.40381303,-0.2692087
+16100,adulta,Escritorio,Marcha,M7,M7,true,-7.548065,-0.40381303,-0.2692087
+16120,bebe,Escritorio,Marcha,M7,M7,true,-3.4412918,-0.22256549,-0.148377
+16120,adulta,Escritorio,Marcha,M7,M7,true,-4.9161377,-0.22256549,-0.148377
+16140,bebe,Escritorio,Marcha,M7,M7,true,-1.9686432,-0.09947467,-0.06631645
+16140,adulta,Escritorio,Marcha,M7,M7,true,-2.8123474,-0.09947467,-0.06631645
+16160,bebe,Escritorio,Marcha,M7,M7,true,-0.88881683,-0.030889522,-0.020593015
+16160,adulta,Escritorio,Marcha,M7,M7,true,-1.2697449,-0.030889845,-0.02059323
+16180,bebe,Escritorio,Marcha,M7,M7,true,-0.22489929,-0.0040058927,-0.0026705954
+16180,adulta,Escritorio,Marcha,M7,M7,true,-0.32128906,-0.0040058927,-0.0026705954
+16200,bebe,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+16200,adulta,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+16220,bebe,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+16220,adulta,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+16240,bebe,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+16240,adulta,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+16260,bebe,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+16260,adulta,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+16280,bebe,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+16280,adulta,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+16300,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16300,adulta,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16320,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16320,adulta,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16340,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16340,adulta,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16360,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16360,adulta,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16380,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16380,adulta,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16400,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16400,adulta,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16420,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16420,adulta,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16440,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16440,adulta,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16460,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16460,adulta,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+16480,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16480,adulta,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16500,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16500,adulta,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16520,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16520,adulta,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16540,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16540,adulta,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16560,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16560,adulta,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16580,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16580,adulta,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16600,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16600,adulta,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16620,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16620,adulta,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16640,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16640,adulta,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16660,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16660,adulta,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+16680,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16680,adulta,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16700,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16700,adulta,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16720,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16720,adulta,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16740,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16740,adulta,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16760,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16760,adulta,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16780,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16780,adulta,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16800,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16800,adulta,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16820,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16820,adulta,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16840,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16840,adulta,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+16860,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16860,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16880,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16880,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16900,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16900,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16920,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16920,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16940,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16940,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16960,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16960,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16980,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+16980,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17000,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17000,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17020,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17020,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17040,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17040,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17060,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17060,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17080,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17080,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17100,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17100,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17120,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17120,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17140,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17140,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17160,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17160,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17180,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17180,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17200,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17200,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17220,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17220,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17240,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17240,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17260,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17260,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17280,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17280,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17300,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17300,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17320,bebe,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17320,adulta,Escritorio,Sentada,M0,M0,true,-0.0,0.0,-0.0
+17340,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17340,adulta,Escritorio,Descanso,M0,M0,true,-0.0,0.0,-0.0
+17360,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17360,adulta,Escritorio,Descanso,M0,M0,true,-0.0,0.0,-0.0
+17380,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17380,adulta,Escritorio,Descanso,M0,M0,true,-0.0,0.0,-0.0
+17400,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17400,adulta,Escritorio,Descanso,M0,M0,true,-0.0,0.0,-0.0
+17420,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17420,adulta,Escritorio,Descanso,M0,M0,true,-0.0,0.0,-0.0
+17440,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17440,adulta,Escritorio,Descanso,M0,M0,true,-0.0,0.0,-0.0
+17460,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17460,adulta,Escritorio,Descanso,M0,M0,true,-0.0,0.0,-0.0
+17480,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17480,adulta,Escritorio,Descanso,M0,M0,true,-0.0,0.0,-0.0
+17500,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17500,adulta,Escritorio,Descanso,M0,M0,true,-0.0,0.0,-0.0
+17520,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17520,adulta,Escritorio,Descanso,M16,M16,true,-0.0,0.0,-0.0
+17540,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17540,adulta,Escritorio,Descanso,M16,M16,true,-0.0,0.0,-0.0
+17560,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17560,adulta,Escritorio,Descanso,M16,M16,true,-0.0,0.0,-0.0
+17580,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17580,adulta,Escritorio,Descanso,M16,M16,true,-0.0,0.0,-0.0
+17600,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17600,adulta,Escritorio,Descanso,M16,M16,true,-0.0,0.0,-0.0
+17620,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17620,adulta,Escritorio,Descanso,M16,M16,true,-0.0,0.0,-0.0
+17640,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17640,adulta,Escritorio,Descanso,M16,M16,true,-0.0,0.0,-0.0
+17660,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17660,adulta,Escritorio,Descanso,M16,M16,true,-0.0,0.0,-0.0
+17680,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17680,adulta,Escritorio,Descanso,M16,M16,true,-0.0,0.0,-0.0
+17700,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17700,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+17720,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17720,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+17740,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17740,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+17760,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17760,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+17780,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17780,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+17800,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17800,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+17820,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17820,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+17840,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17840,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+17860,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17860,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+17880,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17880,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+17900,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17900,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+17920,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17920,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+17940,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17940,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+17960,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17960,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+17980,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+17980,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+18000,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18000,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+18020,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18020,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+18040,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18040,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+18060,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18060,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18080,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18080,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18100,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18100,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18120,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18120,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18140,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18140,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18160,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18160,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18180,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18180,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18200,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18200,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18220,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18220,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18240,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18240,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18260,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18260,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18280,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18280,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18300,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18300,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18320,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18320,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18340,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18340,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18360,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18360,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18380,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18380,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18400,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18400,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18420,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18420,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18440,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18440,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18460,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18460,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18480,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18480,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18500,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18500,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18520,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18520,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18540,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18540,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18560,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18560,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18580,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18580,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18600,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18600,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18620,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18620,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18640,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18640,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18660,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18660,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18680,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18680,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18700,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18700,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18720,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18720,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18740,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18740,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18760,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18760,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18780,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18780,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18800,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18800,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18820,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18820,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18840,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18840,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18860,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18860,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18880,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18880,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18900,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18900,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18920,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18920,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18940,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18940,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18960,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18960,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+18980,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+18980,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+19000,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+19000,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+19020,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+19020,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+19040,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+19040,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+19060,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+19060,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+19080,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+19080,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+19100,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+19100,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+19120,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+19120,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+19140,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19140,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+19160,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19160,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+19180,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19180,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+19200,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19200,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+19220,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19220,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+19240,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19240,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+19260,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19260,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+19280,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19280,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+19300,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19300,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+19320,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19320,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+19340,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19340,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+19360,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+19360,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+19380,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19380,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+19400,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19400,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+19420,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19420,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+19440,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19440,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+19460,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19460,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+19480,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19480,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+19500,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19500,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+19520,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19520,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+19540,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19540,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+19560,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19560,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+19580,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19580,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+19600,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19600,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+19620,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19620,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+19640,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19640,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+19660,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19660,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+19680,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19680,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19700,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19700,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19720,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19720,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19740,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19740,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19760,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19760,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19780,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+19780,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19800,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+19800,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19820,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+19820,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19840,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+19840,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19860,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+19860,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19880,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+19880,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19900,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+19900,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19920,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+19920,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19940,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+19940,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19960,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+19960,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+19980,bebe,Escritorio,Se levanta,M0,M0,true,-0.0,0.0,-0.0
+19980,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20000,bebe,Escritorio,Se levanta,M0,M0,true,-0.0,0.0,-0.0
+20000,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20020,bebe,Escritorio,Se levanta,M0,M0,true,-0.0,0.0,-0.0
+20020,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20040,bebe,Escritorio,Se levanta,M0,M0,true,-0.0,0.0,-0.0
+20040,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20060,bebe,Escritorio,Se levanta,M0,M0,true,-0.0,0.0,-0.0
+20060,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20080,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+20080,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20100,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+20100,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20120,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+20120,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20140,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+20140,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20160,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+20160,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20180,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+20180,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20200,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+20200,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20220,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+20220,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20240,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+20240,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20260,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+20260,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20280,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+20280,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20300,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+20300,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20320,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+20320,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20340,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+20340,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20360,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+20360,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20380,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+20380,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20400,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+20400,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20420,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+20420,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20440,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+20440,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20460,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+20460,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20480,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+20480,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20500,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+20500,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20520,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+20520,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20540,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+20540,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20560,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+20560,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20580,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+20580,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20600,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+20600,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20620,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+20620,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+20640,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20640,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20660,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20660,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20680,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20680,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20700,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20700,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20720,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20720,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20740,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20740,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20760,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20760,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20780,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20780,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20800,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20800,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20820,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20820,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20840,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20840,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20860,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20860,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20880,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20880,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20900,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20900,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20920,bebe,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20920,adulta,Escritorio,De pie,M18,M18,true,-0.0,0.0,-0.0
+20940,bebe,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+20940,adulta,Escritorio,Descanso,M18,M18,true,-0.0,0.0,-0.0
+20960,bebe,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+20960,adulta,Escritorio,Descanso,M18,M18,true,-0.0,0.0,-0.0
+20980,bebe,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+20980,adulta,Escritorio,Descanso,M18,M18,true,-0.0,0.0,-0.0
+21000,bebe,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+21000,adulta,Escritorio,Descanso,M18,M18,true,-0.0,0.0,-0.0
+21020,bebe,Escritorio,Se sienta,M18,M18,true,-0.0,0.0,-0.0
+21020,adulta,Escritorio,Descanso,M18,M18,true,-0.0,0.0,-0.0
+21040,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+21040,adulta,Escritorio,Descanso,M18,M18,true,-0.0,0.0,-0.0
+21060,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+21060,adulta,Escritorio,Descanso,M18,M18,true,-0.0,0.0,-0.0
+21080,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+21080,adulta,Escritorio,Descanso,M18,M18,true,-0.0,0.0,-0.0
+21100,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+21100,adulta,Escritorio,Descanso,M18,M18,true,-0.0,0.0,-0.0
+21120,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+21120,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+21140,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+21140,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+21160,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+21160,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+21180,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+21180,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+21200,bebe,Escritorio,Se sienta,M17,M17,true,-0.0,0.0,-0.0
+21200,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+21220,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+21220,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+21240,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+21240,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+21260,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+21260,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+21280,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+21280,adulta,Escritorio,Descanso,M19,M19,true,-0.0,0.0,-0.0
+21300,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+21300,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+21320,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+21320,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+21340,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+21340,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+21360,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+21360,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+21380,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+21380,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+21400,bebe,Escritorio,Se sienta,M16,M16,true,-0.0,0.0,-0.0
+21400,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+21420,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+21420,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+21440,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+21440,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+21460,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+21460,adulta,Escritorio,Descanso,M20,M20,true,-0.0,0.0,-0.0
+21480,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+21480,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21500,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+21500,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21520,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+21520,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21540,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+21540,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21560,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+21560,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21580,bebe,Escritorio,Se sienta,M0,M0,true,-0.0,0.0,-0.0
+21580,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21600,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21600,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21620,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21620,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21640,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21640,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21660,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21660,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21680,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21680,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21700,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21700,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21720,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21720,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21740,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21740,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21760,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21760,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21780,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21780,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21800,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21800,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21820,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21820,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21840,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21840,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21860,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21860,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21880,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21880,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21900,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21900,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21920,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21920,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21940,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21940,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21960,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21960,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+21980,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+21980,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22000,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22000,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22020,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22020,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22040,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22040,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22060,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22060,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22080,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22080,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22100,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22100,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22120,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22120,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22140,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22140,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22160,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22160,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22180,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22180,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22200,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22200,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22220,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22220,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22240,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22240,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22260,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22260,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22280,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22280,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22300,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22300,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22320,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22320,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22340,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22340,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22360,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22360,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22380,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22380,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22400,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22400,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22420,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22420,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22440,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22440,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22460,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22460,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22480,bebe,Escritorio,Descanso,M2,M2,true,-0.0,0.0,-0.0
+22480,adulta,Escritorio,Descanso,M21,M21,true,-0.0,0.0,-0.0
+22500,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22500,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+22520,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22520,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+22540,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22540,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+22560,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22560,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+22580,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22580,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+22600,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22600,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+22620,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22620,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+22640,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22640,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+22660,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22660,adulta,Escritorio,Despertar,M21,M21,true,-0.0,0.0,-0.0
+22680,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22680,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+22700,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22700,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+22720,bebe,Escritorio,Despertar,M2,M2,true,-0.0,0.0,-0.0
+22720,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+22740,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22740,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+22760,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22760,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+22780,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22780,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+22800,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22800,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+22820,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22820,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+22840,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22840,adulta,Escritorio,Despertar,M20,M20,true,-0.0,0.0,-0.0
+22860,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22860,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+22880,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22880,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+22900,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22900,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+22920,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22920,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+22940,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22940,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+22960,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22960,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+22980,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+22980,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+23000,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+23000,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+23020,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+23020,adulta,Escritorio,Despertar,M19,M19,true,-0.0,0.0,-0.0
+23040,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+23040,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23060,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+23060,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23080,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+23080,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23100,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+23100,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23120,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+23120,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23140,bebe,Escritorio,Despertar,M3,M3,true,-0.0,0.0,-0.0
+23140,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23160,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+23160,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23180,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+23180,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23200,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+23200,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23220,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+23220,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23240,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+23240,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23260,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+23260,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23280,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+23280,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23300,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+23300,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23320,bebe,Escritorio,Despertar,M0,M0,true,-0.0,0.0,-0.0
+23320,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23340,bebe,Escritorio,Se levanta,M0,M0,true,-0.0,0.0,-0.0
+23340,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23360,bebe,Escritorio,Se levanta,M0,M0,true,-0.0,0.0,-0.0
+23360,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23380,bebe,Escritorio,Se levanta,M0,M0,true,-0.0,0.0,-0.0
+23380,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23400,bebe,Escritorio,Se levanta,M0,M0,true,-0.0,0.0,-0.0
+23400,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23420,bebe,Escritorio,Se levanta,M0,M0,true,-0.0,0.0,-0.0
+23420,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23440,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+23440,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23460,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+23460,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23480,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+23480,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23500,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+23500,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23520,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+23520,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23540,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+23540,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23560,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+23560,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23580,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+23580,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23600,bebe,Escritorio,Se levanta,M16,M16,true,-0.0,0.0,-0.0
+23600,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23620,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+23620,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23640,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+23640,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23660,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+23660,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23680,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+23680,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23700,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+23700,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23720,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+23720,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23740,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+23740,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23760,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+23760,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23780,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+23780,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23800,bebe,Escritorio,Se levanta,M17,M17,true,-0.0,0.0,-0.0
+23800,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23820,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+23820,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23840,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+23840,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23860,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+23860,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23880,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+23880,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23900,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+23900,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23920,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+23920,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23940,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+23940,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23960,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+23960,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0
+23980,bebe,Escritorio,Se levanta,M18,M18,true,-0.0,0.0,-0.0
+23980,adulta,Escritorio,Despertar,M18,M18,true,-0.0,0.0,-0.0

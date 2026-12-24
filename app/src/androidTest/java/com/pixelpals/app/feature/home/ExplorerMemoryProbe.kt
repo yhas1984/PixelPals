@@ -16,14 +16,9 @@ import kotlinx.coroutines.withContext
 /** Measures attached views without decoding extra artwork for assertions. */
 internal class ExplorerMemoryProbe(private val directory: File, private val run: String) {
     private val report = File(directory, "$run.csv").apply {
-        writeText("stage,pass,host,motion_kib,rest_kib,care_kib,pss_kib,native_kib,graphics_kib\n")
+        val columns = if (run == "desktop") "look,motion_kib,dress_face_portrait_kib" else "host,motion_kib,rest_kib"
+        writeText("stage,pass,$columns,care_kib,pss_kib,native_kib,graphics_kib\n")
     }
-
-    private fun field(owner: Any, name: String): Any? =
-        owner.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(owner)
-
-    private fun sheets(art: HomeSpriteFrames): Set<Bitmap> =
-        (field(art, "frames") as List<*>).map { field(requireNotNull(it), "bitmap") as Bitmap }.toSet()
 
     private fun readHome(room: HomeSceneView, panel: CareStageView?): List<Int> {
         val locomotion = field(room, "locomotion") as HomeLocomotion
@@ -40,7 +35,16 @@ internal class ExplorerMemoryProbe(private val directory: File, private val run:
         fun read(name: String): Any? =
             BaseBehavior::class.java.getDeclaredField(name).apply { isAccessible = true }.get(actor)
         val motion = read("spriteSheetBitmap") as Bitmap
-        val look = requireNotNull(read("explorer"))
+        if (actor is com.pixelpals.app.feature.overlay.behavior.GingerBehavior) {
+            val dress = actor.coquetteArt ?: return listOf(motion.allocationByteCount, 0, 0)
+            val cells = dress.motion.toSet()
+            check(motion in cells)
+            val bytes = cells.sumOf { it.allocationByteCount }
+            val extras = (dress.face + dress.portrait).toSet().sumOf { it.allocationByteCount }
+            check(bytes + extras == if (view.petStage == com.pixelpals.app.core.stage.PetStage.BABY) 5690368 else 6381568)
+            return listOf(bytes, extras, 0)
+        }
+        val look = requireNotNull(read("lookCells"))
         if (look is List<*>) {
             val cells = look.filterIsInstance<Bitmap>().toSet()
             check(cells.size == 23 && motion in cells)
@@ -82,6 +86,17 @@ internal class ExplorerMemoryProbe(private val directory: File, private val run:
     }
 
     companion object {
+        private fun field(owner: Any, name: String): Any? =
+            owner.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(owner)
+
+        private fun sheets(art: HomeSpriteFrames): Set<Bitmap> =
+            (field(art, "frames") as List<*>).map { field(requireNotNull(it), "bitmap") as Bitmap }.toSet()
+
+        fun fittingTextures(room: com.pixelpals.app.feature.store.LookFittingRoom, dressed: Boolean): Set<Bitmap> {
+            val comparison = field(room, "comparison") as Map<*, *>
+            return sheets(comparison[dressed] as HomeSpriteFrames)
+        }
+
         fun saveTextures(file: File) {
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             val cmd = "dumpsys gfxinfo " + instrumentation.targetContext.packageName

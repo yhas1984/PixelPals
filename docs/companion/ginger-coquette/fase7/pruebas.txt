@@ -1,0 +1,52 @@
+OnePlus NE2213 · Ginger Coquette · fase 7
+> Task :app:assembleDebug UP-TO-DATE
+> Task :app:testDebugUnitTest UP-TO-DATE
+> Task :app:compileReleaseKotlin UP-TO-DATE
+> Task :app:mergeReleaseAssets UP-TO-DATE
+> Task :app:assembleDebugAndroidTest
+BUILD SUCCESSFUL in 1s
+JVM debug 734 omitidas 0 fallos 0 errores 0
+
+shop
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 44,244
+OK (1 test)
+
+memory
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 43,014
+OK (1 test)
+
+desktop
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 86,046
+OK (1 test)
+
+purchase
+com.pixelpals.app.feature.store.CoquetteWardrobeTest:.
+Time: 3,282
+OK (1 test)
+
+cold
+com.pixelpals.app.feature.store.CoquetteWardrobeTest:.
+Time: 0,319
+OK (1 test)
+
+regression2
+com.pixelpals.app.feature.care.DesktopToyWindowTest:....
+com.pixelpals.app.feature.store.CoquetteWardrobeTest:..
+com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest:.........
+com.pixelpals.app.feature.home.GingerHomeTurnRenderingTest:..
+com.pixelpals.app.feature.home.GingerHomePostureRenderingTest:..
+com.pixelpals.app.feature.home.GingerTreeHandoffTest:.
+com.pixelpals.app.feature.home.GingerYarnPlaySceneTest:..
+com.pixelpals.app.feature.overlay.behavior.GingerDesktopMotionTest:..
+com.pixelpals.app.feature.overlay.behavior.GingerTurnContinuityTest:...
+com.pixelpals.app.feature.overlay.behavior.GingerPostureTransitionTest:...
+com.pixelpals.app.feature.overlay.behavior.GingerStalkMotionTest:..
+com.pixelpals.app.feature.overlay.behavior.GingerGroundRenderingTest:.
+com.pixelpals.app.feature.overlay.behavior.GingerRestContinuityTest:....
+com.pixelpals.app.feature.care.GingerCareContinuityTest:...
+com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest:....
+Time: 30,476
+OK (47 tests)

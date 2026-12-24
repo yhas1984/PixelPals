@@ -18,10 +18,11 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.feature.store.CosmeticsTabFragment
-import com.pixelpals.app.feature.store.ExplorerFittingRoom
+import com.pixelpals.app.feature.store.LookFittingRoom
 import com.pixelpals.app.feature.store.StoreFragment
 import com.pixelpals.app.navigation.PixelPalsDestination
 import com.pixelpals.app.navigation.StoreSection
@@ -35,13 +36,16 @@ import org.junit.Test
 /** Only an explicitly named disposable installation. Capture our views, never the display. */
 class ExplorerLiveTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val pet = PetType.CORGI
+    private val coquetteLauncher = context.packageName == "com.pixelpals.app.backupqacoquette7"
+    private val coquette = coquetteLauncher || context.packageName == "com.pixelpals.app.backupqacoquette6"
+    private val look = if (coquette) PetLook.COQUETTE else PetLook.EXPLORER
+    private val pet = look.pet
     private val repo by lazy { AppServices.repository(context) }
-    private val dir = File(context.filesDir, "phase7")
+    private val dir = File(context.filesDir, if (coquette) "liveCoquette" else "phase7")
     private val growth by lazy { PetGrowthStore(context) }
 
     @Before fun prepare() {
-        assumeTrue(context.packageName == "com.pixelpals.app.backupqaexplorer7" &&
+        assumeTrue((coquette || context.packageName == "com.pixelpals.app.backupqaexplorer7") &&
             context.packageName == InstrumentationRegistry.getArguments().getString("disposablePackage"))
         dir.mkdirs()
         SelectedPetStore(context).save(pet)
@@ -67,6 +71,7 @@ class ExplorerLiveTest {
 
     private suspend fun save(view: View, name: String, window: android.view.Window? = null) {
         delay(400)
+        await("focus-$name") { view.hasWindowFocus() }
         check(view.isAttachedToWindow && view.isShown && view.hasWindowFocus()) { name }
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         try {
@@ -87,8 +92,9 @@ class ExplorerLiveTest {
     }
 
     @Test fun openAndReleaseCare(): Unit = runBlocking {
+        assumeTrue(!coquette)
         check(repo.isCosmeticOwned(CorgiExplorer.PRODUCT))
-        repo.equipExplorer(pet, true)
+        repo.equipLook(pet, PetLook.EXPLORER, true)
         for (stage in PetStage.entries) {
             check(growth.debugSetStage(pet, stage))
             val intent = MainActivity.createIntent(context, PixelPalsDestination.HOME)
@@ -121,6 +127,7 @@ class ExplorerLiveTest {
     @Test
     @androidx.test.filters.SdkSuppress(minSdkVersion = 29)
     fun retainedArtwork(): Unit = runBlocking {
+        assumeTrue(!coquette)
         val args = InstrumentationRegistry.getArguments()
         val launcher = args.getString("launcher") == "true"
         val name = requireNotNull(args.getString("profile"))
@@ -129,9 +136,9 @@ class ExplorerLiveTest {
         val probe = ExplorerMemoryProbe(dir, name)
         if (!repo.isCosmeticOwned(CorgiExplorer.PRODUCT)) {
             if (repo.getCoinBalance(null) < CorgiExplorer.PRICE) repo.grantCoins(null, 237)
-            repo.purchaseExplorer(pet)
+            repo.purchaseLook(pet, PetLook.EXPLORER)
         }
-        repo.equipExplorer(pet, true)
+        repo.equipLook(pet, PetLook.EXPLORER, true)
         repeat(3) { pass ->
             for (stage in PetStage.entries) {
                 val key = "${stage.id},${pass+1}"
@@ -174,7 +181,8 @@ class ExplorerLiveTest {
     @Test
     @androidx.test.filters.SdkSuppress(minSdkVersion = 29)
     fun launcherClips(): Unit = runBlocking {
-        check(repo.isCosmeticOwned(CorgiExplorer.PRODUCT) && CorgiExplorer.equipped(pet))
+        assumeTrue(!coquette || coquetteLauncher)
+        check(repo.isCosmeticOwned(look.product) && look.equipped())
         check(android.provider.Settings.canDrawOverlays(context) && !PetService.isRunning)
         for (stage in PetStage.entries) {
             check(growth.debugSetStage(pet, stage))
@@ -195,9 +203,52 @@ class ExplorerLiveTest {
         }
     }
 
+    @Test
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 29)
+    fun gingerDesktopMemory(): Unit = runBlocking {
+        assumeTrue(coquetteLauncher && InstrumentationRegistry.getArguments().getString("launcher") == "true")
+        check(repo.isCosmeticOwned(look.product) && android.provider.Settings.canDrawOverlays(context))
+        check(!PetService.isRunning)
+        val probe = ExplorerMemoryProbe(dir, "desktop")
+        val initial = look.equipped()
+        try {
+            repeat(3) { pass ->
+                for (stage in PetStage.entries) {
+                    check(growth.debugSetStage(pet, stage))
+                    for (wearing in listOf(pass % 2 == 1, pass % 2 == 0)) {
+                        if (look.equipped() != wearing) repo.equipLook(pet, look, wearing)
+                        val key = stage.id + "," + (pass + 1) + "," + if (wearing) "coquette" else "original"
+                        lateinit var desktop: PetView
+                        try {
+                            ActivityScenario.launch(com.pixelpals.app.CompanionSettingsActivity::class.java).use { scenario ->
+                                scenario.onActivity { PetService.requestPetChange(it, pet) }
+                                desktop = withContext(Dispatchers.Main) { ExplorerLauncherCapture(dir, stage).hidden() }
+                            }
+                            withContext(Dispatchers.Main) {
+                                await(key) { desktop.isShown && !PetService.isOwnAppForeground }
+                                check((desktop.layoutParams as android.view.WindowManager.LayoutParams).type ==
+                                    android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                                check((desktop.awaitInstinctActor().coquetteArt != null) == wearing)
+                                probe.record(desktop, key)
+                            }
+                        } finally {
+                            withContext(Dispatchers.Main) {
+                                PetService.stopPet(context)
+                                await("stop-$key") { !PetService.isRunning }
+                            }
+                        }
+                    }
+                }
+            }
+        } finally {
+            if (look.equipped() != initial) repo.equipLook(pet, look, initial)
+        }
+    }
+
     @Test fun shop(): Unit = runBlocking {
         val launcher = InstrumentationRegistry.getArguments().getString("launcher") == "true"
         if (launcher) {
+            require(!coquette || coquetteLauncher)
             check(android.os.Build.VERSION.SDK_INT >= 29 && android.provider.Settings.canDrawOverlays(context))
             check(!PetService.isRunning)
         }
@@ -212,13 +263,14 @@ class ExplorerLiveTest {
     }
 
     private suspend fun shopJourney(launcher: Boolean) {
-        val owned = repo.isCosmeticOwned(CorgiExplorer.PRODUCT)
+        val owned = repo.isCosmeticOwned(look.product)
         if (!owned && repo.getCoinBalance(null) < 237) repo.grantCoins(null, 237 - repo.getCoinBalance(null))
         val stress = InstrumentationRegistry.getArguments().getString("wardrobeStress") == "true"
         require(!stress || launcher)
         val timings = File(dir, if (stress) "stress.csv" else "shop.csv")
         timings.writeText("stage,action,ms,pss_kib,native_kib,graphics_kib\n")
         for (stage in PetStage.entries) {
+            val adult = if (coquette) R.string.coquette_adult else R.string.growth_stage_adult
             val before = repo.getCoinBalance(null)
             check(growth.debugSetStage(pet, stage))
             val capture = if (launcher && android.os.Build.VERSION.SDK_INT >= 29) ExplorerLauncherCapture(dir, stage) else null
@@ -245,7 +297,8 @@ class ExplorerLiveTest {
                     val field = CosmeticsTabFragment::class.java.getDeclaredField("previewDialog").apply { isAccessible = true }
                     val dialog = field.get(tab()) as AlertDialog
                     val decor = dialog.window!!.decorView
-                    val room = decor.tree().filterIsInstance<ExplorerFittingRoom>().single()
+                    val room = decor.tree().filterIsInstance<LookFittingRoom>().single()
+                    check(room.look == look)
                     suspend fun timed(name: String) {
                         await(name) { room.ready && room.width > 0 && room.hasWindowFocus() }
                         val ms = SystemClock.elapsedRealtime() - start
@@ -260,7 +313,7 @@ class ExplorerLiveTest {
                         it.isShown && it.isEnabled && it.text == context.getString(id)
                     }
                     suspend fun press(id: Int) {
-                        val text = if (id == R.string.explorer_buy) context.getString(id, CorgiExplorer.PRICE) else context.getString(id)
+                        val text = if (id == R.string.explorer_buy) context.getString(id, look.price) else context.getString(id)
                         fun button() = room.tree().filterIsInstance<Button>().firstOrNull {
                             it.isShown && it.isEnabled && it.text.toString() == text
                         }
@@ -273,14 +326,32 @@ class ExplorerLiveTest {
                     press(R.string.explorer_walk)
                     save(decor, "walk-$stage")
                     press(R.string.explorer_turn)
-                    press(if (stage == PetStage.BABY) R.string.growth_stage_adult else R.string.growth_stage_baby)
+                    press(if (stage == PetStage.BABY) adult else R.string.growth_stage_baby)
                     timed("other")
+                    if (coquetteLauncher) {
+                        // Exercise a second window without interacting with the user's privacy options.
+                        val model = LookFittingRoom::class.java.getDeclaredField("stageView")
+                            .apply { isAccessible = true }.get(room)
+                        val clock = model.javaClass.getDeclaredField("elapsed").apply { isAccessible = true }
+                        await("turn started") { clock.getLong(model) > 0 }
+                        val notice = AlertDialog.Builder(activity).setMessage(R.string.app_name).show()
+                        val paused = try {
+                            await("focus lost") { !room.hasWindowFocus() }
+                            val elapsed = clock.getLong(model)
+                            delay(300)
+                            assertEquals(elapsed, clock.getLong(model))
+                            elapsed
+                        } finally {
+                            notice.dismiss()
+                        }
+                        await("turn resumed") { room.hasWindowFocus() && clock.getLong(model) > paused }
+                    }
                     save(decor, "turn-from-$stage")
-                    press(if (stage == PetStage.BABY) R.string.growth_stage_baby else R.string.growth_stage_adult)
+                    press(if (stage == PetStage.BABY) R.string.growth_stage_baby else adult)
                     timed("return")
-                    press(R.string.explorer_stand)
+                    press(if (coquette) R.string.coquette_sit else R.string.explorer_stand)
                     repeat(20) {
-                        press(if (it % 2 == 0) R.string.explorer_plain else R.string.explorer_look)
+                        press(if (it % 2 == 0) R.string.explorer_plain else look.style)
                         timed("switch-" + (it+1))
                         if (it == 0) save(decor, "plain-$stage")
                         delay(180)
@@ -291,7 +362,7 @@ class ExplorerLiveTest {
                         save(decor, "confirm")
                         press(android.R.string.cancel)
                         assertEquals(before, repo.getCoinBalance(null))
-                        assertFalse(repo.isCosmeticOwned(CorgiExplorer.PRODUCT))
+                        assertFalse(repo.isCosmeticOwned(look.product))
                         press(R.string.explorer_buy)
                         delay(500)
                         press(R.string.explorer_yes)
@@ -302,13 +373,13 @@ class ExplorerLiveTest {
                     suspend fun equip(on: Boolean, label: String) {
                         press(if (on) R.string.store_equip_button else R.string.store_unequip_button)
                         await(label) {
-                            CorgiExplorer.equipped(pet) == on &&
+                            look.equipped() == on &&
                                 enabled(if (on) R.string.store_unequip_button else R.string.store_equip_button)
                         }
                         if (capture != null && android.os.Build.VERSION.SDK_INT >= 29) desktop = capture.hidden(desktop)
                         timed(label)
                     }
-                    if (CorgiExplorer.equipped(pet)) {
+                    if (look.equipped()) {
                         equip(false, "remove")
                         save(decor, "removed-$stage")
                     }
@@ -328,19 +399,30 @@ class ExplorerLiveTest {
                                 ExplorerMemoryProbe.saveTextures(File(dir, "stress-$stage-$index.txt"))
                             }
                         }
-                        val preview = withContext(Dispatchers.IO) {
-                            checkNotNull(CorgiExplorer.motion(context.assets, stage))
+                        val preview = ExplorerMemoryProbe.fittingTextures(room, true)
+                        val expected = if (coquette) 8 * 240 * 240 * 4 else 23 * 256 * 1024
+                        assertEquals(expected, preview.sumOf { it.allocationByteCount })
+                        if (coquette) {
+                            val original = ExplorerMemoryProbe.fittingTextures(room, false)
+                            val count = if (stage == PetStage.BABY) 6 else 8
+                            assertEquals(count * 192 * 192 * 4, original.sumOf { it.allocationByteCount })
+                            File(dir, "comparison-$stage.txt").writeText("original_bytes=" +
+                                original.sumOf { it.allocationByteCount } + "\ncoquette_bytes=$expected\n")
                         }
-                        assertEquals(23 * 256 * 1024, preview.sumOf { it.allocationByteCount })
                         settled(0)
                         repeat(if (stress) 80 else 20) { index ->
                             equip(index % 2 == 1, "wardrobe-" + (index + 1))
                             delay(120)
                             if ((index + 1) % 10 == 0) settled(index + 1)
                         }
-                        withContext(Dispatchers.IO) {
+                        assertEquals(preview, ExplorerMemoryProbe.fittingTextures(room, true))
+                        if (coquette) {
+                            val dress = checkNotNull(checkNotNull(desktop).awaitInstinctActor().coquetteArt)
+                            assertTrue(dress.motion.containsAll(preview))
+                        }
+                        if (!coquette) withContext(Dispatchers.IO) {
                             val art = checkNotNull(CorgiExplorer.load(context.assets, stage))
-                            assertEquals(preview, art.motion)
+                            assertEquals(preview, art.motion.toSet())
                             assertEquals(1024 * 1024, art.rest.allocationByteCount)
                             assertEquals(6 * 1024 * 1024, checkNotNull(CorgiExplorer.care(context.assets, stage)).allocationByteCount)
                         }
@@ -348,18 +430,22 @@ class ExplorerLiveTest {
                     save(decor, "equipped-$stage")
                     dialog.dismiss()
                     await("close") { activity.window.decorView.hasWindowFocus() }
+                    if (coquetteLauncher) {
+                        val cache = LookFittingRoom::class.java.getDeclaredField("comparison").apply { isAccessible = true }
+                        check((cache.get(room) as Map<*, *>).isEmpty())
+                    }
                     save(activity.window.decorView, "wardrobe-$stage")
                 }
             }
-            assertEquals(before - if (!owned && stage == PetStage.BABY) CorgiExplorer.PRICE else 0, repo.getCoinBalance(null))
-            assertTrue(repo.isCosmeticOwned(CorgiExplorer.PRODUCT))
+            assertEquals(before - if (!owned && stage == PetStage.BABY) look.price else 0, repo.getCoinBalance(null))
+            assertTrue(repo.isCosmeticOwned(look.product))
             ActivityScenario.launch<MainActivity>(MainActivity.createIntent(context, PixelPalsDestination.HOME)).use { scenario ->
                 lateinit var activity: MainActivity
                 scenario.onActivity { activity = it }
                 withContext(Dispatchers.Main) {
                     await("home-$stage") {
                         activity.findViewById<HomeSceneView>(R.id.companionScene)?.let {
-                            it.isShown && it.hasWindowFocus() && it.explorerPortrait != null
+                            it.isShown && it.hasWindowFocus() && (if (coquette) it.coquetteArt != null else it.explorerPortrait != null)
                         } == true
                     }
                     save(activity.window.decorView, "home-$stage")
@@ -367,7 +453,9 @@ class ExplorerLiveTest {
             }
             if (capture != null && android.os.Build.VERSION.SDK_INT >= 29) withContext(Dispatchers.Main) {
                 val activeDesktop = requireNotNull(desktop)
-                if (!stress) capture.record(activeDesktop)
+                if (!stress && InstrumentationRegistry.getArguments().getString("skipClips") != "true") {
+                    capture.record(activeDesktop)
+                }
                 PetService.stopPet(context)
                 await("stop-$stage") { !PetService.isRunning && !activeDesktop.isAttachedToWindow }
             }

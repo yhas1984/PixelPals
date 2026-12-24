@@ -5,7 +5,9 @@ import com.pixelpals.app.core.motion.GingerArtworkScale
 import android.content.Context
 import android.graphics.*
 import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.GingerCoquette
 import com.pixelpals.app.core.visuals.ExplorerArt
+import com.pixelpals.app.core.visuals.CoquetteArt
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
@@ -49,6 +51,7 @@ class HomeLocomotion private constructor(
     private val usesTelaGait: Boolean = false,
     private val lumiStage: PetStage? = null,
     internal val explorer: ExplorerArt? = null,
+    internal val coquette: CoquetteArt? = null,
     private val corgiIdle: CorgiIdle? = null,
     private val gingerIdle: GingerIdle? = null,
     private val body: BodyLanguage? = null,
@@ -388,7 +391,9 @@ class HomeLocomotion private constructor(
         if (usesGingerTurnPack && !reduced && motion.activity != CompanionActivity.REST &&
             motion.activity != CompanionActivity.WAKE && motion.isTurning && motion.speed <= .1f) {
             val pose = com.pixelpals.app.core.motion.GingerTurnMotion.poseAt(motion.turnElapsed)
-            drawGingerFrame(canvas, paint, target, pose.frame, pose.mirrored)
+            // Keep the front-facing bow on one side through the direction change.
+            val mirrored = if (coquette != null && pose.frame == 23) !motion.turnFromFacingLeft else pose.mirrored
+            drawGingerFrame(canvas, paint, target, pose.frame, mirrored)
             return true
         }
         if (usesGingerRest) restFrameForHandoff(motion, reduced, restStartsSeated)?.let { frame ->
@@ -489,9 +494,39 @@ class HomeLocomotion private constructor(
         return kotlin.math.sin(response * Math.PI.toFloat()).coerceAtLeast(0f)
     }
     companion object {
+        /** Keep only the six or eight poses used in the dialog. Decode with the same matte as Home. */
+        private fun gingerOriginalPreview(context: Context, stage: PetStage): List<Bitmap> {
+            val folder = PetStageVisuals.assetFolder(PetType.GINGER, stage)
+            val file = if (stage == PetStage.BABY) "ginger_motion_v2.json" else "ginger_turn_v2.json"
+            val spec = context.assets.open("$folder/$file").bufferedReader().use {
+                PetAtlasSpec.fromJson(JSONObject(it.readText()))
+            }
+            val path = PetStageVisuals.stageAssetPath(PetType.GINGER, stage, spec.atlasPath)
+            val atlas = requireNotNull(PetMotionAtlas.decode(context.assets, path, sample = 2))
+            try {
+                val side = atlas.width / spec.columns
+                require(atlas.height == side * spec.rows)
+                return GingerCoquette.previewFrames.filter { it < spec.frameCount }.map { frame ->
+                    Bitmap.createBitmap(atlas, frame % spec.columns * side, frame / spec.columns * side, side, side)
+                }
+            } finally {
+                atlas.recycle()
+            }
+        }
+
         /** The shop only needs the motion sheet. Keep the same fixed camera as the home actor. */
-        internal suspend fun fittingFrames(context: Context, stage: PetStage, dressed: Boolean): HomeSpriteFrames? =
+        internal suspend fun fittingFrames(context: Context, pet: PetType, stage: PetStage, dressed: Boolean): HomeSpriteFrames? =
             withContext(Dispatchers.IO) {
+                if (pet == PetType.GINGER) {
+                    val poses = if (dressed) GingerCoquette.preview(context.assets, stage) ?: return@withContext null
+                        else gingerOriginalPreview(context, stage)
+                    val side = poses.first().width
+                    return@withContext HomeSpriteFrames(poses.map { it to Rect(0, 0, side, side) },
+                        PointF(side / 2f, side * GingerArtworkScale.GROUND), GingerArtworkScale.CELL,
+                        List(poses.size) { GingerArtworkScale.frame(0) },
+                        referenceBounds = List(poses.size) { Rect(0, 0, side, side) })
+                }
+                require(pet == PetType.CORGI)
                 val folder = PetStageVisuals.assetFolder(PetType.CORGI, stage)
                 val spec = context.assets.open("$folder/corgi_motion_v2.json").bufferedReader().use {
                     PetAtlasSpec.fromJson(JSONObject(it.readText()))
@@ -523,7 +558,8 @@ class HomeLocomotion private constructor(
         }
 
         suspend fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet),
-                         explorerEnabled: Boolean = CorgiExplorer.equipped(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
+                         explorerEnabled: Boolean = CorgiExplorer.equipped(pet),
+                         coquetteEnabled: Boolean = GingerCoquette.equipped(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
             val folder: String = PetStageVisuals.assetFolder(pet, stage)
             // Only the reviewed supplemental pack may extend Corgi's original bank.
             if (pet == PetType.CORGI && "corgi_motion_v2.json" !in context.assets.list(folder).orEmpty())
@@ -552,7 +588,8 @@ class HomeLocomotion private constructor(
                 else -> 2
             }
             val look: ExplorerArt? = PetStageVisuals.explorer(context.assets, pet, stage, explorerEnabled)
-            val bitmap: Bitmap = look?.motion?.first() ?: requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
+            val dress: CoquetteArt? = if (pet == PetType.GINGER && coquetteEnabled) GingerCoquette.load(context.assets, stage) else null
+            val bitmap: Bitmap = dress?.motion?.first() ?: look?.motion?.first() ?: requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
             val width: Int = if (look == null) bitmap.width / spec.columns else spec.frameWidth
             val height: Int = if (look == null) bitmap.height / spec.rows else spec.frameHeight
             fun choose(vararg ids: String): PetClipSpec = ids.firstNotNullOfOrNull { spec.clip(it) } ?: spec.clips.first()
@@ -595,6 +632,16 @@ class HomeLocomotion private constructor(
             val withWake: Map<String, PetClipSpec> = selected + ("sleep" to sleep) + ("wake" to (spec.clip("wake") ?: sleep.copy(id = "wake", frames = sleep.frames.reversed(), loop = false)))
             val anchor: PointF? = if (json.optJSONObject("renderHints")?.optBoolean("preserveFrameAnchors") == true)
                 spec.pivot?.let { PointF(it.x * width.toFloat() / spec.frameWidth, it.y * height.toFloat() / spec.frameHeight) } else null
+            if (dress != null) {
+                val runtime = dress.runtimeSpec(spec)
+                return@withContext HomeLocomotion(pet, dress.motion.map { it to Rect(0, 0, it.width, it.height) },
+                    withWake, true, anchor = PointF(CoquetteArt.SIDE / 2f, CoquetteArt.FLOOR.toFloat()),
+                    cellScale = GingerArtworkScale.CELL, frameScales = dress.motion.indices.map { GingerArtworkScale.frame(it) },
+                    gingerIdle = dress.createIdle(stage), coquette = dress,
+                    body = BodyLanguage.load(pet, stage, runtime, bitmap, cells = dress.motion),
+                    usesGingerPostures = true, usesGingerRest = stage == PetStage.ADULT, usesGingerTurnPack = true,
+                    referenceBounds = dress.motion.map { Rect(0, 0, it.width, it.height) })
+            }
             if (pet == PetType.CORGI) {
                 require(spec.frameCount == 20 || spec.frameCount == 23) { "Unsupported Corgi posture pack" }
                 return@withContext HomeLocomotion(pet, corgiCells(bitmap, spec, look?.motion), withWake, false,

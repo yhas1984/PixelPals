@@ -1,4 +1,11 @@
 <resources>
+    <string name="look_return">Back to %1$s</string>
+    <string name="coquette_title">Ginger Coquette</string>
+    <string name="coquette_description">Pink dress with an embroidered daisy, satin bow and golden heart.</string>
+    <string name="coquette_look">Coquette</string>
+    <string name="coquette_both">One purchase covers baby and adult Ginger.</string>
+    <string name="coquette_sit">Sit</string>
+    <string name="coquette_adult">Adult</string>
     <string name="explorer_title">Explorer Corgi</string>
     <string name="explorer_looks">Outfits</string>
     <string name="explorer_description">Round glasses and a trail vest for both baby and adult Corgi.</string>
@@ -19,8 +26,8 @@
     <string name="explorer_hint">Tints and floating extras pause while you wear this outfit. Auras stay on.</string>
     <string name="explorer_buy">Buy for %1$d coins</string>
     <plurals name="explorer_confirm">
-        <item quantity="one">Add Explorer Corgi to your wardrobe for %1$d coins? You will have 1 coin left. You can equip it whenever you like.</item>
-        <item quantity="other">Add Explorer Corgi to your wardrobe for %1$d coins? You will have %2$d coins left. You can equip it whenever you like.</item>
+        <item quantity="one">Add %3$s to your wardrobe for %1$d coins? You will have 1 coin left. You can equip it whenever you like.</item>
+        <item quantity="other">Add %3$s to your wardrobe for %1$d coins? You will have %2$d coins left. You can equip it whenever you like.</item>
     </plurals>
     <plurals name="explorer_balance">
         <item quantity="one">Balance · 1 coin</item>
@@ -32,7 +39,7 @@
     </plurals>
     <string name="explorer_close">Close</string>
     <string name="explorer_retry">Try again</string>
-    <string name="explorer_paused">Saved · Paused by Explorer</string>
+    <string name="explorer_paused">Saved · Paused by outfit</string>
     <string name="explorer_active">Equipped in Home and on the desktop</string>
     <string name="explorer_yes">Confirm</string>
 </resources>

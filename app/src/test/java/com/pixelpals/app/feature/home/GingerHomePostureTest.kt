@@ -5,6 +5,29 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GingerHomePostureTest {
+    @Test fun changingTheKittenLookDuringATurnPreservesHeadingAndProgress() {
+        for (left in listOf(true, false)) for (afterCommit in listOf(true, false)) {
+            val actor = CompanionMotion(gingerPostures = true)
+            actor.finishExcursion(left)
+            actor.context = CompanionIntentContext(hasToy = true)
+            actor.beginIntent(CompanionIntent.PLAY)
+            fun tick(dt: Float) = actor.advance(dt, if (left) 860f else 140f, 650f, 1f, 0, toyFacesLeft = !left)
+            tick(0f)
+            repeat(if (afterCommit) 3 else 1) { tick(.09f) }
+            val elapsed = actor.turnElapsed
+            assertTrue(actor.isTurning)
+            actor.retimeTurn(.50f, .30f)
+            assertEquals(if (afterCommit) .40f else .15f, actor.turnElapsed, .001f)
+            tick(0f)
+            assertEquals(left xor afterCommit, actor.isFacingLeft)
+            actor.retimeTurn(.36f, .18f)
+            assertEquals(elapsed, actor.turnElapsed, .001f)
+            repeat(3) { tick(.095f) }
+            assertFalse(actor.isTurning)
+            assertEquals(!left, actor.isFacingLeft)
+        }
+    }
+
     @Test fun observeFromGreetingRemainsSeatedAndBothRoutesPlantBeforeMovingAndPlaying() {
         for (fps in listOf(30, 60, 120)) for (target in listOf(240f, 760f)) {
             val motion = CompanionMotion(gingerPostures = true)

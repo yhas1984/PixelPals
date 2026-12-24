@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ginger Coquette · Vestuario de PixelPals</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#452634;background:#fbf4ef;font:15px/1.45 system-ui,sans-serif}
+main{width:min(1140px,94%);margin:26px auto}
+header,nav,footer,.title,fieldset{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,footer,.title,nav{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font:normal clamp(38px,5vw,56px)/1.14 Georgia,serif;letter-spacing:-.04em;margin:4px 0}
+h1 i,small{color:#a03955}
+small,h2{font:bold 12px system-ui;letter-spacing:.13em;text-transform:uppercase}
+.price{padding:10px 20px;background:#ffe4df;border:1px solid #efc5bb;border-radius:20px;text-align:center;color:#812540;font-size:13px}
+.price strong{font: bold 22px Georgia,serif;display:block;margin-bottom:3px}
+nav{margin:18px 0}
+fieldset{border:0;padding:4px;gap:2px;background:#f0e2e0;border-radius:14px;margin:0;min-width:0}
+button{color:inherit;cursor:pointer;border:none;background:none;border-radius:10px;font:600 14px system-ui;padding:9px 13px}
+button[aria-pressed=true]{color:white;background:#913452}
+button:focus-visible,button:hover{outline:2px solid #953956;outline-offset:1px}
+.pane{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+article{background:#fffcfa;border:1px solid #e8d5cf;border-radius:17px;overflow:hidden}
+.title{padding:9px 14px;font-size:13px}
+.title span,footer{font-size:13px;color:#785b63}
+.stage{display:flex;align-items:end;justify-content:space-evenly;position:relative;background:#272538;aspect-ratio:1.9;overflow:hidden;padding-bottom:3%}
+body[data-bg=claro] .stage{background:white}
+body[data-bg=hogar] .stage{background:#e8c195 url(../../../app/src/main/assets/home3d/backdrops/ginger_cozy.webp) center 84%/cover}
+.sprite{width:47%;flex:none;aspect-ratio:1;background-size:300% 200%;background-repeat:no-repeat;background-position:var(--x) var(--y)}
+.bebe{width:32.9%;background-image:url(coquette-bebe.png)}
+.adulta{background-image:url(coquette-adulta.png)}
+.bebe.old{background-image:url(base-bebe.png)}
+.adulta.old{background-image:url(base-adulta.png)}
+[data-mode=par] .pane .sprite{width:47%}
+.ages{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-size:12px;color:#67454d;padding:5px 0}
+footer{padding:14px 0;border-top:1px solid #e5ccc5;margin-top:18px}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:bold}
+.zoom{display:grid;grid-template-columns:1fr 1fr}
+.zoom .stage{aspect-ratio:1;padding:0}
+.zoom .sprite{width:100%}
+select{font:inherit;padding:5px;margin:10px 0;color:inherit}
+@media(max-width:930px){.pane{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.pane{grid-template-columns:1fr}button{padding:9px;font-size:13px}h2{font-size:11px}}
+</style>
+<body data-bg="oscuro" data-mode="look" data-age="bebe">
+<main>
+<header><div><small>PixelPals &nbsp; / &nbsp; Vestuario &nbsp; · &nbsp; Fase 01</small>
+<h1>Ginger <i>Coquette</i></h1><p>Lazo de satén, vestido rosa y un corazón dorado.</p></div>
+<div class="price"><strong>200 monedas</strong>Precio propuesto · Ambas edades</div></header>
+<nav>
+<fieldset aria-label="Comparar" data-key="mode"><button value="look">Coquette</button><button value="original">Original</button><button value="par">Antes y después</button></fieldset>
+<fieldset aria-label="Etapa" data-key="age"><button value="bebe">Bebé</button><button value="adulta">Adulta</button></fieldset>
+<fieldset aria-label="Fondo" data-key="bg"><button value="oscuro">Oscuro</button><button value="claro">Claro</button><button value="hogar">Hogar</button></fieldset>
+</nav>
+<div class="pane"></div>
+<details><summary>Inspeccionar una pose ampliada</summary>
+<label>Etapa y pose <select></select></label>
+<div class="zoom"></div><div class="ages"><b>Original</b><b>Coquette</b></div></details>
+<footer><span id="note"></span><span>Estudio estático · Sin compras activas</span></footer>
+</main>
+<script>
+const poses=['Sentada','Aseo','De pie','Marcha','Salto','Descanso'];
+const ids=['M0','M1','M18','M4','M12'];
+const ages={bebe:'Bebé',adulta:'Adulta'};
+const settings=document.body.dataset, params=new URLSearchParams(location.search);
+for(const key of ['bg','mode','age']){
+ const value=params.get(key);
+ if([...document.querySelectorAll('[data-key='+key+'] button')].some(b=>b.value===value))settings[key]=value;
+}
+function sprite(age,i,original=false){
+ return '<div class="sprite '+age+(original?' old':'')+'" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*100+'%" role="img" aria-label="Ginger '+ages[age]+' · '+poses[i]+(original?' original':' Coquette')+'"></div>'
+}
+function draw(){
+ const par=settings.mode==='par',old=settings.mode==='original';
+ document.querySelector('[data-key=age]').style.display=par?'flex':'none';
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.value===settings[b.parentNode.dataset.key])));
+ document.querySelector('.pane').innerHTML=poses.map((name,i)=>
+ '<article><div class="title"><h2>'+name+'</h2><span>'+(ids[i]||(!par?'M2 / M21':settings.age==='bebe'?'M2':'M21'))+'</span></div><div class="stage">'+
+ (par?sprite(settings.age,i,true)+sprite(settings.age,i):sprite('bebe',i,old)+sprite('adulta',i,old))+
+ '</div><div class="ages">'+(par?'<span>Original</span><b>Coquette</b>':'<span>Bebé</span><span>Adulta</span>')+'</div></article>').join('');
+ document.querySelector('#note').textContent=par?'Comparación a igual escala · '+ages[settings.age]:'Escala relativa de las celdas · Bebé 70 % y adulta 100 %';
+}
+const select=document.querySelector('select');
+for(const [age,label] of Object.entries(ages)) poses.forEach((name,i)=>select.add(new Option(label+' · '+name,age+'-'+i)));
+function zoom(){
+ const [age,index]=select.value.split('-');
+ document.querySelector('.zoom').innerHTML=[true,false].map(old=>'<div class="stage">'+sprite(age,+index,old)+'</div>').join('');
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{settings[b.parentNode.dataset.key]=b.value;draw()});
+select.value='bebe-1';select.onchange=zoom;draw();zoom();
+</script>
+</body></html>

@@ -1051,6 +1051,22 @@ class HomeSceneView(context: Context) : View(context) {
         return true
     }
 
+    internal val coquetteArt: com.pixelpals.app.core.visuals.CoquetteArt? get() = locomotion?.coquette
+
+    internal suspend fun switchCoquette(enabled: Boolean, canApply: () -> Boolean): Boolean {
+        if (pet != PetType.GINGER || loadingPet || !isPetLoaded) return false
+        val request: Int = ++lookRequest
+        val generation: Int = loadGeneration
+        val stage: PetStage = currentStage
+        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, coquetteEnabled = enabled)
+        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
+            pet != PetType.GINGER || currentStage != stage || !canApply() || (next.coquette != null) != enabled) return false
+        motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
+        locomotion = next
+        invalidate()
+        return true
+    }
+
     /** Hides stale vector/old art while a pet scene is loading. */
     internal fun beginLoad(): Unit {
         clearInvitation()
@@ -1977,7 +1993,7 @@ class HomeSceneView(context: Context) : View(context) {
             contactShadow.draw(canvas, x, floor, radius * (1f - elevation * .28f), size * .061f, density)
         }
         paint.color = Color.WHITE
-        val allowExtras = sprites.explorer == null || previewCosmetics
+        val allowExtras = (sprites.explorer == null && sprites.coquette == null) || previewCosmetics
         paint.colorFilter = cosmeticFilter?.takeIf { allowExtras } ?: if (night && !restPreview) palette.moonlight else palette.daylight
         canvas.save()
         canvas.translate(0f, -lift)
