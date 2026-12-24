@@ -524,7 +524,7 @@
           "en": "Its well-being,\nat a glance"
         },
         "screenshot": "/screenshots/android/tablet-7/{locale}/08.png",
-        "focusY": 16,
+        "focusY": 0,
         "inverted": true,
         "transforms": {
           "caption": {
