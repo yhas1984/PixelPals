@@ -1,26 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
     android:background="@drawable/bg_card"
-    android:orientation="vertical"
     android:padding="14dp">
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:id="@+id/extraDetails"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/txtCosmeticEmoji"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minWidth="48dp"
-            android:minHeight="48dp"
-            android:gravity="center"
-            android:textSize="30sp" />
+        <com.pixelpals.app.feature.store.ExtraPortrait
+            android:id="@+id/extraPortrait"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -51,7 +53,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="@color/price_text"
-                android:drawableStart="@drawable/ic_coin"
                 android:drawablePadding="6dp"
                 android:drawableTint="@color/price_text"
                 android:textSize="14sp"
@@ -63,23 +64,32 @@
 
     <Button
         android:id="@+id/btnCosmeticPreview"
-        android:layout_width="match_parent"
+        app:layout_constraintTop_toBottomOf="@id/extraDetails"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/btnCosmeticAction"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        android:layout_marginEnd="4dp"
+        android:paddingHorizontal="6dp"
         android:backgroundTint="@color/surface_tinted"
         android:minHeight="48dp"
-        android:text="@string/store_preview_cosmetic"
+        android:text="@string/extra_try"
         android:textAllCaps="false"
         android:textColor="@color/text_primary" />
 
     <Button
         android:id="@+id/btnCosmeticAction"
-        android:layout_width="match_parent"
+        app:layout_constraintTop_toBottomOf="@id/extraDetails"
+        app:layout_constraintStart_toEndOf="@id/btnCosmeticPreview"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
         android:layout_marginTop="10dp"
+        android:paddingHorizontal="6dp"
         android:backgroundTint="@color/golden_accent"
         android:minHeight="48dp"
-        android:text="@string/store_buy_with_coins"
         android:textAllCaps="false"
         android:textColor="@color/on_golden" />
-</LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

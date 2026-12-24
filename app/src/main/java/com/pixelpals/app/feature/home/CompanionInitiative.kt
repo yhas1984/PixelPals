@@ -9,6 +9,7 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.core.motion.DefaultPetRandom
 import com.pixelpals.app.core.motion.PetRandom
+import com.pixelpals.app.core.motion.SpecialKind
 import com.pixelpals.app.core.runtime.PetBondStage
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
@@ -283,6 +284,7 @@ internal class CompanionInitiative(
                 }
                 active = Invitation.GAME
                 isSharedRoutine = ticket.familiar
+                isRediscovery = ticket.rediscovery
                 expiresAt = ticket.deadline
                 story = PlayStory(ticket)
                 if (ticket.ritualBall) ritual = CompanionRitual.BALL
@@ -293,6 +295,8 @@ internal class CompanionInitiative(
         visibleSeconds += delta.coerceIn(0f, .1f)
         if (!canStart || visibleSeconds < WARMUP_SECONDS) return
         val now = clock()
+        // A second host must not spend a ritual or rediscovery before it owns the game.
+        if (surface != null && !memory.stories.available(pet, now)) return
         val current = visit?.takeIf { it.pet == pet }
         val personality = current?.personality ?: LearnedPersonality.initial
         val growth: EmotionalGrowth? = current?.growth()
@@ -336,8 +340,8 @@ internal class CompanionInitiative(
                 if (special.kind == SpecialKind.REDISCOVER) {
                     memory.offer(pet, status.bond, now, Invitation.GAME, personality, growth, fixed = true) ?: return
                     isRediscovery = true
-                    active = Invitation.GAME
-                    expiresAt = now + RESPONSE_MS
+                    beginOffer(Invitation.GAME, now, surface, storyAvailable)
+                    if (active == null) return
                 } else if (!memory.reserveGesture(pet, now)) return
                 current.showSpecial(special)
                 return
@@ -363,7 +367,7 @@ internal class CompanionInitiative(
     private fun beginOffer(offer: Invitation, now: Long, surface: CareSceneOrigin?, available: Boolean) {
         if (offer == Invitation.GAME && surface != null && available) {
             val ticket = memory.stories.begin(pet, surface, now, isSharedRoutine,
-                ritual == CompanionRitual.BALL) ?: return reset()
+                ritual == CompanionRitual.BALL, isRediscovery) ?: return reset()
             story = PlayStory(ticket)
         }
         active = offer

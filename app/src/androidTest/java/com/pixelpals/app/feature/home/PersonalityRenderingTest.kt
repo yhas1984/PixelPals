@@ -152,7 +152,65 @@ class PersonalityRenderingTest {
                 panel.render(PetType.GINGER, LearnedPersonality.initial)
                 assertEquals(View.GONE, details.visibility)
                 panel.render(PetType.TARO, LearnedPersonality.initial)
-                assertEquals(View.GONE, panel.visibility)
+                assertEquals(View.VISIBLE, panel.visibility)
+                assertEquals(View.GONE, details.visibility)
+                val taro = LearnedPersonality.derive(PetType.TARO, history(PetType.TARO, "PLAY"), System.currentTimeMillis())
+                panel.render(PetType.TARO, taro)
+                panel.toggle().performClick()
+                assertEquals(View.VISIBLE, details.visibility)
+                assertTrue(details.text.contains(local.getString(com.pixelpals.app.R.string.nature_other_play)))
+            }
+        }
+    }
+
+    @Test fun diaryAndChildhoodRemainDistinctInBothLanguages() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            for (language in listOf("es", "en")) {
+                val local = IsolatedHomeContext(context.createConfigurationContext(Configuration(context.resources.configuration).apply {
+                    setLocale(Locale.forLanguageTag(language))
+                }))
+                val width = HomeUi.dp(local, 324)
+                val space = HomeUi.dp(local, 8)
+                val panels = mutableListOf<PersonalityView>()
+                val store = PetGrowthStore(local)
+                val now = System.currentTimeMillis()
+                try {
+                    for ((index, pet) in PetType.entries.withIndex()) {
+                        val childhood = ChildhoodActivity.entries[index % 3]
+                        val recent = ChildhoodActivity.entries[(index + 1) % 3]
+                        check(store.beginBaby(pet, now - 30 * 86_400_000L))
+                        check(store.completeEvolution(pet, now - 12 * 86_400_000L, childhood))
+                        val profile = LearnedPersonality.derive(pet, history(pet, recent.name), now)
+                        val panel = PersonalityView(local)
+                        panel.render(pet, profile)
+                        panel.toggle().performClick()
+                        panel.position(width)
+                        val memory = panel.getChildAt(4) as TextView
+                        assertEquals(View.VISIBLE, memory.visibility)
+                        assertTrue(memory.text.contains(local.getString(com.pixelpals.app.R.string.childhood_title)))
+                        assertEquals(recent.name, profile.temperament.gesture?.name)
+                        assertEquals(childhood, store.childhood(pet))
+                        for (child in listOf(1, 3, 4)) {
+                            val text = panel.getChildAt(child) as TextView
+                            assertTrue(text.visibility == View.VISIBLE && text.text.isNotBlank())
+                            assertEquals(text.text.length, text.layout.getLineEnd(text.lineCount - 1))
+                            assertEquals(0, text.layout.getEllipsisCount(text.lineCount - 1))
+                        }
+                        if (pet !in pets && panels.size < 3) panels.add(panel)
+                    }
+                    val bitmap = Bitmap.createBitmap((width + space) * 3 + space,
+                        panels.maxOf { it.height } + space * 2, Bitmap.Config.ARGB_8888)
+                    try {
+                        bitmap.eraseColor(Color.rgb(31, 35, 54))
+                        val canvas = Canvas(bitmap)
+                        canvas.translate(space.toFloat(), space.toFloat())
+                        for (panel in panels) {
+                            panel.draw(canvas)
+                            canvas.translate((width + space).toFloat(), 0f)
+                        }
+                        bitmap.save("panels-$language.png")
+                    } finally { bitmap.recycle() }
+                } finally { local.clearPreferences() }
             }
         }
     }

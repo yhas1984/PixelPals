@@ -8,6 +8,7 @@ import kotlin.math.*
 class HomeScenePainter {
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path: Path = Path()
+    private val contactShadow = ContactShadow()
     private val habitat = PetHabitatPainter()
     private val careProps = com.pixelpals.app.feature.care.CarePropPainter()
     private var gradient: LinearGradient? = null
@@ -33,6 +34,8 @@ class HomeScenePainter {
             gradientColors = top to bottom
         }
         paint.color = Color.WHITE
+        // An earlier translucent highlight must not change the opacity of the next sky.
+        paint.alpha = 255
         paint.shader = gradient
         canvas.drawRect(0f, 0f, 1000f, 760f, paint); paint.shader = null
         if (environment == HomeEnvironment.COZY) drawRoom(canvas, night) else drawLandscape(canvas, night)
@@ -109,7 +112,7 @@ class HomeScenePainter {
         careProps.toyRotation = toyRotation
         // Taro's starter toy delegates the complete decoration, including its shadow.
         if (item.id != "ball" || pet != com.pixelpals.app.core.domain.PetType.TARO)
-            oval(canvas, 0x22736C54, 8f, 83f, 86f, 13f)
+            contactShadow.draw(canvas, 50f, 89f, 48f, 9f, .64f)
         when {
             item.id == "ball" -> careProps.draw(canvas,
                 com.pixelpals.app.core.care.scene.CareSceneAction.PLAY, 50f, 60f, 67f, pet = pet)
@@ -137,12 +140,22 @@ class HomeScenePainter {
             }
             DecorationKind.TOY -> {
                 if (item.id == "pinwheel") {
-                    box(canvas, 0xFFA78365.toInt(), 48f, 37f, 4f, 52f, 1f)
-                    for (i: Int in 0..3) {
-                        canvas.save(); canvas.rotate(i * 90f + toyRotation, 50f, 35f)
-                        path.reset(); path.moveTo(50f, 35f); path.lineTo(20f, 8f); path.lineTo(20f, 35f); path.close()
-                        paint.color = if (i % 2 == 0) color else 0xFFE4C486.toInt(); canvas.drawPath(path, paint); canvas.restore()
+                    // The rotating tips need clearance above the pivot in the small care tray too.
+                    box(canvas, 0xFFA78365.toInt(), 48f, 40f, 4f, 49f, 1f)
+                    for (i in 0..3) {
+                        canvas.save()
+                        canvas.rotate(i * 90f + toyRotation, 50f, 40f)
+                        path.reset()
+                        path.moveTo(50f, 40f)
+                        path.lineTo(28f, 20f)
+                        path.lineTo(28f, 40f)
+                        path.close()
+                        paint.color = if (i % 2 == 0) color else 0xFFE4C486.toInt()
+                        canvas.drawPath(path, paint)
+                        canvas.restore()
                     }
+                    oval(canvas, 0xff94614a.toInt(), 46f, 36f, 8f, 8f)
+                    oval(canvas, 0xffffe7aa.toInt(), 47f, 37f, 6f, 6f)
                 } else if (item.id == "star_toy") drawStar(canvas, color, 50f, 57f, 30f)
                 else {
                     oval(canvas, color, 25f, 34f, 52f, 52f)

@@ -26,7 +26,17 @@ class DecorationPreview(context: Context, private val item: Decoration, private 
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val loadGeneration: AtomicInteger = AtomicInteger(0)
     private var art: Bitmap? = null
-    init { contentDescription = DecorationPresentation.title(context, item, pet); minimumHeight = HomeUi.dp(context, 150) }
+    init {
+        contentDescription = DecorationPresentation.title(context, item, pet)
+        minimumHeight = HomeUi.dp(context, 150)
+        val base = androidx.core.content.ContextCompat.getColor(context, R.color.surface_subtle)
+        val accent = com.pixelpals.app.core.visuals.CompanionPalette.forPet(pet,
+            com.pixelpals.app.core.stage.PetStageRegistry.stageOf(pet)).accent
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(base, androidx.core.graphics.ColorUtils.blendARGB(base, accent, .20f))
+        ).apply { cornerRadius = HomeUi.dp(context, 16).toFloat() }
+    }
     init {
         val generation: Int = loadGeneration.incrementAndGet()
         scope.launch {

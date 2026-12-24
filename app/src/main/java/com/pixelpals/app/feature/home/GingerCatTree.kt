@@ -10,7 +10,7 @@ internal object GingerCatTree {
     const val TAKEOFF_X = 380f
     const val LOW_X = 189f
     const val LOW_Y = 525f
-    const val MID_X = 184f
+    const val MID_X = 222f
     const val MID_Y = 430f
     const val TOP_X = 132f
     const val TOP_Y = 298f

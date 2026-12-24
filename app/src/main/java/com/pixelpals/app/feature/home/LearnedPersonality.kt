@@ -2,6 +2,7 @@ package com.pixelpals.app.feature.home
 
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
+import com.pixelpals.app.core.motion.IdleActivity
 import com.pixelpals.app.database.CompanionJournalEntity
 import java.time.Instant
 import java.time.ZoneId
@@ -19,6 +20,12 @@ internal data class LearnedPersonality(
     val affection: Float,
     val calm: Float,
 ) {
+    val preferredActivity: IdleActivity? get() = when (temperament) {
+        Temperament.PLAYFUL -> IdleActivity.OUTING
+        Temperament.AFFECTIONATE -> IdleActivity.CONNECT
+        Temperament.CALM -> IdleActivity.RELAX
+        else -> null
+    }
     val established: Boolean get() = temperament != Temperament.DEVELOPING
     val strength: Float get() = if (established) (days / 7f).coerceAtMost(1f) else 0f
 
@@ -54,7 +61,7 @@ internal data class LearnedPersonality(
          * Use active days so a break never erases a pet's character. */
         fun derive(pet: PetType, history: List<CompanionJournalEntity>, now: Long,
                    zone: ZoneId = ZoneId.systemDefault()): LearnedPersonality {
-            if (!CompanionBond.supports(pet) || history.isEmpty()) return initial
+            if (history.isEmpty()) return initial
             val id = pet.name.lowercase()
             val days = sortedMapOf<Long, MutableSet<BondMoment>>(reverseOrder())
             for (event in history) {

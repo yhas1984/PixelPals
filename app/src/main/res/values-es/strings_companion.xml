@@ -67,6 +67,7 @@
         <item quantity="other">Favorito: %1$s · %2$d juegos compartidos</item>
     </plurals>
     <string name="home_needs">Comida %1$d · Energía %2$d · Higiene %3$d · Vínculo %4$d</string>
+    <string name="home_need_level">%1$s  %2$d</string>
     <string name="home_loading">Preparando tu hogar…</string>
     <string name="home_error">No se ha podido guardar o cargar este cambio. Inténtalo de nuevo.</string>
     <string name="home_retry">Reintentar</string>

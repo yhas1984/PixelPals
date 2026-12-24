@@ -5,6 +5,9 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PathMeasure
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.PauseGesture
+import com.pixelpals.app.core.motion.SpecialKind
+import com.pixelpals.app.feature.home.InstinctExpression
 import com.pixelpals.app.feature.home.ContextReactions
 import kotlin.math.cos
 import kotlin.math.sin
@@ -54,6 +57,110 @@ internal object SpecialMomentPainter {
         }
         canvas.restore()
         if (reaction.isAnniversary) drawConfetti(canvas, x, y, size, t, scale)
+    }
+
+    /** Remain upright when the body follows a wall or a web. Time belongs to the current pose. */
+    fun drawInstinct(canvas: Canvas, pet: PetType, x: Float, y: Float, size: Float,
+                     expression: InstinctExpression?, pause: PauseGesture?, desktop: Boolean = false) {
+        val special = expression?.effect?.special ?: pause?.accent?.special ?: return
+        val t = expression?.progress ?: pause?.momentProgress ?: return
+        val scale = minOf(t * 6f, (1f - t) * 5f, 1f)
+        if (scale <= 0f || size <= 0f) return
+        // Moki rests high against the wall. Keep the badge below the tail, clear of the face.
+        val below = desktop && pet == PetType.MOKI
+        val web = pet == PetType.TELA
+        val sign = if (pet == PetType.MOKI || web) -1f else 1f
+        val rise = sin(t * 3.14159f)
+        val unit = size * (if (web) .15f else .118f) * scale * (1f + .06f * sin(t * 16f))
+        val offsetY = if (below) .39f - rise * .05f else (if (web) -.34f else -.27f) - rise * .085f
+        canvas.save()
+        canvas.translate(x + sign * .38f * size, y + size * offsetY)
+        canvas.scale(unit, unit)
+        canvas.rotate(sign * (9f + 6f * sin(t * 6f)))
+        paint.style = Paint.Style.FILL
+        paint.color = 0xff613352.toInt()
+        canvas.drawPath(heart, paint)
+        canvas.scale(.89f, .89f)
+        paint.color = when (special) {
+            SpecialKind.ANNIVERSARY -> 0xffffce58.toInt()
+            SpecialKind.AFFECTION -> 0xffff7897.toInt()
+            SpecialKind.REDISCOVER -> 0xff67e4d8.toInt()
+        }
+        canvas.drawPath(heart, paint)
+        canvas.scale(.87f, .87f)
+        paint.color = 0xff623248.toInt()
+        canvas.drawPath(heart, paint)
+        canvas.translate(0f, -.10f)
+        drawEmblem(canvas, pet, t)
+        canvas.restore()
+        if (special == SpecialKind.ANNIVERSARY) drawConfetti(canvas, x, y, size, t, scale)
+    }
+
+    private fun drawEmblem(canvas: Canvas, pet: PetType, t: Float) {
+        paint.color = 0xfffff4d0.toInt()
+        paint.strokeWidth = .105f
+        when (pet) {
+            PetType.MOKI -> {
+                val wing = .27f + .08f * sin(t * 26f)
+                canvas.drawOval(-.56f, -wing, -.06f, .03f, paint)
+                canvas.drawOval(.06f, -wing, .56f, .03f, paint)
+                canvas.drawOval(-.13f, -.17f, .13f, .35f, paint)
+            }
+            PetType.TARO -> {
+                canvas.rotate(t * 175f)
+                repeat(4) {
+                    canvas.drawOval(-.05f, -.53f, .22f, 0f, paint)
+                    canvas.rotate(90f)
+                }
+                canvas.drawCircle(0f, 0f, .1f, paint)
+            }
+            PetType.PATITO -> {
+                canvas.drawOval(-.5f, -.03f, .41f, .32f, paint)
+                canvas.drawCircle(.19f, -.16f, .22f, paint)
+                canvas.drawOval(.31f, -.19f, .58f, -.08f, paint)
+                paint.color = 0xff623248.toInt()
+                canvas.drawCircle(.24f, -.21f, .054f, paint)
+            }
+            PetType.BLOOP -> {
+                paint.style = Paint.Style.STROKE
+                canvas.drawCircle(-.18f, .04f, .27f, paint)
+                canvas.drawCircle(.27f, -.24f, .16f, paint)
+                canvas.drawCircle(.29f, .19f, .078f, paint)
+            }
+            PetType.ANGEL -> {
+                paint.style = Paint.Style.STROKE
+                canvas.drawOval(-.5f, -.25f, .5f, .14f, paint)
+            }
+            PetType.DIABLILLO -> {
+                canvas.scale(.66f, .66f)
+                canvas.drawPath(glow, paint)
+                canvas.rotate(45f)
+                canvas.scale(.7f, .7f)
+                canvas.drawPath(glow, paint)
+            }
+            PetType.YUKI, PetType.TELA -> {
+                if (pet == PetType.TELA) {
+                    paint.style = Paint.Style.STROKE
+                    canvas.drawCircle(0f, 0f, .32f, paint)
+                }
+                repeat(if (pet == PetType.TELA) 8 else 6) {
+                    canvas.drawLine(0f, 0f, 0f, -.49f, paint)
+                    if (pet == PetType.YUKI) {
+                        canvas.drawLine(0f, -.32f, .13f, -.39f, paint)
+                        canvas.drawLine(0f, -.32f, -.13f, -.39f, paint)
+                    }
+                    canvas.rotate(if (pet == PetType.TELA) 45f else 60f)
+                }
+            }
+            PetType.MENTA -> {
+                canvas.rotate(-32f)
+                canvas.drawOval(-.49f, -.26f, .51f, .26f, paint)
+                paint.color = 0xff623248.toInt()
+                canvas.drawLine(-.48f, 0f, .18f, 0f, paint)
+            }
+            else -> Unit
+        }
+        paint.style = Paint.Style.FILL
     }
 
     private fun drawPaw(canvas: Canvas, progress: Float): Unit {

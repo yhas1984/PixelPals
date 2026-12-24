@@ -1,7 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout android:orientation="vertical" xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="4dp">
+        <Button
+            android:id="@+id/extraCategory"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingHorizontal="6dp"
+            android:layout_marginEnd="4dp"
+            android:backgroundTint="@color/surface_tinted"
+            android:textColor="@color/text_primary"
+            android:textAllCaps="false"
+            android:minHeight="48dp" />
+        <Button
+            android:id="@+id/extraCollection"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingHorizontal="6dp"
+            android:layout_marginStart="4dp"
+            android:backgroundTint="@color/surface_tinted"
+            android:textColor="@color/text_primary"
+            android:textAllCaps="false"
+            android:minHeight="48dp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/storeList"
@@ -9,7 +44,7 @@
         android:layout_height="match_parent"
         android:clipToPadding="false"
         android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
+        android:paddingTop="0dp"
         android:paddingBottom="20dp"
         android:scrollbars="vertical" />
 
@@ -34,8 +69,10 @@
         <Button
             android:id="@+id/storeEmptyAction"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:layout_marginTop="16dp"
             android:textAllCaps="false" />
     </LinearLayout>
-</FrameLayout>
+    </FrameLayout>
+</LinearLayout>

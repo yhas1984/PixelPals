@@ -60,13 +60,16 @@ internal class InstinctExpression(
         else -> error("No instinct poses for $pet")
     }
 
-    private val step = when (cue) {
+    private val step = if (effect.special != null) {
+        (if (baby) 2.6f else 2.25f) / poses.size
+    } else when (cue) {
         CompanionEmotion.SERENE -> .54f
         CompanionEmotion.CLOSE -> .30f + effect.strength * .12f
         CompanionEmotion.CURIOUS -> .38f
         CompanionEmotion.EXCITED -> .31f - effect.strength * .13f
     } * (if (baby) 1.12f else 1f)
     private var seconds = 0f
+    val progress: Float get() = (seconds / (step * poses.size)).coerceIn(0f, 1f)
     val frame: Int get() = poses[(seconds / step).toInt().coerceAtMost(poses.lastIndex)]
 
     val facesLeft: Boolean get() = FlightGesture.facesLeft(pet, frame)

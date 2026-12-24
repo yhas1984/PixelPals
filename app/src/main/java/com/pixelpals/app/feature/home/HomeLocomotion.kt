@@ -92,6 +92,23 @@ class HomeLocomotion private constructor(
     private val sourceOrb: PointF = PointF()
     private val standingCell = RectF()
 
+    internal fun drawEncounter(canvas: Canvas, paint: Paint, target: RectF, motion: CompanionMotion,
+                               cue: HabitatEncounter, seconds: Float, bond: Int) {
+        canvas.save()
+        val pivot = if (pet == PetType.TELA) target.centerY() else target.bottom
+        canvas.rotate(cue.tilt, target.centerX(), pivot)
+        val frame = cue.frame
+        if (frame != null) {
+            if (FlightGesture.facesLeft(pet, frame)) canvas.scale(-1f, 1f, target.centerX(), target.centerY())
+            sprites.draw(canvas, paint, target, frame)
+        } else {
+            val clip = requireNotNull(cue.clip)
+            draw(canvas, paint, target, motion, false, clip, cue.posePhase * clipDurationSeconds(clip),
+                effectSeconds = seconds, bond = bond)
+        }
+        canvas.restore()
+    }
+
     internal fun drawInstinct(canvas: Canvas, paint: Paint, target: RectF, action: HomeInstinct, webAngle: Float) {
         action.gesture?.let { gesture ->
             sprites.cellBounds(target, gesture.frame, standingCell)

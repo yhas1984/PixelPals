@@ -27,6 +27,35 @@ class HomeScenePauseLifecycleTest {
     @org.junit.After fun restoreMotionPreference(): Unit {
         CompanionPreferences(InstrumentationRegistry.getInstrumentation().targetContext).reducedMotion = originalReducedMotion
     }
+    @Test fun hidingTheParentStopsTheLoopAndShowingItRestartsWithoutManualResume() {
+        ActivityScenario.launch(HomeMotionPreviewActivity::class.java).use { scenario ->
+            lateinit var host: FrameLayout
+            lateinit var room: HomeSceneView
+            scenario.onActivity { activity ->
+                host = FrameLayout(activity)
+                room = HomeSceneView(activity)
+                host.addView(room, FrameLayout.LayoutParams(320, 240))
+                activity.setContentView(host)
+            }
+            try {
+                runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    room.loadPet(PetType.CORGI)
+                } }
+                Thread.sleep(300)
+                assertTrue(running(scenario, room))
+                scenario.onActivity { host.visibility = android.view.View.INVISIBLE }
+                Thread.sleep(300)
+                val frozen = activeTime(scenario, room)
+                assertTrue(!running(scenario, room))
+                Thread.sleep(200)
+                assertEquals(frozen, activeTime(scenario, room))
+                scenario.onActivity { host.visibility = android.view.View.VISIBLE }
+                Thread.sleep(400)
+                assertTrue("Visible scene stayed frozen", activeTime(scenario, room) > frozen)
+            } finally { scenario.onActivity { room.releasePet() } }
+        }
+    }
+
     @Test fun pausedSceneDoesNotAdvanceUntilExplicitResume(): Unit {
         assumeTrue(Build.FINGERPRINT.contains("generic") || Build.MODEL.contains("Emulator") || Build.HARDWARE == "ranchu")
         val instrumentation = InstrumentationRegistry.getInstrumentation()

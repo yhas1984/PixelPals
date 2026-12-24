@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.PetView
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
+import com.pixelpals.app.core.motion.SpecialKind
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.ChildhoodActivity
 import com.pixelpals.app.data.prefs.PetGrowthStore

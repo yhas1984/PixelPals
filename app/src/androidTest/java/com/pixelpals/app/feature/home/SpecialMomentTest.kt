@@ -6,6 +6,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.SpecialKind
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.status.CareAction
@@ -81,6 +83,61 @@ class SpecialMomentTest {
         }
     }
 
+    @Test fun rediscoveryChangesHostWithoutChangingItsDeadlineOrGrantingAnotherOffer() {
+        for (pet in pets) {
+            val session = InvitationMemory()
+            var elapsed = 0L
+            val source = CompanionInitiative(pet, session, { elapsed }, { 14 })
+            val id = pet.name.lowercase()
+            val home = CompanionHomeEntity(id, adoptedAt = time(22))
+            val first = visit(pet).apply {
+                history = listOf(6, 9).map { CompanionJournalEntity("play$it", id, "care", "PLAY", time(it)) }
+            }
+            repeat(210) { source.advance(.1f, status(pet), home, true, first, CareSceneOrigin.ROOM, true) }
+            assertTrue(source.isRediscovery)
+            val ticket = requireNotNull(source.story).ticket
+            source.handOff()
+            source.reset()
+            elapsed += 1000L
+            val target = CompanionInitiative(pet, session, { elapsed }, { 14 })
+            target.advance(.05f, status(pet), home, true, visit(pet), CareSceneOrigin.OVERLAY, true)
+            assertTrue(target.resumedStory && target.isRediscovery)
+            assertEquals(ticket.deadline, target.story?.ticket?.deadline)
+            assertFalse(source.acceptsStory(ticket.id, status(pet)))
+            assertTrue(target.acceptsStory(ticket.id, status(pet)))
+            target.reset()
+            assertNull(visit(pet).chooseSpecial(home, status(pet)))
+        }
+    }
+
+    @Test fun aRestoredGameDoesNotInheritThePreviousHouseholdsSpecials() {
+        val prefs = CompanionPreferences(context)
+        for (pet in PetType.entries) prefs.specialMoments(pet).markShown(SpecialMoment(SpecialKind.AFFECTION), now)
+        prefs.restoreEmotions(emptyList(), now)
+        for (pet in PetType.entries) {
+            val home = CompanionHomeEntity(pet.name.lowercase(), adoptedAt = time(7))
+            assertEquals(SpecialKind.ANNIVERSARY, visit(pet).chooseSpecial(home, status(pet))?.kind)
+        }
+    }
+
+    @Test fun quietMomentsUseOneCalendarAcrossStagesAndWaitForReadiness() {
+        for (pet in PetType.entries.filterNot { it in pets }) {
+            val id = pet.name.lowercase()
+            for (kind in SpecialKind.entries) {
+                val home = CompanionHomeEntity(id, adoptedAt = time(if (kind == SpecialKind.ANNIVERSARY) 7 else 22))
+                val current = visit(pet)
+                if (kind == SpecialKind.REDISCOVER) {
+                    current.history = listOf(6, 9).map { CompanionJournalEntity("play$it", id, "care", "PLAY", time(it)) }
+                }
+                assertNull(current.claimInstinctRecall(PetStage.BABY, 20, home, status(pet)))
+                assertNull(current.claimInstinctRecall(PetStage.BABY, 80, home, status(PetType.CORGI)))
+                assertEquals("$pet", kind, current.claimInstinctRecall(PetStage.BABY, 80, home, status(pet))?.special)
+                assertNull(visit(pet).claimInstinctRecall(PetStage.ADULT, 80, home, status(pet)))
+                context.clearPreferences()
+            }
+        }
+    }
+
     @Test fun learnedRestAndRecentCareTakePriorityAndOtherPetsCannotClaimAGift() {
         val pet = PetType.LUMI
         val home = CompanionHomeEntity("lumi", adoptedAt = time(30))
@@ -88,7 +145,8 @@ class SpecialMomentTest {
         val snapshot = status(pet)
         assertNull(current.chooseSpecial(home.copy(petId = "ginger"), snapshot))
         assertNull(current.chooseSpecial(home.copy(adoptedAt = 0L), snapshot))
-        assertNull(visit(PetType.TARO).chooseSpecial(home.copy(petId = "taro"), status(PetType.TARO)))
+        assertEquals(SpecialMoment(SpecialKind.ANNIVERSARY, 30),
+            visit(PetType.TARO).chooseSpecial(home.copy(petId = "taro"), status(PetType.TARO)))
         now = time(0, 23)
         assertNull(current.chooseSpecial(home, snapshot))
         now = time(0)

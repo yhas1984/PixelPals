@@ -4,7 +4,7 @@
     {
       "id": "tint_golden",
       "displayName": "Brillo Dorado",
-      "description": "Tu pet resplandece con un aura dorada.",
+      "description": "Un tinte cálido con reflejos dorados.",
       "productId": "cos_tint_golden",
       "effect": { "type": "tint", "redScale": 1.25, "greenScale": 1.05, "blueScale": 0.65 },
       "coinPrice": 40
@@ -36,7 +36,7 @@
     {
       "id": "aura_stars",
       "displayName": "Aura Estelar",
-      "description": "Estrellitas que orbitan alrededor de tu pet.",
+      "description": "Pequeñas estrellas giran alrededor de tu mascota.",
       "productId": "cos_aura_stars",
       "effect": { "type": "aura", "emoji": "✨", "count": 6, "radiusRatio": 0.85, "speed": 1.6 },
       "coinPrice": 60
@@ -44,7 +44,7 @@
     {
       "id": "aura_fire",
       "displayName": "Fuego Infernal",
-      "description": "Llamas que rodean a tu pet travieso.",
+      "description": "Llamitas que giran alrededor de tu mascota.",
       "productId": "cos_aura_fire",
       "effect": { "type": "aura", "emoji": "🔥", "count": 5, "radiusRatio": 0.8, "speed": 2.0 },
       "coinPrice": 80
@@ -60,7 +60,7 @@
     {
       "id": "float_crown",
       "displayName": "Corona Flotante",
-      "description": "Una corona que flota sobre tu pet.",
+      "description": "Una corona dorada que flota sobre la cabeza.",
       "productId": "cos_float_crown",
       "effect": { "type": "float", "emoji": "👑", "xRatio": 0.0, "yRatio": -0.6, "bobAmplitude": 0.08, "bobSpeed": 2.2 },
       "coinPrice": 100
@@ -68,7 +68,7 @@
     {
       "id": "float_wand",
       "displayName": "Varita Mágica",
-      "description": "Una varita que orbita a tu lado.",
+      "description": "Una varita que se balancea a su lado.",
       "productId": "cos_float_wand",
       "effect": { "type": "float", "emoji": "🪄", "xRatio": 0.6, "yRatio": -0.15, "bobAmplitude": 0.08, "bobSpeed": 1.8 },
       "coinPrice": 100
@@ -116,7 +116,7 @@
     {
       "id": "float_cloud",
       "displayName": "Nubecita",
-      "description": "Una nube que sigue a tu pet y le llueve encima.",
+      "description": "Una nube con gotitas que flota sobre la cabeza.",
       "productId": "cos_float_cloud",
       "effect": { "type": "float", "emoji": "☁️", "xRatio": 0.0, "yRatio": -0.6, "bobAmplitude": 0.03, "bobSpeed": 1.0 },
       "coinPrice": 100
@@ -132,7 +132,7 @@
     {
       "id": "float_cherry",
       "displayName": "Flor de Cerezo",
-      "description": "Una flor delicada que gira al lado de tu pet.",
+      "description": "Una flor de cerezo que gira a su lado.",
       "productId": "cos_float_cherry",
       "effect": { "type": "float", "emoji": "🌸", "xRatio": 0.6, "yRatio": -0.05, "bobAmplitude": 0.06, "bobSpeed": 1.6 },
       "coinPrice": 80
@@ -148,7 +148,7 @@
     {
       "id": "float_balloon",
       "displayName": "Globito",
-      "description": "Un globo que flota alegre sobre tu pet.",
+      "description": "Un globo rojo que flota sobre tu mascota.",
       "productId": "cos_float_balloon",
       "effect": { "type": "float", "emoji": "🎈", "xRatio": 0.0, "yRatio": -0.55, "bobAmplitude": 0.12, "bobSpeed": 2.0 },
       "coinPrice": 60
@@ -172,7 +172,7 @@
     {
       "id": "aura_leaves",
       "displayName": "Hojas de Otoño",
-      "description": "Hojas que caen girando a su alrededor.",
+      "description": "Hojas verdes que giran alrededor de tu mascota.",
       "productId": "cos_aura_leaves",
       "effect": { "type": "aura", "emoji": "🍃", "count": 5, "radiusRatio": 0.9, "speed": 0.9 },
       "coinPrice": 60

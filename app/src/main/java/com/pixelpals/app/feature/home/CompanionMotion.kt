@@ -29,6 +29,24 @@ class CompanionMotion(
         private set
     var elapsed: Float = 0f
         private set
+    // Carry the fraction lost when exposing a Float to the painters. Otherwise overnight
+    // sleeps drift by minutes, or stop moving once the clock hits a hard upper bound.
+    private var restFraction = 0.0
+
+    internal fun advanceSettledRest(seconds: Float) {
+        val total = elapsed.toDouble() + restFraction + seconds
+        // Keep a full day of precision. The dream cloud cycles every 24 s, and
+        // retaining at least 24 s prevents replaying the entrance on a multi-day rest.
+        val phase = if (total >= 86_424.0) total - 86_400.0 else total
+        elapsed = phase.toFloat()
+        restFraction = phase - elapsed.toDouble()
+    }
+
+    private fun advanceElapsed(dt: Float) {
+        if (activity == CompanionActivity.REST && elapsed >= 2.5f) advanceSettledRest(dt)
+        else elapsed += dt
+    }
+
     internal var restElapsedBeforeWake: Float = Float.POSITIVE_INFINITY
         private set
     var isFacingLeft: Boolean = false
@@ -66,14 +84,14 @@ class CompanionMotion(
     internal fun quietFrameDelayMs(): Long {
         if (isTurning || speed > 0f || gingerPostureTransition != null || gingerPostureEndpoint != null) return 0L
         return when {
-            activity == CompanionActivity.REST && elapsed >= 2.5f -> 64L
+            activity == CompanionActivity.REST && elapsed >= 2.5f -> 80L
             activity == CompanionActivity.OBSERVE && elapsed >= .4f -> 25L
             else -> 0L
         }
     }
     fun advance(delta: Float, toyX: Float, bedX: Float, tempo: Float, bond: Int, toyY: Float = 650f, bedY: Float = 650f, toyFacesLeft: Boolean? = null): Unit {
         val dt: Float = delta.coerceIn(0f, .1f)
-        elapsed += dt
+        advanceElapsed(dt)
         gingerPostureEndpoint = null
         val hadGingerPosture: Boolean = gingerPostureTransition != null
         if (advanceGingerPosture()) return
@@ -154,7 +172,7 @@ class CompanionMotion(
                 transition(if (bedX != null) CompanionActivity.APPROACH_BED else CompanionActivity.REST)
             scheduledRest = true
             val dt: Float = delta.coerceIn(0f, .1f)
-            elapsed = (elapsed + dt).coerceAtMost(3600f)
+            advanceElapsed(dt)
             gingerPostureEndpoint = null
             val hadGingerPosture: Boolean = gingerPostureTransition != null
             if (advanceGingerPosture() || hadGingerPosture) return true
@@ -194,6 +212,12 @@ class CompanionMotion(
         return true
     }
     private fun chooseNext(): Unit = beginIntent(selector.choose(context))
+
+    internal fun wakeFromVisit(): Unit {
+        if (activity != CompanionActivity.REST) return
+        pendingIntent = CompanionIntent.OBSERVE
+        transition(CompanionActivity.WAKE)
+    }
 
     internal fun visitSpot(fraction: Float) {
         beginIntent(CompanionIntent.EXPLORE)
@@ -251,6 +275,7 @@ class CompanionMotion(
         if (previous == CompanionActivity.REST && next == CompanionActivity.WAKE)
             restElapsedBeforeWake = elapsed
         activity = next
+        restFraction = 0.0
         elapsed = 0f
         speed = 0f
         isTurning = false

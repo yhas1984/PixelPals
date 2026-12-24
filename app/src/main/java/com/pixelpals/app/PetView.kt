@@ -150,9 +150,10 @@ class PetView(
     private var contextHour: Int = 0
     fun setCompanionHome(home: com.pixelpals.app.database.CompanionHomeEntity?,
                          moments: List<com.pixelpals.app.database.CompanionJournalEntity>? = null) {
-        if (moments != null && CompanionBond.supports(petType)) {
+        if (moments != null) {
             val visit = memory ?: CompanionMemory(petType, companionPreferences).also { memory = it }
             visit.history = moments
+            instinctClock?.idle?.learned = visit.personality.preferredActivity
         }
         companionHome = home
         if (routine != null) discovery?.select(home?.takeIf { it.petId == petType.name.lowercase() }?.desktopObject, routine)
@@ -339,6 +340,26 @@ class PetView(
     private var treasureReactionTimer = 0f
     private val treasureReactionDuration = 0.95f
     private val bubbleSymbolBounds = RectF()
+    private val reactionPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val palette = com.pixelpals.app.core.visuals.CompanionPalette.forPet(petType, petStage)
+
+    /** Give transparent emoji a consistent light surface, even over photographs or white wallpaper. */
+    private fun drawReactionBacking(canvas: Canvas, diameter: Float) {
+        val radius = diameter * .5f
+        val margin = maxOf(2f, diameter * .055f)
+        val x = width - radius - margin
+        val y = radius + margin
+        fun disc(dx: Float, dy: Float, scale: Float, color: Int) {
+            reactionPaint.color = color
+            reactionPaint.alpha = ((color ushr 24) * bubbleAlpha).toInt().coerceIn(0, 255)
+            canvas.drawCircle(x + dx * radius, y + dy * radius, radius * scale, reactionPaint)
+        }
+        disc(0f, .065f, 1f, 0x49332234)
+        disc(0f, 0f, 1f, palette.rim)
+        disc(0f, 0f, .934f, palette.accent)
+        disc(0f, -.045f, .846f, if (bubbleText?.startsWith("☁") == true) palette.sky else palette.enamel)
+        bubbleSymbolBounds.set(x - radius, y - radius, x + radius, y + radius)
+    }
     private val bubblePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         textAlign = Paint.Align.CENTER
@@ -389,7 +410,7 @@ class PetView(
         PauseRoutine(petType, petStage, clock, instinctStory, claimRitual = {
             instinctHabits?.startInstinct(System.currentTimeMillis(), companionPreferences.restSchedule,
                 petStatus.energy) { true } != null
-        }) {
+        }, recall = { energy -> memory?.claimInstinctRecall(petStage, energy, companionHome, petStatus)?.pauseAccent() }) {
             instinctEmotions?.claim(CareSceneOrigin.OVERLAY, allowPlay = true)?.pauseAccent()
         }
     }
@@ -415,6 +436,10 @@ class PetView(
             instinctRitual = instinctHabits?.startInstinct(System.currentTimeMillis(), companionPreferences.restSchedule,
                 petStatus.energy) { actor.tryStartInstinct(ritual = true) }
             if (instinctRitual != null) return true
+            memory?.claimInstinctRecall(petStage, petStatus.energy, companionHome, petStatus)?.let {
+                showInstinctEffect(it, reply = true)
+                return true
+            }
         }
         val chapter = instinctStory?.begin(afterPlay, petStatus.energy)
         val idle = if (!afterPlay && chapter == null) {
@@ -565,11 +590,12 @@ class PetView(
             // All steps run synchronously on the main thread. A change of schedule or
             // user input is handled by the first step, including the full wake path.
             if (steps > 1 && frameRestRequest == true && scheduledSleep.settled) {
-                repeat(steps - 1) {
-                    if (isAnimating && statusLoaded) memory?.visit(dt)
-                    advanceTransientTimers(dt)
-                    scheduledSleep.advanceSettledStep(dt)
-                }
+                // Only clocks remain. Advance them once, including a delayed frame with
+                // more than 100 ms of elapsed time. Moving and waking still use fixed steps.
+                val remainder = (steps - 1) * dt
+                if (isAnimating && statusLoaded) memory?.visit(remainder)
+                advanceTransientTimers(remainder)
+                scheduledSleep.advanceSettledStep(remainder)
             } else {
                 repeat(steps - 1) { update(dt) }
             }
@@ -740,7 +766,7 @@ class PetView(
     override val waitingInCorner: Boolean get() = initiative?.visitingCorner == true
     override val farewell: Float? get() = initiative?.farewell
     override val waitingForGame: Boolean
-        get() = initiative?.let { it.active == Invitation.GAME && !it.isRediscovery } == true
+        get() = initiative?.let { it.active == Invitation.GAME && (!it.isRediscovery || it.story != null) } == true
     private var invitationText: String? = null
     private val babyPortrait by lazy { context.getDrawable(PetStageVisuals.iconRes(petType, PetStage.BABY)) }
     private val invitationPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1323,52 +1349,15 @@ class PetView(
         cosmeticColorFilter = tint?.let { android.graphics.ColorMatrixColorFilter(it.toColorMatrix()) }
     }
 
-    /** Dibuja aura y float (objetos que envuelven al pet, sin alineación al cuerpo). */
-    private fun drawCosmetic(canvas: Canvas) {
-        val effect = equippedCosmetic?.effect as? com.pixelpals.app.data.catalog.CosmeticEffect
-            ?: return
-        val artworkSize = bodySize
-        // Siguen la posición y escala del pet (saltos, vuelo, inflado) pero NO su
-        // rotación: corona/paraguas flotan "arriba" en pantalla, no giran con él.
-        val cx = width / 2f + renderOffsetX
-        val cy = height / 2f + renderOffsetY
-        val scale = abs(renderScaleX).coerceAtLeast(0.4f)
-        when (effect) {
-            is com.pixelpals.app.data.catalog.CosmeticEffect.TintEffect -> Unit
-            is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect -> {
-                cosmeticPaint.textSize = artworkSize * effect.sizeRatio * scale
-                cosmeticPaint.alpha = (200 * (animAlpha.coerceIn(0f, 1f))).toInt()
-                val fm = cosmeticPaint.fontMetrics
-                // Keep the orbit inside the tight overlay window.
-                val maxRadius: Float = (minOf(width, height) / 2f - cosmeticPaint.textSize * 0.7f)
-                    .coerceAtLeast(0f)
-                val radius = (artworkSize * effect.radiusRatio * scale).coerceAtMost(maxRadius)
-                for (i in 0 until effect.count) {
-                    val angle = cosmeticClock * effect.speed + (2f * PI.toFloat() * i) / effect.count
-                    val x = cx + cos(angle) * radius
-                    val y = cy + sin(angle) * radius
-                    canvas.drawText(effect.emoji, x, y - (fm.ascent + fm.descent) / 2f, cosmeticPaint)
-                }
-            }
-            is com.pixelpals.app.data.catalog.CosmeticEffect.FloatEffect -> {
-                val scaleX = abs(renderScaleX).coerceAtLeast(0.4f)
-                val scaleY = abs(renderScaleY).coerceAtLeast(0.4f)
-                cosmeticPaint.textSize = artworkSize * effect.sizeRatio * scaleX
-                cosmeticPaint.alpha = (255 * (animAlpha.coerceIn(0f, 1f))).toInt()
-                val fm = cosmeticPaint.fontMetrics
-                val bob = sin(cosmeticClock * effect.bobSpeed) * effect.bobAmplitude
-                // Posición: el eje X sigue el squash horizontal y el eje Y el vertical,
-                // para que corona/varita/paraguas acompañen al pet al aplastarse/saltar.
-                var x = cx + artworkSize * effect.xRatio * scaleX
-                var y = cy + artworkSize * (effect.yRatio + bob) * scaleY
-                // Clamp dentro del view (ventana ajustada al sprite): el emoji nunca se recorta.
-                val marginX = cosmeticPaint.textSize * 0.55f
-                val marginY = cosmeticPaint.textSize * 0.6f
-                x = x.coerceIn(marginX, width - marginX)
-                y = y.coerceIn(marginY, height - marginY)
-                canvas.drawText(effect.emoji, x, y - (fm.ascent + fm.descent) / 2f, cosmeticPaint)
-            }
-        }
+    private val accessoryPainter = com.pixelpals.app.feature.home.SceneCosmeticPainter(context, cosmeticPaint)
+
+    private fun drawCosmetic(canvas: Canvas): Unit {
+        val effect = equippedCosmetic?.effect ?: return
+        val time = if (companionPreferences.reducedMotion || !android.animation.ValueAnimator.areAnimatorsEnabled())
+            0f else cosmeticClock
+        accessoryPainter.drawAt(canvas, effect, width / 2f + renderOffsetX, height / 2f + renderOffsetY,
+            bodySize * abs(renderScaleX).coerceAtLeast(.4f), bodySize * abs(renderScaleY).coerceAtLeast(.4f),
+            width.toFloat(), height.toFloat(), time, animAlpha)
     }
 
     override fun recordCareAction(action: CareAction) {
@@ -1581,6 +1570,11 @@ class PetView(
         val reducedMotion = companionPreferences.reducedMotion
         if (!needsQuiet && !reducedMotion && behavior?.isSleeping != true) {
             reactions?.let { ContextPainter.draw(canvas, petType, it, width / 2f, height / 2f, bodySize) }
+            if (instinctClock != null && state == PetState.IDLE) {
+                com.pixelpals.app.core.visuals.SpecialMomentPainter.drawInstinct(canvas, petType, width / 2f, height / 2f,
+                    minOf(bodySize, width * .83f, height * .83f), instinctExpression, pauseRoutine?.gesture,
+                    desktop = true)
+            }
             if (routine != null) discovery?.draw(canvas, routine, bodySize, behavior?.facingLeft == true,
                 behavior?.careBaselineOffsetY ?: petSpriteSize * .42f)
         }
@@ -1623,6 +1617,7 @@ class PetView(
         }
         if (bubbleAlpha <= 0f) return
 
+        bubblePaint.color = Color.WHITE
         bubblePaint.alpha = (255 * bubbleAlpha).toInt()
         bubbleStrokePaint.alpha = bubblePaint.alpha
         bubbleShadowPaint.alpha = bubblePaint.alpha
@@ -1631,15 +1626,24 @@ class PetView(
         setBubbleTextSize((bodySize * BUBBLE_TEXT_RATIO).coerceAtLeast(petSpriteSize * BUBBLE_MIN_TEXT_RATIO))
 
         if (TreasureSymbol.hasDrawing(text)) {
-            val size = bubblePaint.textSize * 1.35f
-            val inset = size * .15f
-            bubbleSymbolBounds.set(width - inset - size, inset, width - inset, inset + size)
+            val size = bubblePaint.textSize
+            drawReactionBacking(canvas, size * 1.32f)
+            bubbleSymbolBounds.inset(size * .16f, size * .16f)
             TreasureSymbol.draw(canvas, text, bubbleSymbolBounds, (255 * bubbleAlpha).toInt())
         } else {
             val fittedText: String = fitBubbleText(text)
             val textWidth = bubblePaint.measureText(fittedText)
-            val cx = if (textWidth <= bubblePaint.textSize * 1.55f)
-                width - textWidth / 2f - bubblePaint.textSize * .35f else width / 2f
+            if (textWidth <= bubblePaint.textSize * 1.35f) {
+                val size = bubblePaint.textSize
+                drawReactionBacking(canvas, size * 1.32f)
+                bubblePaint.color = palette.rim
+                bubblePaint.alpha = bubbleStrokePaint.alpha
+                bubblePaint.textSize = size * .82f
+                val centerY = bubbleSymbolBounds.centerY() - (bubblePaint.ascent() + bubblePaint.descent()) / 2f
+                canvas.drawText(fittedText, bubbleSymbolBounds.centerX(), centerY, bubblePaint)
+                return
+            }
+            val cx = width / 2f
             val cy = bubblePaint.textSize * 1.2f
             canvas.drawText(fittedText, cx, cy, bubbleStrokePaint)
             canvas.drawText(fittedText, cx, cy, bubblePaint)

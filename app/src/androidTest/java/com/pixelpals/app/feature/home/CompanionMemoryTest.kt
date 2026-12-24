@@ -5,8 +5,13 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.care.scene.CareSceneAction
+import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
+import com.pixelpals.app.core.motion.InstinctClock
+import com.pixelpals.app.core.stage.ChildhoodActivity
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
@@ -134,12 +139,59 @@ class CompanionMemoryTest {
         } finally { context.deleteDatabase(name) }
     }
 
+    @Test fun returnAfterGrowingUpWaitsForEnergyWithoutLosingTheFirstGreeting() {
+        val growth = PetGrowthStore(context)
+        for (pet in PetType.entries) {
+            assertTrue(growth.beginBaby(pet, now - 8 * 24 * hour))
+            assertTrue(growth.completeEvolution(pet, now, ChildhoodActivity.PLAY))
+            val host = session(pet)
+            val other = session(pet)
+            if (InstinctClock.supportsContinuity(pet)) {
+                assertNull(host.claimInstinctRecall(PetStage.BABY, 90))
+                assertNull(host.claimInstinctRecall(PetStage.ADULT, 59))
+                assertEquals(CompanionEmotion.EXCITED, host.claimInstinctRecall(PetStage.ADULT, 75)?.emotion)
+                assertNull(other.claimInstinctRecall(PetStage.ADULT, 75))
+            } else {
+                val status = PetStatusSnapshot(pet.name.lowercase(), 91, 48, 80, 90, 35,
+                    PetMood.HAPPY, 1, 10, CareAction.PLAY, 1)
+                host.visit(.1f)
+                assertNull(host.advanceGreeting(.1f, status, true, false))
+                val rested = status.copy(energy = 80)
+                assertEquals(Reunion.CHILDHOOD, host.advanceGreeting(.1f, rested, true, false)?.reunion)
+                other.visit(.1f)
+                assertNull(other.advanceGreeting(.1f, rested, true, false))
+            }
+        }
+    }
+
+    @Test fun recentCareTakesPriorityAndTheNextDayReopensOnlyOneRecall() {
+        for (pet in PetType.entries.filter(InstinctClock::supportsContinuity)) {
+            val rows = (1..4).map { CompanionJournalEntity("$pet-$it", pet.name.lowercase(), "care", "PET", now - it * 24 * hour) }
+            val first = session(pet).apply { history = rows }
+            val second = session(pet).apply { history = rows }
+            val surface = CareSceneOrigin.ROOM
+            val store = context.getSharedPreferences("pixelpals_companion", android.content.Context.MODE_PRIVATE)
+            val emotions = CompanionEmotions(store, pet) { now }
+            emotions.explored(surface)
+            assertNull(first.claimInstinctRecall(PetStage.ADULT, 80))
+            now += 60_000
+            assertEquals(CompanionEmotion.CURIOUS, emotions.claim(CareSceneOrigin.OVERLAY, true)?.emotion)
+            assertEquals(CompanionEmotion.CLOSE, second.claimInstinctRecall(PetStage.ADULT, 80)?.emotion)
+            assertNull(first.claimInstinctRecall(PetStage.ADULT, 80))
+            now += 24 * hour
+            assertNotNull(first.claimInstinctRecall(PetStage.ADULT, 80))
+            assertNull(second.claimInstinctRecall(PetStage.ADULT, 80))
+            now += 8 * 24 * hour
+            assertNull(second.claimInstinctRecall(PetStage.ADULT, 80))
+        }
+    }
+
     @Test fun memoriesKeepBothNamesAndUseLocalLanguageWithoutRawDetails() {
         for (language in listOf("es", "en")) {
             val local = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
                 setLocale(Locale.forLanguageTag(language))
             })
-            for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+            for (pet in PetType.entries) {
                 for (action in listOf(BondMoment.FEED, BondMoment.PET, BondMoment.PLAY)) {
                     val recent = CompanionGreetings.remembered(local, pet, "Sol", "Ana", SharedMoment(action, 1))
                     assertTrue(recent.contains("Sol") && recent.contains("Ana"))

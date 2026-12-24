@@ -16,6 +16,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.pixelpals.app.feature.home.CompanionPreferences
+import com.pixelpals.app.feature.home.UiMotion
 import com.pixelpals.app.feature.store.StoreFragment
 import com.pixelpals.app.navigation.PixelPalsDestination
 import com.pixelpals.app.navigation.StoreSection
@@ -113,6 +115,47 @@ class RootNavigationFlowTest {
             assertTrue(getFragment(activity, PixelPalsDestination.ADVENTURES).lifecycle.currentState == Lifecycle.State.RESUMED)
             activity.onBackPressedDispatcher.onBackPressed()
             assertTrue(getFragment(activity, PixelPalsDestination.HOME).lifecycle.currentState == Lifecycle.State.RESUMED)
+        }
+    }
+
+    @Test
+    fun changingMotionPreferenceAffectsTheNextTabAndCatalogPress() {
+        val preferences = CompanionPreferences(application)
+        val previous = preferences.reducedMotion
+        try {
+            preferences.reducedMotion = false
+            scenario = ActivityScenario.launch(MainActivity::class.java)
+            scenario!!.onActivity { activity ->
+                activity.navigate(PixelPalsDestination.PETS)
+                val catalog = getFragment(activity, PixelPalsDestination.PETS).requireView()
+                assertEquals(UiMotion.enabled(activity), catalog.animation != null)
+            }
+            waitUntil { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.catalogList)
+                list.childCount > 1 && getFragment(activity, PixelPalsDestination.PETS).requireView().animation == null
+            }
+            lateinit var button: View
+            scenario!!.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.catalogList)
+                button = (0 until list.childCount).map { list.getChildAt(it).findViewById<View>(R.id.btnPetAction) }
+                    .first { it.isShown && it.isEnabled }
+                button.isPressed = true
+            }
+            if (UiMotion.enabled(application)) waitUntil { button.scaleX < 1f }
+            scenario!!.onActivity { activity ->
+                preferences.reducedMotion = true
+                button.isPressed = false
+                assertEquals(1f, button.scaleX, 0f)
+                button.isPressed = true
+                button.isPressed = false
+                assertEquals(1f, button.scaleY, 0f)
+                activity.navigate(PixelPalsDestination.ADVENTURES)
+                assertTrue(getFragment(activity, PixelPalsDestination.ADVENTURES).requireView().animation == null)
+                activity.navigate(PixelPalsDestination.HOME)
+                assertTrue(getFragment(activity, PixelPalsDestination.HOME).requireView().animation == null)
+            }
+        } finally {
+            preferences.reducedMotion = previous
         }
     }
 

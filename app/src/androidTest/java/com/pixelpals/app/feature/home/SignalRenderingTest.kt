@@ -19,6 +19,7 @@ import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
+import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.database.HomeDecorationEntity
 import com.pixelpals.app.feature.overlay.behavior.LumiDesktopStar
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
@@ -78,8 +79,9 @@ class SignalRenderingTest {
             repeat(31) { advance(.1f, status, false, null) }
         }
 
-    private suspend fun desktop(pet: PetType, canvas: Canvas): PetView {
-        val view = PetView(context, 1080, 2400, 240, pet)
+    private suspend fun desktop(pet: PetType, canvas: Canvas, stage: PetStage? = null): PetView {
+        val view = if (stage == null) PetView(context, 1080, 2400, 240, pet)
+            else PetView(context, 1080, 2400, 240, pet, petStage = stage)
         view.layoutParams = WindowManager.LayoutParams().apply {
             width = 300; height = 300; x = 340; y = view.bounds.floor
         }
@@ -112,6 +114,10 @@ class SignalRenderingTest {
     }
 
     @Test fun ritualsReachBothCanvasesOnDifferentDaysWithoutTeachingThemselves(): Unit = runBlocking {
+        for (stage in PetStage.entries) rituals(stage)
+    }
+
+    private suspend fun rituals(stage: PetStage) {
         withContext(Dispatchers.Main) {
             val sheet = Bitmap.createBitmap(900, 1080, Bitmap.Config.ARGB_8888)
             sheet.eraseColor(0xff28253b.toInt())
@@ -134,7 +140,7 @@ class SignalRenderingTest {
                     for (day in -3..-1) CompanionResponses(store, pet) { at(day) }.remember(
                         if (day == -2) CareSceneOrigin.OVERLAY else CareSceneOrigin.ROOM, action, false)
                     val scene = HomeSceneView(context)
-                    val desktop = desktop(pet, Canvas(window))
+                    val desktop = desktop(pet, Canvas(window), stage)
                     try {
                         scene.layout(0, 0, 1000, 760)
                         scene.onInvitation = {}
@@ -222,7 +228,7 @@ class SignalRenderingTest {
                         desktop.pauseAnimation()
                     }
                 }
-                File(context.cacheDir, "rituals.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                File(context.cacheDir, "rituals-${stage.name.lowercase()}.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
             } finally { calendar.clearPreferences() }
         }
     }
@@ -307,6 +313,14 @@ class SignalRenderingTest {
     }
 
     @Test fun storyFollowsVisibilityOnceAndClearsBothHitAreasOnExpiryOrRemoval(): Unit = runBlocking {
+        for (stage in PetStage.entries) stories(stage)
+    }
+
+    @Test fun rediscoveredToysFollowTheSameStoryAcrossViews(): Unit = runBlocking {
+        for (stage in PetStage.entries) stories(stage, rediscovery = true)
+    }
+
+    private suspend fun stories(stage: PetStage, rediscovery: Boolean = false) {
         withContext(Dispatchers.Main) {
             val roomBitmap = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
             val windowBitmap = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
@@ -317,9 +331,11 @@ class SignalRenderingTest {
             for ((row, pet) in pets.withIndex()) {
                 val memory = InvitationMemory()
                 val status = snapshot(pet, CareAction.PLAY)
-                val home = CompanionHomeEntity(status.petId, playCount = 5)
+                fun at(ago: Long) = java.time.LocalDate.of(2026, 12, 12).plusDays(stage.ordinal * 30L - ago)
+                    .atTime(17, 15).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                val home = CompanionHomeEntity(status.petId, playCount = 5, adoptedAt = if (rediscovery) at(22) else 0L)
                 val scene = HomeSceneView(context)
-                val view = desktop(pet, Canvas(windowBitmap))
+                val view = desktop(pet, Canvas(windowBitmap), stage)
                 try {
                     scene.onInvitation = {}
                     scene.layout(0, 0, 1000, 760)
@@ -336,12 +352,20 @@ class SignalRenderingTest {
                     val target = CompanionInitiative(pet, memory, { clock }, { 17 })
                     scene.initiative = source
                     view.initiative = target
+                    if (rediscovery) {
+                        prefs.markSeen(pet, at(0))
+                        scene.memory = CompanionMemory(pet, prefs) { at(0) }.apply {
+                            history = listOf(6L, 9L).map { CompanionJournalEntity("play$it", status.petId, "care", "PLAY", at(it)) }
+                        }
+                        view.memory = CompanionMemory(pet, prefs) { at(0) }
+                    }
                     repeat(205) { source.advance(.1f, status, home, false) }
                     for (i in 0..300) {
                         if (source.story != null) break
                         scene.advanceScene(50)
                     }
                     val ticket = requireNotNull(source.story).ticket
+                    assertEquals(rediscovery, ticket.rediscovery)
                     fun record(column: Int, bitmap: Bitmap) {
                         val x = column * 300
                         val y = row * 370
@@ -350,7 +374,8 @@ class SignalRenderingTest {
                             x + 300, y + (300 + h) / 2), paint)
                         paint.color = Color.WHITE
                         paint.textSize = 17f
-                        val beat = listOf("Inicio · preparación", "Inicio · invitación", "Escritorio · espera", "Escritorio · cierre")[column]
+                        val last = if (rediscovery) "Escritorio · respuesta" else "Escritorio · cierre"
+                        val beat = listOf("Inicio · preparación", "Inicio · invitación", "Escritorio · espera", last)[column]
                         canvas.drawText("${pet.name}  ·  $beat", x + 10f, y + 330f, paint)
                     }
                     repeat(44) {
@@ -374,28 +399,41 @@ class SignalRenderingTest {
                         clock += 50
                         update.invoke(view, .05f)
                     }
+                    assertEquals(rediscovery, target.isRediscovery)
+                    assertTrue(view.waitingForGame)
                     assertEquals(StoryStep.WAIT, target.story?.step)
                     windowBitmap.eraseColor(Color.TRANSPARENT)
                     view.draw(Canvas(windowBitmap))
                     record(2, windowBitmap)
                     if (pet != PetType.LUMI) assertFalse(view.routineToy!!.targetBounds().isEmpty)
-                    repeat(92) {
-                        clock += 50
-                        update.invoke(view, .05f)
+                    if (!rediscovery) {
+                        repeat(92) {
+                            clock += 50
+                            update.invoke(view, .05f)
+                        }
+                        view.draw(Canvas(windowBitmap))
                     }
-                    view.draw(Canvas(windowBitmap))
                     val targetBounds = view.routineToy?.targetBounds()
                     val spark = field("lumiStar").get(view) as? LumiDesktopStar
                     val x = targetBounds?.centerX() ?: requireNotNull(spark).x
                     val y = targetBounds?.centerY() ?: requireNotNull(spark).y
                     assertTrue(view.routineToy?.hits(x, y) == ticket.id || spark?.hits(x, y) == true)
-                    tap(view, x, y) {
-                        repeat(13) {
-                            clock += 50
-                            update.invoke(view, .05f)
+                    if (rediscovery) {
+                        tap(view, x, y)
+                        assertNull(target.story)
+                        if (pet == PetType.LUMI) assertFalse(requireNotNull(spark).visible)
+                        else assertTrue(view.routine?.answeringToy == true)
+                        assertSame(status, view.petStatus)
+                    } else {
+                        // A press that ends after the deadline must not consume the toy.
+                        tap(view, x, y) {
+                            repeat(13) {
+                                clock += 50
+                                update.invoke(view, .05f)
+                            }
                         }
+                        assertFalse(view.routine?.answeringToy == true)
                     }
-                    assertFalse(view.routine?.answeringToy == true)
                     repeat(21) {
                         clock += 50
                         update.invoke(view, .05f)
@@ -430,7 +468,8 @@ class SignalRenderingTest {
                     view.pauseAnimation()
                 }
             }
-            File(context.cacheDir, "stories.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val prefix = if (rediscovery) "rediscover" else "stories"
+            File(context.cacheDir, "$prefix-${stage.name.lowercase()}.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
 

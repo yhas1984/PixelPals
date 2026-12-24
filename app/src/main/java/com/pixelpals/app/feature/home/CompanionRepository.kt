@@ -35,8 +35,7 @@ class CompanionRepository(
 ) {
     val dao: CompanionDao = db.companionDao()
     internal fun sharedMoments(pet: PetType): kotlinx.coroutines.flow.Flow<List<CompanionJournalEntity>> =
-        if (CompanionBond.supports(pet)) dao.observeSharedMoments(pet.name.lowercase())
-        else kotlinx.coroutines.flow.flowOf(emptyList())
+        dao.observeSharedMoments(pet.name.lowercase())
     private val selection = com.pixelpals.app.data.prefs.SelectedPetStore(context)
     private val appContext: Context = context.applicationContext
     private val growthStore: PetGrowthStore = PetGrowthStore(appContext)
@@ -48,7 +47,9 @@ class CompanionRepository(
         dao.saveHome(home)
         DecorationCatalog.starters.forEachIndexed { index, item ->
             dao.own(DecorationInventoryEntity(item.id, wallTime()))
-            dao.place(HomeDecorationEntity(id, item.id, index, if (item.kind == DecorationKind.DISPLAY) 0 else 2))
+            // Leave the bottom centre open for the arrival pose. Existing homes return above.
+            val column = if (item.kind == DecorationKind.BOWL) 3 else index
+            dao.place(HomeDecorationEntity(id, item.id, column, if (item.kind == DecorationKind.DISPLAY) 0 else 2))
         }
         home
     }

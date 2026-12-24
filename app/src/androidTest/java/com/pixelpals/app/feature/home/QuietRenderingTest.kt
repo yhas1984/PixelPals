@@ -26,6 +26,7 @@ class QuietRenderingTest {
     private val context = IsolatedHomeContext(InstrumentationRegistry.getInstrumentation().targetContext)
     private val prefs = CompanionPreferences(context)
     private val args = InstrumentationRegistry.getArguments()
+    private val overnight = args.getString("overnight") == "true"
     private val baseline = args.getString("baseline") == "true"
     private val profile = args.getString("profileQuiet") == "true"
     private val frame = PetView::class.java.getDeclaredMethod("advanceFrame",
@@ -47,6 +48,41 @@ class QuietRenderingTest {
 
     @Test fun fourthGroupKeepsRestAndWakeTiming(): Unit =
         verifyRest(listOf(PetType.YUKI, PetType.MENTA, PetType.TELA))
+
+    /** Advance only the two rest clocks between actual view samples. Render the end of the
+     * night on each surface and verify that the dream changes before the regular wake path. */
+    private fun overnightCheck(room: HomeSceneView, sleep: ScheduledPetSleep, label: String) {
+        val home = motion(room)
+        val desktop = motion(sleep)
+        val before = home.elapsed
+        val initial = desktop.elapsed
+        repeat(8 * 36_000) {
+            home.advanceScheduledRest(true, .1f)
+            sleep.advanceSettledStep(.1f)
+        }
+        assertEquals(label, before + 28_800f, home.elapsed, .01f)
+        assertEquals(label, initial + 28_800f, desktop.elapsed, .01f)
+        val first = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
+        val second = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
+        try {
+            for (inRoom in listOf(true, false)) {
+                fun sample(bitmap: Bitmap) {
+                    bitmap.eraseColor(0)
+                    val canvas = Canvas(bitmap)
+                    if (inRoom) room.draw(canvas) else sleep.draw(canvas, 288f, 100f, false, null)
+                }
+                sample(first)
+                repeat(80) {
+                    if (inRoom) room.advanceScene(100) else sleep.advanceSettledStep(.1f)
+                }
+                sample(second)
+                assertFalse("$label frozen after eight hours, inRoom=$inRoom", first.sameAs(second))
+            }
+        } finally {
+            first.recycle()
+            second.recycle()
+        }
+    }
 
     private fun verifyRest(pets: List<PetType>): Unit = runBlocking {
         val report = File(context.cacheDir, "quiet.csv")
@@ -102,7 +138,7 @@ class QuietRenderingTest {
                         val label = "$pet $stage"
                         assertEquals(label, CompanionActivity.REST, homeMotion.activity)
                         assertEquals(label, CompanionActivity.REST, desktopMotion.activity)
-                        if (!baseline) assertEquals(label, 64L, room.quietFrameDelayMs())
+                        if (!baseline) assertEquals(label, 80L, room.quietFrameDelayMs())
                         val before = homeMotion.elapsed
                         val initial = desktopMotion.elapsed
                         room.draw(canvas)
@@ -126,7 +162,7 @@ class QuietRenderingTest {
                         }
                         val roomCpu = Debug.threadCpuTimeNanos() - start
                         assertEquals(label, before + durationMs / 1000f, homeMotion.elapsed, .002f)
-                        val rate = if (!baseline) 15 else if (pet == PetType.TELA) 30 else 60
+                        val rate = if (!baseline) 12 else if (pet == PetType.TELA) 30 else 60
                         assertEquals(label, (durationMs * rate / 1000).toInt(), draws)
                         val count = if (profile) 1800 else 20
                         field("bubbleTimer").setFloat(view, 750f)
@@ -139,6 +175,7 @@ class QuietRenderingTest {
                         assertTrue(field("bubbleTimer").getFloat(view) <= 0f)
                         assertTrue(sleep.active)
                         if (profile) report.appendText("$pet,$stage,$draws,$roomCpu,$count,$desktopCpu,$approachSteps\n")
+                        if (overnight) overnightCheck(room, sleep, label)
                         prefs.restSchedule = prefs.restSchedule.copy(enabled = false)
                         room.advanceScene(67)
                         desktop()

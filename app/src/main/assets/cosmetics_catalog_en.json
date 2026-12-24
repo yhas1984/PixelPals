@@ -4,7 +4,7 @@
     {
       "id": "tint_golden",
       "displayName": "Golden Glow",
-      "description": "Your pet shines with a golden aura.",
+      "description": "A warm tint with golden highlights.",
       "productId": "cos_tint_golden",
       "effect": { "type": "tint", "redScale": 1.25, "greenScale": 1.05, "blueScale": 0.65 },
       "coinPrice": 40
@@ -36,7 +36,7 @@
     {
       "id": "aura_stars",
       "displayName": "Starry Aura",
-      "description": "Little stars orbit your pet.",
+      "description": "Tiny stars circle your pet.",
       "productId": "cos_aura_stars",
       "effect": { "type": "aura", "emoji": "✨", "count": 6, "radiusRatio": 0.85, "speed": 1.6 },
       "coinPrice": 60
@@ -44,7 +44,7 @@
     {
       "id": "aura_fire",
       "displayName": "Infernal Fire",
-      "description": "Flames surround your mischievous pet.",
+      "description": "Small flames orbit your pet.",
       "productId": "cos_aura_fire",
       "effect": { "type": "aura", "emoji": "🔥", "count": 5, "radiusRatio": 0.8, "speed": 2.0 },
       "coinPrice": 80
@@ -60,7 +60,7 @@
     {
       "id": "float_crown",
       "displayName": "Floating Crown",
-      "description": "A crown that floats above your pet.",
+      "description": "A gold crown that floats above the head.",
       "productId": "cos_float_crown",
       "effect": { "type": "float", "emoji": "👑", "xRatio": 0.0, "yRatio": -0.6, "bobAmplitude": 0.08, "bobSpeed": 2.2 },
       "coinPrice": 100
@@ -68,7 +68,7 @@
     {
       "id": "float_wand",
       "displayName": "Magic Wand",
-      "description": "A wand that orbits by your pet's side.",
+      "description": "A wand that sways at your pet’s side.",
       "productId": "cos_float_wand",
       "effect": { "type": "float", "emoji": "🪄", "xRatio": 0.6, "yRatio": -0.15, "bobAmplitude": 0.08, "bobSpeed": 1.8 },
       "coinPrice": 100
@@ -116,7 +116,7 @@
     {
       "id": "float_cloud",
       "displayName": "Little Cloud",
-      "description": "A cloud that follows your pet and rains on them.",
+      "description": "A fluffy cloud with raindrops floats overhead.",
       "productId": "cos_float_cloud",
       "effect": { "type": "float", "emoji": "☁️", "xRatio": 0.0, "yRatio": -0.6, "bobAmplitude": 0.03, "bobSpeed": 1.0 },
       "coinPrice": 100
@@ -132,7 +132,7 @@
     {
       "id": "float_cherry",
       "displayName": "Cherry Blossom",
-      "description": "A delicate flower spinning beside your pet.",
+      "description": "A cherry blossom spins beside your pet.",
       "productId": "cos_float_cherry",
       "effect": { "type": "float", "emoji": "🌸", "xRatio": 0.6, "yRatio": -0.05, "bobAmplitude": 0.06, "bobSpeed": 1.6 },
       "coinPrice": 80
@@ -148,7 +148,7 @@
     {
       "id": "float_balloon",
       "displayName": "Little Balloon",
-      "description": "A balloon floating happily above your pet.",
+      "description": "A red balloon floats above your pet.",
       "productId": "cos_float_balloon",
       "effect": { "type": "float", "emoji": "🎈", "xRatio": 0.0, "yRatio": -0.55, "bobAmplitude": 0.12, "bobSpeed": 2.0 },
       "coinPrice": 60
@@ -172,7 +172,7 @@
     {
       "id": "aura_leaves",
       "displayName": "Autumn Leaves",
-      "description": "Leaves falling and twirling around.",
+      "description": "Green leaves twirl around your pet.",
       "productId": "cos_aura_leaves",
       "effect": { "type": "aura", "emoji": "🍃", "count": 5, "radiusRatio": 0.9, "speed": 0.9 },
       "coinPrice": 60

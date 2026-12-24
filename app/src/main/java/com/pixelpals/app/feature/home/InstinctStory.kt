@@ -16,6 +16,7 @@ internal class InstinctStory(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : PauseChapters {
     private val key: String = keyFor(pet)
+    private val habits = SharedHabits(store, pet)
     private var previous: String? = null
     var chapter: InstinctChapter? = null
         private set
@@ -32,8 +33,10 @@ internal class InstinctStory(
             return null
         }
         previous = store.getString(key, null)
-        encouraged = afterPlay
-        chapter = next(previous, clock(), afterPlay)
+        val now = clock()
+        val normal = next(previous, now, afterPlay)
+        encouraged = afterPlay || normal == InstinctChapter.PRACTICE && habits.recentlyPlayedTogether(now)
+        chapter = if (encouraged && normal == InstinctChapter.PRACTICE) InstinctChapter.SHARED_PRACTICE else normal
         chapter
     }
 

@@ -23,6 +23,21 @@ import java.io.File
 class Home3dArtworkTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
+    @Test fun repeatedNightSkiesRemainOpaqueAfterDrawingTranslucentDetails() {
+        val painter = HomeScenePainter()
+        val frame = Bitmap.createBitmap(500, 380, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(frame).apply { scale(.5f, .5f) }
+        try {
+            for (pet in PetType.entries) {
+                for (hour in listOf(14, 22)) {
+                    frame.eraseColor(Color.TRANSPARENT)
+                    painter.drawBackground(canvas, HomeEnvironment.NIGHT, hour, pet)
+                    assertEquals("$pet at $hour", 255, Color.alpha(frame.getPixel(250, 18)))
+                }
+            }
+        } finally { frame.recycle() }
+    }
+
     @Test fun nightCompositionMatchesLiveTintAndClearsAtDawnOrWhenChangingRooms(): Unit = runBlocking {
         withContext(Dispatchers.Main) {
             val view = HomeSceneView(context)
@@ -45,7 +60,13 @@ class Home3dArtworkTest {
                             source.drawBitmap(it, null, RectF(GingerCatTree.IMAGE_LEFT, GingerCatTree.IMAGE_TOP,
                                 GingerCatTree.IMAGE_RIGHT, GingerCatTree.IMAGE_BOTTOM), paint)
                         }
-                        if (night) source.drawRect(0f, 0f, 1000f, 760f, Paint().apply { color = 0x5523304D })
+                        if (night) {
+                            val dayCorner = expected.getPixel(10, 10)
+                            val dayCentre = expected.getPixel(500, 436)
+                            assets.drawRoom(source, paint, true)
+                            assertTrue(expected.getPixel(10, 10) != dayCorner)
+                            assertTrue(expected.getPixel(500, 436) != dayCentre)
+                        }
                         draw.invoke(view, Canvas(output))
                         assertTrue("$pet hour ${view.reviewHour}", expected.sameAs(output))
                     }

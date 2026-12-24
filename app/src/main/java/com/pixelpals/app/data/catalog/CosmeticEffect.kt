@@ -42,6 +42,7 @@ sealed class CosmeticEffect {
         val speed: Float = 1.6f,
         /** Tamaño del emoji en fracción del petSpriteSize. */
         val sizeRatio: Float = 0.18f,
+        val artwork: String = "",
     ) : CosmeticEffect()
 
     data class FloatEffect(
@@ -56,10 +57,11 @@ sealed class CosmeticEffect {
         val bobSpeed: Float = 2.2f,
         /** Tamaño del emoji en fracción del petSpriteSize. */
         val sizeRatio: Float = 0.30f,
+        val artwork: String = "",
     ) : CosmeticEffect()
 
     companion object {
-        fun fromJson(json: JSONObject): CosmeticEffect? {
+        fun fromJson(json: JSONObject, artwork: String = ""): CosmeticEffect? {
             return when (json.optString("type")) {
                 "tint" -> TintEffect(
                     redScale = json.optDouble("redScale", 1.0).toFloat(),
@@ -68,6 +70,7 @@ sealed class CosmeticEffect {
                     saturation = json.optDouble("saturation", 1.0).toFloat(),
                 )
                 "aura" -> AuraEffect(
+                    artwork = artwork,
                     emoji = json.optString("emoji", "✨"),
                     count = json.optInt("count", 6),
                     radiusRatio = json.optDouble("radiusRatio", 0.85).toFloat(),
@@ -75,6 +78,7 @@ sealed class CosmeticEffect {
                     sizeRatio = json.optDouble("sizeRatio", 0.18).toFloat(),
                 )
                 "float" -> FloatEffect(
+                    artwork = artwork,
                     emoji = json.optString("emoji", "👑"),
                     xRatio = json.optDouble("xRatio", 0.75).toFloat(),
                     yRatio = json.optDouble("yRatio", -0.55).toFloat(),

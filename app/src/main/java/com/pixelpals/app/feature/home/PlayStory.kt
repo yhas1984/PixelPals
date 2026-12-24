@@ -15,6 +15,7 @@ internal data class StoryTicket(
     val deadline: Long,
     val familiar: Boolean,
     val ritualBall: Boolean = false,
+    val rediscovery: Boolean = false,
 )
 
 /** Main-thread ownership. Handing off replaces the ticket, invalidating stale taps and callbacks. */
@@ -23,10 +24,15 @@ internal class StorySessions {
     private val current = EnumMap<PetType, StoryTicket>(PetType::class.java)
     private val paused = EnumMap<PetType, StoryTicket>(PetType::class.java)
 
-    fun begin(pet: PetType, surface: CareSceneOrigin, now: Long, familiar: Boolean, ritualBall: Boolean = false): StoryTicket? {
+    fun available(pet: PetType, now: Long): Boolean {
         expire(pet, now)
-        if (current.containsKey(pet) || paused.containsKey(pet)) return null
-        return StoryTicket(++sequence, pet, surface, now + CompanionInitiative.RESPONSE_MS, familiar, ritualBall)
+        return pet !in current && pet !in paused
+    }
+
+    fun begin(pet: PetType, surface: CareSceneOrigin, now: Long, familiar: Boolean,
+              ritualBall: Boolean = false, rediscovery: Boolean = false): StoryTicket? {
+        if (!available(pet, now)) return null
+        return StoryTicket(++sequence, pet, surface, now + CompanionInitiative.RESPONSE_MS, familiar, ritualBall, rediscovery)
             .also { current[pet] = it }
     }
 

@@ -4,6 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HomeDepthTest {
+    @Test fun bowlOnArrivalPlaneDoesNotCoverThePet() {
+        val bowlGround: Float = HomeGrid.centerY(2) + 72.5f - 30f
+        assertTrue(HomeDepth.isBehindPet(bowlGround, 650f, bowl = true))
+        assertFalse(HomeDepth.isBehindPet(bowlGround, 548f, bowl = true))
+        assertFalse(HomeDepth.isBehindPet(bowlGround, 650f))
+    }
+
     @Test fun bedDoesNotCoverPetAtContact() {
         assertTrue(HomeDepth.isBehindPet(548f, 548f))
         assertTrue(HomeDepth.isBehindPet(548f, 547.7f))

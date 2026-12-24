@@ -159,7 +159,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         if (currentDestination == destination && storeSection == null) return
         val target: Fragment = navigationController.show(
             destination = destination,
-            isAnimated = isAnimated,
+            isAnimated = isAnimated && com.pixelpals.app.feature.home.UiMotion.enabled(this),
         )
         currentDestination = destination
         bottomNavigation.menu.findItem(destination.menuId).isChecked = true

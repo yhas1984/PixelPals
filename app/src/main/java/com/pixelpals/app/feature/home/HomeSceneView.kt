@@ -20,6 +20,7 @@ import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.LumiMagicPainter
+import com.pixelpals.app.core.visuals.CompanionPalette
 import com.pixelpals.app.core.motion.DefaultPetRandom
 import com.pixelpals.app.core.motion.InstinctClock
 import com.pixelpals.app.core.motion.CompanionAbsence
@@ -46,8 +47,20 @@ class HomeSceneView(context: Context) : View(context) {
     private val bitmapPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private var nightLayer: Bitmap? = null
     private var nightJob: Job? = null
-    private val night: Boolean get() = (reviewHour ?: hour) !in 7..19
+    private val ambience = HomeAmbience()
+    private var ambientSeconds = 0f
+    private var roomClock: LocalTime = LocalTime.now()
+    private var light = HomeLight.at(roomClock.hour, roomClock.minute)
+    private val fullNight: Boolean get() = light.darkness == 1f
+    private val night: Boolean get() = light.darkness >= .5f
+    private val ambientTime: Float get() = if (isDrawingPostcard || isEditing || isMotionReduced) 0f else ambientSeconds
     private val signatureBounds = RectF(800f, 662f, 975f, 754f)
+    private val signaturePainter = SignaturePainter()
+    private val memoryPainter = FurnitureMemoryPainter()
+    internal var signatureSpot: SignatureSpot = SignatureSpot.find(emptyList())
+        private set
+    internal var signatureVisit: SignatureVisit? = null
+        private set
     private val fittedBounds = RectF()
     private val treasurePaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val actor: RectF = RectF()
@@ -60,7 +73,7 @@ class HomeSceneView(context: Context) : View(context) {
         RectF(x - 72.5f, y - 72.5f, x + 72.5f, y + 72.5f)
     }
     private var profile: CompanionProfile = CompanionProfiles.forPet(PetType.CORGI)
-    private var hour: Int = LocalTime.now().hour
+    private val hour: Int get() = roomClock.hour
     private var lastMinute: Long = 0L
     private val preferences: CompanionPreferences = CompanionPreferences(context)
     private var locomotion: HomeLocomotion? = null
@@ -72,6 +85,12 @@ class HomeSceneView(context: Context) : View(context) {
     var pet: PetType = PetType.CORGI
         private set
     private var currentStage: PetStage = PetStage.ADULT
+    private var signatureChoice = SignatureInitiative(pet, currentStage)
+    internal var signatureClock: () -> Long = System::currentTimeMillis
+    internal var encounter = HabitatEncounter(pet, currentStage)
+        private set
+    private val visibleEncounter: HabitatEncounter?
+        get() = encounter.takeIf { it.active && !isDrawingPostcard && energy >= 45 && canPlayInRoom() }
     internal var reactions: ContextReactions? = null
         private set
     private var stroking: Boolean = false
@@ -91,13 +110,17 @@ class HomeSceneView(context: Context) : View(context) {
         set(value) {
             if (value == field) return
             field = value
-            refreshNightLayer()
+            encounter.cancel()
+            updateLight()
         }
     private var placedBed: HomeDecorationEntity? = null
     var placements: List<HomeDecorationEntity> = emptyList()
         set(value) {
             if (field == value) return
             field = value.sortedBy { it.row }
+            val spot: SignatureSpot = SignatureSpot.find(field)
+            if (spot != signatureSpot) cancelSignature()
+            signatureSpot = spot
             val bedId: String? = CareDecorationSelection.bed(field)
             placedBed = field.firstOrNull { it.decorationId == bedId }
             if ((discovery?.item ?: indicated)?.let { it !in field } == true) {
@@ -108,6 +131,8 @@ class HomeSceneView(context: Context) : View(context) {
             routine?.hasSurroundings = field.any { canPointTo(it) }
             val playing: HomeDecorationEntity? = requestedToy ?: ballSlot ?: yarnPlayToy
             if (playing != null && playing !in field) stopToyPlay()
+            if (inspected !in field) inspected = null
+            if (furniture?.item?.let { it !in field } == true) cancelFurniture()
             if (storyToy?.let { it !in field } == true) {
                 clearInvitation()
                 reactions?.unansweredGame(elapsedRealtime())
@@ -166,7 +191,7 @@ class HomeSceneView(context: Context) : View(context) {
     var isUnwell: Boolean = false
     var bond: Int = 0
         set(value) { field = value; refreshTraits() }
-    private val cosmetics: SceneCosmeticPainter = SceneCosmeticPainter()
+    private val cosmetics: SceneCosmeticPainter = SceneCosmeticPainter(context)
     private var cosmeticFilter: ColorFilter? = null
     var cosmeticEffect: com.pixelpals.app.data.catalog.CosmeticEffect? = null
         set(value) {
@@ -206,7 +231,13 @@ class HomeSceneView(context: Context) : View(context) {
     private var activeTime: Long = 0L
     private val toyAngles: MutableMap<String, Float> = mutableMapOf()
     private val deviceRest = com.pixelpals.app.core.rest.DeviceRestState(context)
-    private var treeVisit: GingerTreeVisit? = null
+    internal var treeVisit: GingerTreeVisit? = null
+        private set
+    internal var furniture: FurnitureVisit? = null
+        private set
+    private var lastFurniture: String? = null
+    private var furnitureDelay = 38f
+    private val bedLip = Path()
     internal var ballPlay: CorgiBallPlay? = null
         private set
     private var ballSlot: HomeDecorationEntity? = null
@@ -277,6 +308,13 @@ class HomeSceneView(context: Context) : View(context) {
     }
     private val rollingBounds: RectF = RectF()
     private val ballMask: Path = Path()
+    private val contactShadow = ContactShadow()
+    private val contactPainter = RoomContactPainter()
+    private val lampLight by lazy { ContactShadow(0xffffc572.toInt()) }
+    private val moonLight by lazy { ContactShadow(0xffc7d7ff.toInt()) }
+    private val slotOutline = RectF()
+    private var palette = CompanionPalette.forPet(pet, currentStage)
+    private var reflectedLight = RoomLight.forPet(pet)
     private val ballShadow: Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = RadialGradient(0f, 0f, 1f, 0x88371C14.toInt(), 0x00371C14, Shader.TileMode.CLAMP)
     }
@@ -290,11 +328,26 @@ class HomeSceneView(context: Context) : View(context) {
     }
     private var yarnPlay: GingerYarnPlay? = null
     private var yarnPlayToy: HomeDecorationEntity? = null
-    private var requestedToy: HomeDecorationEntity? = null
+    internal var requestedToy: HomeDecorationEntity? = null
+        private set
+    internal var objectPlay: RoomObjectPlay? = null
+        private set
+    private var toyChoice = RoomToyChoice(pet, currentStage)
+    private var autonomousToy = false
+    internal var inspected: HomeDecorationEntity? = null
+        private set
+    private var inspectionStarted: Long = 0
+    private val visiblePlay: RoomObjectPlay?
+        get() = objectPlay?.takeIf { it.pose.active && !isDrawingPostcard && canPlayInRoom() }
     private var acceptedToy: Boolean = false
 
     private fun rememberToyPlay(): Unit {
-        if (requestedToy != null) responses?.remember(CareSceneOrigin.ROOM, CareSceneAction.PLAY, acceptedToy)
+        val toy = requestedToy
+        if (toy != null && !autonomousToy) {
+            preferences.rememberRoomToy(pet, toy.decorationId)
+            responses?.remember(CareSceneOrigin.ROOM, CareSceneAction.PLAY, acceptedToy)
+        }
+        autonomousToy = false
         acceptedToy = false
     }
     internal fun finishYarnPlay() {
@@ -320,6 +373,13 @@ class HomeSceneView(context: Context) : View(context) {
     }
 
     internal fun stopToyPlay(): Unit {
+        cancelSignature()
+        cancelFurniture()
+        treeVisit = null
+        if (objectPlay != null && pet != PetType.TELA) motion.cancelInspection()
+        objectPlay = null
+        inspected = null
+        autonomousToy = false
         instinct?.cancel()
         acceptedToy = false
         returnOffset.set(0f, 0f)
@@ -355,9 +415,10 @@ class HomeSceneView(context: Context) : View(context) {
     internal fun setMemoryHistory(type: PetType, events: List<com.pixelpals.app.database.CompanionJournalEntity>) {
         if (type != memory?.pet) {
             endVisit()
-            memory = if (CompanionBond.supports(type)) CompanionMemory(type, preferences) else null
+            memory = CompanionMemory(type, preferences)
         }
         memory?.history = events
+        instinct?.learn(personality)
         refreshTraits()
     }
 
@@ -401,6 +462,7 @@ class HomeSceneView(context: Context) : View(context) {
     }
 
     internal fun clearInvitation(acknowledge: Boolean = false) {
+        encounter.cancel()
         if (reactions?.active == ContextCue.SPECIAL) reactions?.interrupt()
         cancelDiscovery()
         signals?.clear()
@@ -462,7 +524,7 @@ class HomeSceneView(context: Context) : View(context) {
         val needsCare: Boolean = signals?.need(status) != null
         val hadStory = controller.story != null
         val toy = if (hadStory) storyToy else if (ready && pet != PetType.LUMI && routine != null)
-            placements.firstOrNull { it.decorationId == "yarn" && supportsToy(it) } ?: placements.firstOrNull(::supportsToy)
+            placements.firstOrNull { it.decorationId == "yarn" && hasDedicatedGame(it) } ?: placements.firstOrNull(::hasDedicatedGame)
         else null
         if (needsCare) controller.reset() else controller.advance(delta, status, home, ready, visit,
             surface = if (routine != null) CareSceneOrigin.ROOM else null,
@@ -536,6 +598,7 @@ class HomeSceneView(context: Context) : View(context) {
     internal fun onCareCompleted(petId: String, action: CareSceneAction): Unit {
         if (petId != pet.name.lowercase() || isTravelling || isEditing || restPreview || !showPet) return
         expediteQuietFrame()
+        if (objectPlay != null || furniture != null || signatureVisit != null || treeVisit != null) stopToyPlay()
         if (motion.activity == CompanionActivity.EXPLORE) motion.settleWithoutMovement(false)
         if (routine != null) preferences.rememberSpot(pet, false, (motion.x - 140f) / 720f)
         if (pet == PetType.GINGER && action == CareSceneAction.PET)
@@ -560,16 +623,24 @@ class HomeSceneView(context: Context) : View(context) {
         if (pet != PetType.TELA || isEditing || isTravelling || !showPet || isPaused) return false
         val selected: Int = if (index < 0) web.flies.indices.firstOrNull(web::isFlyVisible) ?: return false else index
         val started: Boolean = web.hunt(selected)
-        if (started) { instinct?.cancel(); expediteQuietFrame(); invalidate(); schedule() }
+        if (started) {
+            encounter.cancel()
+            stopToyPlay()
+            expediteQuietFrame()
+            invalidate()
+            schedule()
+        }
         return started
     }
     fun cancelWebHunt(): Unit { web.cancelHunt(); invalidate() }
     fun finishWebMeal(success: Boolean): Unit { web.finishMeal(success); invalidate() }
 
-    private fun canPlayInRoom(): Boolean = !isEditing && !isTravelling && showPet && !restPreview &&
+    private fun canPlayInRoom(): Boolean = signatureVisit == null && roomReady()
+
+    private fun roomReady(): Boolean = !isEditing && !isTravelling && showPet && !restPreview &&
         !loadingPet && isPetLoaded && !isMotionReduced && !isUnwell && energy > 25 && !isPaused && treeVisit == null
 
-    private fun supportsToy(toy: HomeDecorationEntity): Boolean {
+    private fun hasDedicatedGame(toy: HomeDecorationEntity): Boolean {
         val decorationId = toy.decorationId
         val supported: Boolean = when (pet) {
             PetType.CORGI -> decorationId == "ball" && locomotion?.canChaseBall == true
@@ -580,13 +651,25 @@ class HomeSceneView(context: Context) : View(context) {
         return supported && toy.petId == pet.name.lowercase() && art3d?.decorationBitmap(decorationId) != null
     }
 
-    /** A room game never grants care or changes the learned favorite. */
+    private fun supportsToy(toy: HomeDecorationEntity): Boolean =
+        toy.petId == pet.name.lowercase() && HomeGrid.isValid(toy.column, toy.row) &&
+            DecorationCatalog.find(toy.decorationId)?.kind == DecorationKind.TOY &&
+            art3d?.decorationBitmap(toy.decorationId) != null
+
+    /** A room game never grants care or changes the care favorite. */
     internal fun playWithToy(decorationId: String): Boolean {
-        if (!canPlayInRoom()) return false
         val toy = placements.firstOrNull { it.decorationId == decorationId && supportsToy(it) } ?: return false
+        cancelAutonomousSignature()
+        if (!canPlayInRoom()) return false
+        if (!hasDedicatedGame(toy) && (motion.activity == CompanionActivity.REST ||
+                motion.activity == CompanionActivity.WAKE || motion.activity == CompanionActivity.APPROACH_BED ||
+                web.isHunting || web.isEating || yukiHeat.active ||
+                reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule))) return false
+        if (toy == objectPlay?.item) return true
         val answered: Boolean = pendingInvitation() == Invitation.GAME
         val released = if (toy == storyToy && !storyBounds.isEmpty) RectF(storyBounds) else null
-        clearInvitation(acknowledge = true)
+        // Un juego autónomo o pedido sin invitación pendiente no confirma la anterior.
+        clearInvitation(acknowledge = answered)
         if (toy == ballSlot) { ballPlay?.tapBall(); return true }
         if (toy == yarnPlayToy) { yarnPlay?.tapBall(); return true }
         if (toy == requestedToy) return true
@@ -599,7 +682,13 @@ class HomeSceneView(context: Context) : View(context) {
             returnStarted = activeTime
         }
         acceptedToy = answered
-        motion.approachToy()
+        toyChoice.defer()
+        if (hasDedicatedGame(toy)) motion.approachToy()
+        else {
+            objectPlay = RoomObjectPlay(toy, pet, currentStage).also {
+                it.approach(motion, placements, CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(pet, currentStage))
+            }
+        }
         expediteQuietFrame()
         invalidate(); schedule()
         return true
@@ -607,26 +696,186 @@ class HomeSceneView(context: Context) : View(context) {
 
     private fun activeToy(): HomeDecorationEntity? =
         requestedToy
-            ?: (if (routine?.current == RoutineStep.PLAY) placements.firstOrNull { supportsToy(it) } else null)
+            ?: (if (routine?.current == RoutineStep.PLAY) placements.firstOrNull { hasDedicatedGame(it) } else null)
             ?: placements.firstOrNull { it.decorationId == home?.favoriteObject && DecorationCatalog.find(it.decorationId)?.kind == DecorationKind.TOY }
             ?: placements.firstOrNull { DecorationCatalog.find(it.decorationId)?.kind == DecorationKind.TOY }
 
-    fun exploreTree(): Unit {
-        if (pet != PetType.GINGER || isEditing || isTravelling || !showPet || isMotionReduced ||
-            treeVisit != null || yarnPlay != null || requestedToy != null) return
+    private fun canVisit(): Boolean = canPlayInRoom() && energy >= 35 && furniture == null &&
+        !web.isHunting && !web.isEating && !yukiHeat.active && requestedToy == null && yarnPlay == null &&
+        ballPlay == null && motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE &&
+        motion.activity != CompanionActivity.APPROACH_BED && motion.activity != CompanionActivity.PLAY &&
+        (reviewSeed != null || !deviceRest.shouldRest(preferences.restSchedule))
+
+    internal fun visitFurniture(item: HomeDecorationEntity, invited: Boolean = true): Boolean {
+        if (item !in placements || !FurnitureVisit.accepts(item, pet)) return false
+        if (invited) cancelAutonomousSignature()
+        if (!canVisit()) return false
+        clearInvitation(acknowledge = invited)
         expressions?.cancel()
-        clearInvitation(acknowledge = true)
-        treeVisit = GingerTreeVisit(motion.x, motion.y)
+        reactions?.interrupt()
+        instinct?.cancel()
+        inspected = null
+        furniture = FurnitureVisit(item, pet, currentStage, invited, recallFurniture(item.decorationId)).also { it.start(motion, placements) }
+        furnitureDelay = if (currentStage == PetStage.BABY) 68f else 84f
         expediteQuietFrame()
-        invalidate(); schedule()
+        invalidate()
+        schedule()
+        return true
+    }
+
+    private fun cancelFurniture(): Unit {
+        if (furniture == null) return
+        furniture = null
+        motion.settleWithoutMovement(false)
+    }
+
+    private fun advanceFurniture(seconds: Float): Boolean {
+        val visit = furniture
+        if (visit == null) {
+            if (reviewSeed != null || onInvitation == null || home == null || invitationStatus == null ||
+                !canPlayInRoom() || requestedToy != null || motion.activity == CompanionActivity.REST) return false
+            furnitureDelay -= seconds
+            if (furnitureDelay > 0f || encounter.active || !settledForVisit() || !canNoticeHabitat() || !canVisit()) return false
+            furnitureDelay = 40f
+            val ids = placements.filter { FurnitureVisit.accepts(it, pet) }.map { it.decorationId }
+            val favorite = preferences.preferredFurniture(pet, ids, signatureClock())
+            val choice = FurnitureVisit.choose(placements, pet, favorite, lastFurniture, energy)
+            return choice != null && visitFurniture(choice, invited = false)
+        }
+        if (!canPlayInRoom() || energy < 35 || visit.item !in placements ||
+            reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule) ||
+            !visit.invited && invitationStatus?.let { !InstinctExpression.eligible(pet, it) } == true) {
+            cancelFurniture()
+            return false
+        }
+        visit.advance(seconds, motion, web, profile.tempo * traits.tempo,
+            CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(pet, currentStage))
+        if (visit.phase == FurnitureVisit.Phase.DONE) {
+            lastFurniture = if (visit.invited) null else visit.item.decorationId
+            if (visit.invited) {
+                preferences.rememberFurniture(pet, visit.item.decorationId)
+                rememberVisit(visit.item.decorationId)
+            }
+            furniture = null
+        }
+        return true
+    }
+
+    private fun liveSignatureRoom(): Boolean = reviewSeed == null && onInvitation != null &&
+        isAttachedToWindow && !isDrawingPostcard && home?.petId.equals(pet.name, ignoreCase = true)
+
+    private fun recallFurniture(id: String): FurnitureMemory = if (liveSignatureRoom()) {
+        preferences.furnitureMemory(pet, id, signatureClock())
+    } else FurnitureMemory()
+
+    private fun rememberVisit(id: String): Unit {
+        if (!liveSignatureRoom()) return
+        val now = signatureClock()
+        val mood = invitationStatus?.takeIf { it.petId.equals(pet.name, ignoreCase = true) }?.mood
+        preferences.completeVisit(pet, id, currentStage, mood, now)
+        if (id == FurnitureMemory.SIGNATURE) preferences.rememberSignature(pet, now)
+    }
+
+    private val autonomousSignature: Boolean
+        get() = signatureVisit?.rhythm != null || treeVisit?.rhythm != null
+
+    private fun cancelAutonomousSignature(): Unit {
+        if (!autonomousSignature) return
+        cancelSignature()
+        treeVisit = null
+    }
+
+    private fun considerSignature(): Boolean {
+        if (!signatureChoice.ready || signatureVisit != null || treeVisit != null || furniture != null ||
+            encounter.active || !liveSignatureRoom() || !settledForVisit() || !canNoticeHabitat() || !canVisit()) return false
+        val status = invitationStatus ?: return false
+        if (!signatureChoice.eligible(status, energy)) return false
+        val context = preferences.signatureContext(pet, personality, signatureClock())
+        val rhythm = signatureChoice.consider(status, energy, context) ?: return false
+        return startSignature(rhythm)
+    }
+
+    internal fun useSignature(): Boolean = startSignature(null)
+
+    private fun startSignature(rhythm: SignatureRhythm?): Boolean {
+        val tree = pet == PetType.GINGER
+        if (!canVisit() || (if (tree) art3d?.catTree else art3d?.signature) == null) return false
+        if (rhythm == null) {
+            clearInvitation(acknowledge = true)
+            expressions?.cancel()
+            reactions?.interrupt()
+            instinct?.cancel()
+        }
+        inspected = null
+        val memory = recallFurniture(FurnitureMemory.SIGNATURE)
+        if (tree) startTree(rhythm, memory)
+        else signatureVisit = SignatureVisit(pet, currentStage, signatureSpot, rhythm, memory).also { it.start(motion, web) }
+        signatureChoice.defer()
+        if (liveSignatureRoom()) preferences.markSignatureStarted(pet, signatureClock())
+        expediteQuietFrame()
+        invalidate()
+        schedule()
+        return true
+    }
+
+    private fun finishSignature(rhythm: SignatureRhythm?): Unit {
+        if (rhythm == null) rememberVisit(FurnitureMemory.SIGNATURE)
+        // Allow an ordinary pause before any other piece of furniture or toy gets a turn.
+        furnitureDelay = maxOf(furnitureDelay, 12f)
+        toyChoice.restAfterVisit()
+    }
+
+    private fun cancelSignature(): Unit {
+        if (signatureVisit == null) return
+        signatureVisit = null
+        if (pet != PetType.TELA) motion.settleWithoutMovement(false)
+    }
+
+    private fun advanceSignature(delta: Float): Boolean {
+        val visit: SignatureVisit = signatureVisit ?: return false
+        if (!roomReady() || energy < 35 || web.isHunting || web.isEating ||
+            reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule)) {
+            cancelSignature()
+            return false
+        }
+        visit.advance(delta, motion, web, profile.tempo * traits.tempo,
+            CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(pet, currentStage))
+        if (visit.phase == SignatureVisit.Phase.DONE) {
+            finishSignature(visit.rhythm)
+            signatureVisit = null
+        }
+        return true
+    }
+
+    fun exploreTree(): Unit {
+        if (pet == PetType.GINGER) useSignature()
+    }
+
+    private fun startTree(rhythm: SignatureRhythm?, memory: FurnitureMemory): Unit {
+        val nearby = placements.filter { it.row == 2 }
+        val takeoff = listOf(380f, 424f, 465f, 510f).maxByOrNull { candidate ->
+            val gap = nearby.minOfOrNull { abs(HomeGrid.centerX(it.column) - candidate) } ?: 160f
+            minOf(gap, 160f) - (candidate - GingerCatTree.TAKEOFF_X) * .18f
+        } ?: GingerCatTree.TAKEOFF_X
+        treeVisit = GingerTreeVisit(motion.x, motion.y, currentStage, takeoff, rhythm, memory)
     }
     private var motion: CompanionMotion = CompanionMotion()
     internal var reviewSeed: Int? = null
     internal var reviewHour: Int? = null
         set(value) {
             field = value
-            refreshNightLayer()
+            updateLight()
         }
+    private fun updateLight() {
+        val fixedHour = reviewHour
+        light = when {
+            environment == HomeEnvironment.NIGHT -> HomeLight.moonlit
+            fixedHour != null -> HomeLight.at(fixedHour, 0)
+            else -> HomeLight.at(roomClock.hour, roomClock.minute)
+        }
+        refreshNightLayer()
+        invalidate()
+    }
     internal var previewTimeScale: Float = 1f
     internal var previewReducedMotion: Boolean = false
     private var restPreview: Boolean = false
@@ -657,14 +906,14 @@ class HomeSceneView(context: Context) : View(context) {
         override fun run(): Unit {
             running = false
             quietFramePending = false
-            if (isPaused || !isAttachedToWindow || !isShown) { lastFrame = 0; return }
+            if (isPaused || !isAttachedToWindow || windowVisibility != VISIBLE || !isShown) { lastFrame = 0; return }
             val now: Long = SystemClock.uptimeMillis()
             if (lastFrame > 0 && now - lastFrame < 16) { schedule(); return }
             val minute: Long = System.currentTimeMillis() / 60_000
             if (minute != lastMinute) {
-                hour = LocalTime.now().hour
+                roomClock = LocalTime.now()
                 lastMinute = minute
-                refreshNightLayer()
+                updateLight()
             }
             val delta: Long = if (lastFrame > 0) (now - lastFrame).coerceAtMost(100) else 0
             if (showPet && !isEditing && !isTravelling) advanceScene((delta * previewTimeScale.coerceIn(.1f, 1f)).toLong())
@@ -762,12 +1011,27 @@ class HomeSceneView(context: Context) : View(context) {
 
     internal fun advanceScene(delta: Long): Unit {
         val step: Long = if (restPreview) CompanionRestPreview.previewDeltaMs(delta) else delta
-        if (memory?.pet == pet && !isPaused && !restPreview && isPetLoaded && !loadingPet && !isTravelling && showPet &&
-            (!isAttachedToWindow || isShown && hasWindowFocus() && getLocalVisibleRect(visibleArea) && visibleArea.top == 0)) {
-            memory?.visit(step / 1000f)
-        }
+        val visibleRoom = !isPaused && !restPreview && isPetLoaded && !loadingPet && !isTravelling && showPet &&
+            (!isAttachedToWindow || isShown && hasWindowFocus() && getLocalVisibleRect(visibleArea) && visibleArea.top == 0)
+        if (memory?.pet == pet && visibleRoom) memory?.visit(step / 1000f)
         activeTime += step.coerceIn(0, 100)
-        if (requestedToy != null && (isMotionReduced || isUnwell || energy <= 25)) stopToyPlay()
+        if (!isPaused && !isEditing && !isTravelling && !restPreview && showPet && !isMotionReduced &&
+            motion.activity != CompanionActivity.REST) {
+            val seconds = step.coerceIn(0, 100) * .001f
+            ambientSeconds += seconds
+            if (reviewSeed == null && onInvitation != null) {
+                encounter.elapse(seconds)
+                if (requestedToy == null && signatureVisit == null && treeVisit == null) {
+                    toyChoice.elapse(seconds)
+                    if (visibleRoom && liveSignatureRoom() && visibleArea.bottom >= height * .9f &&
+                        furniture == null && !isUnwell && !yukiHeat.active && signatureChoice.eligible(invitationStatus, energy)) {
+                        signatureChoice.elapse(seconds)
+                    }
+                }
+            }
+        }
+        if (requestedToy != null && (isMotionReduced || isUnwell || energy <= 25 ||
+                autonomousToy && (energy < 45 || deviceRest.shouldRest(preferences.restSchedule)))) stopToyPlay()
         if (pet == PetType.LUMI) {
             if (!canPlayWithStar()) star = null
             if (isMotionReduced || isUnwell || energy <= 25 || starCaughtAt?.let { activeTime - it >= STAR_CATCH_MS } == true)
@@ -799,12 +1063,21 @@ class HomeSceneView(context: Context) : View(context) {
             val wasHot: Boolean = yukiHeat.active
             yukiHeat.advance(delta / 1000f, isMotionReduced)
             if (yukiHeat.active) {
+                if (objectPlay != null || furniture != null || signatureVisit != null) stopToyPlay()
+                encounter.cancel()
                 instinct?.cancel()
                 motion.settleWithoutMovement(false)
                 return
             }
             if (wasHot) motion.settleWithoutMovement(false)
         }
+        if (treeVisit != null && (isMotionReduced || energy < 35 || isUnwell ||
+                reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule))) treeVisit = null
+        if (autonomousSignature && (!liveSignatureRoom() || !signatureChoice.eligible(invitationStatus, energy))) {
+            cancelAutonomousSignature()
+        }
+        if (advanceSignature(step / 1000f) || considerSignature()) return
+        if (advanceFurniture(step / 1000f) || advanceObjectPlay(step / 1000f) || noticeHabitat(step / 1000f)) return
         if (pet == PetType.TELA) {
             val resting: Boolean = reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule)
             val sleeping: Boolean = motion.advanceScheduledRest((resting || energy <= 25 || isUnwell) && !web.isHunting, delta / 1000f)
@@ -823,6 +1096,7 @@ class HomeSceneView(context: Context) : View(context) {
             visit.advance(delta / 1000f)
             if (visit.phase == GingerTreeVisit.Phase.DONE) {
                 motion.finishExcursion(visit.facingLeft)
+                finishSignature(visit.rhythm)
                 treeVisit = null
             }
             return
@@ -961,6 +1235,63 @@ class HomeSceneView(context: Context) : View(context) {
     private var lastDiscovery: String? = null
     private var indicated: HomeDecorationEntity? = null
 
+    private fun advanceObjectPlay(seconds: Float): Boolean {
+        val play = objectPlay
+        if (play == null) {
+            if (toyChoice.remaining > 0f || encounter.active || home == null || onInvitation == null ||
+                invitationStatus == null || requestedToy != null || motion.isTurning ||
+                !settledForVisit() ||
+                !canNoticeHabitat()) return false
+            val choice = toyChoice.choose(placements.filter(::supportsToy),
+                preferences.learnedRoomToy(pet), home?.favoriteObject) ?: return false
+            autonomousToy = playWithToy(choice.decorationId)
+            return autonomousToy
+        }
+        if (!canPlayInRoom() || play.item !in placements ||
+            reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule) ||
+            autonomousToy && (energy < 45 || invitationStatus?.let { !InstinctExpression.eligible(pet, it) } != false)) {
+            stopToyPlay()
+            return false
+        }
+        val size = CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(pet, currentStage)
+        if (play.advance(seconds, motion, web, profile.tempo * traits.tempo, size)) {
+            rememberToyPlay()
+            objectPlay = null
+            requestedToy = null
+        }
+        return true
+    }
+
+    /** Borrow only an idle pause. Never start a second route, claim a story or request care. */
+    private fun noticeHabitat(seconds: Float): Boolean {
+        if (!encounter.ready) return false
+        val onWeb = pet == PetType.TELA
+        if (!settledForVisit() || !canNoticeHabitat()) {
+            encounter.cancel()
+            return false
+        }
+        if (!encounter.active) {
+            val size = CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(pet, currentStage)
+            encounter.begin(if (onWeb) web.x else motion.x, if (onWeb) web.y else motion.y, size, motion.isFacingLeft, ambientSeconds)
+        }
+        encounter.advance(seconds)
+        if (onWeb) web.advance(seconds, resting = true)
+        return true
+    }
+
+    private fun settledForVisit(): Boolean = if (pet == PetType.TELA) web.atRestingNode &&
+        (motion.activity == CompanionActivity.OBSERVE || motion.activity == CompanionActivity.GREET)
+    else motion.activity == CompanionActivity.OBSERVE && !motion.isTurning && motion.speed <= 0f
+
+    private fun canNoticeHabitat(): Boolean {
+        if (roomTouchActive || stroking || returningPet != null || ballPlay != null || yarnPlay != null ||
+            instinct?.active == true || instinct?.reply?.pending == true || reactions?.canRespond == false ||
+            reactions?.awaitingFollowUp == true || initiative?.presenting == true || signals?.action != null ||
+            routine?.blocksAmbient == true || expressions?.canInvite(motion) == false ||
+            memory?.active != null || expressions != null && memory?.greetingDue == true) return false
+        return canStartInstinct(reviewSeed == null && deviceRest.shouldRest(preferences.restSchedule))
+    }
+
     private fun canStartInstinct(bedtime: Boolean): Boolean =
         !bedtime && !isDrawingPostcard && energy >= 45 && canPlayInRoom() && requestedToy == null &&
                 visibility == VISIBLE && (invitationStatus?.let { InstinctExpression.eligible(pet, it) } ?: true) &&
@@ -982,7 +1313,7 @@ class HomeSceneView(context: Context) : View(context) {
             motion.activity == CompanionActivity.EXPLORE)
 
     private fun cancelDiscovery(): Unit {
-        motion.cancelInspection()
+        if (discovery != null) motion.cancelInspection()
         indicated = null
         discovery = null
     }
@@ -995,6 +1326,10 @@ class HomeSceneView(context: Context) : View(context) {
 
     internal fun pointToDecoration(id: String): Boolean {
         val target: HomeDecorationEntity = placements.firstOrNull { it.decorationId == id && canPointTo(it) } ?: return false
+        if (objectPlay != null || furniture != null || autonomousSignature) {
+            stopToyPlay()
+            if (pet != PetType.TELA) motion.settleWithoutMovement(false)
+        }
         instinct?.let {
             if (!canPointForInstinct()) return false
             it.inspect(target, placements)
@@ -1078,6 +1413,7 @@ class HomeSceneView(context: Context) : View(context) {
         if (pet != type || currentStage != stage) {
             if (memory?.pet == type) memory?.stageChanged()
             lastDiscovery = null
+            ambientSeconds = 0f
             reactions = null
             stroking = false
             isEditing = false
@@ -1091,6 +1427,13 @@ class HomeSceneView(context: Context) : View(context) {
         }
         pet = type
         currentStage = stage
+        encounter = HabitatEncounter(type, stage)
+        signatureChoice = SignatureInitiative(type, stage)
+        toyChoice = RoomToyChoice(type, stage)
+        lastFurniture = null
+        furnitureDelay = if (stage == PetStage.BABY) 38f else 47f
+        palette = CompanionPalette.forPet(type, stage)
+        reflectedLight = RoomLight.forPet(type)
         treeVisit = null
         yukiHeat = YukiHomeHeat()
         nextTemperatureRead = 0L
@@ -1104,7 +1447,7 @@ class HomeSceneView(context: Context) : View(context) {
         clearNightLayer()
         val walk: HomeLocomotion = HomeLocomotion.load(context, type, stage)
         val sceneArt: Home3dArtwork? = if (restPreview) null else Home3dArtwork.load(context, type)
-        val preparedNight = if (night && environment == HomeEnvironment.COZY && sceneArt?.backdrop != null &&
+        val preparedNight = if (fullNight && environment == HomeEnvironment.COZY && sceneArt?.backdrop != null &&
             CompanionBond.supports(type)) sceneArt.nightLayer() else null
         val painter: SignalPainter? = if (!restPreview && HomeExpressions.supports(type) && onInvitation != null)
             SignalPainter(type).also { it.load(context) } else null
@@ -1126,7 +1469,9 @@ class HomeSceneView(context: Context) : View(context) {
                     !isDrawingPostcard && invitationStatus != null
                 HomeInstinct(type, stage, motion, clock, claimEmotion = {
                     if (liveRoom()) emotions.claim(CareSceneOrigin.ROOM, allowPlay = true) else null
-                }, onReached = {
+                }, onReached = { item ->
+                    inspected = item
+                    inspectionStarted = activeTime
                     if (liveRoom()) emotions.explored(CareSceneOrigin.ROOM)
                 }, story = preferences.story(type),
                     canTellStory = ::liveRoom,
@@ -1134,11 +1479,14 @@ class HomeSceneView(context: Context) : View(context) {
                         habits?.startInstinct(System.currentTimeMillis(), preferences.restSchedule,
                             minOf(energy, invitationStatus?.energy ?: 0)) { true }
                     },
+                    recall = { availableEnergy ->
+                        memory?.takeIf { it.pet == type }?.claimInstinctRecall(stage, availableEnergy, home, invitationStatus)
+                    },
                     hasDesktopReply = {
                         val now: Long = System.currentTimeMillis()
                         val state: EmotionalState? = emotions.snapshot(now)
                         state?.origin == CareSceneOrigin.OVERLAY && state.ready(CareSceneOrigin.ROOM, now)
-                    })
+                    }).also { it.learn(personality) }
             }
         }
         if (restPreview) {
@@ -1193,15 +1541,27 @@ class HomeSceneView(context: Context) : View(context) {
         canvas.save(); canvas.scale(width / 1000f, height / 760f)
         canvas.clipRect(0f, 0f, 1000f, 760f)
         drawBackground(canvas)
+        ambience.draw(canvas, pet, currentStage, environment, light, ambientTime, isEditing && !isDrawingPostcard, visibleEncounter)
         drawSignature(canvas)
         if (isEditing && !isDrawingPostcard) drawGrid(canvas)
         val actorVisible = showPet && !isTravelling
-        drawDecorations(canvas) { pet == PetType.TELA || !actorVisible || behindCompanion(it) }
-        if (pet == PetType.TELA) webPainter.draw(canvas, web, activeTime / 1000f, isMotionReduced)
+        drawDecorations(canvas) { !actorVisible || behindCompanion(it) }
+        if (pet == PetType.TELA) webPainter.draw(canvas, web, activeTime / 1000f, isEditing || isDrawingPostcard || isMotionReduced)
+        visibleEncounter?.let { ambience.drawApproach(canvas, pet, currentStage, environment, ambientTime, it) }
         drawYarnPlayBall(canvas)
-        if (actorVisible) drawCompanion(canvas)
-        if (pet == PetType.TELA && web.isEating) webPainter.drawFlies(canvas, web, activeTime / 1000f, isMotionReduced)
-        if (actorVisible && pet != PetType.TELA) drawDecorations(canvas) { !behindCompanion(it) }
+        if (actorVisible) visiblePlay?.let { contactPainter.draw(canvas, pet, it) }
+        if (actorVisible) {
+            drawCompanion(canvas, reflectedLight)
+            drawBedRim(canvas)
+            if (signatureVisit != null) drawSignature(canvas, front = true)
+            if (!isDrawingPostcard && !isEditing && !isMotionReduced) {
+                signatureVisit?.let { memoryPainter.drawSignature(canvas, it, currentStage) }
+                treeVisit?.let { memoryPainter.drawTree(canvas, it, currentStage) }
+                furniture?.let { memoryPainter.drawFurniture(canvas, it, currentStage) }
+            }
+        }
+        if (pet == PetType.TELA && web.isEating) webPainter.drawFlies(canvas, web, activeTime / 1000f, isEditing || isDrawingPostcard || isMotionReduced)
+        if (actorVisible) drawDecorations(canvas) { !behindCompanion(it) }
         drawRollingBall(canvas)
         drawDiscovery(canvas)
         if (pet == PetType.LUMI && actorVisible && !isEditing) drawMagicGame(canvas)
@@ -1243,9 +1603,15 @@ class HomeSceneView(context: Context) : View(context) {
     }
 
     // A toy coming from the opposite side crosses behind the pet, even from a foreground slot.
-    private fun behindCompanion(item: HomeDecorationEntity): Boolean =
-        (!isDrawingPostcard && (item == storyToy || item == requestedToy && activeTime - returnStarted < 400L)) ||
-            HomeDepth.isBehindPet(objectBounds(item).bottom - 30f, motion.y)
+    private fun behindCompanion(item: HomeDecorationEntity): Boolean {
+        if (treeVisit != null || signatureVisit != null) return true
+        val visit = furniture
+        if (visit != null && item == visit.item) return visit.bed
+        if (pet == PetType.TELA || visit != null && visit.phase != FurnitureVisit.Phase.APPROACH) return true
+        return (!isDrawingPostcard && (item == storyToy || item == requestedToy && activeTime - returnStarted < 400L)) ||
+            HomeDepth.isBehindPet(objectBounds(item).bottom - 30f, motion.y,
+                DecorationCatalog.find(item.decorationId)?.kind == DecorationKind.BOWL)
+    }
 
     private inline fun drawDecorations(canvas: Canvas, include: (HomeDecorationEntity) -> Boolean): Unit {
         placements.forEach { position ->
@@ -1344,8 +1710,18 @@ class HomeSceneView(context: Context) : View(context) {
         if (discovery?.item == position && !isDrawingPostcard && !isMotionReduced && routine?.discovering == true) {
             DiscoveryPainter.animateObject(canvas, item.kind, bounds, routine?.inspectionTime ?: 0f)
         }
+        if (inspected == position && canPlayInRoom() && !isDrawingPostcard) {
+            val age = (activeTime - inspectionStarted) * .001f
+            if (age < 3f) DiscoveryPainter.animateObject(canvas, item.kind, bounds, age)
+        }
+        val contact = visiblePlay?.takeIf { it.item == position }
+        if (contact != null) {
+            canvas.translate(contact.dx, contact.dy)
+            if (!contact.spinning) canvas.rotate(contact.rotation, bounds.centerX(),
+                if (contact.anchored) bounds.bottom - 12f else bounds.centerY())
+        }
         val spinningToy: Boolean = item.id == "pinwheel" || (item.id == "ball" && pet == com.pixelpals.app.core.domain.PetType.TARO)
-        val toyRotation: Float = if (spinningToy) toyAngles[item.id] ?: 0f else 0f
+        val toyRotation: Float = if (spinningToy) (toyAngles[item.id] ?: 0f) + (contact?.rotation ?: 0f) else 0f
         if (!isMotionReduced && motion.activity == CompanionActivity.PLAY && !motion.isTurning && position == activeToy()) {
             val nudge: Float = locomotion?.toyResponse(motion.elapsed) ?: 0f
             val direction: Float = if (motion.x < bounds.centerX()) 1f else -1f
@@ -1353,6 +1729,18 @@ class HomeSceneView(context: Context) : View(context) {
                 canvas.translate(nudge * 24f * direction, -nudge * 14f)
                 canvas.rotate(nudge * 25f * direction, bounds.centerX(), bounds.bottom - 30f)
             }
+        }
+        if (item.kind == DecorationKind.PLANT && item.id != "mushrooms" && discovery?.item != position &&
+            !isEditing && !isDrawingPostcard && !isMotionReduced) {
+            val sway = sin(ambientSeconds * 1.24f + position.column) * 1.6f
+            canvas.translate(0f, bounds.bottom)
+            canvas.skew(sway * .01745f, 0f)
+            canvas.translate(0f, -bounds.bottom)
+        }
+        if (light.lamps > 0f && item.kind == DecorationKind.LAMP) {
+            val lamp = if (item.id == "moon_lamp") moonLight else lampLight
+            val pulse = .64f + .06f * sin(ambientTime * 2f + position.column)
+            lamp.draw(canvas, bounds.centerX(), bounds.centerY(), bounds.width(), bounds.height(), light.lamps * pulse)
         }
         if (!drawRasterObject(canvas, item, bounds, toyRotation))
             painter.drawObject(canvas, item, bounds, treasure, pet, toyRotation)
@@ -1368,14 +1756,14 @@ class HomeSceneView(context: Context) : View(context) {
     /** When dusk arrives with Home open, use the live tint until composition finishes. */
     private fun refreshNightLayer() {
         val art = art3d
-        if (!night || environment != HomeEnvironment.COZY || art?.backdrop == null || !CompanionBond.supports(pet)) {
+        if (!fullNight || environment != HomeEnvironment.COZY || art?.backdrop == null || !CompanionBond.supports(pet)) {
             clearNightLayer()
             return
         }
         if (nightLayer != null || nightJob?.isActive == true) return
         nightJob = CoroutineScope(Dispatchers.Main.immediate).launch {
             val layer = art.nightLayer()
-            if (art === art3d && night && environment == HomeEnvironment.COZY) {
+            if (art === art3d && fullNight && environment == HomeEnvironment.COZY) {
                 nightLayer = layer
                 invalidate()
             }
@@ -1384,25 +1772,51 @@ class HomeSceneView(context: Context) : View(context) {
 
     private fun drawBackground(canvas: Canvas): Unit {
         val art = art3d
+        val swing = treeVisit?.pompomDegrees?.takeIf { abs(it) > .05f } ?: 0f
         if (environment == HomeEnvironment.COZY && art?.backdrop != null) {
             val layer = nightLayer
-            if (layer != null && night) art.drawNightLayer(canvas, layer, bitmapPaint)
-            else art.drawRoom(canvas, bitmapPaint, night)
+            if (layer != null && fullNight && swing == 0f) art.drawNightLayer(canvas, layer, bitmapPaint)
+            else {
+                art.drawRoom(canvas, bitmapPaint, fullNight, swing)
+                if (!fullNight && light.darkness > 0f) art.drawTwilight(canvas, light.darkness)
+            }
         } else {
             painter.drawBackground(canvas, environment, reviewHour ?: hour, pet)
-            art?.drawTree(canvas, bitmapPaint)
+            art?.drawTree(canvas, bitmapPaint, swing)
         }
     }
 
-    private fun drawSignature(canvas: Canvas): Unit {
+    private fun drawBedRim(canvas: Canvas): Unit {
+        val visit = furniture ?: return
+        if (!visit.bed || visit.contact <= 0f) return
+        val bitmap = art3d?.decorationBitmap(visit.item.decorationId) ?: return
+        val bounds = fittedRect(bitmap, objectBounds(visit.item))
+        val y = bounds.bottom - bounds.height() * .24f * visit.contact
+        bedLip.rewind()
+        bedLip.moveTo(bounds.left, y)
+        bedLip.quadTo(bounds.centerX(), y + bounds.height() * .13f, bounds.right, y)
+        bedLip.lineTo(bounds.right, bounds.bottom)
+        bedLip.lineTo(bounds.left, bounds.bottom)
+        bedLip.close()
+        canvas.save()
+        canvas.clipPath(bedLip)
+        canvas.drawBitmap(bitmap, null, bounds, bitmapPaint)
+        canvas.restore()
+    }
+
+    private fun drawSignature(canvas: Canvas, front: Boolean = false): Unit {
         val bitmap: Bitmap = art3d?.signature ?: return
-        canvas.drawBitmap(bitmap, null, fittedRect(bitmap, signatureBounds), bitmapPaint)
+        if (pet == PetType.GINGER) {
+            canvas.drawBitmap(bitmap, null, fittedRect(bitmap, signatureBounds), bitmapPaint)
+        } else if (!isEditing || isDrawingPostcard) {
+            signaturePainter.draw(canvas, bitmap, signatureSpot, pet, signatureVisit, front)
+        }
     }
 
     private fun drawRasterObject(canvas: Canvas, item: Decoration, bounds: RectF, toyRotation: Float): Boolean {
         val bitmap: Bitmap = art3d?.decorationBitmap(item.id) ?: return false
         val dst: RectF = fittedRect(bitmap, bounds)
-        if (toyRotation != 0f && pet == PetType.TARO && (item.id == "pinwheel" || item.id == "ball")) {
+        if (toyRotation != 0f && (item.id == "pinwheel" || pet == PetType.TARO && item.id == "ball")) {
             pinwheelArt.draw(canvas, bitmap, dst, item.id == "ball", toyRotation)
             return true
         }
@@ -1439,7 +1853,11 @@ class HomeSceneView(context: Context) : View(context) {
         canvas.drawText(symbol, rect.centerX(), rect.centerY() + rect.height() * 0.3f, treasurePaint)
     }
 
-    private fun drawCompanion(canvas: Canvas): Unit {
+    // Standalone poses and rest previews have a transparent background. Reflected
+    // colour belongs to the room, not to the sprite's alpha silhouette.
+    private fun drawCompanion(canvas: Canvas): Unit = drawCompanion(canvas, null)
+
+    private fun drawCompanion(canvas: Canvas, roomLight: RoomLight?): Unit {
         val sprites: HomeLocomotion = locomotion ?: return
         // Editing pauses scene time; keep the exact pose instead of switching to an idle frame.
         val reduced: Boolean = isMotionReduced
@@ -1452,14 +1870,24 @@ class HomeSceneView(context: Context) : View(context) {
         // The standalone rest preview centres on motion.x/y and has no web.
         val onWeb: Boolean = pet == PetType.TELA && !restPreview
         val webRadians: Float = web.angleDegrees * PI.toFloat() / 180f
-        val x: Float = if (onWeb) web.x - cos(webRadians) * size * .24f else hop?.x ?: chase?.x ?: visit?.x ?: yarn?.x ?: motion.x
-        val actorY: Float = if (onWeb) web.y - sin(webRadians) * size * .24f + size * .4f else chase?.y ?: visit?.y ?: yarn?.y ?: motion.y
+        val contact = visiblePlay
+        val furnishing = furniture
+        val special = signatureVisit
+        val descent = if (onWeb) special?.contact ?: furnishing?.contact ?: 0f else 0f
+        val webAngle = web.angleDegrees * (1f - descent)
+        val startX = web.x - cos(webRadians) * size * .24f
+        val startY = web.y - sin(webRadians) * size * .24f + size * .4f
+        val x: Float = if (onWeb) startX + ((special?.threadX ?: furnishing?.webX ?: startX) - startX) * descent
+            else hop?.x ?: chase?.x ?: visit?.x ?: yarn?.x ?: motion.x + (special?.offsetX ?: contact?.lean ?: furnishing?.slide ?: 0f)
+        val actorY: Float = if (onWeb) startY + ((special?.threadY ?: furnishing?.webY ?: startY) - startY) * descent
+            else chase?.y ?: visit?.y ?: yarn?.y ?: motion.y
         val gait: HomeGait = HomeGait.forPet(pet)
         val growth = PetArtworkScale.growthScale(pet, currentStage)
         val cycles = HomeGait.cycles(pet, if (onWeb) web.distanceTravelled else motion.distanceTravelled, size)
         val phase = if (gait.isFloating) activeTime / 1000f * 2f else cycles * (2f * PI.toFloat())
         val amount: Float = if (visit != null || yarn != null || reduced) 0f else (motion.speed / 75f).coerceIn(0f, 1f)
-        val lift: Float = hop?.lift ?: when {
+        val focus = special?.pose?.takeIf { it.active } ?: furnishing?.pose?.takeIf { it.active } ?: contact?.pose ?: visibleEncounter
+        val lift: Float = (special?.lift ?: furnishing?.cushionLift ?: 0f) + (focus?.lift ?: 0f) + (hop?.lift ?: when {
             reduced -> 0f
             gait.isFloating -> {
                 val airborne = when (motion.activity) {
@@ -1473,16 +1901,29 @@ class HomeSceneView(context: Context) : View(context) {
                 (7f + sin(phase) * 3f) * growth * airborne
             }
             else -> abs(sin(phase)) * gait.bounce * amount * growth
-        }
+        })
         val preparation: Float = if (visit == null && !reduced && motion.isPreparing) sin(motion.elapsed / CompanionMotion.ANTICIPATION_SECONDS * PI.toFloat()) else 0f
         val breath: Float = if (reduced) 0f else sin(activeTime / 1000f * 2f) * 1.1f
         actor.set(x - size / 2, actorY - size, x + size / 2, actorY)
-        paint.color = 0x25736954
-        val shadowWidth: Float = size * .21f * (1f - lift / 100f)
-        if (!restPreview && !onWeb && pet != PetType.BLOOP && (visit == null || visit.onFloor) && yarn?.isAirborne != true)
-            canvas.drawOval(x - shadowWidth, actorY - 21f, x + shadowWidth, actorY - 7f, paint)
+        roomLight?.draw(canvas, x, actorY - lift, size, night)
+        if (descent > 0f) {
+            paint.color = 0xd8fff5dc.toInt()
+            paint.strokeWidth = 3f
+            canvas.drawLine(web.x, web.y, x, actorY - size * .4f - lift, paint)
+        }
+        if (visit?.supported == true) {
+            contactShadow.draw(canvas, x, actorY - size * .04f, size * .21f, size * .032f, .52f)
+        }
+        if (!restPreview && !onWeb && pet != PetType.BLOOP && (visit == null || visit.onFloor) && yarn?.isAirborne != true) {
+            // The camera reserves four percent below the feet, including on the smaller baby cells.
+            val elevation = (lift / (size * .40f)).coerceIn(0f, 1f)
+            val floor = actorY - size * .04f
+            val radius = size * (if (motion.activity == CompanionActivity.REST) .39f else palette.footprint)
+            val density = (if (gait.isFloating) .48f else .72f) * (1f - .7f * elevation)
+            contactShadow.draw(canvas, x, floor, radius * (1f - elevation * .28f), size * .061f, density)
+        }
         paint.color = Color.WHITE
-        paint.colorFilter = cosmeticFilter
+        paint.colorFilter = cosmeticFilter ?: if (night && !restPreview) palette.moonlight else palette.daylight
         canvas.save()
         canvas.translate(0f, -lift)
         canvas.rotate(if (reduced) 0f else sin(phase) * gait.sway * amount, x, actorY)
@@ -1491,7 +1932,7 @@ class HomeSceneView(context: Context) : View(context) {
         if (pet == PetType.BLOOP)
             canvas.scale(1f + preparation * .035f, 1f - preparation * .035f + breath / size, x, actorY)
         if (!onWeb && (hop?.leftward ?: chase?.facingLeft ?: visit?.facingLeft ?: yarn?.facingLeft ?: if (motion.isTurning) motion.turnFromFacingLeft else motion.isFacingLeft)) canvas.scale(-1f, 1f, x, actorY)
-        if (onWeb) canvas.rotate(web.angleDegrees, x, actorY - size * .4f)
+        if (onWeb) canvas.rotate(webAngle, x, actorY - size * .4f)
         val webClip: String? = if (onWeb && motion.activity != CompanionActivity.REST && motion.activity != CompanionActivity.WAKE) "walk" else null
         val melting: Boolean = pet == PetType.YUKI && yukiHeat.active
         val gesture: String? = if (reduced) null else expressionClip
@@ -1510,6 +1951,7 @@ class HomeSceneView(context: Context) : View(context) {
                     size * .24f, pet = PetType.TARO)
             }
         }
+        else if (focus != null) sprites.drawEncounter(canvas, paint, actor, motion, focus, activeTime * .001f, bond)
         else sprites.draw(canvas, paint, actor, motion, reduced, drawClip, drawSeconds,
             effectSeconds = if (!isEditing && (pet == PetType.LUMI || (pet == PetType.CORGI && !isUnwell && energy > 25)))
                 activeTime / 1000f else null, bond = bond,
@@ -1517,17 +1959,21 @@ class HomeSceneView(context: Context) : View(context) {
             farewell = if (reduced || isDrawingPostcard || isEditing) null else initiative?.farewell)
         canvas.restore()
         paint.colorFilter = null
-        if (hop != null) actor.offset(0f, -lift)
+        if (hop != null || focus != null || furnishing != null) actor.offset(0f, -lift)
         if (!reduced && !isEditing && !isDrawingPostcard && !isUnwell && energy > 25 &&
             chase == null && yarn == null && visit == null && motion.activity != CompanionActivity.REST) {
             reactions?.let { com.pixelpals.app.core.visuals.ContextPainter.draw(canvas, pet, it, x, actor.centerY(), size) }
+            if (action != null && need == null) {
+                com.pixelpals.app.core.visuals.SpecialMomentPainter.drawInstinct(canvas, pet, x, actor.centerY() - lift,
+                    size, action.expression, action.gesture)
+            }
         }
         if (pet == PetType.LUMI && !reduced && routine?.current == RoutineStep.WALK &&
             motion.activity == CompanionActivity.EXPLORE && !motion.isTurning && motion.speed > 0f) {
             LumiMagicPainter.drawTrail(canvas, x, actorY - size * .5f, size, motion.isFacingLeft, activeTime / 1000f)
         }
         canvas.save()
-        if (onWeb) canvas.rotate(web.angleDegrees, x, actorY - size * .4f)
+        if (onWeb) canvas.rotate(webAngle, x, actorY - size * .4f)
         cosmetics.draw(canvas, cosmeticEffect, actor, if (reduced) 0f else activeTime / 1000f)
         canvas.restore()
         if (visit == null && motion.activity == CompanionActivity.REST && !isEditing && (reduced || motion.elapsed >= 1.4f))
@@ -1535,9 +1981,21 @@ class HomeSceneView(context: Context) : View(context) {
     }
 
     private fun drawGrid(canvas: Canvas): Unit {
-        paint.color = 0x88708060.toInt(); paint.style = Paint.Style.STROKE; paint.strokeWidth = 3f
-        for (row: Int in 0 until HomeGrid.ROWS) for (column: Int in 0 until HomeGrid.COLUMNS) {
-            canvas.drawRoundRect(gridBounds[row * HomeGrid.COLUMNS + column], 16f, 16f, paint)
+        // The illustration cells overlap in perspective. Outline only the drop zones.
+        for (row in 0 until HomeGrid.ROWS) for (column in 0 until HomeGrid.COLUMNS) {
+            slotOutline.set(gridBounds[row * HomeGrid.COLUMNS + column])
+            slotOutline.inset(0f, 25f)
+            val occupied = placements.any { it.column == column && it.row == row }
+            paint.style = Paint.Style.FILL
+            paint.color = if (occupied) 0x46342b31 else 0x30fff9de
+            canvas.drawRoundRect(slotOutline, 19f, 19f, paint)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 6f
+            paint.color = 0x60271c28
+            canvas.drawRoundRect(slotOutline, 19f, 19f, paint)
+            paint.strokeWidth = 3f
+            paint.color = if (occupied) 0xffffcc83.toInt() else 0xe6fffbe7.toInt()
+            canvas.drawRoundRect(slotOutline, 19f, 19f, paint)
         }
         paint.style = Paint.Style.FILL
     }
@@ -1592,6 +2050,7 @@ class HomeSceneView(context: Context) : View(context) {
     }
 
     private fun canStrokePet(): Boolean {
+        if (objectPlay != null || furniture != null) return false
         if (!canPlayInRoom() || deviceRest.shouldRest(preferences.restSchedule)) return false
         if (reactions != null) return expressions?.canStroke(motion) == true
         val action: HomeInstinct = instinct ?: return false
@@ -1639,6 +2098,7 @@ class HomeSceneView(context: Context) : View(context) {
         if (isPaused) return false
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             roomTouchActive = true
+            encounter.cancel()
             expediteQuietFrame()
         } else if (!roomTouchActive) return false
         if (event.actionMasked == MotionEvent.ACTION_UP) roomTouchActive = false
@@ -1660,7 +2120,9 @@ class HomeSceneView(context: Context) : View(context) {
                 }
                 pressedStar = star?.takeIf { canPlayWithStar() && hypot(x - it.x, y - it.y) <= 68f }
                 if (pressedStar != null || storyBounds.contains(x, y)) pressedStory = initiative?.story?.ticket?.id
-                pressedBall = ballSlot?.takeIf {
+                pressedBall = visiblePlay?.let { play ->
+                    play.item.takeIf { objectBounds(it).contains(x - play.dx, y - play.dy) }
+                } ?: ballSlot?.takeIf {
                     ballPlay?.let { play -> hypot(x - play.ballX, y - play.ballY) <= CorgiBallPlay.BALL_RADIUS } == true
                 } ?: yarnPlayToy?.takeIf { toy ->
                     val slot = objectBounds(toy)
@@ -1737,6 +2199,14 @@ class HomeSceneView(context: Context) : View(context) {
                             catchStar(spark)
                             return true
                         }
+                        val held = event.eventTime - event.downTime >= android.view.ViewConfiguration.getLongPressTimeout()
+                        if (held && pressedBall == null) {
+                            val target = placements.lastOrNull { objectBounds(it).contains(x, y) }
+                            if (target != null && FurnitureVisit.accepts(target, pet)) {
+                                visitFurniture(target)
+                                return true
+                            }
+                        }
                         val fly: Int = if (pet == PetType.TELA && !isTravelling && showPet)
                             web.flies.indexOfFirst { hypot(x - it.x, y - it.y) <= 65f } else -1
                         if (fly >= 0 && web.isFlyVisible(fly)) {
@@ -1749,6 +2219,11 @@ class HomeSceneView(context: Context) : View(context) {
                         val definition: Decoration? = hit?.let { DecorationCatalog.find(it.decorationId) }
                         if (definition != null) {
                             if (!pointToDecoration(definition.id)) onObject?.invoke(definition)
+                        } else if (pet == PetType.GINGER && x in GingerCatTree.IMAGE_LEFT..GingerCatTree.IMAGE_RIGHT &&
+                            y in GingerCatTree.IMAGE_TOP..GingerCatTree.IMAGE_BOTTOM && !actor.contains(x, y)) {
+                            exploreTree()
+                        } else if (pet != PetType.GINGER && signatureSpot.contains(x, y) && !actor.contains(x, y)) {
+                            useSignature()
                         } else if (!isTravelling) performClick()
                     }
                 }
@@ -1788,7 +2263,7 @@ class HomeSceneView(context: Context) : View(context) {
         if (yukiHeat.active) return 0L
         // The web owns active movement. Only a settled nap can use the slower rest cadence.
         if (pet == PetType.TELA && (motion.activity != CompanionActivity.REST || web.isHunting)) return 0L
-        if ((!CompanionBond.supports(pet) && instinct == null) || instinct?.active == true ||
+        if (signatureVisit != null || furniture != null || encounter.active || objectPlay != null || (!CompanionBond.supports(pet) && instinct == null) || instinct?.active == true ||
             !isPetLoaded || loadingPet || restPreview ||
             previewTimeScale != 1f || treeVisit != null || ballPlay != null || yarnPlay != null ||
             requestedToy != null || starCaughtAt != null || stroking || returningPet != null ||
@@ -1800,7 +2275,7 @@ class HomeSceneView(context: Context) : View(context) {
         instinct?.onHostHidden()
         cancelRoomTouch()
         initiative?.handOff()
-        if (requestedToy != null) stopToyPlay()
+        if (requestedToy != null || furniture != null || signatureVisit != null || treeVisit != null) stopToyPlay()
         reactions?.leave()
         endVisit()
         clearInvitation()
@@ -1819,7 +2294,7 @@ class HomeSceneView(context: Context) : View(context) {
         schedule()
     }
     private fun schedule(): Unit {
-        if (isPaused || running || !isAttachedToWindow || !isShown) return
+        if (isPaused || running || !isAttachedToWindow || windowVisibility != VISIBLE || !isShown) return
         running = true
         if (!showPet) postDelayed(tick, 60_000)
         else if (isMotionReduced || isTravelling || isEditing) postDelayed(tick, 1000)
@@ -1834,13 +2309,24 @@ class HomeSceneView(context: Context) : View(context) {
         }
     }
     override fun onAttachedToWindow(): Unit { super.onAttachedToWindow(); schedule() }
+    // A parent can hide the room without changing the window or the Activity lifecycle.
+    // Re-arm the single tick on return, but never override an explicit pause.
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        if (!isVisible) {
+            encounter.cancel()
+            if (objectPlay != null || furniture != null || signatureVisit != null || treeVisit != null) stopToyPlay()
+            cancelTick()
+        } else if (isPetLoaded) schedule()
+    }
+
     override fun onWindowVisibilityChanged(visibility: Int): Unit {
         super.onWindowVisibilityChanged(visibility)
         if (visibility == VISIBLE) schedule() else {
             cancelRoomTouch()
             instinct?.onHostHidden()
             initiative?.handOff()
-            if (requestedToy != null) stopToyPlay()
+            if (requestedToy != null || furniture != null || signatureVisit != null || treeVisit != null) stopToyPlay()
             endVisit()
             clearInvitation()
             cancelTick()

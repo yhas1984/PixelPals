@@ -21,22 +21,34 @@ internal class PetDreamPainter(private val use3d: Boolean = false) {
         drawCloud(canvas, center, top, size / REFERENCE_SIZE, seconds, reduced)
     }
     fun drawDesktop(canvas: Canvas, x: Float, floor: Float, size: Float, seconds: Float, reduced: Boolean): Unit {
-        // Keep pixel padding as well as room for the cloud's animated vertical drift.
-        val scale: Float = (size / REFERENCE_SIZE).coerceAtMost(minOf(canvas.width / 140f, (canvas.height - 4f) / 132f))
-        if (scale <= 0f) return
-        val margin: Float = 70f * scale
-        val center: Float = (x + size * CLOUD_OFFSET).coerceIn(margin, canvas.width - margin)
-        val top: Float = (floor - size * .82f).coerceIn(82f * scale + 2f, canvas.height - 50f * scale - 2f)
+        // The illustration extends above the vector cloud. Reserve its full bounds, including
+        // drift, even before the asynchronous preview arrives so the cloud won't jump.
+        val idealY = floor - size * .82f
+        val availableScale = minOf(size / REFERENCE_SIZE, (canvas.width - 4f) / cloudBounds.width(),
+            (canvas.height - 4f) / (cloudBounds.height() + 2f * DRIFT))
+        if (availableScale <= 0f) return
+        // When the ceiling would push the trailing dots onto a forehead, tuck the cloud
+        // into the upper corner. In a roomy window retain exactly the home composition.
+        val headroom = (DRIFT - cloudBounds.top) * availableScale + 2f
+        val tightness = ((headroom - idealY) / (size * .12f)).coerceIn(0f, 1f)
+        val scale = availableScale * (1f - .25f * tightness)
+        val margin = cloudBounds.right * scale + 2f
+        val idealX = x + size * (CLOUD_OFFSET + .10f * tightness)
+        val center = idealX.coerceIn(margin, maxOf(margin, canvas.width - margin))
+        val minY = (DRIFT - cloudBounds.top) * scale + 2f
+        val maxY = canvas.height - (cloudBounds.bottom + DRIFT) * scale - 2f
+        val top = idealY.coerceIn(minY, maxOf(minY, maxY))
         drawCloud(canvas, center, top, scale, seconds, reduced)
     }
     private companion object {
         const val REFERENCE_SIZE: Float = com.pixelpals.app.feature.home.CompanionRestPreview.HOME_ACTOR_SIZE
         // Keep the trailing dots to the side of ears, horns and halos.
         const val CLOUD_OFFSET: Float = .34f
+        const val DRIFT: Float = 3f
     }
 
     private fun drawCloud(canvas: Canvas, center: Float, top: Float, scale: Float, seconds: Float, reduced: Boolean): Unit {
-        val drift: Float = if (reduced) 0f else sin(seconds * .9f) * 3f
+        val drift: Float = if (reduced) 0f else sin(seconds * .9f) * DRIFT
         val opacity: Int = if (reduced) 255 else ((seconds - 1.4f) / .6f * 255).toInt().coerceIn(0, 255)
         val mode: Int = if (reduced) 0 else (seconds / 8f).toInt() % 3
         canvas.save()

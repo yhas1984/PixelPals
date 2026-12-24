@@ -33,8 +33,11 @@ class EmotionalHistoryTest {
     @Test fun ignoresOtherPetsObjectsUnknownActionsTodayFutureAndExpiredHistory() {
         assertNull(recall(event(1).copy(petId = "lumi"), event(1).copy(kind = "object"),
             event(1, action = "UNKNOWN"), event(0, 7), event(-1), event(29), event(2).copy(occurredAt = 0)))
-        assertNull(EmotionalHistory.recall(PetType.MOKI, listOf(event(1).copy(petId = "moki")),
-            now.toInstant().toEpochMilli(), zone))
+        for (pet in PetType.entries) {
+            val rows = listOf(event(1).copy(petId = pet.name.lowercase()))
+            assertEquals(SharedMoment(BondMoment.PLAY, 1),
+                EmotionalHistory.recall(pet, rows, now.toInstant().toEpochMilli(), zone))
+        }
     }
 
     @Test fun aWeekWithoutPracticeRetiresARitualButKeepsTheActualMemory() {

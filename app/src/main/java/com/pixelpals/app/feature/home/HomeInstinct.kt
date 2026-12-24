@@ -22,16 +22,18 @@ internal class HomeInstinct(
     private val motion: CompanionMotion,
     private val clock: InstinctClock,
     private val claimEmotion: () -> EmotionalEffect? = { null },
-    private val onReached: () -> Unit = {},
+    private val onReached: (HomeDecorationEntity) -> Unit = {},
     private val story: InstinctStory? = null,
     private val canTellStory: () -> Boolean = { true },
     private val claimRitual: () -> CompanionRitual? = { null },
+    private val recall: (Int) -> EmotionalEffect? = { null },
     private val hasDesktopReply: () -> Boolean = { false },
 ) {
     val reply: InteractionReply = InteractionReply()
     private var checkedGreeting: Boolean = false
     private val pause: PauseRoutine? = if (PauseGesture.supports(pet)) {
-        PauseRoutine(pet, stage, clock, story, canTellStory, claimRitual = { claimRitual() != null }) {
+        PauseRoutine(pet, stage, clock, story, canTellStory, claimRitual = { claimRitual() != null },
+            recall = { energy -> recall(energy)?.pauseAccent() }) {
             claimEmotion()?.pauseAccent()
         }
     } else null
@@ -66,6 +68,10 @@ internal class HomeInstinct(
     val frame: Int? get() = gesture?.frame ?: flight?.frame ?: expression?.frame ?: hunt?.frame ?: hop?.frame ?: if (visit == Visit.WATCH)
         36 + (watch / TaroPinwheel.STEP).toInt().coerceIn(0, 3) else null
     val watching: Boolean get() = visit == Visit.WATCH
+
+    fun learn(personality: LearnedPersonality) {
+        clock.idle.learned = personality.preferredActivity
+    }
 
     fun onHostHidden(): Unit {
         clock.onHostHidden()
@@ -105,7 +111,7 @@ internal class HomeInstinct(
         cancel()
         indicated = item
         if (pet == PetType.TELA) {
-            webDestination = TelaHomeWeb.nearestNode(HomeGrid.centerX(item.column), HomeGrid.centerY(item.row))
+            webDestination = TelaHomeWeb.nodeAbove(HomeGrid.centerX(item.column), HomeGrid.centerY(item.row))
         } else motion.inspect(RoomDiscovery.beside(item, items, motion.x, stage))
     }
 
@@ -123,9 +129,10 @@ internal class HomeInstinct(
     }
 
     private fun inspectAtDestination() {
+        val item: HomeDecorationEntity = indicated ?: return
         indicated = null
         webDestination = null
-        onReached()
+        onReached(item)
         when {
             pause != null -> pause.inspect()
             FlightGesture.supports(pet) -> flight = FlightGesture(pet, stage, gentle = true)
@@ -216,6 +223,10 @@ internal class HomeInstinct(
         if (!active) {
             if (canTellStory()) {
                 if (!afterPlay) ritual = claimRitual()
+                if (!afterPlay && ritual == null) recall(energy)?.let {
+                    expression = InstinctExpression(pet, stage, it, reply = true)
+                    return true
+                }
                 if (ritual == null) story?.begin(afterPlay, energy)
                 if (!afterPlay && ritual == null && story != null && chapter == null && clock.idle.canVary(energy)) {
                     val choice = clock.idle.choose(stage, energy)
