@@ -116,6 +116,7 @@ abstract class BaseBehavior(
     protected var spriteBleedInsetPx: Int = 2
     protected var spriteFilterBitmap: Boolean = false
     protected val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
+    private val palette = bridge.petType?.let { com.pixelpals.app.core.visuals.CompanionPalette.forPet(it, bridge.petStage) }
     private val spriteDestinationRect = RectF()
     private val spriteInsetSourceRect = Rect()
     protected val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -612,7 +613,7 @@ abstract class BaseBehavior(
             else -> 1f
         }
         paint.alpha = (bridge.animAlpha.coerceIn(0f, 1f) * moodAlphaMultiplier * 255).toInt()
-        paint.colorFilter = bridge.animColorFilter ?: bridge.cosmeticColorFilter ?: moodColorFilter()
+        paint.colorFilter = bridge.animColorFilter ?: bridge.cosmeticColorFilter ?: moodColorFilter() ?: palette?.daylight
 
         val frameIdx = needPose?.frame ?: pauseRoutine?.gesture?.frame ?: bridge.currentFrame.coerceAtLeast(0)
         // Fallback al frame cargado más cercano: durante la carga parcial los

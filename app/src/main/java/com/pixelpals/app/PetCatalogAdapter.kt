@@ -12,8 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.PetCatalogItem
 import com.pixelpals.app.core.stage.PetStage
-import com.pixelpals.app.core.visuals.PetStageVisuals
-import com.pixelpals.app.feature.home.Other3dArtwork
+import com.pixelpals.app.feature.home.CompanionStyle
 
 enum class PetCatalogMode {
     SELECTION,
@@ -57,6 +56,7 @@ class PetCatalogAdapter(
 
     class PetViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val image: ImageView = itemView.findViewById(R.id.imgPetPreview)
+        private val stageLabel: TextView = itemView.findViewById(R.id.txtCatalogStage)
         private val name: TextView = itemView.findViewById(R.id.txtPetName)
         private val description: TextView = itemView.findViewById(R.id.txtPetDesc)
         private val badge: TextView = itemView.findViewById(R.id.txtPetBadge)
@@ -74,12 +74,14 @@ class PetCatalogAdapter(
             val displayName: String = item.petType?.let { context.getString(it.displayNameResId) } ?: item.displayName
             val descriptionText: String = item.petType?.let { context.getString(it.descriptionResId) } ?: item.description
             val stage: PetStage = item.petType?.let { item.previewStage } ?: PetStage.ADULT
-            val portrait: android.graphics.Bitmap? =
-                if (stage == PetStage.ADULT) Other3dArtwork.portrait(context, item.petType) else null
-            if (portrait != null) {
-                image.setImageBitmap(portrait)
+            val style = item.petType?.let { CompanionStyle(context, it, stage) }
+            stageLabel.visibility = if (style == null) View.GONE else View.VISIBLE
+            if (style != null) {
+                style.bindPortrait(image)
+                style.bindStage(stageLabel)
             } else {
-                image.setImageResource(item.petType?.let { PetStageVisuals.iconRes(it, stage) } ?: item.previewResId)
+                image.setBackgroundResource(R.drawable.bg_pet_avatar)
+                image.setImageResource(item.previewResId)
             }
             name.text = displayName
             description.text = descriptionText.replace("\n", " · ")
@@ -104,18 +106,14 @@ class PetCatalogAdapter(
                 action.text.toString(),
                 displayName,
             )
-            itemView.setBackgroundResource(
-                if (item.state == CatalogItemState.SELECTED && mode == PetCatalogMode.SELECTION) {
-                    R.drawable.bg_card_pet_selected
-                } else {
-                    R.drawable.bg_card_pet
-                },
-            )
+            val selected = item.state == CatalogItemState.SELECTED && mode == PetCatalogMode.SELECTION
+            if (style != null) itemView.background = style.card(context.resources.getDimension(R.dimen.card_radius), selected)
+            else itemView.setBackgroundResource(if (selected) R.drawable.bg_card_pet_selected else R.drawable.bg_card_pet)
             val accessibleState: String = getStateText(item)
             itemView.contentDescription = context.getString(
                 R.string.selection_item_content_description,
                 displayName,
-                accessibleState,
+                if (style == null) accessibleState else "${stageLabel.text} · $accessibleState",
                 description.text.toString(),
             )
             itemView.isClickable = false

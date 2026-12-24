@@ -8,7 +8,8 @@ import android.widget.Button
 import android.widget.ScrollView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
+import android.view.KeyEvent
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import com.pixelpals.app.CompanionSettingsActivity
 import com.pixelpals.app.R
@@ -29,8 +30,40 @@ class HomeContentVisibilityTest {
             descendants(fragment.requireView()).filterIsInstance<Button>()
                 .single { it.text == it.context.getString(R.string.home_decorate) }.performClick()
         }
-        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
+        // Opening the editor already reveals the room. Wait for Back itself before
+        // checking the scroll position, including on devices with predictive Back.
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        val deadline = SystemClock.elapsedRealtime() + 3000L
+        var editing = true
+        while (editing && SystemClock.elapsedRealtime() < deadline) {
+            scenario.onActivity {
+                editing = fragment.requireView().findViewById<HomeSceneView>(R.id.companionScene).isEditing
+            }
+            if (editing) SystemClock.sleep(30)
+        }
         assertRevealed(scenario, fragment) { it.findViewById(R.id.companionScene) }
+        scenario.onActivity {
+            assertFalse(fragment.requireView().findViewById<HomeSceneView>(R.id.companionScene).isEditing)
+        }
+    }
+
+    @Test fun onlyTheVisibleEditorHandlesBack(): Unit = withHome { scenario, fragment ->
+        scenario.onActivity { activity ->
+            val room = fragment.requireView().findViewById<HomeSceneView>(R.id.companionScene)
+            val manager = activity.supportFragmentManager
+            val dispatcher = activity.onBackPressedDispatcher
+            room.isEditing = true
+            assertTrue(dispatcher.hasEnabledCallbacks())
+            manager.beginTransaction().hide(fragment)
+                .setMaxLifecycle(fragment, Lifecycle.State.STARTED).commitNow()
+            assertFalse(dispatcher.hasEnabledCallbacks())
+            manager.beginTransaction().show(fragment)
+                .setMaxLifecycle(fragment, Lifecycle.State.RESUMED).commitNow()
+            assertTrue(dispatcher.hasEnabledCallbacks())
+            dispatcher.onBackPressed()
+            assertFalse(room.isEditing)
+            assertFalse(dispatcher.hasEnabledCallbacks())
+        }
     }
 
     @Test fun careFromBelowTheRoomRevealsItsPanel(): Unit = withHome { scenario, fragment ->
@@ -39,13 +72,31 @@ class HomeContentVisibilityTest {
         assertRevealed(scenario, fragment) { root -> descendants(root).filterIsInstance<CareScenePanel>().single() }
     }
 
+    @Test fun exclusiveActionRevealsAndStartsTheCurrentPetsVisit(): Unit = withHome(reduceMotion = false) { scenario, fragment ->
+        scrollToBottom(scenario, fragment)
+        scenario.onActivity {
+            val root = fragment.requireView()
+            val room = root.findViewById<HomeSceneView>(R.id.companionScene)
+            val button = descendants(root).filterIsInstance<Button>().single {
+                it.text == root.context.getString(SignatureSpot.action(room.pet))
+            }
+            assertTrue(button.isShown && button.isEnabled)
+            room.reviewSeed = 17
+            room.energy = 80
+            room.isUnwell = false
+            button.performClick()
+            assertTrue(room.signatureVisit != null || room.treeVisit != null)
+        }
+        assertRevealed(scenario, fragment) { it.findViewById(R.id.companionScene) }
+    }
+
     @Test fun homeActionsShareOnePanelAboveInformation(): Unit = withHome { scenario, fragment ->
         scenario.onActivity {
             val root = fragment.requireView()
             val actions = root.findViewById<Button>(R.id.companionCare).parent as ViewGroup
             val buttons = descendants(root).filterIsInstance<Button>().toList()
             for (label in listOf(
-                R.string.home_care, R.string.home_explore_tree, R.string.home_decorate,
+                R.string.home_care, SignatureSpot.action(root.findViewById<HomeSceneView>(R.id.companionScene).pet), R.string.home_decorate,
                 R.string.home_share, R.string.home_desktop, R.string.home_rename,
             )) {
                 val button = buttons.single { it.text == root.context.getString(label) }
@@ -62,12 +113,12 @@ class HomeContentVisibilityTest {
         }
     }
 
-    private fun withHome(block: (ActivityScenario<CompanionSettingsActivity>, LivingHomeFragment) -> Unit): Unit {
+    private fun withHome(reduceMotion: Boolean = true, block: (ActivityScenario<CompanionSettingsActivity>, LivingHomeFragment) -> Unit): Unit {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val preferences = CompanionPreferences(instrumentation.targetContext)
         val reduced: Boolean = preferences.reducedMotion
         val introduced: Boolean = preferences.hasSeenIntroduction
-        preferences.reducedMotion = true
+        preferences.reducedMotion = reduceMotion
         preferences.hasSeenIntroduction = true
         try {
             ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
@@ -83,6 +134,7 @@ class HomeContentVisibilityTest {
                         val model = ViewModelProvider(fragment)[CompanionViewModel::class.java]
                         val scroll = fragment.requireView() as ScrollView
                         ready = model.world.value.home != null && model.status.value != null &&
+                            scroll.findViewById<HomeSceneView>(R.id.companionScene).isPetLoaded &&
                             scroll.getChildAt(0).height > scroll.height
                     }
                     if (!ready) SystemClock.sleep(40)

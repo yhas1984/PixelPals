@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import com.pixelpals.app.core.domain.PetType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,17 +26,41 @@ internal class Home3dArtwork(
 ) {
     private val treeBounds = RectF(GingerCatTree.IMAGE_LEFT, GingerCatTree.IMAGE_TOP,
         GingerCatTree.IMAGE_RIGHT, GingerCatTree.IMAGE_BOTTOM)
+    private val twilight = Paint(dusk)
     private val roomBounds = RectF(0f, 0f, 1000f, 760f)
 
-    fun drawTree(canvas: Canvas, paint: Paint) {
-        catTree?.let { canvas.drawBitmap(it, null, treeBounds, paint) }
+    // Transparent gap between the upper basket and the middle cushion. The cord
+    // and pompom are part of the same bitmap, so draw that region exactly once.
+    private val pendant = RectF(166f, 332f, 226f, 401f)
+    fun drawTree(canvas: Canvas, paint: Paint, swing: Float = 0f) {
+        val tree = catTree ?: return
+        if (swing == 0f) {
+            canvas.drawBitmap(tree, null, treeBounds, paint)
+            return
+        }
+        canvas.save()
+        canvas.clipOutRect(pendant)
+        canvas.drawBitmap(tree, null, treeBounds, paint)
+        canvas.restore()
+        // The kitten lands in front of the cord. Keep the swinging ball behind its face.
+        canvas.save()
+        canvas.rotate(swing, 193f, pendant.top)
+        canvas.clipRect(pendant)
+        canvas.drawBitmap(tree, null, treeBounds, paint)
+        canvas.restore()
     }
 
     /** The tint covers the permanent tree, never the toys, signature or companion. */
-    fun drawRoom(canvas: Canvas, paint: Paint, night: Boolean) {
+    fun drawRoom(canvas: Canvas, paint: Paint, night: Boolean, swing: Float = 0f) {
         canvas.drawBitmap(requireNotNull(backdrop), null, roomBounds, paint)
-        drawTree(canvas, paint)
-        if (night) canvas.drawColor(NIGHT_TINT)
+        drawTree(canvas, paint, swing)
+        if (night) canvas.drawRect(roomBounds, dusk)
+    }
+
+    /** The worker uses the immutable dusk paint. Only the UI thread changes this copy. */
+    fun drawTwilight(canvas: Canvas, darkness: Float) {
+        twilight.alpha = (darkness * 255f).toInt()
+        canvas.drawRect(roomBounds, twilight)
     }
 
     suspend fun nightLayer(): Bitmap = withContext(Dispatchers.Default) {
@@ -58,7 +84,12 @@ internal class Home3dArtwork(
     internal val starterSpriteCount: Int get() = starters.size
 
     companion object {
-        private const val NIGHT_TINT = 0x5523304D
+        // Cached with the room. Keep the warm centre readable under cooler edges.
+        private val dusk = Paint().apply {
+            shader = RadialGradient(500f, 436f, 630f,
+                intArrayOf(0x362b294c, 0x6023304d, 0xa0182347.toInt()),
+                floatArrayOf(0f, .52f, 1f), Shader.TileMode.CLAMP)
+        }
         private const val ROOT: String = "home3d"
         private val STARTER_LABELS: List<String> = listOf("bed", "toy", "bowl")
         private val STARTER_FILES: Map<String, String> = mapOf(

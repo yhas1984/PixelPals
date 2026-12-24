@@ -1,6 +1,7 @@
 package com.pixelpals.app.feature.home
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
@@ -17,10 +18,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Display-only sleep: never starts a care session or grants currency/care rewards. */
 class ScheduledPetSleep(private val context: Context, private val pet: PetType, private val scope: CoroutineScope,
                         private val stage: PetStage = PetStageRegistry.stageOf(pet)) {
+    private val palette = com.pixelpals.app.core.visuals.CompanionPalette.forPet(pet, stage)
     private val preferences = CompanionPreferences(context)
     private val device = DeviceRestState(context)
     private val motion = CompanionMotion()
@@ -28,18 +33,31 @@ class ScheduledPetSleep(private val context: Context, private val pet: PetType, 
     private val target = RectF()
     private val dreams = PetDreamPainter(use3d = true)
     private val bedPainter = com.pixelpals.app.feature.care.CarePropPainter()
-    private var placedBed: String? = null
-    private var bedLoaded: Boolean = false
-    init {
-        Other3dArtwork.preloadDreams(context)
-        scope.launch {
+    private val wingWrap = com.pixelpals.app.core.care.scene.PetCareProfile.forPet(pet).bed ==
+        com.pixelpals.app.core.care.scene.CareBed.WING_WRAP
+    private val bedBounds = RectF()
+    private val bedPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var bedSprite: Bitmap? = null
+    private var bedObserver: Job? = null
+    private var bedLoaded: Boolean = wingWrap
+
+    init { Other3dArtwork.preloadDreams(context) }
+
+    /** Decode just the current bed on first use. Never display a stale decode after a room edit. */
+    private fun observeBed() {
+        if (wingWrap || bedObserver != null) return
+        bedObserver = scope.launch {
             com.pixelpals.app.core.services.AppServices.companions(context).dao
                 .observePlacements(pet.name.lowercase())
                 .catch { failure ->
                     android.util.Log.w("ScheduledPetSleep", "Bed selection unavailable", failure)
                     emit(emptyList())
-                }.collect { placements ->
-                    placedBed = CareDecorationSelection.bed(placements)
+                }.map { CareDecorationSelection.bed(it) ?: "linen_bed" }
+                .distinctUntilChanged()
+                .collectLatest { id ->
+                    val sprite = Home3dArtwork.loadPreview(context, pet, id)
+                    bedPainter.bedDecorationId = id
+                    bedSprite = sprite
                     bedLoaded = true
                 }
         }
@@ -57,7 +75,7 @@ class ScheduledPetSleep(private val context: Context, private val pet: PetType, 
 
     /** The first step of this frame already checked eligibility, art, bed and wake requests. */
     internal fun advanceSettledStep(delta: Float) {
-        motion.advanceScheduledRest(true, delta)
+        motion.advanceSettledRest(delta)
     }
 
     fun wakeForInteraction(): Int? {
@@ -99,7 +117,7 @@ class ScheduledPetSleep(private val context: Context, private val pet: PetType, 
             }
         }
         // Ambient sleep can last all night; follow home edits without restarting its pose.
-        bedPainter.bedDecorationId = placedBed
+        observeBed()
         val entering = !active
         active = art != null && bedLoaded
         if (active && entering && motion.activity != CompanionActivity.WAKE) restStartsSeated = startsSeated
@@ -123,14 +141,26 @@ class ScheduledPetSleep(private val context: Context, private val pet: PetType, 
         target.set(canvas.width / 2f - bodySize / 2f, ground - bodySize, canvas.width / 2f + bodySize / 2f, ground)
         // Home artwork reserves 4% below its feet; the desktop baseline is already the feet.
         target.offset(0f, bodySize * .04f)
-        paint.colorFilter = tint
+        paint.colorFilter = tint ?: palette.daylight
+        // Bed and body share the same ground anchor; furniture is always behind.
+        if (!wingWrap) {
+            val sprite = bedSprite
+            if (sprite == null) {
+                bedPainter.draw(canvas, com.pixelpals.app.core.care.scene.CareSceneAction.REST,
+                    canvas.width / 2f, ground, scaledSize * 1.08f, pet = pet)
+            } else {
+                // The home sprites have transparent margins. Keep the sleeping body on its own
+                // ground anchor and fit the furniture inside the existing touch window.
+                val side = minOf(scaledSize * 1.07f, canvas.width.toFloat(), canvas.height.toFloat())
+                val bottom = minOf(ground + side * .22f, canvas.height.toFloat())
+                val left = (canvas.width - side) / 2f
+                bedBounds.set(left, bottom - side, left + side, bottom)
+                canvas.drawBitmap(sprite, null, bedBounds, bedPaint)
+            }
+        }
+        // Keep light and furniture orientation consistent when the pet turns.
         canvas.save()
         if (facesLeft) canvas.scale(-1f, 1f, canvas.width / 2f, ground)
-        // Bed and body share the same ground anchor; furniture is always behind.
-        if (com.pixelpals.app.core.care.scene.PetCareProfile.forPet(pet).bed != com.pixelpals.app.core.care.scene.CareBed.WING_WRAP) {
-            bedPainter.draw(canvas, com.pixelpals.app.core.care.scene.CareSceneAction.REST,
-                canvas.width / 2f, ground, scaledSize * 1.08f, pet = pet)
-        }
         source.draw(canvas, paint, target, motion, preferences.reducedMotion, restStartsSeated = restStartsSeated)
         canvas.restore()
         if (motion.activity == CompanionActivity.REST) {

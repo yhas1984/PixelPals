@@ -2,6 +2,22 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.23] — 2026-12-24
+
+Gran pulido visual, hogares con vida propia, muebles exclusivos y tienda de extras.
+
+### Added
+- **Hogares y ambientes:** luz diurna/nocturna y ambiente por hora, detalles animados por especie, sombras de contacto adaptativas, camas de descanso programado y nubes de sueño ajustadas; mejor encuadre de los hogares y resumen de bienestar en Inicio.
+- **Muebles y objetos:** muebles exclusivos con acciones propias para las 12 mascotas (disco de Corgi, árbol dorado de Lumi, terrario de Moki, regadera de Taro, estanque de Patito, farol de Bloop, arpa de Ángel, caja de Diablillo, trineo de Yuki, piedra de Menta y telar de Tela), visitas autónomas y recuerdos de mobiliario, trepador de Ginger e interacción con juguetes colocados.
+- **Tienda y extras:** catálogo de 27 productos con filtros «Mis extras» y «Con mi saldo», tarjetas comparativas, siete auras y doce flotantes vectoriales, ocho tintes; ficha de Play Store y capturas actualizadas.
+- **Interfaz:** microanimaciones en pestañas, botones, barras de bienestar, cuidados y editor; paleta visual por mascota y etapa.
+
+### Fixed
+- El juego autónomo con juguete ya no confirma invitaciones pendientes que el usuario no respondió, manteniendo los intervalos entre avisos.
+
+### Verificación
+- 725 tests JVM debug y 714 release, sin fallos. Selección instrumentada nueva (27 pruebas) y regresión dirigida (139); el único fallo, en `CompanionEnduranceTest`, se corrigió y reverificó (11/11). Validador de Play Store en verde. No se ejecutó la batería instrumentada completa ni la convivencia real de siete días. Release 2.7.23/58 verificada.
+
 ## [2.7.22] — 2026-12-24
 
 Consolidación global de las 12 mascotas en Inicio y escritorio.

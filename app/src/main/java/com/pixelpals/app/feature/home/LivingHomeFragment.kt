@@ -45,20 +45,28 @@ open class LivingHomeFragment : Fragment() {
     private var panel: CareScenePanel? = null
     private var careModel: CareSceneViewModel? = null
     private var content: LinearLayout? = null
-    private var heading: TextView? = null
-    private var description: TextView? = null
-    private var needs: TextView? = null
+    private var identity: HomeIdentity? = null
+    private var needs: HomeNeeds? = null
     private var economyText: TextView? = null
     private var greeting: TextView? = null
     private var personalityView: PersonalityView? = null
     private var growthCard: GrowthCardView? = null
     private var favorite: TextView? = null
     private var travel: Button? = null
-    private var treeButton: View? = null
+    private var signatureButton: Button? = null
+    private var furnitureButton: View? = null
     private var webButton: Button? = null
     private var webFeeding: TelaWebFeeding? = null
     private var careButton: Button? = null
     private var decorationControls: View? = null
+    private val finishDecorating = object : androidx.activity.OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            scene?.let { room ->
+                room.isEditing = false
+                revealContent(room)
+            }
+        }
+    }
     private var decorateRow: View? = null
     private var decorationHint: TextView? = null
     private var decorationTray: LinearLayout? = null
@@ -158,7 +166,8 @@ open class LivingHomeFragment : Fragment() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        headerRow.addView(HomeUi.text(context, "PIXELPALS  /  " + getString(R.string.home_subtitle), 12f).apply {
+        headerRow.addView(HomeUi.text(context, "PixelPals  ·  " + getString(R.string.home_subtitle), 12f).apply {
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         headerRow.addView(Button(context).apply {
@@ -179,8 +188,7 @@ open class LivingHomeFragment : Fragment() {
             setOnClickListener { startActivity(Intent(context, CompanionSettingsActivity::class.java)) }
         })
         column.addView(headerRow)
-        heading = HomeUi.text(context, getString(R.string.home_title), 30f).also(column::addView)
-        description = HomeUi.text(context, getString(R.string.home_loading), 14f).also(column::addView)
+        identity = HomeIdentity(context).also(column::addView)
         if (BuildConfig.DEBUG) {
             val stageSwitch = SwitchCompat(context).apply {
                 textSize = 13f
@@ -197,6 +205,7 @@ open class LivingHomeFragment : Fragment() {
             view.id = R.id.companionScene
             view.background = HomeUi.surface(HomeUi.cream, HomeUi.dp(context, 24).toFloat())
             view.clipToOutline = true
+            view.elevation = HomeUi.dp(context, 3).toFloat()
             val room = InvitationRoom(view) { action ->
                 if (view.pet == model.pet.value && !isCareOpen) openCare(action, answersSignal = true)
             }
@@ -204,10 +213,19 @@ open class LivingHomeFragment : Fragment() {
             view.beginLoad()
             view.onPet = { openCare(CareSceneAction.PET) }
             view.onEditingChanged = { editing ->
+                finishDecorating.isEnabled = editing && isResumed
                 if (editing) webFeeding?.cancel()
+                furnitureButton?.isEnabled = !editing && !view.isTravelling
+                signatureButton?.isEnabled = !editing && !view.isTravelling
                 webButton?.isEnabled = !editing && !view.isTravelling && webFeeding?.isBusy != true
-                decorationControls?.visibility = if (editing) View.VISIBLE else View.GONE
-                decorateRow?.visibility = if (editing) View.GONE else View.VISIBLE
+                val incoming = if (editing) decorationControls else decorateRow
+                val outgoing = if (editing) decorateRow else decorationControls
+                UiMotion.finish(outgoing)
+                outgoing?.visibility = View.GONE
+                if (incoming?.visibility == View.GONE) {
+                    incoming.visibility = View.VISIBLE
+                    if (isResumed) UiMotion.enter(incoming, 8)
+                }
                 if (editing) {
                     refreshDecorationTray()
                     updateDecorationHint(editingDecorationId)
@@ -305,7 +323,8 @@ open class LivingHomeFragment : Fragment() {
                 ContextCompat.getColor(context, R.color.surface_elevated),
                 HomeUi.dp(context, 24).toFloat(),
             )
-            setPadding(HomeUi.dp(context, 12), HomeUi.dp(context, 8), HomeUi.dp(context, 12), HomeUi.dp(context, 8))
+            val inset = HomeUi.dp(context, 8)
+            setPadding(inset, inset, inset, inset)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -319,7 +338,16 @@ open class LivingHomeFragment : Fragment() {
             it.id = R.id.companionCare
             actionsPanel.addView(it)
         }
-        treeButton = HomeUi.button(context, getString(R.string.home_explore_tree)) { scene?.exploreTree() }.also {
+        needs = HomeNeeds(context).also(actionsPanel::addView)
+        furnitureButton = HomeUi.button(context, getString(R.string.home_explore_furniture)) { showFurniture() }.also {
+            it.visibility = View.GONE
+            actionsPanel.addView(it)
+        }
+        signatureButton = HomeUi.button(context, getString(SignatureSpot.action(model.pet.value))) {
+            val room = scene ?: return@button
+            revealContent(room)
+            if (!room.useSignature()) Toast.makeText(context, R.string.home_furniture_busy, Toast.LENGTH_SHORT).show()
+        }.also {
             it.visibility = View.GONE
             actionsPanel.addView(it)
         }
@@ -344,7 +372,11 @@ open class LivingHomeFragment : Fragment() {
             syncTravelVisibility()
             renderGrowth()
         }
-        greeting = HomeUi.text(context, "", 15f).also(column::addView)
+        greeting = HomeUi.text(context, "", 15f).apply {
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            setPadding(HomeUi.dp(context, 4), HomeUi.dp(context, 10), HomeUi.dp(context, 4), HomeUi.dp(context, 12))
+            setLineSpacing(0f, 1.12f)
+        }.also(column::addView)
         personalityView = PersonalityView(context).also(column::addView)
         growthCard = GrowthCardView(context).also { card ->
             card.visibility = View.GONE
@@ -355,7 +387,6 @@ open class LivingHomeFragment : Fragment() {
             })
         }
         favorite = HomeUi.text(context, "", 13f).also(column::addView)
-        needs = HomeUi.text(context, "", 14f).also(column::addView)
         economyText = HomeUi.text(context, "", 13f).also(column::addView)
         errorText = HomeUi.button(context, getString(R.string.home_error)) { model.error.value = false; model.refresh(); currentPet = null; bindPet(model.pet.value) }
             .also { it.visibility = View.GONE; column.addView(it) }
@@ -477,6 +508,7 @@ open class LivingHomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, finishDecorating)
         ContextCompat.registerReceiver(view.context, unlockReceiver,
             android.content.IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
         webFeeding = TelaWebFeeding(viewLifecycleOwner.lifecycleScope, AppServices.applicationScope,
@@ -500,7 +532,7 @@ open class LivingHomeFragment : Fragment() {
                 launch { model.world.collect { render(it) } }
                 launch { model.status.collect { snapshot ->
                     if (snapshot != null && snapshot.petId == model.pet.value.name.lowercase()) {
-                        needs?.text = getString(R.string.home_needs, snapshot.hunger, snapshot.energy, snapshot.hygiene, snapshot.bond)
+                        needs?.render(snapshot)
                         scene?.bond = snapshot.bond
                         scene?.energy = snapshot.energy
                         scene?.invitationStatus = snapshot
@@ -657,9 +689,11 @@ open class LivingHomeFragment : Fragment() {
             careModel = ViewModelProvider(this, CareSceneViewModel.Factory(requireActivity().application, pet, CareSceneOrigin.ROOM))
                 .get("home_care_${pet.name}", CareSceneViewModel::class.java)
             careModel?.let { panel?.bind(it); it.setRoomVisible(true) }
-            treeButton?.visibility = if (pet == PetType.GINGER && !CompanionPreferences(requireContext()).reducedMotion) View.VISIBLE else View.GONE
+            signatureButton?.setText(SignatureSpot.action(pet))
             webButton?.visibility = if (pet == PetType.TELA) View.VISIBLE else View.GONE
-            description?.text = getString(CompanionProfiles.forPet(pet).description)
+            identity?.title?.text = getString(pet.displayNameResId)
+            identity?.description?.text = getString(CompanionProfiles.forPet(pet).description)
+            if (model.status.value?.petId != pet.name.lowercase()) needs?.visibility = View.GONE
         } else {
             // bind() also preloads a hidden panel. Discard its old pack and any in-flight load.
             personalityView?.render(pet, scene?.personality ?: LearnedPersonality.initial)
@@ -667,7 +701,15 @@ open class LivingHomeFragment : Fragment() {
             if (isCareOpen) panel?.resumePresentation()
         }
         // Same pet + new stage (first adoption or evolution cutscene): reload the room art.
+        val changingIdentity = loadedStage != null
         loadedStage = stage
+        val style = CompanionStyle(requireContext(), pet, stage)
+        identity?.bind(style)
+        if (changingIdentity) UiMotion.enter(identity, 5)
+        content?.background = style.page()
+        val radius = resources.getDimension(R.dimen.card_radius)
+        (careButton?.parent as? View)?.background = style.card(radius)
+        growthCard?.findViewById<View>(R.id.growthCardRoot)?.background = style.card(radius)
         loadScene(pet)
         renderGrowth()
         renderDebugStage()
@@ -706,6 +748,34 @@ open class LivingHomeFragment : Fragment() {
         Toast.makeText(requireContext(), getString(R.string.debug_stage_changed, stageName), Toast.LENGTH_SHORT).show()
     }
 
+    private fun showFurniture(): Unit {
+        val room = scene ?: return
+        val pet = room.pet
+        val context = requireContext()
+        val available = room.placements.filter { FurnitureVisit.accepts(it, pet) }
+        val preferences = CompanionPreferences(context)
+        val now = System.currentTimeMillis()
+        val preferred = preferences.preferredFurniture(pet, available.map { it.decorationId }, now)
+        val items = available.sortedByDescending { it.decorationId == preferred }
+        if (items.isEmpty() || room.isEditing || room.isTravelling) return
+        val choices = items.map {
+            val item = requireNotNull(DecorationCatalog.find(it.decorationId))
+            val action = if (item.kind == DecorationKind.BED) R.string.home_furniture_nap else R.string.home_furniture_peek
+            val label = getString(action, DecorationPresentation.title(context, item, pet))
+            if (it.decorationId == preferred && preferences.furnitureMemory(pet, preferred, now).favorite)
+                getString(R.string.home_furniture_favorite, label) else label
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.home_explore_furniture)
+            .setItems(choices.toTypedArray()) { _, index ->
+                if (scene === room && room.pet == pet && !room.visitFurniture(items[index])) {
+                    android.widget.Toast.makeText(context, R.string.home_furniture_busy, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun loadScene(pet: PetType): Unit {
         loadJob?.cancel()
         scene?.beginLoad()
@@ -725,7 +795,7 @@ open class LivingHomeFragment : Fragment() {
         offerIntroduction(home)
         ensureHomeAdopted(model.pet.value, home)
         val name: String = home.nickname.ifBlank { getString(model.pet.value.displayNameResId) }
-        heading?.text = name
+        identity?.title?.text = name
         renderFirstHomeGuide(home, world.expedition?.petId == home.petId)
         scene?.apply {
             this.home = home
@@ -740,6 +810,13 @@ open class LivingHomeFragment : Fragment() {
             refreshDecorationTray()
             updateDecorationHint(editingDecorationId)
         }
+        val reduced = CompanionPreferences(requireContext()).reducedMotion
+        signatureButton?.visibility = if (reduced) View.GONE else View.VISIBLE
+        furnitureButton?.visibility = if (!reduced &&
+            world.placements.any { FurnitureVisit.accepts(it, model.pet.value) }) View.VISIBLE else View.GONE
+        val available = scene?.isEditing == false && scene?.isTravelling == false
+        furnitureButton?.isEnabled = available
+        signatureButton?.isEnabled = available
         scene?.environment?.let { panel?.setHomeEnvironment(it) }
         DecorationCatalog.find(home.favoriteObject)?.let {
             val title = DecorationPresentation.title(requireContext(), it, model.pet.value)
@@ -906,6 +983,7 @@ open class LivingHomeFragment : Fragment() {
         webFeeding?.cancel()
         pendingCareObject = objectId
         isCareOpen = true
+        UiMotion.finish(scene)
         scene?.beginCarePresentation()
         scene?.visibility = View.GONE
         panel?.visibility = View.VISIBLE
@@ -913,15 +991,19 @@ open class LivingHomeFragment : Fragment() {
         careModel?.refresh()
         action?.let { panel?.start(it, answersSignal = answered) }
         panel?.let(::revealContent)
+        UiMotion.enter(panel)
     }
 
     private fun closeCare(): Unit {
+        val returning = isCareOpen && isResumed
         pendingCareObject = null
         isCareOpen = false
+        UiMotion.finish(panel)
         panel?.pausePresentation()
         panel?.visibility = View.GONE
         scene?.visibility = View.VISIBLE
         scene?.resume()
+        if (returning) UiMotion.enter(scene)
     }
 
     private fun showAdoption(): Unit {
@@ -1103,7 +1185,7 @@ open class LivingHomeFragment : Fragment() {
             val bounds = android.graphics.Rect()
             target.getDrawingRect(bounds)
             scroll.offsetDescendantRectToMyCoords(target, bounds)
-            if (CompanionPreferences(requireContext()).reducedMotion) scroll.scrollTo(0, bounds.top)
+            if (!UiMotion.enabled(requireContext())) scroll.scrollTo(0, bounds.top)
             else scroll.smoothScrollTo(0, bounds.top)
         }
     }
@@ -1163,6 +1245,7 @@ open class LivingHomeFragment : Fragment() {
 
     override fun onResume(): Unit {
         super.onResume()
+        finishDecorating.isEnabled = scene?.isEditing == true
         growthCard?.resetCtaDismissal()
         model.refresh()
         syncStageIfNeeded()
@@ -1184,7 +1267,22 @@ open class LivingHomeFragment : Fragment() {
         }
         super.onStop()
     }
-    override fun onPause(): Unit { desktopPermissionJob?.cancel(); postcardJob?.cancel(); webFeeding?.cancel(); closeCare(); scene?.pause(); careModel?.setRoomVisible(false); super.onPause() }
+    override fun onPause() {
+        // Other tabs keep Home STARTED. They must handle Back themselves.
+        finishDecorating.isEnabled = false
+        desktopPermissionJob?.cancel()
+        postcardJob?.cancel()
+        webFeeding?.cancel()
+        closeCare()
+        needs?.finishTransition()
+        UiMotion.finish(identity)
+        UiMotion.finish(decorationControls)
+        UiMotion.finish(decorateRow)
+        UiMotion.finish(scene)
+        scene?.pause()
+        careModel?.setRoomVisible(false)
+        super.onPause()
+    }
     override fun onDestroyView(): Unit {
         requireView().context.unregisterReceiver(unlockReceiver)
         introductionDialog?.dismiss()
@@ -1192,11 +1290,13 @@ open class LivingHomeFragment : Fragment() {
         offeredIntroduction = false
         loadJob?.cancel(); treasureJob?.cancel(); closeCare(); scene?.pause(); careModel?.setRoomVisible(false)
         webFeeding?.cancel(); webFeeding = null; webButton = null
-        treeButton = null
+        signatureButton = null
+        furnitureButton = null
         firstHomeGuide = null
         personalityView = null
-        scene = null; panel = null; content = null; heading = null; description = null; needs = null
+        scene = null; panel = null; content = null; identity = null; needs = null
         postcardJob?.cancel(); postcardJob = null; postcardButton = null
+        finishDecorating.isEnabled = false
         decorationControls = null; greeting = null; favorite = null; travel = null; careButton = null; errorText = null; currentPet = null
         decorateRow = null; decorationHint = null; decorationTray = null; decorationRemove = null
         desktopObjectButton = null

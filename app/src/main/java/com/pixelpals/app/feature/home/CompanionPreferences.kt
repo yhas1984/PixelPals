@@ -1,17 +1,99 @@
 package com.pixelpals.app.feature.home
 
 import android.content.Context
+import com.pixelpals.app.core.care.scene.CareSceneAction
+import java.time.Instant
+import java.time.ZoneId
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.InstinctClock
 import com.pixelpals.app.core.stage.GrowthFeature
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.status.PetMood
 import com.pixelpals.app.data.prefs.PetGrowthStore
 
 class CompanionPreferences(context: Context) {
     private val preferences = context.getSharedPreferences("pixelpals_companion", Context.MODE_PRIVATE)
     private val growth: PetGrowthStore = PetGrowthStore(context)
 
+    /** Local to the room, independent of the care counter and shared across growth stages. */
+    internal fun rememberRoomToy(pet: PetType, id: String): Unit {
+        val key: String = "room_toy_${pet.name}"
+        val edit = preferences.edit().putString(key, id)
+        if (preferences.getString(key, null) == id) edit.putString(key + "_learned", id)
+        edit.apply()
+    }
+
+    /** Separate from care and shared rituals. Only completed player-led visits vote. */
+    internal fun signatureHistory(pet: PetType): List<HabitSample> =
+        preferences.getStringSet("signature_days_${pet.name}", null).orEmpty().mapNotNull(HabitSample::decode)
+
+    internal fun rememberSignature(pet: PetType, now: Long): Unit {
+        val time = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDateTime()
+        val sample = HabitSample.at(time, CareSceneAction.PLAY) ?: return
+        val samples = HabitSchedule(signatureHistory(pet), sample.day).record(sample)
+        preferences.edit().putStringSet("signature_days_${pet.name}", samples).apply()
+    }
+
+    internal fun signatureContext(pet: PetType, personality: LearnedPersonality, now: Long): SignatureContext? {
+        val last = preferences.getLong("signature_last_${pet.name}", 0L)
+        if (last > 0L && now - last in 0 until SignatureInitiative.COOLDOWN_MS) return null
+        val time = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDateTime()
+        val schedule = HabitSchedule(signatureHistory(pet), time.toLocalDate().toEpochDay())
+        val familiar = schedule.current(HabitSample.slotOf(time)) != null
+        return SignatureContext(personality, emotions(pet).snapshot(now)?.effect(now),
+            habits(pet).current(now)?.action, familiar, time.hour,
+            furnitureMemory(pet, FurnitureMemory.SIGNATURE, now))
+    }
+
+    internal fun markSignatureStarted(pet: PetType, now: Long): Unit {
+        preferences.edit().putLong("signature_last_${pet.name}", now).apply()
+    }
+
+    private fun memoryKey(pet: PetType, item: String): String = "room_memory_${pet.name}_$item"
+
+    private fun history(pet: PetType, item: String, day: Long): FurnitureHistory =
+        FurnitureHistory(preferences.getStringSet(memoryKey(pet, item), null).orEmpty(), day)
+
+    internal fun furnitureMemory(pet: PetType, item: String, now: Long): FurnitureMemory {
+        val day: Long = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+        return history(pet, item, day).snapshot()
+    }
+
+    internal fun completeVisit(pet: PetType, item: String, stage: PetStage, mood: PetMood?, now: Long): Unit {
+        val time = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+        val feeling = emotions(pet).snapshot(now)?.effect(now)?.emotion
+        val association = FurnitureMemory.associate(mood, feeling, time.hour < 7 || time.hour >= 21)
+        val data = history(pet, item, time.toLocalDate().toEpochDay()).record(stage, association)
+        preferences.edit().putStringSet(memoryKey(pet, item), data).apply()
+    }
+
+    internal fun preferredFurniture(pet: PetType, ids: List<String>, now: Long): String? {
+        val last: String? = familiarFurniture(pet)?.takeIf { it in ids }
+        val day: Long = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+        var preferred: String? = last
+        var best: Int = FurnitureMemory.FAVORITE_DAYS - 1
+        for (id: String in ids) {
+            val count: Int = history(pet, id, day).snapshot().days
+            if (count > best || (count == best && id == last)) {
+                preferred = id
+                best = count
+            }
+        }
+        return preferred
+    }
+
+    internal fun rememberFurniture(pet: PetType, id: String): Unit {
+        preferences.edit().putString("room_furniture_${pet.name}", id).apply()
+    }
+
+    internal fun familiarFurniture(pet: PetType): String? =
+        preferences.getString("room_furniture_${pet.name}", null)
+
+    internal fun learnedRoomToy(pet: PetType): String? =
+        preferences.getString("room_toy_${pet.name}_learned", null)
+
     internal fun emotionalGrowth(pet: PetType, now: Long, days: Int): EmotionalGrowth? {
-        if (!GrowthFeature.enabled || !CompanionBond.supports(pet) || !growth.hasRecord(pet)) return null
+        if (!GrowthFeature.enabled || !growth.hasRecord(pet)) return null
         return EmotionalGrowth.derive(growth.stageOf(pet), growth.startedAt(pet), growth.evolvedAt(pet),
             growth.childhood(pet), now, days)
     }
@@ -23,6 +105,19 @@ class CompanionPreferences(context: Context) {
         preferences.edit().putLong(key, evolvedAt).apply()
         return true
     }
+    /** Both hosts reserve a visible memory under the same lock, only at a safe stop. */
+    internal fun claimInstinctRecall(pet: PetType, day: Long, evolution: Long?): Boolean = synchronized(preferences) {
+        val daily: String = "instinct_recall_${pet.name}"
+        val childhood: String = "childhood_seen_${pet.name}"
+        if (evolution != null) {
+            if (preferences.getLong(childhood, 0L) == evolution) return false
+        } else if (preferences.getLong(daily, Long.MIN_VALUE) >= day) return false
+        val editor = preferences.edit().putLong(daily, day)
+        if (evolution != null) editor.putLong(childhood, evolution)
+        editor.apply()
+        true
+    }
+
     internal fun responses(pet: PetType): CompanionResponses = CompanionResponses(preferences, pet)
     internal fun emotions(pet: PetType): CompanionEmotions = CompanionEmotions(preferences, pet)
     internal fun story(pet: PetType): InstinctStory = InstinctStory(preferences, pet)
@@ -32,6 +127,7 @@ class CompanionPreferences(context: Context) {
     internal fun restoreEmotions(states: List<EmotionalState>, exportedAt: Long) {
         // Story checkpoints are local. Do not mix the previous game with an imported one.
         val editor: android.content.SharedPreferences.Editor = preferences.edit()
+        for (pet in PetType.entries) specialMoments(pet).clear(editor)
         PetType.entries.filter(InstinctClock::supportsContinuity).forEach {
             editor.remove(InstinctStory.keyFor(it))
             habits(it).clearInstinct(editor)

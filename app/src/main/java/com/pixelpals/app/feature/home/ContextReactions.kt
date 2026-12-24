@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.home
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
+import com.pixelpals.app.core.motion.SpecialKind
 import com.pixelpals.app.core.runtime.PetBondStage
 import com.pixelpals.app.core.stage.PetStage
 
@@ -17,7 +18,7 @@ internal enum class ContextPose(val clip: String, val dogMoment: BondMoment? = n
 }
 
 /** One pending reaction per actor. Visible time drives the gestures, elapsed time expires input. */
-internal class ContextReactions private constructor(private val pet: PetType, private val stage: PetStage) {
+internal class ContextReactions private constructor(private val pet: PetType, val stage: PetStage) {
     private var pending: ContextCue? = null
     private var expiresAt: Long = 0L
     private var earliest: Float = 0f

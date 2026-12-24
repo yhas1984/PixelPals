@@ -18,6 +18,7 @@ import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.feature.care.CarePoseLoader
 import com.pixelpals.app.feature.care.CarePropPainter
+import com.pixelpals.app.feature.care.PetCare3dPreview
 import com.pixelpals.app.feature.care.CorgiDesktopCareRenderer
 import com.pixelpals.app.feature.care.CorgiFetchFrame
 import com.pixelpals.app.feature.care.GingerYarnArt
@@ -45,6 +46,10 @@ class RosterProportionTest {
         listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO),
         listOf(PetType.YUKI, PetType.MENTA, PetType.TELA)
     )
+    private val visualFailures = mutableListOf<String>()
+    private val sleepDelegate = com.pixelpals.app.PetView::class.java.getDeclaredField("scheduledSleepDelegate").apply {
+        isAccessible = true
+    }
     private val babyFloor = mutableMapOf<PetType, Int>()
     private val areas = mutableMapOf<Pair<PetType, String>, MutableMap<PetStage, Int>>()
     private val rows = StringBuilder("pet,stage,pose,width,height,area,edge,bottom\n")
@@ -55,43 +60,56 @@ class RosterProportionTest {
     private val loading = BaseBehavior::class.java.getDeclaredField("isLoading").apply { isAccessible = true }
     private val atlas = BaseBehavior::class.java.getDeclaredField("spriteSheetSpec").apply { isAccessible = true }
 
-    @Test fun showBothViewsAtEachStage(): Unit = runBlocking {
+    @Test fun showBothViewsAtEachStage() = reviewViews(14, 0xff26253a.toInt(), "views")
+
+    @Test fun nightRoomsAndLightDesktop() = reviewViews(22, 0xfff9f1e4.toInt(), "night")
+
+    private fun reviewViews(hour: Int, background: Int, prefix: String): Unit = runBlocking {
         val isolated = IsolatedHomeContext(context)
         try {
             withContext(Dispatchers.Main) {
                 val prefs = CompanionPreferences(isolated)
                 prefs.restSchedule = prefs.restSchedule.copy(enabled = false, followDoNotDisturb = false)
                 for ((group, pets) in groups.withIndex()) {
-                    val board = Bitmap.createBitmap(1360, 1020, Bitmap.Config.ARGB_8888)
+                    val board = Bitmap.createBitmap(1920, 1020, Bitmap.Config.ARGB_8888)
                     try {
-                        board.eraseColor(0xff26253a.toInt())
+                        board.eraseColor(background)
+                        paint.color = if (hour == 14) Color.WHITE else 0xff423653.toInt()
                         val sheet = Canvas(board)
                         for ((row, pet) in pets.withIndex()) for ((column, stage) in PetStage.entries.withIndex()) {
                             sheet.save()
-                            sheet.translate(column * 680f, row * 340f)
+                            sheet.translate(column * 960f, row * 340f)
                             val age = if (stage == PetStage.BABY) "Bebé" else "Adulto"
                             sheet.drawText("${pet.name} · $age · Inicio", 12f, 24f, paint)
                             sheet.drawText("Escritorio", 495f, 24f, paint)
+                            sheet.drawText("Descanso", 775f, 24f, paint)
                             sheet.translate(0f, 36f)
-                            drawViews(isolated, pet, stage, sheet)
+                            drawViews(isolated, pet, stage, sheet, hour)
                             sheet.restore()
                         }
-                        File(context.cacheDir, "views-$group.png").outputStream().use {
+                        File(context.cacheDir, "$prefix-$group.png").outputStream().use {
                             check(board.compress(Bitmap.CompressFormat.PNG, 100, it))
                         }
                     } finally { board.recycle() }
                 }
             }
+            check(visualFailures.isEmpty()) { visualFailures.joinToString() }
         } finally { isolated.clearPreferences() }
     }
 
-    private suspend fun drawViews(isolated: IsolatedHomeContext, pet: PetType, stage: PetStage, sheet: Canvas) {
-        val room = HomeSceneView(isolated).apply { reviewSeed = 42; reviewHour = 14; layout(0, 0, 400, 304) }
+    private suspend fun drawViews(isolated: IsolatedHomeContext, pet: PetType, stage: PetStage, sheet: Canvas, hour: Int) {
+        val room = HomeSceneView(isolated).apply { reviewSeed = 42; reviewHour = hour; layout(0, 0, 400, 304) }
         val overlay = isolated.replayDesktop(pet, stage, 192)
         val side = PetArtworkScale.overlayWindowSize(pet, 192, stage)
         val window = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
         try {
             room.loadPet(pet, stage)
+            if (hour == 22) {
+                val id = pet.name.lowercase()
+                room.placements = listOf(
+                    com.pixelpals.app.database.HomeDecorationEntity(id, "linen_bed", 0, 2),
+                    com.pixelpals.app.database.HomeDecorationEntity(id, "ball", 4, 2))
+            }
             sheet.save()
             sheet.clipRect(0, 0, 400, 304)
             room.draw(sheet)
@@ -119,20 +137,78 @@ class RosterProportionTest {
             window.eraseColor(Color.TRANSPARENT)
             overlay.draw(canvas)
             window.getPixels(pixels, 0, side, 0, 0, side, side)
-            overlay.showBubble("👀")
+            val reaction = IntArray(pixels.size)
+            for (symbol in listOf("👀", "🪙", "☁️", "!")) {
+                overlay.showBubble(symbol)
+                window.eraseColor(Color.TRANSPARENT)
+                overlay.draw(canvas)
+                window.getPixels(reaction, 0, side, 0, 0, side, side)
+                val changed = pixels.indices.filter { pixels[it] != reaction[it] }
+                val overlap = changed.count { pixels[it] ushr 24 >= 128 }
+                val edge = changed.count { it % side !in 1 until side - 1 || it / side !in 1 until side - 1 }
+                if (changed.isEmpty() || overlap > 0 || edge > 0) {
+                    visualFailures += "$pet $stage $symbol changed=${changed.size} overlap=$overlap edge=$edge"
+                }
+            }
+
+            overlay.hideBubble()
+            val sleep = (sleepDelegate.get(overlay) as Lazy<*>).value as ScheduledPetSleep
+            withTimeout(12_000) {
+                while (!sleep.update(.05f, true, restRequested = true)) delay(20)
+            }
+            repeat(80) { sleep.update(.05f, true, restRequested = true) }
             window.eraseColor(Color.TRANSPARENT)
             overlay.draw(canvas)
-            val reaction = IntArray(pixels.size)
-            window.getPixels(reaction, 0, side, 0, 0, side, side)
-            val changed = pixels.indices.filter { pixels[it] != reaction[it] }
-            check(changed.isNotEmpty() && changed.all {
-                pixels[it] ushr 24 < 128 && it % side in 1 until side - 1 && it / side in 1 until side - 1
-            }) { "$pet $stage reaction clipped or obscuring the body" }
+            window.getPixels(pixels, 0, side, 0, 0, side, side)
+            val border = pixels.indices.count {
+                pixels[it] ushr 24 > 16 && (it % side !in 1 until side - 1 || it / side !in 1 until side - 1)
+            }
+            if (border > 0 || pixels.count { it ushr 24 >= 128 } < 300) {
+                visualFailures += "$pet $stage sleep edge=$border"
+            }
+            sheet.drawBitmap(window, 820f - side / 2f, 152f - side / 2f, paint)
         } finally {
             room.releasePet()
             overlay.releaseReplay()
             window.recycle()
         }
+    }
+
+    @Test fun starterPropsHaveRoomForTheirOutlines(): Unit = runBlocking {
+        val tile = Bitmap.createBitmap(188, 168, Bitmap.Config.ARGB_8888)
+        val board = Bitmap.createBitmap(1128, 1512, Bitmap.Config.ARGB_8888)
+        val ink = IntArray(tile.width * tile.height)
+        val actions = listOf(CareSceneAction.FEED, CareSceneAction.PLAY, CareSceneAction.REST)
+        try {
+            val canvas = Canvas(board)
+            val brush = Canvas(tile)
+            for ((group, pets) in groups.chunked(2).withIndex()) {
+                board.eraseColor(0xff26253a.toInt())
+                for ((row, pet) in pets.flatten().withIndex()) {
+                    val y = row * 252f
+                    paint.color = Color.WHITE
+                    canvas.drawText(pet.name + "    ·    Comida     /     Juego     /     Descanso", 22f, y + 32f, paint)
+                    paint.color = 0xfff9f1e4.toInt()
+                    canvas.drawRect(564f, y + 47, 1128f, y + 236, paint)
+                    for ((i, action) in actions.withIndex()) {
+                        tile.eraseColor(Color.TRANSPARENT)
+                        val sprite = requireNotNull(PetCare3dPreview.loadIcon(context, pet, action))
+                        try {
+                            PetCare3dPreview.drawFitted(brush, sprite, RectF(16f, 5f, 172f, 161f), paint)
+                        } finally { sprite.recycle() }
+                        tile.getPixels(ink, 0, tile.width, 0, 0, tile.width, tile.height)
+                        check(ink.count { it ushr 24 >= 128 } > 100) { "$pet $action missing" }
+                        check(ink.indices.none { ink[it] ushr 24 > 16 && (it % 188 !in 17..170 || it / 188 !in 6..159) }) {
+                            "$pet $action clipped"
+                        }
+                        for (x in listOf(0f, 564f)) canvas.drawBitmap(tile, x + 188f * i, y + 57, null)
+                    }
+                }
+                File(context.cacheDir, "props-$group.png").outputStream().use {
+                    check(board.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+            }
+        } finally { tile.recycle(); board.recycle() }
     }
 
     @Test fun compareTheTwoAgesAtOneCamera(): Unit = runBlocking {

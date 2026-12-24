@@ -10,7 +10,8 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.pixelpals.app.R
 import com.pixelpals.app.data.catalog.Cosmetic
-import com.pixelpals.app.data.catalog.CosmeticEffect
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 
 sealed interface CosmeticCatalogRow {
     val stableId: String
@@ -24,6 +25,10 @@ sealed interface CosmeticCatalogRow {
         val cosmetic: Cosmetic,
         val action: CosmeticAction,
         val isActionEnabled: Boolean,
+        val pet: PetType = PetType.CORGI,
+        val stage: PetStage = PetStage.ADULT,
+        val balance: Int = 0,
+        val portrait: android.graphics.Bitmap? = null,
     ) : CosmeticCatalogRow {
         override val stableId: String = cosmetic.id
     }
@@ -85,7 +90,7 @@ class CosmeticCatalogAdapter(
     }
 
     class CosmeticViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        private val emoji: TextView = itemView.findViewById(R.id.txtCosmeticEmoji)
+        private val portrait: ExtraPortrait = itemView.findViewById(R.id.extraPortrait)
         private val title: TextView = itemView.findViewById(R.id.txtCosmeticTitle)
         private val subtitle: TextView = itemView.findViewById(R.id.txtCosmeticSubtitle)
         private val price: TextView = itemView.findViewById(R.id.txtCosmeticPrice)
@@ -95,33 +100,32 @@ class CosmeticCatalogAdapter(
         fun bind(row: CosmeticCatalogRow.Item, onAction: (Cosmetic) -> Unit, onPreview: (Cosmetic) -> Unit) {
             val context = itemView.context
             val cosmetic: Cosmetic = row.cosmetic
-            emoji.text = getPreviewEmoji(cosmetic.effect)
+            portrait.bind(row)
             preview.contentDescription = context.getString(R.string.store_preview_cosmetic_named, cosmetic.displayName)
             preview.setOnClickListener { onPreview(cosmetic) }
             title.text = cosmetic.displayName
             subtitle.text = cosmetic.description
-            val isPurchasable: Boolean = row.action == CosmeticAction.BUY && cosmetic.coinPrice != null
-            price.visibility = if (isPurchasable) View.VISIBLE else View.GONE
-            price.text = cosmetic.coinPrice?.let {
-                context.getString(R.string.cosmetic_price_format, it)
-            }.orEmpty()
-            action.text = when (row.action) {
-                CosmeticAction.BUY -> context.getString(
-                    R.string.store_buy_cosmetic_with_coins,
-                    cosmetic.coinPrice ?: 0,
-                )
-                CosmeticAction.EQUIP -> context.getString(R.string.store_equip_button)
-                CosmeticAction.EQUIPPED -> context.getString(R.string.store_unequip_button)
+            val cost = cosmetic.coinPrice
+            val missing = ((cost ?: 0) - row.balance).coerceAtLeast(0)
+            price.text = when (row.action) {
+                CosmeticAction.EQUIPPED -> context.getString(R.string.store_equipped_button)
+                CosmeticAction.EQUIP -> context.getString(R.string.store_owned_state)
+                CosmeticAction.BUY -> when {
+                    cost == null -> context.getString(R.string.store_catalog_unavailable)
+                    missing > 0 -> context.resources.getQuantityString(R.plurals.extra_gap, missing, cost, missing)
+                    else -> context.getString(R.string.cosmetic_price_format, cost)
+                }
             }
+            price.setTextColor(context.getColor(if (row.action == CosmeticAction.BUY) R.color.price_text else R.color.brand_primary))
+            action.setText(when (row.action) {
+                CosmeticAction.BUY -> if (missing > 0) R.string.extra_get_coins else R.string.store_buy_button
+                CosmeticAction.EQUIP -> R.string.store_equip_button
+                CosmeticAction.EQUIPPED -> R.string.store_unequip_button
+            })
+            action.contentDescription = context.getString(R.string.extra_action, action.text, cosmetic.displayName, price.text)
             action.isEnabled = row.isActionEnabled
             action.alpha = if (action.isEnabled) 1f else 0.55f
             action.setOnClickListener { onAction(cosmetic) }
-        }
-
-        private fun getPreviewEmoji(effect: CosmeticEffect): String = when (effect) {
-            is CosmeticEffect.TintEffect -> "🎨"
-            is CosmeticEffect.AuraEffect -> effect.emoji
-            is CosmeticEffect.FloatEffect -> effect.emoji
         }
     }
 }

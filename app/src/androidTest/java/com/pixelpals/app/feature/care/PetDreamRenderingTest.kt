@@ -8,6 +8,10 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.feature.home.CompanionRestPreview
+import com.pixelpals.app.feature.home.Other3dArtwork
+import androidx.test.platform.app.InstrumentationRegistry
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +35,42 @@ class PetDreamRenderingTest {
             room.recycle()
             desktop.recycle()
         }
+    }
+
+    @Test fun illustratedDreamsClearAllEdgesAtBothDriftExtremes() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val ready = CountDownLatch(3)
+        repeat(3) { Other3dArtwork.load(context, Other3dArtwork.dreamPath(it)) { ready.countDown() } }
+        assertTrue(ready.await(5, TimeUnit.SECONDS))
+        repeat(3) { assertNotNull(Other3dArtwork.dreamCloud(it)) }
+        val painter = PetDreamPainter(use3d = true)
+        for (side in listOf(64, 160, 240, 360)) {
+            val tile = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val pixels = IntArray(side * side)
+            try {
+                for (i in 1..6) for (x in listOf(0f, side.toFloat())) {
+                    val seconds = ((.5 + i) * Math.PI / .9).toFloat()
+                    tile.eraseColor(Color.TRANSPARENT)
+                    painter.drawDesktop(Canvas(tile), x, x * 2f, side * .8f, seconds, false)
+                    tile.getPixels(pixels, 0, side, 0, 0, side, side)
+                    assertTrue(pixels.any { it ushr 24 >= 128 })
+                    assertTrue("Cloud clipped at $side, $x, $seconds", pixels.indices.none {
+                        pixels[it] ushr 24 > 0 && (it % side !in 1 until side - 1 || it / side !in 1 until side - 1)
+                    })
+                }
+            } finally { tile.recycle() }
+        }
+    }
+
+    @Test fun tightDesktopLeavesSpaceForTheForeheadBelowTheCloud() {
+        val tile = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888)
+        try {
+            PetDreamPainter().drawDesktop(Canvas(tile), 120f, 180f, 192f, 4f, true)
+            assertTrue((0 until 100).any { tile.getPixel(200, it) ushr 24 > 128 })
+            for (y in 56 until 110) for (x in 60 until 180) {
+                assertEquals("Dream overlaps the forehead at $x,$y", 0, tile.getPixel(x, y) ushr 24)
+            }
+        } finally { tile.recycle() }
     }
 
     @Test fun desktopDreamsStayInsideSmallWindowsAndRespectReducedMotion(): Unit {

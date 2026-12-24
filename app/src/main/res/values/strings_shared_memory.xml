@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_ritual_play">%1$s knows when it’s time to play together.</string>
+    <string name="memory_recent_play">%1$s remembers playing with you %2$s.</string>
+    <string name="nature_other_play">You play together often. Now they start more activities on their own when they have energy.</string>
+    <string name="nature_other_pet">All those cuddles have made them seek more moments of closeness with you.</string>
+    <string name="nature_other_calm">You share a lot of meals. Now they enjoy more quiet breaks.</string>
+    <string name="childhood_learning_other">When they grow up, they’ll remember what you did together most often in their early days.</string>
+    <string name="childhood_pet_other">They remember the cuddles you shared when they were little.</string>
+    <string name="childhood_play_other">They remember playing with you when they were little.</string>
+</resources>

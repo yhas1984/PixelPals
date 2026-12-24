@@ -3,13 +3,12 @@ package com.pixelpals.app.feature.home
 import android.content.SharedPreferences
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
+import com.pixelpals.app.core.motion.SpecialKind
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.status.PetStatusSnapshot
 import java.time.Instant
 import java.time.ZoneId
-
-internal enum class SpecialKind { ANNIVERSARY, AFFECTION, REDISCOVER }
 
 internal data class SpecialMoment(val kind: SpecialKind, val days: Int = 0, val gameDay: Long = 0L)
 
@@ -51,17 +50,18 @@ internal class SpecialMoments(private val store: SharedPreferences, private val 
     private val id: String = pet.name.lowercase()
 
     fun choose(home: CompanionHomeEntity?, visit: CompanionMemory, now: Long, status: PetStatusSnapshot): SpecialMoment? {
-        if (home == null || home.petId != id || visit.pet != pet || status.petId != id || !CompanionBond.supports(pet) ||
+        if (home == null || home.petId != id || visit.pet != pet || status.petId != id ||
             home.adoptedAt !in 1L..now || visit.greetingDue) return null
         val zone: ZoneId = ZoneId.systemDefault()
         val local = Instant.ofEpochMilli(now).atZone(zone)
         if (local.hour !in 7..21) return null
         val last: Long = store.getLong(lastKey, 0L)
-        if (last in 1L..now && now - last < MINIMUM_GAP) return null
-        val encounter: Long = store.getLong(CompanionResponses.encounterKey(pet), 0L)
+        if (last > 0L && now - last < MINIMUM_GAP) return null
+        val habits = SharedHabits(store, pet)
+        val encounter: Long = habits.lastEncounter()
         if (encounter > 0L && now - encounter in 0 until SharedFeeling.LIFETIME) return null
         val today: Long = local.toLocalDate().toEpochDay()
-        val games: MutableSet<Long> = SharedHabits(store, pet).playDays(today)
+        val games: MutableSet<Long> = habits.playDays(today)
         for (event: CompanionJournalEntity in visit.history) {
             if (EmotionalHistory.careAction(event, id, now) == BondMoment.PLAY) games.add(day(event.occurredAt, zone))
         }
@@ -71,6 +71,10 @@ internal class SpecialMoments(private val store: SharedPreferences, private val 
     }
 
     private fun day(time: Long, zone: ZoneId): Long = Instant.ofEpochMilli(time).atZone(zone).toLocalDate().toEpochDay()
+
+    fun clear(editor: SharedPreferences.Editor) {
+        editor.remove(lastKey).remove(gameKey)
+    }
 
     fun markShown(moment: SpecialMoment, now: Long): Unit {
         val edit: SharedPreferences.Editor = store.edit().putLong(lastKey, now)

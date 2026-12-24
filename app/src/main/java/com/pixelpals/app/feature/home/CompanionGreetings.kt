@@ -26,7 +26,8 @@ object CompanionGreetings {
             else -> when (pet) {
                 PetType.CORGI -> R.string.memory_ritual_ball
                 PetType.GINGER -> R.string.memory_ritual_yarn
-                else -> R.string.memory_ritual_star
+                PetType.LUMI -> R.string.memory_ritual_star
+                else -> R.string.memory_ritual_play
             }
         }
         val text: String = context.getString(resource, petName)
@@ -40,7 +41,8 @@ object CompanionGreetings {
             BondMoment.PLAY -> when (pet) {
                 PetType.CORGI -> if (ritual) R.string.memory_ritual_ball else R.string.memory_recent_ball
                 PetType.GINGER -> if (ritual) R.string.memory_ritual_yarn else R.string.memory_recent_yarn
-                else -> if (ritual) R.string.memory_ritual_star else R.string.memory_recent_star
+                PetType.LUMI -> if (ritual) R.string.memory_ritual_star else R.string.memory_recent_star
+                else -> if (ritual) R.string.memory_ritual_play else R.string.memory_recent_play
             }
             else -> if (ritual) R.string.memory_ritual_pet else R.string.memory_recent_pet
         }

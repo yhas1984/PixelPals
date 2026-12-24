@@ -55,7 +55,15 @@ internal class SharedHabits(private val store: SharedPreferences, private val pe
             store.getString(ritualAction, null) == action.name) edit.putLong(responseTime, now)
     }
 
+    internal fun lastEncounter(): Long = store.getLong(encounterKey, 0L)
+
     internal fun lastResponse(): Long = store.getLong(responseTime, 0L)
+
+    /** A real answer can still shape practice if the short emotion expired during a break. */
+    fun recentlyPlayedTogether(now: Long): Boolean {
+        val answered = lastResponse()
+        return isInstinct && answered > 0L && now - answered in 0 until PAUSE_MS
+    }
 
     fun ritual(habit: SharedHabit, now: Long, rest: PetRestSchedule): CompanionRitual? =
         CompanionRitual.match(pet, habit, localTime(now).toLocalTime().toSecondOfDay() / 60, rest)
@@ -110,7 +118,7 @@ internal class SharedHabits(private val store: SharedPreferences, private val pe
 
     fun canOffer(now: Long): Boolean {
         val lastOffer: Long = store.getLong(offeredKey, 0L)
-        val lastEncounter: Long = store.getLong(encounterKey, 0L)
+        val lastEncounter: Long = lastEncounter()
         return listOf(lastOffer, lastEncounter).none { it > 0L && now - it < PAUSE_MS }
     }
 

@@ -36,11 +36,7 @@ internal object ContextPainter {
             val thanks: Boolean = cue == ContextCue.GRATITUDE
             val scale: Float = if (thanks) size else size * .72f
             val t: Float = time / ContextReactions.ACCENT
-            val tint: Int = when (pet) {
-                PetType.CORGI -> 0xffff765b.toInt()
-                PetType.GINGER -> 0xfff06992.toInt()
-                else -> 0xff9a73ed.toInt()
-            }
+            val tint = CompanionPalette.forPet(pet, reaction.stage).accent
             val side: Float = if (pet == PetType.LUMI) -1f else 1f
             val offset: Float = if (action == CareSceneAction.PLAY) .08f else .04f
             val dx: Float = size * side * (.38f + offset * sin(t * Math.PI.toFloat()))

@@ -199,7 +199,7 @@
 
     <!-- Store -->
     <string name="store_title">The PixelPals shop</string>
-    <string name="store_subtitle_format">New companions and accessories for %1$s</string>
+    <string name="store_subtitle_format">Personalize %1$s and their home</string>
     <string name="store_featured_message_format">Today’s spotlight for %1$s: %2$s</string>
     <string name="store_wallet_format">%1$s has %2$d 💰 · Bond %3$d</string>
     <string name="store_coin_price">%1$d 💰</string>
@@ -524,6 +524,22 @@
     <string name="decor_species_food_flower">%1$s’s floral feeding spot</string>
     <string name="decor_species_food_moon">%1$s’s moonlit feeding spot</string>
     <string name="decor_species_rest">%1$s’s resting spot</string>
+    <string name="home_furniture_favorite">%1$s · Favorite</string>
+    <string name="home_explore_furniture">Explore furniture</string>
+    <string name="home_furniture_nap">Rest in %1$s</string>
+    <string name="home_furniture_peek">Peek out from behind %1$s</string>
+    <string name="home_furniture_busy">Your companion needs a moment. Try again later.</string>
+    <string name="home_disc">Toss the disc</string>
+    <string name="home_glow_tree">Light up the golden tree</string>
+    <string name="home_terrarium">Climb the terrarium</string>
+    <string name="home_water">Water a sprout</string>
+    <string name="home_pond">Splash in the pond</string>
+    <string name="home_wisp">Wake the lantern light</string>
+    <string name="home_harp">Pluck the harp strings</string>
+    <string name="home_jack">Bounce the box</string>
+    <string name="home_stone">Bask on the stone</string>
+    <string name="home_sled">Ride the sled</string>
+    <string name="home_loom">Weave on the loom</string>
     <string name="home_explore_tree">Climb</string>
     <string name="store_unequip_button">Remove</string>
     <string name="home_exhibit_treasure">Display a treasure</string>
@@ -540,4 +556,22 @@
     <string name="selection_locked_missing_format">%1$s costs %2$d coins. You have %3$d, so you need %4$d more. Earn coins by caring, daily tasks and expeditions, or get them in the store.</string>
     <string name="selection_locked_ready_format">%1$s costs %2$d coins and you have %3$d. You can unlock it right here.</string>
     <string name="selection_locked_go_store">Go to store</string>
+    <string name="extra_types">All types</string>
+    <string name="extra_all">Catalogue</string>
+    <string name="extra_owned">My extras</string>
+    <string name="extra_affordable">Within budget</string>
+    <string name="extra_try">Try on</string>
+    <string name="extra_empty">No extras match these filters.</string>
+    <string name="extra_clear">Show all</string>
+    <string name="extra_unavailable">The extras catalogue could not be loaded.</string>
+    <string name="extra_compare">Current look</string>
+    <string name="extra_compare_plain">No effect</string>
+    <string name="extra_compare_try">Try extra</string>
+    <string name="extra_shortfall">%1$s costs %2$d coins. Your balance is %3$d.</string>
+    <string name="extra_action">%1$s · %2$s · %3$s</string>
+    <string name="extra_get_coins">How to get it</string>
+    <plurals name="extra_gap">
+        <item quantity="one">%1$d coins · Need %2$d more</item>
+        <item quantity="other">%1$d coins · Need %2$d more</item>
+    </plurals>
 </resources>

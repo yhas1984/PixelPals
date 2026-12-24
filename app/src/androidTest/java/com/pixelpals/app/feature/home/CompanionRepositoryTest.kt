@@ -103,6 +103,21 @@ class CompanionRepositoryTest {
         assertTrue(repository.purchase("mushrooms") is CoinSpendResult.Failure)
         assertEquals(CoinSpendResult.InsufficientFunds, repository.purchase("moon_lamp"))
     }
+    @Test fun newRoomsKeepTheCentreClearAndReopeningPreservesCustomPlacements(): Unit = runBlocking {
+        for (pet in PetType.entries) {
+            val id = pet.name.lowercase()
+            repository.ensureHome(pet)
+            val layout = repository.dao.getPlacements(id)
+            assertEquals(DecorationCatalog.starters.size, layout.size)
+            assertTrue(layout.none { it.column == 2 && it.row == 2 })
+            assertTrue(repository.place(pet, "ceramic_bowl", 2, 2))
+            createRepository().ensureHome(pet)
+            val bowl = repository.dao.getPlacements(id).single { it.decorationId == "ceramic_bowl" }
+            assertEquals(2, bowl.column)
+            assertEquals(2, bowl.row)
+        }
+    }
+
     @Test fun placementRequiresOwnershipFreeCellAndSurvivesRepositoryRecreation(): Unit = runBlocking {
         repository.ensureHome(PetType.CORGI)
         assertFalse(repository.place(PetType.CORGI, "fern", 4, 0))

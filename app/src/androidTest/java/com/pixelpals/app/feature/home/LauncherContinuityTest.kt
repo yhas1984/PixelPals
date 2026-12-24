@@ -115,6 +115,117 @@ class LauncherContinuityTest {
         out.appendText("$label,$host,$elapsed,$cpu,${Debug.getPss()},${Debug.getNativeHeapAllocatedSize() / 1024}\n")
     }
 
+    /** Short real-window samples complement the accelerated visits. Only the test package is changed. */
+    /** Record just this application's view while attached. Never capture the user's wallpaper,
+     * icons, notifications or other apps underneath the overlay. */
+    private suspend fun captureArt(view: View, name: String) {
+        check(view.isAttachedToWindow && view.isShown && view.width > 0 && view.height > 0)
+        val frame = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+        try {
+            view.draw(android.graphics.Canvas(frame))
+            withContext(Dispatchers.IO) {
+                val pixels = IntArray(frame.width * frame.height)
+                frame.getPixels(pixels, 0, frame.width, 0, 0, frame.width, frame.height)
+                check(pixels.count { it ushr 24 >= 128 } > 300) { "$name empty" }
+                File(context.cacheDir, "$name.png").outputStream().use {
+                    check(frame.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+            }
+        } finally { frame.recycle() }
+    }
+
+    @Test fun rosterWindowsAndProcessCost(): Unit = runBlocking {
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue(context.packageName == args.getString("disposablePackage"))
+        check(context.packageName.startsWith("com.pixelpals.app.backupqa") && !PetService.isRunning)
+        check(Settings.canDrawOverlays(context))
+        val out = File(context.cacheDir, "roster-windows.csv")
+        out.writeText("pet,stage,host,wall_ms,cpu_ms,draws,pss_kib,native_kib,windows,clouds\n")
+        val only = args.getString("onlyCase")
+        val cases = PetStage.entries.flatMap { stage -> PetType.entries.map { it to stage } }
+            .filter { (pet, stage) -> only == null || "$pet,$stage" == only }
+        check(cases.isNotEmpty())
+        val prefs = CompanionPreferences(context)
+        prefs.reducedMotion = false
+        prefs.restSchedule = prefs.restSchedule.copy(enabled = false, followDoNotDisturb = false)
+        for ((pet, stage) in cases) {
+            val label = "$pet,$stage"
+            check(PetGrowthStore(context).debugSetStage(pet, stage))
+            lateinit var desktop: PetView
+            suspend fun measure(host: String, view: View) {
+                val overlay = view === desktop
+                var draws = 0
+                val counter = android.view.ViewTreeObserver.OnDrawListener { draws++ }
+                val observer = view.viewTreeObserver
+                observer.addOnDrawListener(counter)
+                val wall = SystemClock.elapsedRealtime()
+                val cpu = Process.getElapsedCpuTime()
+                try {
+                    repeat(6) {
+                        delay(250)
+                        check(view.isShown && animating.getBoolean(desktop) == overlay) { "$label $host visibility" }
+                        check(desktop.isShown == overlay && clouds().isEmpty())
+                    }
+                    val elapsed = SystemClock.elapsedRealtime() - wall
+                    val used = Process.getElapsedCpuTime() - cpu
+                    val pss = Debug.getPss()
+                    val native = Debug.getNativeHeapAllocatedSize() / 1024
+                    check(draws > 0) { "$label $host stopped" }
+                    check(windows().single() === desktop)
+                    out.appendText("$label,$host,$elapsed,$used,$draws,$pss,$native,1,0\n")
+                    if (args.getString("captureArt") == "true") captureArt(view, "art-$pet-$stage-$host")
+                } finally {
+                    if (observer.isAlive) observer.removeOnDrawListener(counter)
+                }
+            }
+            try {
+                ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
+                    lateinit var room: HomeSceneView
+                    scenario.onActivity { activity ->
+                        room = HomeSceneView(activity)
+                        activity.setContentView(InvitationRoom(room) { fail("$label unexpected care") })
+                        PetService.requestPetChange(activity, pet)
+                    }
+                    withContext(Dispatchers.Main) {
+                        try {
+                            await("$label hidden") {
+                                windows().singleOrNull()?.let { it.petType == pet && !it.isShown &&
+                                    !animating.getBoolean(it) && loaded.getBoolean(it) } == true && PetService.isOwnAppForeground
+                            }
+                            desktop = windows().single()
+                            assertEquals(stage, desktop.petStage)
+                            desktop.petStatus = TestPetBridge(context, pet).petStatus
+                            room.invitationStatus = desktop.petStatus
+                            room.loadPet(pet, stage)
+                            await("$label focus") { room.isShown && room.hasWindowFocus() }
+                            measure("room", room)
+                        } finally {
+                            room.pause()
+                            room.releasePet()
+                        }
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    await("$label visible") { !PetService.isOwnAppForeground && desktop.isShown && animating.getBoolean(desktop) }
+                    check((desktop.layoutParams as WindowManager.LayoutParams).type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                    measure("desktop", desktop)
+                    check(desktop.performClick())
+                    await("$label cloud") { clouds().singleOrNull()?.isShown == true }
+                    touch(clouds().single(), MotionEvent.ACTION_OUTSIDE)
+                    await("$label outside") { clouds().isEmpty() && desktop.isCareCloudOpen?.invoke() == false }
+                    check(desktop.performClick())
+                    await("$label second cloud") { clouds().singleOrNull()?.isShown == true }
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    PetService.stopPet(context)
+                    await("$label stopped") { !PetService.isRunning && windows().isEmpty() && clouds().isEmpty() }
+                }
+            }
+            out.appendText("$label,stopped,,,,,,0,0\n")
+        }
+    }
+
     @Test fun instinctsOnLauncher(): Unit =
         verifyLauncher(listOf(PetType.MOKI, PetType.TARO, PetType.PATITO))
 

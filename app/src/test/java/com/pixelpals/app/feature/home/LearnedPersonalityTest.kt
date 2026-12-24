@@ -34,7 +34,7 @@ class LearnedPersonalityTest {
     }
 
     @Test fun sameSpeciesCanGrowDifferentlyAndDaysWithoutCareDoNotEraseIt() {
-        for (pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)) {
+        for (pet in PetType.entries) {
             val games = history("PLAY", 2..9, pet)
             val affection = history("PET", 2..9, pet)
             val food = history("FEED", 2..9, pet)
@@ -47,7 +47,7 @@ class LearnedPersonalityTest {
             assertEquals(learn(games, pet), LearnedPersonality.derive(pet, games,
                 now.plusYears(1).toInstant().toEpochMilli(), zone))
         }
-        assertEquals(LearnedPersonality.initial, learn(history("FEED", 0..10, PetType.TARO), PetType.TARO))
+        assertEquals(LearnedPersonality.initial, learn(history("FEED", 0..10, PetType.TARO), PetType.MOKI))
     }
 
     @Test fun recentChoicesCanChangeAnEstablishedPatternWithoutSingleDaySwings() {

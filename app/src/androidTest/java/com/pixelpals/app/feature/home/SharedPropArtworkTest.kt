@@ -14,6 +14,25 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SharedPropArtworkTest {
+    @Test fun taroPinwheelClearsTheCareTrayThroughAFullTurn() {
+        val tile = Bitmap.createBitmap(188, 168, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(tile)
+        val painter = CarePropPainter()
+        val pixels = IntArray(tile.width * tile.height)
+        try {
+            for (angle in 0 until 360 step 5) {
+                tile.eraseColor(0)
+                painter.toyRotation = angle.toFloat()
+                painter.draw(canvas, CareSceneAction.PLAY, 94f, 84f, 105f, pet = PetType.TARO)
+                tile.getPixels(pixels, 0, tile.width, 0, 0, tile.width, tile.height)
+                assertTrue("Empty at $angle", pixels.count { it ushr 24 >= 128 } > 500)
+                assertTrue("Clipped at $angle", pixels.indices.none {
+                    pixels[it] ushr 24 > 16 && (it % tile.width !in 1..186 || it / tile.width !in 1..166)
+                })
+            }
+        } finally { tile.recycle() }
+    }
+
     @Test fun fetchToysReuseHomeGeometry() {
         for (id in listOf("yarn", "star_toy")) {
             val home = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888)

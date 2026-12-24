@@ -41,7 +41,7 @@ object CosmeticCatalog {
             val out = ArrayList<Cosmetic>(arr.length())
             for (i in 0 until arr.length()) {
                 val json = arr.getJSONObject(i)
-                val effect = CosmeticEffect.fromJson(json.getJSONObject("effect")) ?: continue
+                val effect = CosmeticEffect.fromJson(json.getJSONObject("effect"), json.getString("id")) ?: continue
                 out.add(
                     Cosmetic(
                         id = json.getString("id"),

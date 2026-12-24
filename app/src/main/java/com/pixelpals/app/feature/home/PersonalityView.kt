@@ -20,13 +20,14 @@ import java.time.format.DateTimeFormatter
 internal class PersonalityView(context: Context) : LinearLayout(context) {
     private var owner: PetType? = null
     private var title = ""
+    private var routinesOnly = false
     private val details = HomeUi.text(context, "", 14f)
     private val routineTitle = HomeUi.text(context, context.getString(R.string.habit_title), 16f)
     private val routines = HomeUi.text(context, "", 14f)
     private val childhood = HomeUi.text(context, "", 14f)
     private val preferences: CompanionPreferences = CompanionPreferences(context)
     private var sharedDays: Int = 0
-    private val toggle = HomeUi.button(context, "", action = { expand(routines.visibility != VISIBLE) })
+    private val toggle = HomeUi.button(context, "", action = { expand(routines.visibility != VISIBLE, userAction = true) })
     private val mark = HomeUi.text(context, "+", 20f)
 
     init {
@@ -64,15 +65,16 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
         if (owner != pet) expand(false)
         owner = pet
         sharedDays = personality.days
-        if (InstinctClock.supportsRituals(pet)) {
+        routinesOnly = InstinctClock.supportsRituals(pet) && sharedDays == 0 &&
+            preferences.emotionalGrowth(pet, System.currentTimeMillis(), sharedDays) == null
+        if (routinesOnly) {
             visibility = VISIBLE
             title = context.getString(R.string.habit_title)
             toggle.text = title
             expand(routines.visibility == VISIBLE)
             return
         }
-        visibility = if (CompanionBond.supports(pet)) VISIBLE else GONE
-        if (visibility != VISIBLE) return
+        visibility = VISIBLE
         val type = personality.temperament
         val label = when (type) {
             Temperament.DEVELOPING -> R.string.nature_forming
@@ -89,11 +91,10 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
             val reason = context.getString(reason(type, pet))
             context.getString(R.string.nature_explanation, reason, personality.days, LearnedPersonality.WINDOW)
         }
-        expand(details.visibility == VISIBLE)
+        expand(routines.visibility == VISIBLE)
     }
 
-    private fun expand(show: Boolean) {
-        val routinesOnly = owner?.let(InstinctClock::supportsRituals) == true
+    private fun expand(show: Boolean, userAction: Boolean = false) {
         details.visibility = if (show && !routinesOnly) VISIBLE else GONE
         routineTitle.visibility = details.visibility
         routines.visibility = if (show) VISIBLE else GONE
@@ -101,6 +102,12 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
         if (show) owner?.let {
             routines.text = describeHabits(it)
             if (!routinesOnly) renderChildhood(it)
+        }
+        if (userAction && show) {
+            UiMotion.enter(details, 4)
+            UiMotion.enter(routineTitle, 4)
+            UiMotion.enter(routines, 4)
+            UiMotion.enter(childhood, 4)
         }
         mark.text = if (show) "−" else "+"
         toggle.contentDescription = if (routinesOnly && !show) context.getString(R.string.habit_show)
@@ -110,13 +117,16 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
     private fun renderChildhood(pet: PetType): Unit {
         val profile: EmotionalGrowth = preferences.emotionalGrowth(pet, System.currentTimeMillis(), sharedDays) ?: return
         val story: Int = when {
+            profile.stage == PetStage.BABY && InstinctClock.supportsContinuity(pet) -> R.string.childhood_learning_other
             profile.stage == PetStage.BABY -> R.string.childhood_learning
             profile.childhood == null -> return
+            profile.childhood == ChildhoodActivity.PET && InstinctClock.supportsContinuity(pet) -> R.string.childhood_pet_other
             profile.childhood == ChildhoodActivity.PET -> R.string.childhood_pet_detail
             profile.childhood == ChildhoodActivity.FEED -> R.string.childhood_meal_detail
             pet == PetType.CORGI -> R.string.childhood_ball_detail
             pet == PetType.GINGER -> R.string.childhood_yarn_detail
-            else -> R.string.childhood_star_detail
+            pet == PetType.LUMI -> R.string.childhood_star_detail
+            else -> R.string.childhood_play_other
         }
         val heading: Int = if (profile.stage == PetStage.BABY) R.string.growth_stage_baby else R.string.childhood_title
         childhood.text = context.getString(heading) + "\n" + context.getString(story)
@@ -172,17 +182,20 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
         Temperament.PLAYFUL -> when (pet) {
             PetType.CORGI -> R.string.nature_corgi_play
             PetType.GINGER -> R.string.nature_ginger_play
-            else -> R.string.nature_lumi_play
+            PetType.LUMI -> R.string.nature_lumi_play
+            else -> R.string.nature_other_play
         }
         Temperament.AFFECTIONATE -> when (pet) {
             PetType.CORGI -> R.string.nature_corgi_pet
             PetType.GINGER -> R.string.nature_ginger_pet
-            else -> R.string.nature_lumi_pet
+            PetType.LUMI -> R.string.nature_lumi_pet
+            else -> R.string.nature_other_pet
         }
         Temperament.CALM -> when (pet) {
             PetType.CORGI -> R.string.nature_corgi_calm
             PetType.GINGER -> R.string.nature_ginger_calm
-            else -> R.string.nature_lumi_calm
+            PetType.LUMI -> R.string.nature_lumi_calm
+            else -> R.string.nature_other_calm
         }
         else -> R.string.nature_varied_reason
     }

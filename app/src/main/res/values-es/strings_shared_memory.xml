@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_ritual_play">%1$s reconoce vuestra hora de jugar.</string>
+    <string name="memory_recent_play">%1$s recuerda lo bien que lo pasasteis jugando %2$s.</string>
+    <string name="nature_other_play">Habéis jugado mucho. Ahora inicia más actividades por su cuenta cuando tiene energía.</string>
+    <string name="nature_other_pet">Con tantas caricias, busca más momentos de cercanía contigo.</string>
+    <string name="nature_other_calm">Compartís muchas comidas. Ahora disfruta más de las pausas tranquilas.</string>
+    <string name="childhood_learning_other">Al crecer recordará lo que más habéis compartido durante estos primeros días.</string>
+    <string name="childhood_pet_other">Recuerda las caricias que le dabas de bebé.</string>
+    <string name="childhood_play_other">Recuerda los ratos que pasabais jugando cuando era bebé.</string>
+</resources>

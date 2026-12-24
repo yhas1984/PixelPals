@@ -6,7 +6,9 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /** Visual direction only. Persistence and eligibility belong to the host. */
-internal data class PauseAccent(val kind: Kind, val strength: Float) {
+internal enum class SpecialKind { ANNIVERSARY, AFFECTION, REDISCOVER }
+
+internal data class PauseAccent(val kind: Kind, val strength: Float, val special: SpecialKind? = null) {
     enum class Kind { SETTLE, NESTLE, INSPECT, PLAY }
 }
 
@@ -78,6 +80,7 @@ internal class PauseGesture(
     val plays: Boolean = accent == null || accent.kind == PauseAccent.Kind.PLAY
     val duration: Float = responseDuration + if (plays) playDuration else 0f
     private var elapsed: Float = 0f
+    val momentProgress: Float get() = (elapsed / duration).coerceIn(0f, 1f)
     val responding: Boolean get() = elapsed < responseDuration
     val progress: Float get() = if (responding) elapsed / responseDuration
         else ((elapsed - responseDuration) / playDuration).coerceIn(0f, 1f)
@@ -132,6 +135,7 @@ internal class PauseRoutine(
     private val story: PauseChapters? = null,
     private val canTellStory: () -> Boolean = { true },
     private val claimRitual: () -> Boolean = { false },
+    private val recall: (Int) -> PauseAccent? = { null },
     private val claim: () -> PauseAccent? = { null },
 ) {
     var gesture: PauseGesture? = null
@@ -198,6 +202,10 @@ internal class PauseRoutine(
         // Reserve only once stopped. A pending emotional response keeps its own turn.
         if (ready && accent == null && claimRitual()) {
             start(null, gentle = false, ritual = PauseRitual(pet, stage))
+            return true
+        }
+        if (ready && accent == null) recall(energy)?.let {
+            start(it, gentle = it.kind != PauseAccent.Kind.PLAY)
             return true
         }
         val chapter = if (ready) story?.begin(afterPlay, energy) else null

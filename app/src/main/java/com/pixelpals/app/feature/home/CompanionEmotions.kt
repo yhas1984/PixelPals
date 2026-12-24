@@ -6,6 +6,7 @@ import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.InstinctClock
 import com.pixelpals.app.core.motion.PauseAccent
+import com.pixelpals.app.core.motion.SpecialKind
 import org.json.JSONObject
 import java.util.UUID
 
@@ -26,13 +27,13 @@ enum class CompanionEmotion(val minutes: Int) {
     }
 }
 
-internal data class EmotionalEffect(val emotion: CompanionEmotion, val strength: Float) {
+internal data class EmotionalEffect(val emotion: CompanionEmotion, val strength: Float, val special: SpecialKind? = null) {
     fun pauseAccent(): PauseAccent = PauseAccent(when (emotion) {
         CompanionEmotion.SERENE -> PauseAccent.Kind.SETTLE
         CompanionEmotion.CLOSE -> PauseAccent.Kind.NESTLE
         CompanionEmotion.CURIOUS -> PauseAccent.Kind.INSPECT
         CompanionEmotion.EXCITED -> if (strength >= .4f) PauseAccent.Kind.PLAY else PauseAccent.Kind.SETTLE
-    }, strength)
+    }, strength, special)
 }
 
 /** An immutable event, shared by both views and both growth stages. */

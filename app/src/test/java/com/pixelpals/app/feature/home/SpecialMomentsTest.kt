@@ -1,6 +1,7 @@
 package com.pixelpals.app.feature.home
 
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.SpecialKind
 import com.pixelpals.app.core.stage.PetStage
 import org.junit.Assert.*
 import org.junit.Test

@@ -7,6 +7,7 @@ import com.pixelpals.app.core.stage.PetStage
 internal enum class IdleActivity { OUTING, LOOK, RELAX, CONNECT }
 
 internal class IdleActivities(private val pet: PetType, private val random: PetRandom) {
+    var learned: IdleActivity? = null
     private val recent = ArrayDeque<IdleActivity>(5)
     private val favorite = when (pet) {
         PetType.MOKI, PetType.DIABLILLO, PetType.TELA -> IdleActivity.LOOK
@@ -44,7 +45,10 @@ internal class IdleActivities(private val pet: PetType, private val random: PetR
         recent.addLast(activity)
     }
 
-    private fun weight(activity: IdleActivity, stage: PetStage): Int = when (activity) {
+    private fun weight(activity: IdleActivity, stage: PetStage): Int =
+        (if (activity == learned) 4 else 0) + baseWeight(activity, stage)
+
+    private fun baseWeight(activity: IdleActivity, stage: PetStage): Int = when (activity) {
         IdleActivity.OUTING -> if (stage == PetStage.BABY) 3 else 5
         IdleActivity.LOOK -> if (stage == PetStage.BABY) 2 else 3
         IdleActivity.CONNECT -> if (stage == PetStage.BABY) 3 else 1

@@ -29,7 +29,6 @@ internal object EmotionalHistory {
 
     fun recall(pet: PetType, entries: List<CompanionJournalEntity>, now: Long,
                zone: ZoneId = ZoneId.systemDefault()): SharedMoment? {
-        if (!CompanionBond.supports(pet)) return null
         val id = pet.name.lowercase()
         val local = Instant.ofEpochMilli(now).atZone(zone)
         val days = mutableMapOf<BondMoment, MutableSet<Int>>()

@@ -198,7 +198,7 @@
 
     <!-- Tienda -->
     <string name="store_title">La tienda de PixelPals</string>
-    <string name="store_subtitle_format">Nuevos compañeros y accesorios para %1$s</string>
+    <string name="store_subtitle_format">Personaliza a %1$s y su hogar</string>
     <string name="store_featured_message_format">La novedad de hoy para %1$s: %2$s</string>
     <string name="store_wallet_format">%1$s tiene %2$d 💰 · Vínculo %3$d</string>
     <string name="store_coin_price">%1$d 💰</string>
@@ -523,6 +523,22 @@
     <string name="decor_species_food_flower">Rincón de comida de %1$s: flores</string>
     <string name="decor_species_food_moon">Rincón de comida de %1$s: luna</string>
     <string name="decor_species_rest">Descanso de %1$s</string>
+    <string name="home_furniture_favorite">%1$s · Favorito</string>
+    <string name="home_explore_furniture">Explorar muebles</string>
+    <string name="home_furniture_nap">Descansar en %1$s</string>
+    <string name="home_furniture_peek">Asomarse detrás de %1$s</string>
+    <string name="home_furniture_busy">Ahora necesita una pausa. Inténtalo más tarde.</string>
+    <string name="home_disc">Lanzar el disco</string>
+    <string name="home_glow_tree">Encender el árbol dorado</string>
+    <string name="home_terrarium">Trepar al terrario</string>
+    <string name="home_water">Regar un brote</string>
+    <string name="home_pond">Chapotear en el estanque</string>
+    <string name="home_wisp">Despertar la luz del farol</string>
+    <string name="home_harp">Pulsar las cuerdas del arpa</string>
+    <string name="home_jack">Hacer saltar la caja sorpresa</string>
+    <string name="home_stone">Tomar el sol en la piedra</string>
+    <string name="home_sled">Pasear en trineo</string>
+    <string name="home_loom">Tejer en el telar</string>
     <string name="home_explore_tree">Trepar</string>
     <string name="store_unequip_button">Quitar</string>
     <string name="home_exhibit_treasure">Exponer un tesoro</string>
@@ -539,4 +555,23 @@
     <string name="selection_locked_missing_format">%1$s cuesta %2$d monedas. Tienes %3$d, así que te faltan %4$d. Consigue monedas cuidando, con tareas diarias y expediciones, o en la tienda.</string>
     <string name="selection_locked_ready_format">%1$s cuesta %2$d monedas y tienes %3$d. Puedes desbloquearlo aquí mismo.</string>
     <string name="selection_locked_go_store">Ir a la tienda</string>
+    <string name="extra_types">Todos los tipos</string>
+    <string name="extra_all">Catálogo</string>
+    <string name="extra_owned">Mis extras</string>
+    <string name="extra_affordable">Con mi saldo</string>
+    <string name="extra_try">Probar</string>
+    <string name="extra_empty">No hay extras que coincidan con estos filtros.</string>
+    <string name="extra_clear">Ver todos</string>
+    <string name="extra_unavailable">No se pudo cargar el catálogo de extras.</string>
+    <string name="extra_compare">Ver actual</string>
+    <string name="extra_compare_plain">Sin efecto</string>
+    <string name="extra_compare_try">Ver extra</string>
+    <string name="extra_shortfall">%1$s cuesta %2$d monedas. Tu saldo es de %3$d.</string>
+    <string name="extra_action">%1$s · %2$s · %3$s</string>
+    <string name="extra_get_coins">Cómo conseguirlo</string>
+    <plurals name="extra_gap">
+        <item quantity="one">%1$d monedas · Falta %2$d</item>
+        <item quantity="many">%1$d monedas · Faltan %2$d</item>
+        <item quantity="other">%1$d monedas · Faltan %2$d</item>
+    </plurals>
 </resources>

@@ -5,10 +5,15 @@ import com.pixelpals.app.R
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.BondMoment
+import com.pixelpals.app.core.motion.InstinctClock
+import com.pixelpals.app.core.motion.PauseGesture
+import com.pixelpals.app.core.motion.SpecialKind
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.status.PetStatusSnapshot
+import java.time.Instant
+import java.time.ZoneId
 
 internal enum class Reunion { HOURS, DAYS, RITUAL, SPECIAL, CHILDHOOD }
 
@@ -71,24 +76,67 @@ internal class CompanionMemory(
         private set
     private var visiting = false
     private var checkedChildhood: Boolean = false
+    private var waitingForEnergy: Boolean = false
     fun growth(): EmotionalGrowth? = preferences.emotionalGrowth(pet, clock(), personality.days)
 
     /** Home can keep this same memory instance across the cutscene. */
     fun stageChanged(): Unit {
         checkedChildhood = false
+        waitingForEnergy = false
         dismiss()
     }
 
     private fun recallChildhood(status: PetStatusSnapshot): MemoryCue? {
+        if (waitingForEnergy && status.energy < 50) return null
         checkedChildhood = true
         val profile: EmotionalGrowth = growth() ?: return null
         val moment: BondMoment = profile.childhoodMoment ?: return null
         if (!profile.canReminisce(clock())) return null
-        if (moment == BondMoment.PLAY && status.energy < 50) return null
+        if (moment == BondMoment.PLAY && status.energy < 50) {
+            waitingForEnergy = true
+            checkedChildhood = false
+            return null
+        }
         if (sharedHabit() != null || !preferences.claimChildhood(pet, profile.evolvedAt)) return null
         remaining = DISPLAY_SECONDS
         return MemoryCue(Reunion.CHILDHOOD, moment).also { active = it }
     }
+    /** A planted pose only. Never replay a care action or start a new chapter from a memory. */
+    fun claimInstinctRecall(stage: PetStage, energy: Int, home: CompanionHomeEntity? = null,
+                            status: PetStatusSnapshot? = null): EmotionalEffect? {
+        if (!InstinctClock.supportsContinuity(pet) || energy < PauseGesture.STORY_ENERGY) return null
+        if (status != null && !InstinctExpression.eligible(pet, status)) return null
+        val now: Long = clock()
+        if (responses.emotions.snapshot(now) != null) return null
+        val profile: EmotionalGrowth? = preferences.emotionalGrowth(pet, now, personality.days)
+        if (profile != null && stage != profile.stage) return null
+        val day: Long = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+        val childhood: EmotionalGrowth? = profile?.takeIf { it.canReminisce(now) }
+        if (childhood != null && preferences.claimInstinctRecall(pet, day, childhood.evolvedAt)) {
+            return recalledEffect(requireNotNull(childhood.childhoodMoment), 1f)
+        }
+        // An anniversary can follow evolution on the same day. Ordinary diary poses wait until tomorrow.
+        if (status != null && home != null && habits.canOffer(now)) {
+            val special: SpecialMoment? = specials.choose(home, this, now, status)
+            if (special != null) {
+                specials.markShown(special, now)
+                preferences.claimInstinctRecall(pet, day, null)
+                val emotion = if (special.kind == SpecialKind.REDISCOVER) CompanionEmotion.EXCITED else CompanionEmotion.CLOSE
+                return EmotionalEffect(emotion, 1f, special.kind)
+            }
+        }
+        val moment: SharedMoment = recall()?.takeIf { personality.established && it.daysAgo <= 7 } ?: return null
+        if (!preferences.claimInstinctRecall(pet, day, null)) return null
+        return recalledEffect(moment.action, .8f)
+    }
+
+    private fun recalledEffect(moment: BondMoment, strength: Float): EmotionalEffect? = when (moment) {
+        BondMoment.PET -> EmotionalEffect(CompanionEmotion.CLOSE, strength)
+        BondMoment.PLAY -> EmotionalEffect(CompanionEmotion.EXCITED, strength)
+        BondMoment.FEED -> EmotionalEffect(CompanionEmotion.SERENE, strength)
+        else -> null
+    }
+
     private var sinceCheck = 0f
     private var pending: MemoryCue? = null
     internal val greetingDue: Boolean get() = pending != null || active != null
@@ -126,6 +174,8 @@ internal class CompanionMemory(
 
     /** Called only while the host actually displays this pet. Checkpoint long visits sparingly. */
     fun visit(delta: Float) {
+        // Other species claim their memory only after reaching a safe resting point.
+        if (!CompanionBond.supports(pet)) return
         sinceCheck += delta.coerceIn(0f, 1f)
         if (visiting && sinceCheck < CHECKPOINT_SECONDS) return
         val now = clock()
@@ -191,6 +241,7 @@ internal class CompanionMemory(
         if (visiting) preferences.markSeen(pet, clock())
         visiting = false
         checkedChildhood = false
+        waitingForEnergy = false
         dismiss()
     }
 

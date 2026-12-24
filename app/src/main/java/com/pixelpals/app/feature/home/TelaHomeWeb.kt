@@ -124,6 +124,11 @@ internal class TelaHomeWeb {
             BOUNDARY.map { WebPoint(CENTER.x + (it.x - CENTER.x) * scale, CENTER.y + (it.y - CENTER.y) * scale) }
         }
         val FLY_NODES: List<Int> = listOf(10, 20, 15)
+        /** Keep the spider above a placed object, leaving room for the body behind its feet. */
+        fun nodeAbove(x: Float, y: Float): Int = NODES.indices.minBy { index ->
+            val node = NODES[index]
+            if (node.y > y - 120f) Float.POSITIVE_INFINITY else hypot(node.x - x, node.y - y + 145f)
+        }
         fun nearestNode(x: Float, y: Float): Int = NODES.indices.minBy { hypot(NODES[it].x - x, NODES[it].y - y) }
         fun neighbors(index: Int): List<Int> {
             if (index == 0) return (1..8).toList()

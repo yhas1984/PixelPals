@@ -52,6 +52,19 @@ class AutonomyVarietyTest {
         assertTrue(babies.count { it == IdleActivity.OUTING } < adults.count { it == IdleActivity.OUTING })
     }
 
+    @Test fun aLearnedPreferenceChangesTheOddsWithoutErasingTheSpeciesOrRepeating() {
+        for (stage in PetStage.entries) for (choice in listOf(IdleActivity.CONNECT, IdleActivity.RELAX, IdleActivity.OUTING)) {
+            fun occurrences(preference: IdleActivity?): Int = pets.sumOf { pet ->
+                val idle = IdleActivities(pet, SeededPetRandom(19)).apply { learned = preference }
+                val sequence = List(400) { idle.choose(stage, 85).also(idle::started) }
+                assertTrue(sequence.windowed(3).all { it.distinct().size == 3 })
+                assertTrue(sequence.windowed(4).all { IdleActivity.OUTING in it })
+                sequence.count { it == choice }
+            }
+            assertTrue("$stage $choice", occurrences(choice) > occurrences(null))
+        }
+    }
+
     @Test fun optionalIntentsVaryButHealthAlwaysWins() {
         val selector = CompanionIntentSelector(Random(45))
         val context = CompanionIntentContext(playPreference = 1f)

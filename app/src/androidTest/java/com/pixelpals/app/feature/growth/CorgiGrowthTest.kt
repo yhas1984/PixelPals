@@ -253,11 +253,11 @@ class CorgiGrowthTest {
 
     @Test fun evolutionKeepsARealChildhoodMemoryAfterTheRecentDiaryRollsOver(): Unit = runBlocking {
         val dao = database.companionDao()
-        val pets = listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)
+        val pets = PetType.entries
         val day = GrowthRules.MILLIS_PER_DAY
         for ((index, pet) in pets.withIndex()) {
             val id = pet.name.lowercase()
-            val chosen = ChildhoodActivity.entries[index]
+            val chosen = ChildhoodActivity.entries[index % ChildhoodActivity.entries.size]
             companions.ensureHome(pet)
             companions.adopt(pet, pet.name)
             database.petBondDao().upsert(PetBondEntity(id, bondPoints = 40))
@@ -283,8 +283,9 @@ class CorgiGrowthTest {
             growth.restore(snapshot)
             val visit = CompanionMemory(pet, CompanionPreferences(isolated)) { wall }
             assertEquals(chosen, visit.growth()?.childhood)
-            assertEquals(.24f, prefs.favoriteSpot(pet, false))
-            assertEquals(.70f, prefs.favoriteSpot(pet, true))
+            val learnsSpots = pet in listOf(PetType.CORGI, PetType.GINGER, PetType.LUMI)
+            assertEquals(if (learnsSpots) .24f else null, prefs.favoriteSpot(pet, false))
+            assertEquals(if (learnsSpots) .70f else null, prefs.favoriteSpot(pet, true))
             assertEquals(40, database.petBondDao().getByPetId(id)?.bondPoints)
             assertEquals(GrowthRules.MAX_CARE_MASK, growth.careMask(pet))
         }

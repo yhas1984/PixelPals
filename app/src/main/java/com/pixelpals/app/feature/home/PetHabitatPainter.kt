@@ -92,6 +92,8 @@ class PetHabitatPainter {
             gradientTop = top; gradientBottom = bottom
             gradient = LinearGradient(0f, 0f, 0f, 760f, top, bottom, Shader.TileMode.CLAMP)
         }
+        // An earlier translucent highlight must not change the opacity of the next sky.
+        paint.alpha = 255
         paint.shader = gradient
         c.drawRect(0f, 0f, 1000f, 760f, paint); paint.shader = null
         oval(c, if (night) "#F2DFAC" else "#FFF2CC", 755f, 65f, 100f, 100f)

@@ -51,7 +51,7 @@ internal object PauseGesturePainter {
             PauseAccent.Kind.NESTLE -> {
                 // Silk belongs to the web, but the floating heart stays upright.
                 canvas.rotate(-webAngle)
-                affection(canvas, action, t, alpha, accent.strength)
+                if (accent.special == null) affection(canvas, action, t, alpha, accent.strength)
             }
             else -> {
                 // A curious pet studies its object before it falls, or follows a single strand.

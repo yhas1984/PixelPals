@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.motion.InstinctChapter
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -14,6 +15,7 @@ import com.pixelpals.app.PetView
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.*
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.SpecialKind
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.status.CareAction
@@ -127,6 +129,30 @@ class SharedHabitsTest {
                 assertEquals(label, playedDays, reopened.current(at + 6000L)?.days)
             }
             assertNull(prefs.habits(pet).startInstinct(time(-7, 12), rest, 75) { error("Stale hour") })
+        }
+    }
+
+    @Test fun anAnsweredRitualSurvivesAChangeOfStageWithoutSkippingDiscovery() {
+        for (pet in PetType.entries.filterNot { it in pets }) {
+            now = time(0, 14)
+            learn(pet, CareSceneAction.PLAY, 14)
+            val store = context.getSharedPreferences("pixelpals_companion", Context.MODE_PRIVATE)
+            val habits = prefs.habits(pet)
+            assertNotNull(habits.startInstinct(now, prefs.restSchedule, 90) { true })
+            encounter(pet, CareSceneAction.PLAY, now + 5_000L, 0, cancelled = true)
+            assertFalse(habits.recentlyPlayedTogether(now + 6_000L))
+            encounter(pet, CareSceneAction.PLAY, now + 10_000L, 0)
+            now += 45 * 60_000L
+            val baby = InstinctStory(store, pet) { now }
+            assertEquals(InstinctChapter.DISCOVERY, baby.begin(false))
+            assertNull(baby.finish())
+            val adult = InstinctStory(store, pet) { now }
+            assertEquals(InstinctChapter.SHARED_PRACTICE, adult.begin(false))
+            adult.cancel()
+            assertEquals(InstinctChapter.SHARED_PRACTICE, baby.begin(false))
+            assertEquals(CompanionEmotion.CLOSE, baby.finish()?.emotion)
+            assertEquals(InstinctChapter.CONFIDENCE, adult.begin(false))
+            assertFalse(habits.recentlyPlayedTogether(now + 46 * 60_000L))
         }
     }
 

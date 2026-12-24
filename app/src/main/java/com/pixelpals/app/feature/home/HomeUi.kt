@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.content.res.ColorStateList
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
@@ -33,13 +35,21 @@ object HomeUi {
         typeface = Typeface.create(if (size >= 26) "serif" else "sans-serif", if (size >= 20) Typeface.BOLD else Typeface.NORMAL)
         setPadding(0, dp(context, 5), 0, dp(context, 7))
     }
-    fun button(context: Context, value: CharSequence, primary: Boolean = false, action: () -> Unit): Button = Button(context).apply {
+    fun button(context: Context, value: CharSequence, primary: Boolean = false, action: () -> Unit): Button = HomeActionButton(context).apply {
         text = value; isAllCaps = false; textSize = 14f
         setTextColor(
             if (primary) ContextCompat.getColor(context, R.color.on_brand)
             else ContextCompat.getColor(context, R.color.text_primary),
         )
-        background = surface(if (primary) ContextCompat.getColor(context, R.color.brand_primary) else ContextCompat.getColor(context, R.color.surface_subtle), dp(context, 16).toFloat())
+        val fill = ContextCompat.getColor(context, if (primary) R.color.brand_primary else R.color.surface_subtle)
+        val shape = surface(fill, dp(context, 16).toFloat())
+        if (!primary) shape.setStroke(dp(context, 1), ContextCompat.getColor(context, R.color.stroke_soft))
+        val ripple = androidx.core.graphics.ColorUtils.setAlphaComponent(currentTextColor, 36)
+        background = RippleDrawable(ColorStateList.valueOf(ripple), shape, null)
+        if (primary) {
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            textSize = 15f
+        }
         minHeight = context.resources.getDimensionPixelSize(R.dimen.touch_min)
         setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 8); bottomMargin = dp(context, 4) }
@@ -47,7 +57,9 @@ object HomeUi {
     }
     fun card(context: Context): LinearLayout = column(context).apply {
         val radius: Float = context.resources.getDimension(R.dimen.card_radius)
-        background = surface(ContextCompat.getColor(context, R.color.surface_elevated), radius)
+        background = surface(ContextCompat.getColor(context, R.color.surface_elevated), radius).apply {
+            setStroke(dp(context, 1), ContextCompat.getColor(context, R.color.stroke_soft))
+        }
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 12) }
     }
     fun row(context: Context, vararg views: View): LinearLayout = object : LinearLayout(context) {
@@ -69,6 +81,7 @@ object HomeUi {
                     val child: View = getChildAt(index)
                     child.layoutParams = (child.layoutParams as LayoutParams).apply {
                         width = if (nextOrientation == HORIZONTAL) 0 else LayoutParams.MATCH_PARENT
+                        height = if (nextOrientation == HORIZONTAL) LayoutParams.MATCH_PARENT else LayoutParams.WRAP_CONTENT
                         weight = if (nextOrientation == HORIZONTAL) 1f else 0f
                     }
                 }
@@ -77,7 +90,7 @@ object HomeUi {
         }
     }.apply {
         orientation = LinearLayout.HORIZONTAL
-        views.forEach { view -> addView(view, LinearLayout.LayoutParams(0, -2, 1f).apply {
+        views.forEach { view -> addView(view, LinearLayout.LayoutParams(0, -1, 1f).apply {
             val margin: Int = dp(context, 3)
             setMargins(margin, margin, margin, margin)
         }) }
