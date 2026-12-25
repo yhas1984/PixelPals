@@ -1,10 +1,12 @@
 package com.pixelpals.app.feature.evolution
 
+import com.pixelpals.app.core.visuals.PatitoSailor
 import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -24,9 +26,10 @@ internal data class EvolutionSprites(
 internal object EvolutionSpritesLoader {
     suspend fun load(context: Context, pet: PetType): EvolutionSprites = withContext(Dispatchers.IO) {
         val assets: AssetManager = context.applicationContext.assets
-        val baby: Bitmap = decode(assets, assetPath(pet, "baby"))
+        val sailor: Boolean = PatitoSailor.use(assets, pet)
+        val baby: Bitmap = if (sailor) PatitoSailor.portrait(assets, PetStage.BABY) else decode(assets, assetPath(pet, "baby"))
         try {
-            val adult: Bitmap = decode(assets, assetPath(pet, "adult"))
+            val adult: Bitmap = if (sailor) PatitoSailor.portrait(assets, PetStage.ADULT) else decode(assets, assetPath(pet, "adult"))
             EvolutionSprites(baby, adult)
         } catch (failure: Throwable) {
             baby.recycle()

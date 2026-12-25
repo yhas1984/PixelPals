@@ -1,12 +1,14 @@
 package com.pixelpals.app.feature.store
 
 import com.pixelpals.app.R
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.data.catalog.Cosmetic
 import com.pixelpals.app.data.catalog.CosmeticEffect
 
 internal enum class ExtraType(val label: Int) {
-    ALL(R.string.extra_types), TINT(R.string.store_category_tints),
+    ALL(R.string.extra_types), LOOK(R.string.explorer_looks), TINT(R.string.store_category_tints),
     AURA(R.string.store_category_auras), FLOAT(R.string.store_category_floats);
 
     companion object {
@@ -26,7 +28,18 @@ internal data class ExtraFilters(
     val type: ExtraType = ExtraType.ALL,
     val collection: ExtraCollection = ExtraCollection.ALL,
 ) {
-    fun rows(state: StoreUiState, stage: PetStage, portrait: android.graphics.Bitmap? = null): List<CosmeticCatalogRow> = buildList {
+    fun rows(state: StoreUiState, stage: PetStage, portrait: android.graphics.Bitmap? = null,
+             lookIcon: android.graphics.Bitmap? = null): List<CosmeticCatalogRow> = buildList {
+        val look = PetLook.forPet(state.selectedPet)
+        if (!state.isInitialLoading && look != null &&
+            (type == ExtraType.ALL || type == ExtraType.LOOK) && when (collection) {
+                ExtraCollection.ALL -> true
+                ExtraCollection.OWNED -> state.lookOwned
+                ExtraCollection.AFFORDABLE -> !state.lookOwned && state.balance >= look.price
+            }) {
+            add(CosmeticCatalogRow.Header("header_LOOK", ExtraType.LOOK.label))
+            add(CosmeticCatalogRow.Look(look, stage, state.lookAction, state.activeOperation == null && !state.isRefreshing, lookIcon))
+        }
         val groups = state.cosmetics.groupBy { ExtraType.of(it.effect) }
         for (category in ExtraType.entries) {
             if (type != ExtraType.ALL && category != type) continue
@@ -38,7 +51,8 @@ internal data class ExtraFilters(
                     extra.id == state.equippedCosmeticId)
                 val available = action != CosmeticAction.BUY || extra.coinPrice != null
                 add(CosmeticCatalogRow.Item(extra, action, state.activeOperation == null && available,
-                    state.selectedPet, stage, state.balance, portrait))
+                    state.selectedPet, stage, state.balance, portrait,
+                    pausedByLook = state.lookEquipped && category != ExtraType.AURA))
             }
         }
     }

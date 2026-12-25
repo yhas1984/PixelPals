@@ -1345,6 +1345,10 @@ class PetView(
         equippedCosmetic = equippedId?.let { id ->
             com.pixelpals.app.data.catalog.CosmeticCatalog.findById(context, id)
         }
+        if (com.pixelpals.app.core.visuals.PatitoSailor.selected(petType) &&
+            equippedCosmetic?.effect !is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect) {
+            equippedCosmetic = null
+        }
         val tint = (equippedCosmetic?.effect as? com.pixelpals.app.data.catalog.CosmeticEffect.TintEffect)
         cosmeticColorFilter = tint?.let { android.graphics.ColorMatrixColorFilter(it.toColorMatrix()) }
     }

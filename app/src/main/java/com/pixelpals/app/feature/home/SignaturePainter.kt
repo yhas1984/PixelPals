@@ -35,6 +35,9 @@ internal class SignaturePainter {
             transform(canvas, pet, visit)
             canvas.drawBitmap(bitmap, null, bounds, paint)
             canvas.restore()
+            // Keep the pond ripple behind the face. The costume art supplies the near wave.
+            if (pet == PetType.PATITO && visit?.sailor == true && visit.contact > 0f)
+                ripple(canvas, 96f, 118f, visit.pulse * visit.accent, visit.progress * visit.accent)
         } else if (visit != null) {
             drawContact(canvas, bitmap, visit)
         }
@@ -74,7 +77,7 @@ internal class SignaturePainter {
                     c.drawBitmap(bitmap, null, bounds, paint)
                     c.restore()
                 }
-                ripple(c, 96f, 118f, strength, t * v.accent)
+                if (!v.sailor) ripple(c, 96f, 118f, strength, t * v.accent)
                 spray(c, 96f, 115f, v, 0xffc2fcff.toInt())
             }
             PetType.CORGI -> spray(c, 139f, 157f, v, 0xffffe0a1.toInt())

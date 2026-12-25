@@ -1,0 +1,101 @@
+--- a/app/src/main/java/com/pixelpals/app/feature/home/HomeRestArtwork.kt
++++ b/app/src/main/java/com/pixelpals/app/feature/home/HomeRestArtwork.kt
+@@ -7,6 +7,7 @@
+ import com.pixelpals.app.core.stage.PetStageRegistry
+ import com.pixelpals.app.core.visuals.PetStageVisuals
+ import com.pixelpals.app.core.visuals.PetMotionAtlas
++import com.pixelpals.app.core.visuals.SailorRegion
+ import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
+ import org.json.JSONObject
+ 
+@@ -46,6 +47,16 @@
+             }
+             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(metadata)
+             val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
++            if (SailorRegion.supports(spec) && sequence == listOf(16, 17, 18)) {
++                val strip: Bitmap? = SailorRegion.read(context.assets, spec, sequence.first(), sequence.size)
++                if (strip != null) {
++                    val frames = sequence.indices.map { index ->
++                        strip to Rect(index * spec.frameWidth, 0, (index + 1) * spec.frameWidth, spec.frameHeight)
++                    }
++                    val scale: Float = .94f * com.pixelpals.app.core.motion.PetArtworkScale.stageArtworkScale(pet, stage)
++                    return HomeRestArtwork(HomeSpriteFrames(frames, cellScale = scale), sequence.indices.toList(), false)
++                }
++            }
+             val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath))
+             val width: Int = bitmap.width / spec.columns
+             val height: Int = bitmap.height / spec.rows
+--- a/app/src/main/java/com/pixelpals/app/feature/care/CarePoseSpec.kt
++++ b/app/src/main/java/com/pixelpals/app/feature/care/CarePoseSpec.kt
+@@ -4,6 +4,7 @@
+ import android.graphics.Bitmap
+ import android.graphics.BitmapFactory
+ import com.pixelpals.app.core.visuals.PetMotionAtlas
++import com.pixelpals.app.core.visuals.SailorRegion
+ import com.pixelpals.app.core.care.scene.CarePoint
+ import com.pixelpals.app.core.care.scene.CareSceneAction
+ import com.pixelpals.app.core.care.scene.CareSceneTiming
+@@ -57,7 +58,7 @@
+ }
+ 
+ /** Owned by one visible stage; never retained in the locomotion/global bitmap caches. */
+-data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage)
++data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage, val firstFrame: Int = 0)
+ 
+ object CarePoseLoader {
+     fun isAvailable(assets: AssetManager, pet: PetType): Boolean =
+@@ -72,11 +73,19 @@
+     suspend fun load(assets: AssetManager, pet: PetType): CarePosePack =
+         load(assets, pet, PetStageRegistry.stageOf(pet))
+ 
+-    suspend fun load(assets: AssetManager, pet: PetType, stage: PetStage): CarePosePack = withContext(Dispatchers.IO) {
++    suspend fun load(assets: AssetManager, pet: PetType, stage: PetStage, action: CareSceneAction? = null): CarePosePack = withContext(Dispatchers.IO) {
+         val specPath: String = PetStageVisuals.careSpecPath(pet, stage)
+         val spec: CarePoseSpec = assets.open(specPath)
+             .bufferedReader().use { CarePoseSpec.parse(JSONObject(it.readText())) }
+         require(spec.atlas.petId == pet.name.lowercase())
++        if (action != null && SailorRegion.supports(spec.atlas)) {
++            val cells = requireNotNull(spec.atlas.clip(action.name.lowercase())).frames
++            // Rest recovery uses C12 from the clean row after C16–C19.
++            val start: Int = if (action == CareSceneAction.REST) 12 else cells.min() / 4 * 4
++            val count: Int = cells.max() / 4 * 4 + 4 - start
++            val strip: Bitmap? = SailorRegion.read(assets, spec.atlas, start, count)
++            if (strip != null) return@withContext CarePosePack(spec, strip, stage, start)
++        }
+         val options: BitmapFactory.Options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+         assets.open(spec.atlas.atlasPath).use { BitmapFactory.decodeStream(it, null, options) }
+         require(options.outWidth == spec.atlas.frameWidth * spec.atlas.columns)
+--- a/app/src/main/java/com/pixelpals/app/feature/care/SpeciesDesktopCare.kt
++++ b/app/src/main/java/com/pixelpals/app/feature/care/SpeciesDesktopCare.kt
+@@ -83,7 +83,7 @@
+                     finish(initial.result)
+                     return@launch
+                 }
+-                val loaded: CarePosePack = CarePoseLoader.load(context.assets, pet, stage)
++                val loaded: CarePosePack = CarePoseLoader.load(context.assets, pet, stage, action)
+                 if (PetCare3dPreview.enabled(pet)) {
+                     renderer.bloop3d = PetCare3dPreview.load(context, pet)
+                 }
+--- a/app/src/main/java/com/pixelpals/app/feature/care/SpeciesCareRenderer.kt
++++ b/app/src/main/java/com/pixelpals/app/feature/care/SpeciesCareRenderer.kt
+@@ -194,8 +194,9 @@
+             source.set(meltFrame % melt.columns * melt.frameWidth, meltFrame / melt.columns * melt.frameHeight,
+                 (meltFrame % melt.columns + 1) * melt.frameWidth, (meltFrame / melt.columns + 1) * melt.frameHeight)
+         } else {
+-            source.set(frame % atlas.columns * atlas.frameWidth, frame / atlas.columns * atlas.frameHeight,
+-                (frame % atlas.columns + 1) * atlas.frameWidth, (frame / atlas.columns + 1) * atlas.frameHeight)
++            val local: Int = frame - pack.firstFrame
++            source.set(local % atlas.columns * atlas.frameWidth, local / atlas.columns * atlas.frameHeight,
++                (local % atlas.columns + 1) * atlas.frameWidth, (local / atlas.columns + 1) * atlas.frameHeight)
+         }
+         paint.alpha = (255 * pose.alpha).toInt()
+         paint.isFilterBitmap = if (meltFrame != null) true else atlas.renderHints.filterBitmap
+@@ -290,7 +291,7 @@
+             CareSceneAction.FEED -> point(anchors.mouth).let {
+                 // Place the top rim at the mouth, keeping both eyes visible.
+                 if (pet == PetType.PATITO)
+-                    CarePoint(stageCenterX + interactionDirection * size * .35f, stageGround - size * .09f)
++                    CarePoint(stageCenterX + interactionDirection * size * .326f, stageGround - size * .10f)
+                 else if (pet == PetType.YUKI || pet == PetType.MENTA || pet == PetType.TELA)
+                     CarePoint(it.x + interactionDirection * size * .025f, it.y + size * .13f)
+                 else CarePoint(it.x - interactionDirection * size * .16f, it.y + size * .02f)

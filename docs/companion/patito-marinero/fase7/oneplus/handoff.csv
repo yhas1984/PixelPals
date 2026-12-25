@@ -1,0 +1,5 @@
+stage,action,atlas,coins
+baby,false,pets/patito/baby/patito_motion_v2.png,37
+baby,true,looks/patito_marinero/baby/marinero_patito_motion_v2.webp,37
+adult,false,pets/patito/patito_motion_v2.png,37
+adult,true,looks/patito_marinero/adult/marinero_patito_motion_v2.webp,37

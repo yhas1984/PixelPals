@@ -1,0 +1,155 @@
+--- a/app/src/main/java/com/pixelpals/app/feature/home/HabitatEncounter.kt
++++ b/app/src/main/java/com/pixelpals/app/feature/home/HabitatEncounter.kt
+@@ -5,7 +5,7 @@
+ import kotlin.math.sin
+ 
+ /** A short pause to notice one real detail in the room. No reward, care action or saved event. */
+-internal class HabitatEncounter(private val pet: PetType, private val stage: PetStage, disc: Boolean = false) {
++internal class HabitatEncounter(private val pet: PetType, private val stage: PetStage, disc: Boolean = false, private val pond: Boolean = false) {
+     private val baby = stage == PetStage.BABY
+     private var wait = if (baby) 8f else 11f
+     private var sequence = 0
+@@ -105,7 +105,8 @@
+     val lift: Float get() = size * beat * when (pet) {
+         PetType.BLOOP -> .12f
+         PetType.ANGEL -> .09f
+-        PetType.DIABLILLO, PetType.PATITO -> .065f
++        PetType.DIABLILLO -> .065f
++        PetType.PATITO -> if (pond) 0f else .065f
+         else -> 0f
+     }
+ 
+@@ -132,7 +133,7 @@
+         PetType.CORGI -> if (disc) intArrayOf(0, 2, 2, 0, 0, 0, 0) else null
+         PetType.MOKI -> intArrayOf(0, 1, 2, 3, 2, 1, 0)
+         PetType.TARO -> intArrayOf(0, 36, 37, 38, 39, 0)
+-        PetType.PATITO -> intArrayOf(8, 11, 12, 11, 8)
++        PetType.PATITO -> if (pond) intArrayOf(0, 2, 1, 3, 1, 2, 0) else intArrayOf(8, 11, 12, 11, 8)
+         PetType.BLOOP -> if (baby) intArrayOf(0, 1, 4, 1, 0) else intArrayOf(0, 1, 2, 1, 0)
+         PetType.ANGEL -> if (baby) intArrayOf(0, 1, 8, 12, 0) else intArrayOf(0, 8, 8, 15, 0)
+         PetType.DIABLILLO -> intArrayOf(0, 1, 7, 9, 0)
+--- a/app/src/main/java/com/pixelpals/app/feature/home/SignatureVisit.kt
++++ b/app/src/main/java/com/pixelpals/app/feature/home/SignatureVisit.kt
+@@ -53,7 +53,7 @@
+ ) {
+     enum class Phase { APPROACH, BOARD, ACTION, DISMOUNT, RETURN, DONE }
+ 
+-    val pose: HabitatEncounter = HabitatEncounter(pet, stage, disc = pet == PetType.CORGI)
++    val pose: HabitatEncounter = HabitatEncounter(pet, stage, disc = pet == PetType.CORGI, pond = pet == PetType.PATITO)
+     val baby: Boolean = stage == PetStage.BABY
+     private val silk: Boolean = pet == PetType.TELA
+     private val destination: Int = if (silk) TelaHomeWeb.nodeAbove(spot.x, spot.floor - 60f) else -1
+@@ -97,7 +97,7 @@
+         val support: Float = when (pet) {
+             PetType.MOKI -> .725f
+             PetType.MENTA -> .45f
+-            PetType.PATITO -> .24f
++            PetType.PATITO -> if (baby) .24f else .21f
+             PetType.YUKI -> .50f
+             PetType.BLOOP -> .21f + .38f * pose.beat
+             else -> 0f
+--- a/app/src/main/java/com/pixelpals/app/feature/home/SignaturePainter.kt
++++ b/app/src/main/java/com/pixelpals/app/feature/home/SignaturePainter.kt
+@@ -35,6 +35,9 @@
+             transform(canvas, pet, visit)
+             canvas.drawBitmap(bitmap, null, bounds, paint)
+             canvas.restore()
++            // Keep the pond ripple behind the face. The costume art supplies the near wave.
++            if (pet == PetType.PATITO && visit != null && visit.contact > 0f)
++                ripple(canvas, 96f, 118f, visit.pulse * visit.accent, visit.progress * visit.accent)
+         } else if (visit != null) {
+             drawContact(canvas, bitmap, visit)
+         }
+@@ -74,7 +77,6 @@
+                     c.drawBitmap(bitmap, null, bounds, paint)
+                     c.restore()
+                 }
+-                ripple(c, 96f, 118f, strength, t * v.accent)
+                 spray(c, 96f, 115f, v, 0xffc2fcff.toInt())
+             }
+             PetType.CORGI -> spray(c, 139f, 157f, v, 0xffffe0a1.toInt())
+--- a/app/src/main/java/com/pixelpals/app/feature/care/SpeciesCareRenderer.kt
++++ b/app/src/main/java/com/pixelpals/app/feature/care/SpeciesCareRenderer.kt
+@@ -86,8 +86,11 @@
+         val size: Float = desktopSize?.let { it * careCamera * PetArtworkScale.growthScale(pet, pack.stage) }
+             ?: (minOf(height * .76f, width * .66f) * PetArtworkScale.speciesSize(pet, pack.stage) * roomCamera)
+         // Leave room above a tossed toy and below a hammock, even in a short room panel.
+-        val baseline: Float = desktopSize?.let { height / 2f + (desktopBaselineOffsetY ?: it * .46f) }
++        val desiredBaseline: Float = desktopSize?.let { height / 2f + (desktopBaselineOffsetY ?: it * .46f) }
+             ?: height * if (action == CareSceneAction.REST) .75f else .88f
++        // Keep the entire nest within the desktop care window, moving both together.
++        val baseline = if (pet == PetType.PATITO && desktopSize != null && action == CareSceneAction.REST)
++            minOf(desiredBaseline, height - size * .44f) else desiredBaseline
+         // The procedural trident and its burst extend well beyond the right hand.
+         val trident = pet == PetType.DIABLILLO && action == CareSceneAction.PLAY && bloop3d == null
+         // Reserve one fixed envelope for all three strikes, including the burst radius.
+@@ -263,7 +266,7 @@
+             CareSceneAction.FEED, CareSceneAction.MEDICINE -> .30f
+             else -> .31f
+         }
+-        val drift: Float = if (reduced) 0f else sin(elapsed / 1000f * 4.2f) * toolWidth * .04f
++        val drift: Float = if (reduced || (pet == PetType.PATITO && action == CareSceneAction.FEED)) 0f else sin(elapsed / 1000f * 4.2f) * toolWidth * .04f
+         val box = RectF(pos.x - toolWidth / 2f + drift, pos.y - toolWidth / 2f, pos.x + toolWidth / 2f + drift, pos.y + toolWidth / 2f)
+         PetCare3dPreview.drawFitted(canvas, previewToolBitmap(art, action), box, previewPaint)
+     }
+@@ -286,11 +289,17 @@
+         return when (action) {
+             CareSceneAction.FEED -> point(anchors.mouth).let {
+                 // Place the top rim at the mouth, keeping both eyes visible.
+-                if (pet == PetType.YUKI || pet == PetType.MENTA || pet == PetType.TELA)
++                if (pet == PetType.PATITO)
++                    CarePoint(stageCenterX + interactionDirection * size * .35f, stageGround - size * .09f)
++                else if (pet == PetType.YUKI || pet == PetType.MENTA || pet == PetType.TELA)
+                     CarePoint(it.x + interactionDirection * size * .025f, it.y + size * .13f)
+                 else CarePoint(it.x - interactionDirection * size * .16f, it.y + size * .02f)
+             }
+-            CareSceneAction.MEDICINE -> point(anchors.mouth).let { CarePoint(it.x + interactionDirection * size * .14f, it.y - size * .02f) }
++            CareSceneAction.MEDICINE -> point(anchors.mouth).let {
++                if (pet == PetType.PATITO)
++                    CarePoint(it.x + interactionDirection * size * .043f, it.y - size * .023f)
++                else CarePoint(it.x + interactionDirection * size * .14f, it.y - size * .02f)
++            }
+             CareSceneAction.PET -> point(anchors.head).let { CarePoint(it.x + interactionDirection * size * .05f, it.y - size * .13f) }
+             CareSceneAction.CLEAN -> point(anchors.body).let { CarePoint(it.x + interactionDirection * size * .12f, it.y - size * .02f) }
+             CareSceneAction.PLAY -> point(anchors.ground).let { CarePoint(it.x + interactionDirection * size * .42f, it.y - size * .16f) }
+--- a/app/src/androidTest/java/com/pixelpals/app/feature/home/InstinctEmotionRenderingTest.kt
++++ b/app/src/androidTest/java/com/pixelpals/app/feature/home/InstinctEmotionRenderingTest.kt
+@@ -34,7 +34,7 @@
+     private val preferences = CompanionPreferences(context)
+     private val store = context.getSharedPreferences("pixelpals_companion", Context.MODE_PRIVATE)
+     private val flyers = listOf(PetType.BLOOP, PetType.ANGEL, PetType.DIABLILLO)
+-    private val original = listOf(PetType.MOKI, PetType.TARO, PetType.PATITO)
++    private val original = listOf(PetType.PATITO)
+     private fun field(name: String) = PetView::class.java.getDeclaredField(name).apply { isAccessible = true }
+     private val update = PetView::class.java.getDeclaredMethod("update", Float::class.javaPrimitiveType)
+         .apply { isAccessible = true }
+@@ -111,7 +111,7 @@
+     }
+ 
+     private fun render(reverse: Boolean, group: List<PetType> = original) = runBlocking {
+-        val sheet = Bitmap.createBitmap(1250, 1840, Bitmap.Config.ARGB_8888)
++        val sheet = Bitmap.createBitmap(1250, 640, Bitmap.Config.ARGB_8888)
+         val canvas = Canvas(sheet)
+         val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 18f }
+         canvas.drawColor(Color.rgb(38, 37, 58))
+--- a/app/src/androidTest/java/com/pixelpals/app/feature/home/SignatureReviewTest.kt
++++ b/app/src/androidTest/java/com/pixelpals/app/feature/home/SignatureReviewTest.kt
+@@ -65,6 +65,9 @@
+                 var ticks = 0
+                 while (room.signatureVisit != null && ticks++ < 950) {
+                     room.advanceScene(40)
++                    if (visit.phase == SignatureVisit.Phase.ACTION && visit.pose.active) {
++                        frame("water" + checkNotNull(visit.pose.frame))
++                    }
+                     when (visit.phase) {
+                         SignatureVisit.Phase.BOARD -> if (visit.contact >= .48f) frame("board")
+                         SignatureVisit.Phase.ACTION -> when {
+@@ -102,7 +105,7 @@
+                 frame("night")
+                 room.placements = emptyList()
+                 check(room.signatureVisit == null)
+-                check(frames.size == 8) { "$key ${frames.keys}" }
++                check(frames.size == 12 && (0..3).all { "water" + it in frames }) { "$key ${frames.keys}" }
+             } finally { room.releasePet() }
+         }
+         for ((phase, bitmap) in frames) {

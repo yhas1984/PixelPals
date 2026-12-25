@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.PatitoSailor
 import android.content.Intent
 import android.app.Activity
 import android.os.Bundle
@@ -88,6 +89,7 @@ open class LivingHomeFragment : Fragment() {
     private var postcardJob: Job? = null
     private var postcardButton: Button? = null
     private var debugStageSwitch: SwitchCompat? = null
+    private var loadedSailor: Boolean = false
     private var pendingCareObject: String? = null
     private var isCareOpen: Boolean = false
     internal val readyForReview: Boolean
@@ -648,7 +650,8 @@ open class LivingHomeFragment : Fragment() {
     private fun bindPet(pet: PetType): Unit {
         val stage: PetStage = PetStageRegistry.stageOf(pet)
         val petChanged: Boolean = currentPet != pet
-        if (!petChanged && loadedStage == stage) return
+        val sailor: Boolean = PatitoSailor.selected(pet)
+        if (!petChanged && loadedStage == stage && loadedSailor == sailor) return
         dismissVisitNotice()
         if (petChanged) {
             webFeeding?.cancel()
@@ -673,6 +676,7 @@ open class LivingHomeFragment : Fragment() {
         // Same pet + new stage (first adoption or evolution cutscene): reload the room art.
         val changingIdentity = loadedStage != null
         loadedStage = stage
+        loadedSailor = sailor
         val style = CompanionStyle(requireContext(), pet, stage)
         identity?.bind(style)
         if (changingIdentity) UiMotion.enter(identity, 5)
@@ -816,7 +820,10 @@ open class LivingHomeFragment : Fragment() {
         }
         val economy = AppServices.repository(requireContext())
         val cosmetic = economy.getEquippedCosmetic(home.petId)?.let { com.pixelpals.app.data.catalog.CosmeticCatalog.findById(requireContext(), it) }
-        scene?.let { CompanionPreview.applyEffect(it, cosmetic?.effect) }
+        val effect = cosmetic?.effect?.takeIf {
+            !PatitoSailor.selected(model.pet.value) || it is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect
+        }
+        scene?.let { CompanionPreview.applyEffect(it, effect) }
         treasureJob?.cancel()
         val pet = model.pet.value
         scene?.treasure = null
@@ -950,7 +957,7 @@ open class LivingHomeFragment : Fragment() {
     private fun syncStageIfNeeded(): Unit {
         if (scene == null || !isAdded) return
         val pet: PetType = model.pet.value
-        if (currentPet != pet || loadedStage != PetStageRegistry.stageOf(pet)) bindPet(pet)
+        if (currentPet != pet || loadedStage != PetStageRegistry.stageOf(pet) || loadedSailor != PatitoSailor.selected(pet)) bindPet(pet)
     }
 
     private fun confirmEvolution(): Unit {
@@ -1319,6 +1326,7 @@ open class LivingHomeFragment : Fragment() {
         decorationTrayScroll = null; decorationTrayEmpty = null
         editingDecorationId = null; decorationTrayKey = null
         growthCard = null; loadedStage = null; debugStageSwitch = null
+        loadedSailor = false
         petSceneReleased = false
         super.onDestroyView()
     }

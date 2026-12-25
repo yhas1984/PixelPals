@@ -844,7 +844,7 @@ class HomeSceneView(context: Context) : View(context) {
         inspected = null
         val memory = recallFurniture(FurnitureMemory.SIGNATURE)
         if (tree) startTree(rhythm, memory)
-        else signatureVisit = SignatureVisit(pet, currentStage, signatureSpot, rhythm, memory).also { it.start(motion, web) }
+        else signatureVisit = SignatureVisit(pet, currentStage, signatureSpot, rhythm, memory, sailor = locomotion?.sailor == true).also { it.start(motion, web) }
         signatureChoice.defer()
         if (liveSignatureRoom()) preferences.markSignatureStarted(pet, signatureClock())
         expediteQuietFrame()

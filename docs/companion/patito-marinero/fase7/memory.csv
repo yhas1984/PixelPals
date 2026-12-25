@@ -1,0 +1,11 @@
+host,age,mode,n,bitmap_mib,median_pss_mib,median_native_mib,median_graphics_mib
+shop,baby,sailor,3,2.25,187.39,35.63,3.18
+shop,baby,comparison,3,6.25,195.11,39.70,3.20
+shop,baby,catalog,3,0.00,184.79,32.96,3.20
+shop,adult,sailor,3,3.06,189.34,36.60,3.22
+shop,adult,comparison,3,7.06,195.11,40.71,7.08
+shop,adult,catalog,3,0.00,188.02,32.95,6.33
+desktop,baby,sailor,3,2.25,182.96,36.98,1.85
+desktop,baby,original,3,4.00,184.49,38.63,1.84
+desktop,adult,sailor,3,3.06,184.10,38.45,1.93
+desktop,adult,original,3,4.00,184.11,38.90,1.95

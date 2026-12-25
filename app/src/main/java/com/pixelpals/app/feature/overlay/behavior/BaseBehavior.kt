@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.visuals.PatitoSailor
 import com.pixelpals.app.core.motion.InstinctChapter
 import com.pixelpals.app.core.motion.PauseRoutine
 import com.pixelpals.app.core.visuals.PauseGesturePainter
@@ -293,18 +294,22 @@ abstract class BaseBehavior(
     ) {
         val petType: PetType? = bridge.petType
         val stage: PetStage = bridge.petStage
-        val resolvedSpecPath: String = if (petType == null) specAssetPath else PetStageVisuals.stageAssetPath(petType, stage, specAssetPath)
+        val sailor: Boolean = PatitoSailor.selected(petType)
+        val baseSpecPath: String = if (petType == null) specAssetPath else PetStageVisuals.stageAssetPath(petType, stage, specAssetPath)
         val startedAt = System.currentTimeMillis()
         isLoading = true
         scope.launch {
             val context = (bridge as View).context
             val result = withContext(Dispatchers.IO) {
                 try {
+                    val resolvedSpecPath = if (PatitoSailor.use(context.assets, petType, sailor))
+                        PatitoSailor.folder(stage) + "/patito_motion_v2.json" else baseSpecPath
                     val specJson = context.assets.open(resolvedSpecPath).bufferedReader().use { it.readText() }
                     val spec = PetAtlasSpec.fromJson(JSONObject(specJson))
                     val resolvedAtlasPath: String = if (petType == null) spec.atlasPath else PetStageVisuals.stageAssetPath(petType, stage, spec.atlasPath)
                     // Cache de atlas por ruta: cambiar de pet no re-decodifica el PNG grande.
-                    var atlasBitmap = ATLAS_CACHE.get(resolvedAtlasPath)
+                    var atlasBitmap = if (PatitoSailor.owns(resolvedAtlasPath)) PatitoSailor.motion(context.assets, resolvedAtlasPath)
+                        else ATLAS_CACHE.get(resolvedAtlasPath)
                     if (atlasBitmap == null) {
                         atlasBitmap = PetMotionAtlas.decode(context.assets, resolvedAtlasPath)
                         if (atlasBitmap != null) ATLAS_CACHE.put(resolvedAtlasPath, atlasBitmap)
@@ -770,7 +775,7 @@ abstract class BaseBehavior(
         }
         frames.clear()
         val cachedAtlases = ATLAS_CACHE.snapshot().values
-        if (spriteSheetBitmap != null && !cachedAtlases.contains(spriteSheetBitmap)) {
+        if (spriteSheetBitmap != null && !PatitoSailor.owns(spriteSheetSpec?.atlasPath) && !cachedAtlases.contains(spriteSheetBitmap)) {
             spriteSheetBitmap?.recycle()
         }
         spriteSheetBitmap = null

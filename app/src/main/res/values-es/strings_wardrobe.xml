@@ -1,0 +1,40 @@
+<resources>
+    <string name="sailor_title">Patito Marinero</string>
+    <string name="sailor_description">Gorro de marinero, camiseta de rayas y pañuelo rojo.</string>
+    <string name="sailor_look">Marinero</string>
+    <string name="sailor_both">Una sola compra para Patito bebé y adulto.</string>
+    <string name="sailor_fly">Vuelo</string>
+    <string name="sailor_swim">Nado</string>
+    <string name="look_return">Volver a %1$s</string>
+    <string name="explorer_looks">Conjuntos</string>
+    <string name="explorer_wardrobe">Abrir armario</string>
+    <string name="explorer_owned">En tu armario</string>
+    <string name="explorer_try">Probar gratis</string>
+    <string name="explorer_plain">Original</string>
+    <string name="explorer_walk">Marcha</string>
+    <string name="explorer_stand">De pie</string>
+    <string name="explorer_loading">Preparando el conjunto…</string>
+    <string name="explorer_saving">Actualizando tu armario…</string>
+    <string name="explorer_wardrobe_busy">Un momento…</string>
+    <string name="explorer_error">No se pudo actualizar el armario. Inténtalo de nuevo.</string>
+    <string name="explorer_missing">El conjunto no está disponible. Vuelve a cargarlo.</string>
+    <string name="explorer_hint">Los tintes y flotantes se pausan al usar el conjunto. Las auras siguen activas.</string>
+    <string name="explorer_buy">Comprar por %1$d monedas</string>
+    <plurals name="explorer_confirm">
+        <item quantity="one">¿Añadir %3$s a tu armario por %1$d monedas? Te quedará 1 moneda. Podrás equiparlo cuando quieras.</item>
+        <item quantity="other">¿Añadir %3$s a tu armario por %1$d monedas? Te quedarán %2$d monedas. Podrás equiparlo cuando quieras.</item>
+    </plurals>
+    <plurals name="explorer_balance">
+        <item quantity="one">Saldo · 1 moneda</item>
+        <item quantity="other">Saldo · %1$d monedas</item>
+    </plurals>
+    <plurals name="explorer_short">
+        <item quantity="one">Te falta 1 moneda.</item>
+        <item quantity="other">Te faltan %1$d monedas.</item>
+    </plurals>
+    <string name="explorer_close">Cerrar</string>
+    <string name="explorer_retry">Reintentar</string>
+    <string name="explorer_paused">Guardado · En pausa con el conjunto</string>
+    <string name="explorer_active">Equipado en Inicio y escritorio</string>
+    <string name="explorer_yes">Confirmar</string>
+</resources>

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export ANDROID_SERIAL=dd68c88b
+cd build/patito-marinero/fase3/android
+p=com.pixelpals.app.backupqamarino3
+[[ $(adb get-state) = device ]]
+packages=$(adb shell pm list packages "$p")
+[[ -z $packages ]]
+adb install -t --no-incremental app/build/outputs/apk/debug/app-debug.apk | grep -x Success
+cleanup() {
+    adb uninstall "$p.test" || true
+    adb uninstall "$p"
+    adb shell pm list packages "$p"
+}
+trap cleanup EXIT
+adb install -t --no-incremental app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | grep -x Success
+runner="$p.test/androidx.test.runner.AndroidJUnitRunner"
+h=com.pixelpals.app.feature.home
+emotion="$h.InstinctEmotionRenderingTest"
+classes="$h.MarineroReviewTest,$h.SignatureReviewTest,$h.RoomObjectReviewTest,$emotion#bothHostsConsumeOnlyTheNextVisibleDecision,$emotion#reverseHandoffUsesTheSamePosesAndPlayContinues"
+adb shell am instrument -w -e class "$classes" -e disposablePackage "$p" -e reviewPets PATITO "$runner" | tee tests.log
+adb exec-out run-as "$p" tar -cf - -C cache care signature.csv objects.csv emotions.png reverse.png $(adb shell run-as "$p" ls cache | tr -d '\r' | grep -E '^(object|unique)-PATITO-[A-Za-z0-9-]+\.png$') > render.tar
+mkdir -p captures
+tar -xf render.tar -C captures
+grep -q 'OK (5 tests)' tests.log

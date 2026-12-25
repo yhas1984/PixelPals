@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.pixelpals.app.R
 import com.pixelpals.app.data.catalog.Cosmetic
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 
@@ -21,6 +22,16 @@ sealed interface CosmeticCatalogRow {
         val titleResource: Int,
     ) : CosmeticCatalogRow
 
+    data class Look(
+        val look: PetLook,
+        val stage: PetStage,
+        val action: CosmeticAction,
+        val enabled: Boolean,
+        val icon: android.graphics.Bitmap?,
+    ) : CosmeticCatalogRow {
+        override val stableId = look.product
+    }
+
     data class Item(
         val cosmetic: Cosmetic,
         val action: CosmeticAction,
@@ -29,6 +40,7 @@ sealed interface CosmeticCatalogRow {
         val stage: PetStage = PetStage.ADULT,
         val balance: Int = 0,
         val portrait: android.graphics.Bitmap? = null,
+        val pausedByLook: Boolean = false,
     ) : CosmeticCatalogRow {
         override val stableId: String = cosmetic.id
     }
@@ -37,9 +49,11 @@ sealed interface CosmeticCatalogRow {
 class CosmeticCatalogAdapter(
     private val onAction: (Cosmetic) -> Unit,
     private val onPreview: (Cosmetic) -> Unit,
+    private val onLook: (PetLook, PetStage) -> Unit = { _, _ -> },
 ) : ListAdapter<CosmeticCatalogRow, RecyclerView.ViewHolder>(DIFF_CALLBACK) {
     companion object {
         private const val VIEW_TYPE_HEADER: Int = 0
+        private const val VIEW_TYPE_LOOK = 2
         private const val VIEW_TYPE_ITEM: Int = 1
         private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<CosmeticCatalogRow>() {
             override fun areItemsTheSame(
@@ -61,12 +75,14 @@ class CosmeticCatalogAdapter(
     override fun getItemId(position: Int): Long = getItem(position).stableId.hashCode().toLong()
 
     override fun getItemViewType(position: Int): Int = when (getItem(position)) {
+        is CosmeticCatalogRow.Look -> VIEW_TYPE_LOOK
         is CosmeticCatalogRow.Header -> VIEW_TYPE_HEADER
         is CosmeticCatalogRow.Item -> VIEW_TYPE_ITEM
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater: LayoutInflater = LayoutInflater.from(parent.context)
+        if (viewType == VIEW_TYPE_LOOK) return LookHolder(inflater.inflate(R.layout.item_explorer, parent, false))
         return if (viewType == VIEW_TYPE_HEADER) {
             HeaderViewHolder(inflater.inflate(R.layout.item_store_category_header, parent, false))
         } else {
@@ -76,8 +92,29 @@ class CosmeticCatalogAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val row: CosmeticCatalogRow = getItem(position)) {
+            is CosmeticCatalogRow.Look -> (holder as LookHolder).bind(row, onLook)
             is CosmeticCatalogRow.Header -> (holder as HeaderViewHolder).bind(row)
             is CosmeticCatalogRow.Item -> (holder as CosmeticViewHolder).bind(row, onAction, onPreview)
+        }
+    }
+
+    private class LookHolder(view: View) : RecyclerView.ViewHolder(view) {
+        fun bind(row: CosmeticCatalogRow.Look, open: (PetLook, PetStage) -> Unit) {
+            itemView.findViewById<TextView>(R.id.lookTitle).setText(row.look.title)
+            itemView.findViewById<TextView>(R.id.lookDescription).setText(row.look.description)
+            itemView.findViewById<android.widget.ImageView>(R.id.lookIcon).setImageBitmap(row.icon)
+            itemView.findViewById<TextView>(R.id.lookStatus).text = with(itemView.context) {
+                when (row.action) {
+                    CosmeticAction.BUY -> getString(R.string.cosmetic_price_format, row.look.price)
+                    CosmeticAction.EQUIP -> getString(R.string.explorer_owned)
+                    CosmeticAction.EQUIPPED -> getString(R.string.store_equipped_button)
+                }
+            }
+            itemView.findViewById<Button>(R.id.openExplorer).apply {
+                setText(if (row.action == CosmeticAction.BUY) R.string.explorer_try else R.string.explorer_wardrobe)
+                isEnabled = row.enabled
+                setOnClickListener { open(row.look, row.stage) }
+            }
         }
     }
 
@@ -108,7 +145,7 @@ class CosmeticCatalogAdapter(
             val cost = cosmetic.coinPrice
             val missing = ((cost ?: 0) - row.balance).coerceAtLeast(0)
             price.text = when (row.action) {
-                CosmeticAction.EQUIPPED -> context.getString(R.string.store_equipped_button)
+                CosmeticAction.EQUIPPED -> context.getString(if (row.pausedByLook) R.string.explorer_paused else R.string.store_equipped_button)
                 CosmeticAction.EQUIP -> context.getString(R.string.store_owned_state)
                 CosmeticAction.BUY -> when {
                     cost == null -> context.getString(R.string.store_catalog_unavailable)

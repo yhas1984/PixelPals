@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.PatitoSailor
 import com.pixelpals.app.core.motion.GingerArtworkScale
 import android.content.Context
 import android.graphics.*
@@ -35,6 +36,7 @@ class HomeLocomotion private constructor(
     private val nativeFacesLeft: Boolean,
     private val anchor: android.graphics.PointF? = null,
     private val restArtwork: HomeRestArtwork? = null,
+    internal val sailor: Boolean = false,
     private val cellScale: Float? = null,
     private val frameScales: List<Float>? = null,
     private val usesCorgiPostures: Boolean = false,
@@ -486,7 +488,8 @@ class HomeLocomotion private constructor(
     }
     companion object {
         suspend fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
-            val folder: String = PetStageVisuals.assetFolder(pet, stage)
+            val sailor: Boolean = PatitoSailor.use(context.assets, pet)
+            val folder: String = if (sailor) PatitoSailor.folder(stage) else PetStageVisuals.assetFolder(pet, stage)
             // Only the reviewed supplemental pack may extend Corgi's original bank.
             if (pet == PetType.CORGI && "corgi_motion_v2.json" !in context.assets.list(folder).orEmpty())
                 return@withContext loadLegacy(context, pet, stage)
@@ -513,7 +516,8 @@ class HomeLocomotion private constructor(
                 PetType.CORGI, PetType.PATITO, PetType.YUKI, PetType.MENTA -> 1
                 else -> 2
             }
-            val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
+            val bitmap: Bitmap = if (sailor) PatitoSailor.motion(context.assets, atlasPath)
+                else requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
             val width: Int = bitmap.width / spec.columns
             val height: Int = bitmap.height / spec.rows
             fun choose(vararg ids: String): PetClipSpec = ids.firstNotNullOfOrNull { spec.clip(it) } ?: spec.clips.first()
@@ -584,7 +588,7 @@ class HomeLocomotion private constructor(
                 return@withContext HomeLocomotion(pet, (0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                     (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) },
                     withWake, false, anchor = PointF(width / 2f, height * .92f + pivotShift),
-                    restArtwork = HomeRestArtwork.load(context, pet, stage),
+                    restArtwork = HomeRestArtwork.load(context, pet, stage, sailor), sailor = sailor,
                     cellScale = .94f * PetArtworkScale.stageArtworkScale(PetType.PATITO, stage))
             }
             HomeLocomotion(pet, (0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,

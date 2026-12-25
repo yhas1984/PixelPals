@@ -1,9 +1,11 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.visuals.PatitoSailor
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.pixelpals.app.core.visuals.PetMotionAtlas
+import com.pixelpals.app.core.visuals.SailorRegion
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneTiming
@@ -57,7 +59,7 @@ data class CarePoseSpec(
 }
 
 /** Owned by one visible stage; never retained in the locomotion/global bitmap caches. */
-data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage)
+data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage, val firstFrame: Int = 0)
 
 object CarePoseLoader {
     fun isAvailable(assets: AssetManager, pet: PetType): Boolean =
@@ -72,11 +74,20 @@ object CarePoseLoader {
     suspend fun load(assets: AssetManager, pet: PetType): CarePosePack =
         load(assets, pet, PetStageRegistry.stageOf(pet))
 
-    suspend fun load(assets: AssetManager, pet: PetType, stage: PetStage): CarePosePack = withContext(Dispatchers.IO) {
-        val specPath: String = PetStageVisuals.careSpecPath(pet, stage)
+    suspend fun load(assets: AssetManager, pet: PetType, stage: PetStage, action: CareSceneAction? = null): CarePosePack = withContext(Dispatchers.IO) {
+        val specPath: String = if (PatitoSailor.use(assets, pet)) PatitoSailor.folder(stage) + "/care_v1.json"
+            else PetStageVisuals.careSpecPath(pet, stage)
         val spec: CarePoseSpec = assets.open(specPath)
             .bufferedReader().use { CarePoseSpec.parse(JSONObject(it.readText())) }
         require(spec.atlas.petId == pet.name.lowercase())
+        if (action != null && SailorRegion.supports(spec.atlas)) {
+            val cells = requireNotNull(spec.atlas.clip(action.name.lowercase())).frames
+            // Rest recovery uses C12 from the clean row after C16–C19.
+            val start: Int = if (action == CareSceneAction.REST) 12 else cells.min() / 4 * 4
+            val count: Int = cells.max() / 4 * 4 + 4 - start
+            val strip: Bitmap? = SailorRegion.read(assets, spec.atlas, start, count)
+            if (strip != null) return@withContext CarePosePack(spec, strip, stage, start)
+        }
         val options: BitmapFactory.Options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         assets.open(spec.atlas.atlasPath).use { BitmapFactory.decodeStream(it, null, options) }
         require(options.outWidth == spec.atlas.frameWidth * spec.atlas.columns)

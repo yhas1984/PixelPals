@@ -45,6 +45,7 @@ class SpeciesCareRenderer {
     private var frame: Int = 0
     private var stageCenterX: Float = 0f
     private var stageGround: Float = 0f
+    private var sailor: Boolean = false
     private var interactionDirection: Float = 1f
     private var pose: SpeciesCarePose = SpeciesCarePose()
     private var pet: PetType = PetType.DIABLILLO
@@ -54,6 +55,7 @@ class SpeciesCareRenderer {
     private fun prepare(pack: CarePosePack, action: CareSceneAction, elapsed: Long, progress: Float,
                         width: Float, height: Float, reduced: Boolean, desktopSize: Int?,
                         variation: CarePlayVariation, desktopBaselineOffsetY: Float? = null, colorFilter: ColorFilter? = null): Unit {
+        sailor = com.pixelpals.app.core.visuals.SailorRegion.supports(pack.spec.atlas)
         val next: PetType = PetType.valueOf(pack.spec.atlas.petId.uppercase(java.util.Locale.ROOT))
         if (pet != next) { pet = next; profile = PetCareProfile.forPet(next) }
         val entryAnchors: CarePoseAnchors = pack.spec.anchors[pack.spec.getFrame(action, 0L)]
@@ -86,8 +88,11 @@ class SpeciesCareRenderer {
         val size: Float = desktopSize?.let { it * careCamera * PetArtworkScale.growthScale(pet, pack.stage) }
             ?: (minOf(height * .76f, width * .66f) * PetArtworkScale.speciesSize(pet, pack.stage) * roomCamera)
         // Leave room above a tossed toy and below a hammock, even in a short room panel.
-        val baseline: Float = desktopSize?.let { height / 2f + (desktopBaselineOffsetY ?: it * .46f) }
+        val desiredBaseline: Float = desktopSize?.let { height / 2f + (desktopBaselineOffsetY ?: it * .46f) }
             ?: height * if (action == CareSceneAction.REST) .75f else .88f
+        // Keep the entire nest within the desktop care window, moving both together.
+        val baseline = if (sailor && desktopSize != null && action == CareSceneAction.REST)
+            minOf(desiredBaseline, height - size * .44f) else desiredBaseline
         // The procedural trident and its burst extend well beyond the right hand.
         val trident = pet == PetType.DIABLILLO && action == CareSceneAction.PLAY && bloop3d == null
         // Reserve one fixed envelope for all three strikes, including the burst radius.
@@ -191,8 +196,9 @@ class SpeciesCareRenderer {
             source.set(meltFrame % melt.columns * melt.frameWidth, meltFrame / melt.columns * melt.frameHeight,
                 (meltFrame % melt.columns + 1) * melt.frameWidth, (meltFrame / melt.columns + 1) * melt.frameHeight)
         } else {
-            source.set(frame % atlas.columns * atlas.frameWidth, frame / atlas.columns * atlas.frameHeight,
-                (frame % atlas.columns + 1) * atlas.frameWidth, (frame / atlas.columns + 1) * atlas.frameHeight)
+            val local: Int = frame - pack.firstFrame
+            source.set(local % atlas.columns * atlas.frameWidth, local / atlas.columns * atlas.frameHeight,
+                (local % atlas.columns + 1) * atlas.frameWidth, (local / atlas.columns + 1) * atlas.frameHeight)
         }
         paint.alpha = (255 * pose.alpha).toInt()
         paint.isFilterBitmap = if (meltFrame != null) true else atlas.renderHints.filterBitmap
@@ -263,7 +269,7 @@ class SpeciesCareRenderer {
             CareSceneAction.FEED, CareSceneAction.MEDICINE -> .30f
             else -> .31f
         }
-        val drift: Float = if (reduced) 0f else sin(elapsed / 1000f * 4.2f) * toolWidth * .04f
+        val drift: Float = if (reduced || (sailor && action == CareSceneAction.FEED)) 0f else sin(elapsed / 1000f * 4.2f) * toolWidth * .04f
         val box = RectF(pos.x - toolWidth / 2f + drift, pos.y - toolWidth / 2f, pos.x + toolWidth / 2f + drift, pos.y + toolWidth / 2f)
         PetCare3dPreview.drawFitted(canvas, previewToolBitmap(art, action), box, previewPaint)
     }
@@ -286,11 +292,17 @@ class SpeciesCareRenderer {
         return when (action) {
             CareSceneAction.FEED -> point(anchors.mouth).let {
                 // Place the top rim at the mouth, keeping both eyes visible.
-                if (pet == PetType.YUKI || pet == PetType.MENTA || pet == PetType.TELA)
+                if (sailor)
+                    CarePoint(stageCenterX + interactionDirection * size * .326f, stageGround - size * .10f)
+                else if (pet == PetType.YUKI || pet == PetType.MENTA || pet == PetType.TELA)
                     CarePoint(it.x + interactionDirection * size * .025f, it.y + size * .13f)
                 else CarePoint(it.x - interactionDirection * size * .16f, it.y + size * .02f)
             }
-            CareSceneAction.MEDICINE -> point(anchors.mouth).let { CarePoint(it.x + interactionDirection * size * .14f, it.y - size * .02f) }
+            CareSceneAction.MEDICINE -> point(anchors.mouth).let {
+                if (sailor)
+                    CarePoint(it.x + interactionDirection * size * .043f, it.y - size * .023f)
+                else CarePoint(it.x + interactionDirection * size * .14f, it.y - size * .02f)
+            }
             CareSceneAction.PET -> point(anchors.head).let { CarePoint(it.x + interactionDirection * size * .05f, it.y - size * .13f) }
             CareSceneAction.CLEAN -> point(anchors.body).let { CarePoint(it.x + interactionDirection * size * .12f, it.y - size * .02f) }
             CareSceneAction.PLAY -> point(anchors.ground).let { CarePoint(it.x + interactionDirection * size * .42f, it.y - size * .16f) }
