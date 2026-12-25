@@ -21,6 +21,9 @@ import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.core.visuals.GingerCoquette
+import com.pixelpals.app.core.visuals.LumiAstral
+import com.pixelpals.app.core.visuals.LumiOrb
+import com.pixelpals.app.core.visuals.LumiMagicPainter
 import com.pixelpals.app.feature.home.CompanionPreferences
 import com.pixelpals.app.feature.home.HomeLocomotion
 import com.pixelpals.app.feature.home.HomeSpriteFrames
@@ -121,7 +124,8 @@ internal class LookFittingRoom(
             load()
         }
         val idle = if (look == PetLook.COQUETTE) R.string.coquette_sit else R.string.explorer_stand
-        poses = options(idle, R.string.explorer_walk, R.string.explorer_turn) {
+        val labels = intArrayOf(idle, R.string.explorer_walk, R.string.explorer_turn)
+        poses = options(*(if (look == PetLook.ASTRAL) labels + R.string.astral_magic else labels)) {
             stageView.pose = it
             updateOptions()
         }
@@ -296,6 +300,12 @@ private class FittingModel(context: Context, private val look: PetLook) : View(c
         canvas.drawOval(x - side * .31f, ground - side * .035f, x + side * .31f, ground + side * .04f, paint)
         paint.color = android.graphics.Color.WHITE
         canvas.save()
+        if (look == PetLook.ASTRAL) {
+            drawLumi(canvas, model)
+            canvas.restore()
+            if (moving) postInvalidateDelayed(40)
+            return
+        }
         val frame = if (look == PetLook.COQUETTE) {
             when (pose) {
                 1 -> 4 + ((elapsed / 135) % 4).toInt()
@@ -322,6 +332,39 @@ private class FittingModel(context: Context, private val look: PetLook) : View(c
         model.draw(canvas, paint, target, index)
         canvas.restore()
         if (moving) postInvalidateDelayed(40)
+    }
+
+    private val cell = RectF()
+
+    private fun drawLumi(canvas: Canvas, model: HomeSpriteFrames) {
+        val step = (elapsed % 1100 / 110).toInt().coerceAtMost(4)
+        val frame = when (pose) {
+            1 -> 4 + (elapsed / 115 % 8).toInt()
+            2 -> if (!animated) 14 else if (dressed) ASTRAL_TURN[step] else 12 + step.coerceAtMost(3)
+            3 -> if (!animated) 38 else 36 + (elapsed / 620 % 4).toInt()
+            else -> 0
+        }
+        // The outgoing three-quarter pose shares its texture with the incoming one.
+        val reverse = pose == 2 && elapsed / 1100 % 2 == 1L
+        val mirror = LumiOrb.mirrored(frame) && !(pose == 2 && step == 3 && dressed)
+        if ((mirror xor reverse) && !(dressed && frame == 14)) {
+            canvas.scale(-1f, 1f, target.centerX(), target.bottom)
+        }
+        val index = LumiAstral.previewFrames.indexOf(frame)
+        val orb = if (pose == 3) model.magicOrbs?.get(frame - 36) else null
+        val seconds = elapsed / 1000f
+        if (orb != null) {
+            model.cellBounds(target, index, cell)
+            LumiMagicPainter.drawAura(canvas, cell.centerX(), cell.centerY(), cell.width(),
+                seconds, 1f, !animated, orb.u, orb.v)
+        }
+        model.draw(canvas, paint, target, index)
+        if (orb != null) LumiMagicPainter.drawMotes(canvas, cell.centerX(), cell.centerY(), cell.width(),
+            seconds, 1f, !animated, orb.u, orb.v, (elapsed % 2480) / 2480f)
+    }
+
+    private companion object {
+        val ASTRAL_TURN = intArrayOf(12, 13, 14, 13, 15)
     }
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {

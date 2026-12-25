@@ -1,0 +1,75 @@
+OnePlus NE2213 · Android 16 · USB · copia aislada backupqaastral7
+> Task :app:assembleDebug
+BUILD SUCCESSFUL in 3s
+> Task :app:mergeReleaseAssets
+> Task :app:testDebugUnitTest
+> Task :app:compileReleaseKotlin
+BUILD SUCCESSFUL in 26s
+148 clases, 736 pruebas, 0 omitidas, 0 fallos, 0 errores
+
+Reproducción previa a la corrección. El resultado esperado para esta comprobación era un fallo.
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Shared original recycled for BABY
+
+regression-after
+OK com.pixelpals.app.feature.store.CosmeticPreviewActionTest#previewRemainsAvailableWhenPurchaseIsDisabledAndNeverRunsPurchaseAction
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#turnRestAndMagicKeepTheirOwnOrbCoordinates
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#hardwareTreeAndDesktopMagic
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#sharedBitmapBudgetInBothHosts
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#changingLookDoesNotRecycleAnOriginalStillOnScreen
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#evolutionKeepsLookAcrossStagesAndOwnsItsSprites
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#changingLookPreservesMotionAndRestoresOriginalOnBothSurfaces
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#actualPetViewKeepsTheLookDuringScheduledSleep
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#allCareActionsUseTheEquippedStage
+OK com.pixelpals.app.feature.overlay.behavior.LumiDesktopStarTest#catchingRepeatedStarsDoesNotOpenCareOrPreventDragging
+OK com.pixelpals.app.feature.overlay.behavior.LumiWakeRenderingTest#emergesBeforeRespondingToAffectionAndExportsTheSequence
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#impNeverPlaysTheMalformedFaceOrQuadrupedApproach
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#selectedYarnAppearsInRoomAndGingerDesktopWithoutChangingFood
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#mokiLeafDoesNotSwitchSidesWhenTheHeadTurns
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#equippedTintChangesEveryPetAndDoesNotLeakIntoLaterFrames
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#traysKeepSpeciesToolsAndExplicitlySharedFoodAndFurniture
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#speciesHaveVisibleUnclippedDesktopFramesAndReviewSheets
+OK com.pixelpals.app.feature.care.CareSceneAssetsTest#malformedAnchorsAndMissingClipsAreRejected
+OK com.pixelpals.app.feature.care.CareSceneAssetsTest#allPetsRenderEveryActionInBothModesWithOneCompletion
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#previewsKeepTheHomeCameraAndShareCellsWhenEquippedLater
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#sharedBitmapBudgetInBothHosts
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#evolutionKeepsLookAcrossStagesAndOwnsItsSprites
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#hardwareHostsAndDesktopYarn
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#changingLookPreservesMotionAndRestoresOriginalOnBothSurfaces
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#actualPetViewKeepsTheLookDuringScheduledSleep
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#climbingAndPlayingKeepTheSameDress
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#frontBowStaysOnTheSameSideWhenTurningInEitherDirection
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#allCareActionsUseTheEquippedStage
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#evolutionKeepsLookAcrossStagesAndOwnsItsSprites
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#changingLookPreservesMotionAndRestoresOriginalOnBothSurfaces
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#actualPetViewKeepsTheLookDuringScheduledSleep
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#allCareActionsUseTheEquippedStage
+Time: 54,016
+OK (32 tests)
+
+wardrobe
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#interruptionBetweenDebitAndEntitlementRollsBack
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#fittingAnimationAndTextureBudget
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#reducedMotionDoesNotChangeTheActiveAgeOrSelection
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#adultPurchaseAndIndependentSelections
+Time: 4,118
+OK (4 tests)
+
+shop
+OK com.pixelpals.app.feature.home.ExplorerLiveTest#shop
+Time: 47,479
+OK (1 test)
+
+desktop
+OK com.pixelpals.app.feature.home.ExplorerLiveTest#lumiDesktopMemory
+Time: 42,951
+OK (1 test)
+
+clips
+OK com.pixelpals.app.feature.home.ExplorerLiveTest#launcherClips
+Time: 76,953
+OK (1 test)
+
+stress
+OK com.pixelpals.app.feature.home.ExplorerLiveTest#shop
+Time: 94,727
+OK (1 test)

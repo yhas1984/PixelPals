@@ -31,6 +31,7 @@ class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbac
         PetStageRegistry.source = growthStore
         com.pixelpals.app.core.visuals.CorgiExplorer.restore(this)
         com.pixelpals.app.core.visuals.GingerCoquette.restore(this)
+        com.pixelpals.app.core.visuals.LumiAstral.restore(this)
         // One-time compatibility migrations: explicit opt-in/enabled flags replace
         // the old implicit fallbacks without auto-enabling overlay or reminders on new installs.
         SelectedPetStore.migrateLegacyEnabledIfNeeded(this)

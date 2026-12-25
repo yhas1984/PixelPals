@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumi Guardián Astral · Prueba de vestuario</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#242342;background:#faf5eb;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1140px,94%);margin:24px auto 42px}
+h1{font:normal clamp(36px,5vw,60px)/1.08 Georgia,serif;letter-spacing:-.04em;margin:8px 0}
+i{color:#454b8a}
+small{font-size:12px;letter-spacing:.14em;color:#774819;font-weight:bold}
+header,section,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+aside{padding:0 12px;border-left:2px solid #c79954;font-size:14px}
+strong{font:bold 26px Georgia,serif;display:block}
+nav{gap:7px;margin:12px 0}
+button,a,select{font:inherit;color:#2c2d5a}
+button,select{border:1px solid #ccc9c8;border-radius:12px;background:white;padding:7px 12px;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:white;background:#323568;border-color:#323568}
+video{display:block;width:100%;border-radius:16px;background:#1a1c35}
+section{margin:12px 0 20px}
+output{margin-left:auto;font-variant-numeric:tabular-nums}
+footer{border-top:1px solid #cfc7bc;padding-top:16px}
+@media(max-width:600px){main{margin-top:14px}body{font-size:14px}button,select{padding:6px 9px}output{margin-left:0}}
+</style>
+<main>
+<header>
+<div><small>PIXELPALS &nbsp; / &nbsp; VESTUARIO &nbsp; 04</small>
+<h1>Lumi <i>Guardián Astral</i></h1></div>
+<aside><strong>1,98 MiB</strong>Las dos edades</aside>
+</header>
+<p>El OnePlus dibujó el original PNG y la versión WebP sobre fondo oscuro y claro. Ambas edades están ampliadas para comparar los detalles del traje.</p>
+<nav aria-label="Secuencias"></nav>
+<video controls playsinline preload="metadata" poster="magia.png" src="comparativa.mp4" aria-label="Comparativa de Lumi bebé y adulto"></video>
+<section aria-label="Controles de revisión">
+<button id="prev">−1 fotograma</button><button id="next">+1 fotograma</button>
+<label>Velocidad <select><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></label>
+<output></output>
+</section>
+<footer>
+<a href="magia.png">Contacto con el orbe</a>
+<a href="limpieza.png">Cola durante la limpieza</a>
+<a href="comparativa.mp4">Vídeo completo</a>
+<a href="../fase3/rituales.mp4">Escenas del hogar de la fase 3</a>
+</footer>
+</main>
+<script>
+const film=document.querySelector('video')
+const cuts=[['Calma',0],['Marcha',2.72],['Giro',3.76],['Regreso',4.41],['Saludo',6.10],['Magia',7.86],['Salto',10.34],['Ataque',12.42],['Sueño',13.46],['Comida',15.98],['Juego',17.98],['Caricias',19.98],['Limpieza',21.98],['Descanso',23.98],['Medicina',25.98],['Retrato',27.98]]
+const buttons=cuts.map(([name,time])=>{
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>{film.currentTime=time;film.play()}
+ document.querySelector('nav').append(b)
+ return b
+})
+function update(){
+ const t=film.currentTime
+ const index=cuts.findLastIndex(([,start])=>start<=t+.001)
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+ document.querySelector('output').textContent=t.toFixed(2).replace('.',',')+' s'
+}
+function step(n){
+ if(!Number.isFinite(film.duration)) return
+ film.pause()
+ film.currentTime=Math.max(0,Math.min(film.duration-.02,(Math.floor(film.currentTime*50+.0001)+n)/50))
+}
+document.querySelector('#prev').onclick=()=>step(-1)
+document.querySelector('#next').onclick=()=>step(1)
+document.querySelector('select').onchange=e=>{film.playbackRate=Number(e.target.value)}
+film.ontimeupdate=update
+update()
+</script>
+</html>

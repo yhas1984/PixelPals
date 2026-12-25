@@ -1,0 +1,115 @@
+OnePlus NE2213 · Android 16 · USB · copia aislada
+> Task :app:mergeReleaseAssets UP-TO-DATE
+> Task :app:testDebugUnitTest
+> Task :app:compileReleaseKotlin
+BUILD SUCCESSFUL in 42s
+148 clases, 736 pruebas, 0 omitidas, 0 fallos, 0 errores
+
+rollback
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#interruptionBetweenDebitAndEntitlementRollsBack
+Time: 0,104
+OK (1 test)
+
+adult
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#adultPurchaseAndIndependentSelections
+Time: 0,591
+OK (1 test)
+
+purchase
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#purchasesOnceAndGrows
+Time: 3,979
+OK (1 test)
+
+cold
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#restoredAfterProcessDeath
+Time: 0,328
+OK (1 test)
+
+partial-owned
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#missingAdultStripNeverChargesBabyOrLosesOwnership
+Time: 0,266
+OK (1 test)
+
+partial-new
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#missingAdultStripNeverChargesBabyOrLosesOwnership
+Time: 0,312
+OK (1 test)
+
+reduced
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#reducedMotionDoesNotChangeTheActiveAgeOrSelection
+Time: 2,187
+OK (1 test)
+
+poses
+OK com.pixelpals.app.feature.store.AstralWardrobeTest#fittingAnimationAndTextureBudget
+Time: 1,37
+OK (1 test)
+
+regression
+OK com.pixelpals.app.feature.store.CosmeticPreviewActionTest#previewRemainsAvailableWhenPurchaseIsDisabledAndNeverRunsPurchaseAction
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#turnRestAndMagicKeepTheirOwnOrbCoordinates
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#hardwareTreeAndDesktopMagic
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#sharedBitmapBudgetInBothHosts
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#evolutionKeepsLookAcrossStagesAndOwnsItsSprites
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#changingLookPreservesMotionAndRestoresOriginalOnBothSurfaces
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#actualPetViewKeepsTheLookDuringScheduledSleep
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#allCareActionsUseTheEquippedStage
+OK com.pixelpals.app.feature.overlay.behavior.LumiDesktopStarTest#catchingRepeatedStarsDoesNotOpenCareOrPreventDragging
+OK com.pixelpals.app.feature.overlay.behavior.LumiWakeRenderingTest#emergesBeforeRespondingToAffectionAndExportsTheSequence
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#impNeverPlaysTheMalformedFaceOrQuadrupedApproach
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#selectedYarnAppearsInRoomAndGingerDesktopWithoutChangingFood
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#mokiLeafDoesNotSwitchSidesWhenTheHeadTurns
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#equippedTintChangesEveryPetAndDoesNotLeakIntoLaterFrames
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#traysKeepSpeciesToolsAndExplicitlySharedFoodAndFurniture
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#speciesHaveVisibleUnclippedDesktopFramesAndReviewSheets
+OK com.pixelpals.app.feature.care.CareSceneAssetsTest#malformedAnchorsAndMissingClipsAreRejected
+OK com.pixelpals.app.feature.care.CareSceneAssetsTest#allPetsRenderEveryActionInBothModesWithOneCompletion
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#previewsKeepTheHomeCameraAndShareCellsWhenEquippedLater
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#sharedBitmapBudgetInBothHosts
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#evolutionKeepsLookAcrossStagesAndOwnsItsSprites
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#hardwareHostsAndDesktopYarn
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#changingLookPreservesMotionAndRestoresOriginalOnBothSurfaces
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#actualPetViewKeepsTheLookDuringScheduledSleep
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#climbingAndPlayingKeepTheSameDress
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#frontBowStaysOnTheSameSideWhenTurningInEitherDirection
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#allCareActionsUseTheEquippedStage
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#evolutionKeepsLookAcrossStagesAndOwnsItsSprites
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#changingLookPreservesMotionAndRestoresOriginalOnBothSurfaces
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#actualPetViewKeepsTheLookDuringScheduledSleep
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#allCareActionsUseTheEquippedStage
+Time: 53,327
+OK (31 tests)
+
+BABY · bytes
+astral=2985984
+original=2506752
+
+ADULT · bytes
+astral=2985984
+original=2506752
+
+Recorrido visible ExplorerLiveTest#shop · dos intentos fuera del recuento de éxitos
+1. focus-magic-BABY · se perdió el foco de la ventana
+2. Instrumentation shortMsg=Process crashed. Android exit-info registró USER REQUESTED (FORCE STOP).
+
+Reintento de ExplorerLiveTest#shop en la copia desechable del OnePlus
+Antes de corregir la preparación · IllegalStateException: purchase · selección CORGI, 287 monedas, 0 compras de look_lumi_guardian_astral.
+Tras desbloquear la mascota en la preparación · sin banners · shop.csv
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=shop
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 31,543
+
+OK (1 test)
+
+
+INSTRUMENTATION_CODE: -1
+
+Configuración debug habitual · shop-debug-parcial.csv · no se cuenta como éxito
+Última operación medida ADULT,equip. Android exit-info reason=10 (USER REQUESTED) subreason=21 (FORCE STOP).
+No se completó el guardado de wardrobe-ADULT.png ni la vuelta a Inicio de adulto.
+Desinstalación de la copia y su instrumentación confirmada.

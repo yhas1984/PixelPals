@@ -1,0 +1,96 @@
+desktop-adult-1-astral.txt
+GPU Caches:
+  Image:
+    Texture: 729.00 KB (4 entries)
+  Scratch:
+    Texture: 29.30 MB (20 entries)
+Total GPU memory usage:
+
+desktop-adult-1-original.txt
+GPU Caches:
+  Image:
+    Texture: 24.73 MB (5 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+
+desktop-adult-2-astral.txt
+GPU Caches:
+  Image:
+    Texture: 729.00 KB (4 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+
+desktop-adult-2-original.txt
+GPU Caches:
+  Image:
+    Texture: 24.73 MB (5 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+
+desktop-adult-3-astral.txt
+GPU Caches:
+  Image:
+    Texture: 729.00 KB (4 entries)
+  Scratch:
+    Texture: 29.19 MB (17 entries)
+Total GPU memory usage:
+
+desktop-adult-3-original.txt
+GPU Caches:
+  Image:
+    Texture: 24.73 MB (5 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+
+desktop-baby-1-astral.txt
+GPU Caches:
+  Image:
+    Texture: 729.00 KB (4 entries)
+  Scratch:
+    Texture: 26.97 MB (13 entries)
+Total GPU memory usage:
+
+desktop-baby-1-original.txt
+GPU Caches:
+  Image:
+    Texture: 24.73 MB (5 entries)
+  Scratch:
+    Texture: 4.57 MB (15 entries)
+Total GPU memory usage:
+
+desktop-baby-2-astral.txt
+GPU Caches:
+  Image:
+    Texture: 729.00 KB (4 entries)
+  Scratch:
+    Texture: 4.65 MB (13 entries)
+Total GPU memory usage:
+
+desktop-baby-2-original.txt
+GPU Caches:
+  Image:
+    Texture: 24.73 MB (5 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+
+desktop-baby-3-astral.txt
+GPU Caches:
+  Image:
+    Texture: 729.00 KB (4 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+
+desktop-baby-3-original.txt
+GPU Caches:
+  Image:
+    Texture: 24.73 MB (5 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+

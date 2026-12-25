@@ -42,6 +42,7 @@ class SpeciesCareRenderer {
     private val impBalloonPlay: ImpBalloonPlayPainter = ImpBalloonPlayPainter()
     // Between the two reaching hands in the reviewed care frame 5.
     private val impBalloonGripAnchor: CarePoint = CarePoint(.70f, .654f)
+    private var astral = false
     private var frame: Int = 0
     private var stageCenterX: Float = 0f
     private var stageGround: Float = 0f
@@ -56,6 +57,7 @@ class SpeciesCareRenderer {
                         variation: CarePlayVariation, desktopBaselineOffsetY: Float? = null, colorFilter: ColorFilter? = null): Unit {
         val next: PetType = PetType.valueOf(pack.spec.atlas.petId.uppercase(java.util.Locale.ROOT))
         if (pet != next) { pet = next; profile = PetCareProfile.forPet(next) }
+        astral = pet == PetType.LUMI && pack.sourceFrames != null
         val entryAnchors: CarePoseAnchors = pack.spec.anchors[pack.spec.getFrame(action, 0L)]
         interactionDirection = if (entryAnchors.mouth.x < entryAnchors.body.x) -1f else 1f
         val poseElapsed: Long = when {
@@ -170,7 +172,7 @@ class SpeciesCareRenderer {
                     PetType.YUKI, PetType.MENTA -> .25f
                     else -> .42f
                 }
-                val bottom = if (pet == PetType.YUKI || pet == PetType.MENTA)
+                val bottom = if (pet == PetType.YUKI || pet == PetType.MENTA || astral)
                     minOf(ground.y + bedSize * drop, canvas.height - bedSize * .015f)
                 else ground.y + bedSize * drop
                 val bedBox = RectF(ground.x - bedSize * .54f, bottom - bedSize, ground.x + bedSize * .54f, bottom)
@@ -193,8 +195,12 @@ class SpeciesCareRenderer {
         } else {
             val width = pack.cellSize ?: atlas.frameWidth
             val height = pack.cellSize ?: atlas.frameHeight
-            val left = frame % atlas.columns * width
-            val top = (frame / atlas.columns - pack.firstRow) * height
+            // Compact care sheets can include non-adjacent recovery poses. Anchors still use the logical frame.
+            val slot = pack.sourceFrames?.indexOf(frame) ?: (frame - pack.firstRow * atlas.columns)
+            val columns = if (pack.sourceFrames == null) atlas.columns else pack.bitmap.width / width
+            require(slot >= 0) { "Missing care frame $frame" }
+            val left = slot % columns * width
+            val top = slot / columns * height
             source.set(left, top, left + width, top + height)
         }
         paint.alpha = (255 * pose.alpha).toInt()
@@ -289,11 +295,16 @@ class SpeciesCareRenderer {
         return when (action) {
             CareSceneAction.FEED -> point(anchors.mouth).let {
                 // Place the top rim at the mouth, keeping both eyes visible.
-                if (pet == PetType.YUKI || pet == PetType.MENTA || pet == PetType.TELA)
+                if (astral) CarePoint(it.x + interactionDirection * size * .025f,
+                    minOf(it.y + size * .10f, canvas.height - size * .16f))
+                else if (pet == PetType.YUKI || pet == PetType.MENTA || pet == PetType.TELA)
                     CarePoint(it.x + interactionDirection * size * .025f, it.y + size * .13f)
                 else CarePoint(it.x - interactionDirection * size * .16f, it.y + size * .02f)
             }
-            CareSceneAction.MEDICINE -> point(anchors.mouth).let { CarePoint(it.x + interactionDirection * size * .14f, it.y - size * .02f) }
+            CareSceneAction.MEDICINE -> point(anchors.mouth).let {
+                val reach = if (astral) .04f else .14f
+                CarePoint(it.x + interactionDirection * size * reach, it.y - size * .02f)
+            }
             CareSceneAction.PET -> point(anchors.head).let { CarePoint(it.x + interactionDirection * size * .05f, it.y - size * .13f) }
             CareSceneAction.CLEAN -> point(anchors.body).let { CarePoint(it.x + interactionDirection * size * .12f, it.y - size * .02f) }
             CareSceneAction.PLAY -> point(anchors.ground).let { CarePoint(it.x + interactionDirection * size * .42f, it.y - size * .16f) }

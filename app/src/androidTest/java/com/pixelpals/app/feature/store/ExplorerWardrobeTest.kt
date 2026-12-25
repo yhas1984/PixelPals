@@ -23,6 +23,9 @@ import com.pixelpals.app.data.repository.CoinSpendResult
 import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.database.PetBondEntity
 import com.pixelpals.app.feature.home.HomeLocomotion
+import com.pixelpals.app.feature.home.CompanionPreferences
+import com.pixelpals.app.feature.home.ExplorerMemoryProbe
+import com.pixelpals.app.core.visuals.LumiAstral
 import kotlinx.coroutines.Dispatchers
 import androidx.room.Room
 import com.pixelpals.app.data.repository.PixelPalsRepository
@@ -45,6 +48,7 @@ import java.io.File
 
 /** Two independent instrumentation invocations against a new disposable install. */
 class ExplorerWardrobeTest : WardrobeContract(PetLook.EXPLORER, "backupqaexplorer6", "explorer")
+class AstralWardrobeTest : WardrobeContract(PetLook.ASTRAL, "backupqaastral6", "wardrobeAstral")
 class CoquetteWardrobeTest : WardrobeContract(PetLook.COQUETTE, "backupqacoquette6", "coquette")
 
 abstract class WardrobeContract(private val look: PetLook, private val suffix: String, directory: String) {
@@ -55,12 +59,14 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
     private fun HomeLocomotion.outfit() = when (look) {
         PetLook.EXPLORER -> explorer?.portrait
         PetLook.COQUETTE -> coquette?.portrait
+        PetLook.ASTRAL -> astral?.portrait
     }
     private val repo by lazy { AppServices.repository(context) }
     private val dir = File(context.filesDir, directory)
 
     @Before fun disposableOnly() {
-        val phaseSeven = look == PetLook.COQUETTE && context.packageName == "com.pixelpals.app.backupqacoquette7"
+        val phaseSeven = (look == PetLook.COQUETTE && context.packageName == "com.pixelpals.app.backupqacoquette7") ||
+            (look == PetLook.ASTRAL && context.packageName == "com.pixelpals.app.backupqaastral7")
         assumeTrue((phaseSeven || context.packageName == "com.pixelpals.app.$suffix") &&
             context.packageName == InstrumentationRegistry.getArguments().getString("disposablePackage"))
         dir.mkdirs()
@@ -69,7 +75,11 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
     @Test fun missingAdultStripNeverChargesBabyOrLosesOwnership(): Unit = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("missingStrip") == "true")
         assertTrue(PetGrowthStore(context).beginBaby(pet))
-        val missing = if (look == PetLook.COQUETTE) "ginger_coquette/adulta-C0.webp" else "corgi_explorer/adulto-care_v1-0.webp"
+        val missing = when (look) {
+            PetLook.EXPLORER -> "corgi_explorer/adulto-care_v1-0.webp"
+            PetLook.COQUETTE -> "ginger_coquette/adulta-C0.webp"
+            PetLook.ASTRAL -> "lumi_guardian_astral/adulto-C0.webp"
+        }
         assertTrue(runCatching { context.assets.open("looks/$missing").close() }.isFailure)
         if (repo.isCosmeticOwned(look.product)) {
             assertEquals(CoinSpendResult.AlreadyOwned, repo.purchaseLook(pet, look))
@@ -82,20 +92,20 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
             assertEquals(look.price, repo.getCoinBalance(null))
             assertFalse(repo.isCosmeticOwned(look.product))
         }
-        assertNull(HomeLocomotion.load(context, pet, PetStage.BABY, explorerEnabled = true, coquetteEnabled = true).outfit())
+        assertNull(HomeLocomotion.load(context, pet, PetStage.BABY, explorerEnabled = true, coquetteEnabled = true, astralEnabled = true).outfit())
     }
 
     @Test fun interruptionBetweenDebitAndEntitlementRollsBack(): Unit = runBlocking {
         val memory = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         try {
             val isolated = PixelPalsRepository(context, memory)
-            isolated.grantCoins(null, 237)
+            isolated.grantCoins(null, look.price + 37)
             memory.openHelper.writableDatabase.execSQL(
                 "CREATE TRIGGER fail_entitlement BEFORE INSERT ON owned_product " +
                     "BEGIN SELECT RAISE(ABORT, 'simulated failed insert'); END"
             )
             assertTrue(runCatching { isolated.purchaseLook(pet, look) }.isFailure)
-            assertEquals(237, isolated.getCoinBalance(null))
+            assertEquals(look.price + 37, isolated.getCoinBalance(null))
             assertFalse(isolated.isCosmeticOwned(look.product))
         } finally {
             memory.close()
@@ -132,6 +142,40 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
         }
     }
 
+    @Test fun reducedMotionDoesNotChangeTheActiveAgeOrSelection(): Unit = runBlocking {
+        assumeTrue(look == PetLook.ASTRAL)
+        val settings = CompanionPreferences(context)
+        val previous = settings.reducedMotion
+        val active = look.equipped()
+        val balance = repo.getCoinBalance(null)
+        val growth = PetGrowthStore(context)
+        val stage = growth.stageOf(pet)
+        val state = StoreUiState(selectedPet = pet, balance = balance, isInitialLoading = false,
+            lookOwned = repo.isCosmeticOwned(look.product), lookEquipped = active)
+        try {
+            settings.reducedMotion = true
+            for (age in PetStage.entries) fitting(age, state, "still-$age")
+            assertEquals(stage, growth.stageOf(pet))
+            assertEquals(active, look.equipped())
+            assertEquals(balance, repo.getCoinBalance(null))
+        } finally {
+            settings.reducedMotion = previous
+        }
+    }
+
+    @Test fun fittingAnimationAndTextureBudget(): Unit = runBlocking {
+        assumeTrue(look == PetLook.ASTRAL)
+        val active = look.equipped()
+        val balance = repo.getCoinBalance(null)
+        val stage = PetGrowthStore(context).stageOf(pet)
+        val state = StoreUiState(selectedPet = pet, balance = balance, isInitialLoading = false,
+            lookOwned = repo.isCosmeticOwned(look.product), lookEquipped = active)
+        for (age in PetStage.entries) fitting(age, state, "poses-$age")
+        assertEquals(stage, PetGrowthStore(context).stageOf(pet))
+        assertEquals(active, look.equipped())
+        assertEquals(balance, repo.getCoinBalance(null))
+    }
+
     @Test fun purchasesOnceAndGrows(): Unit = runBlocking {
         assertFalse(repo.isCosmeticOwned(look.product))
         SelectedPetStore(context).save(pet)
@@ -140,20 +184,20 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
         assertTrue(repo.purchaseLook(other.pet, look) is CoinSpendResult.Failure)
         assertTrue(runCatching { repo.equipLook(pet, look, true) }.isFailure)
         val extra = CosmeticCatalog.all(context).first { it.coinPrice != null }
-        repo.grantCoins(null, 199 + requireNotNull(extra.coinPrice))
+        repo.grantCoins(null, look.price - 1 + requireNotNull(extra.coinPrice))
         assertEquals(CoinSpendResult.Purchased, repo.purchaseCosmeticWithCoins(petId, extra.id))
         repo.setEquippedCosmetic(petId, extra.id)
         assertEquals(CoinSpendResult.InsufficientFunds, repo.purchaseLook(pet, look))
-        assertEquals(199, repo.getCoinBalance(null))
-        val before = StoreUiState(selectedPet = pet, balance = 199, isInitialLoading = false)
+        assertEquals(look.price - 1, repo.getCoinBalance(null))
+        val before = StoreUiState(selectedPet = pet, balance = look.price - 1, isInitialLoading = false)
         fitting(PetStage.BABY, before, "try")
         assertFalse(look.equipped())
         assertEquals(PetStage.BABY, growth.stageOf(pet))
-        assertEquals(199, repo.getCoinBalance(null))
+        assertEquals(look.price - 1, repo.getCoinBalance(null))
         repo.grantCoins(null, 38)
         val memory = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val concurrent = PixelPalsRepository(context, memory)
-        concurrent.grantCoins(null, 237)
+        concurrent.grantCoins(null, look.price + 37)
         val results = try {
             List(3) { async(Dispatchers.IO) { concurrent.purchaseLook(pet, look) } }.awaitAll().also {
                 assertEquals(37, concurrent.getCoinBalance(null))
@@ -163,7 +207,7 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
         }
         assertEquals(1, results.count { it == CoinSpendResult.Purchased })
         assertEquals(2, results.count { it == CoinSpendResult.AlreadyOwned })
-        fitting(PetStage.BABY, before.copy(balance = 237), "shop")
+        fitting(PetStage.BABY, before.copy(balance = look.price + 37), "shop")
         assertEquals(37, repo.getCoinBalance(null))
         assertTrue(repo.isCosmeticOwned(look.product))
         assertFalse(repo.isCosmeticOwned(other.product))
@@ -198,6 +242,50 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
         repo.equipLook(pet, look, true)
         assertEquals(37, repo.getCoinBalance(null))
         repo.equipLook(pet, look, false)
+    }
+
+    private suspend fun reviewAstral(room: LookFittingRoom, stage: PetStage) {
+        val model = LookFittingRoom::class.java.getDeclaredField("stageView")
+            .apply { isAccessible = true }.get(room) as View
+        val time = model.javaClass.getDeclaredField("elapsed").apply { isAccessible = true }
+        val sheet = Bitmap.createBitmap(5 * 300, 6 * 184, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(sheet)
+        canvas.drawColor(0xff26263a.toInt())
+        fun press(id: Int) = assertTrue(checkNotNull(find(room, context.getString(id))).performClick())
+        fun row(y: Int, id: Int, times: List<Long>) {
+            press(id)
+            times.forEachIndexed { x, ms ->
+                time.setLong(model, ms)
+                canvas.save()
+                canvas.translate(x * 300f + 2f, y * 184f + 2f)
+                canvas.scale(296f / model.width, 180f / model.height)
+                canvas.clipRect(0, 0, model.width, model.height)
+                model.draw(canvas)
+                canvas.restore()
+            }
+        }
+        for (bank in 0..1) {
+            if (bank == 1) {
+                press(R.string.explorer_plain)
+                withTimeout(8000) { while (!room.ready) delay(20) }
+            }
+            row(bank * 3, R.string.explorer_walk, listOf(0L, 115L, 230L, 460L, 805L))
+            row(bank * 3 + 1, R.string.explorer_turn, listOf(0L, 110L, 220L, 330L, 440L))
+            row(bank * 3 + 2, R.string.astral_magic, listOf(0L, 690L, 1450L, 2020L, 2420L))
+        }
+        val preview = ExplorerMemoryProbe.fittingTextures(room, true)
+        val original = ExplorerMemoryProbe.fittingTextures(room, false)
+        val worn = preview.sumOf { it.allocationByteCount }
+        val base = original.sumOf { it.allocationByteCount }
+        assertEquals(16 * 216 * 216 * 4, worn)
+        assertEquals(17 * 192 * 192 * 4, base)
+        withContext(Dispatchers.IO) {
+            val art = checkNotNull(LumiAstral.load(context.assets, stage))
+            assertTrue(art.motion.containsAll(preview))
+            File(dir, "bytes-$stage.txt").writeText("astral=$worn\noriginal=$base\n")
+            File(dir, "poses-$stage.png").outputStream().use { assertTrue(sheet.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        }
+        sheet.recycle()
     }
 
     private fun find(view: View, text: String): Button? {
@@ -239,14 +327,18 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
             room.load()
             withTimeout(8000) { while (!room.ready) delay(20) }
             capture(room, "standing")
+            if (name.startsWith("poses-")) {
+                reviewAstral(room, age)
+                return@withContext
+            }
             fun press(id: Int) = assertTrue(checkNotNull(find(room, context.getString(id))).performClick())
             if (store != null) {
-                val buy = checkNotNull(find(room, context.getString(R.string.explorer_buy, 200)))
+                val buy = checkNotNull(find(room, context.getString(R.string.explorer_buy, look.price)))
                 buy.performClick()
                 capture(room, "confirm")
                 press(android.R.string.cancel)
                 assertFalse(repo.isCosmeticOwned(look.product))
-                assertEquals(237, repo.getCoinBalance(null))
+                assertEquals(look.price + 37, repo.getCoinBalance(null))
                 buy.performClick()
                 press(R.string.explorer_yes)
                 assertNull(store.uiState.value.activeOperation)
@@ -267,6 +359,30 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
             }
             press(R.string.explorer_walk)
             capture(room, "walk")
+            if (look == PetLook.ASTRAL) {
+                press(R.string.astral_magic)
+                capture(room, "magic")
+                if (name.startsWith("still-")) {
+                    val model = LookFittingRoom::class.java.getDeclaredField("stageView")
+                        .apply { isAccessible = true }.get(room) as View
+                    assertFalse(model.javaClass.getDeclaredField("animated").apply { isAccessible = true }.getBoolean(model))
+                    fun image(): Bitmap = Bitmap.createBitmap(model.width, model.height, Bitmap.Config.ARGB_8888)
+                        .also { model.draw(Canvas(it)) }
+                    val fixed = image()
+                    model.javaClass.getDeclaredField("elapsed").apply {
+                        isAccessible = true
+                        setLong(model, 2000)
+                    }
+                    assertTrue(fixed.sameAs(image()))
+                    repeat(4) {
+                        press(R.string.growth_stage_baby)
+                        press(R.string.growth_stage_adult)
+                    }
+                    press(if (age == PetStage.BABY) R.string.growth_stage_baby else R.string.growth_stage_adult)
+                    withTimeout(8000) { while (!room.ready) delay(20) }
+                    assertTrue(fixed.sameAs(image()))
+                }
+            }
             press(R.string.explorer_plain)
             withTimeout(8000) { while (!room.ready) delay(20) }
             capture(room, "original")

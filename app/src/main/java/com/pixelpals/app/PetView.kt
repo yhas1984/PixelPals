@@ -35,6 +35,7 @@ import com.pixelpals.app.core.care.scene.CorgiFetchMotion
 import com.pixelpals.app.core.care.scene.CorgiFetchPlan
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.LumiAstral
 import com.pixelpals.app.core.visuals.GingerCoquette
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
@@ -1347,7 +1348,7 @@ class PetView(
         equippedCosmetic = equippedId?.let { id ->
             com.pixelpals.app.data.catalog.CosmeticCatalog.findById(context, id)
         }
-        if ((CorgiExplorer.equipped(petType) || GingerCoquette.equipped(petType)) && equippedCosmetic?.effect !is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect) {
+        if ((CorgiExplorer.equipped(petType) || GingerCoquette.equipped(petType) || LumiAstral.equipped(petType)) && equippedCosmetic?.effect !is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect) {
             equippedCosmetic = null
         }
         val tint = (equippedCosmetic?.effect as? com.pixelpals.app.data.catalog.CosmeticEffect.TintEffect)

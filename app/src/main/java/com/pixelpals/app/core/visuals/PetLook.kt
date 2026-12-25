@@ -20,36 +20,44 @@ enum class PetLook(
     EXPLORER(PetType.CORGI, CorgiExplorer.PRODUCT, CorgiExplorer.PRICE,
         R.string.explorer_title, R.string.explorer_description, R.string.explorer_look, R.string.explorer_both),
     COQUETTE(PetType.GINGER, "look_ginger_coquette", 200,
-        R.string.coquette_title, R.string.coquette_description, R.string.coquette_look, R.string.coquette_both);
+        R.string.coquette_title, R.string.coquette_description, R.string.coquette_look, R.string.coquette_both),
+    ASTRAL(PetType.LUMI, "look_lumi_guardian_astral", 250,
+        R.string.astral_title, R.string.astral_description, R.string.astral_look, R.string.astral_both);
 
     val selection get() = when (this) {
         EXPLORER -> CorgiExplorer.selection
         COQUETTE -> GingerCoquette.selection
+        ASTRAL -> LumiAstral.selection
     }
 
     fun equipped(): Boolean = when (this) {
         EXPLORER -> CorgiExplorer.equipped(pet)
         COQUETTE -> GingerCoquette.equipped(pet)
+        ASTRAL -> LumiAstral.equipped(pet)
     }
 
     internal fun prepare(assets: AssetManager, stage: PetStage): Boolean = when (this) {
         EXPLORER -> CorgiExplorer.prepare(assets, stage)
         COQUETTE -> GingerCoquette.prepare(assets)
+        ASTRAL -> LumiAstral.prepare(assets)
     }
 
     internal fun saveSelection(context: Context, enabled: Boolean) = when (this) {
         EXPLORER -> CorgiExplorer.saveSelection(context, enabled)
         COQUETTE -> GingerCoquette.saveSelection(context, enabled)
+        ASTRAL -> LumiAstral.saveSelection(context, enabled)
     }
 
     internal fun portrait(assets: AssetManager, stage: PetStage): Bitmap? = when (this) {
         EXPLORER -> CorgiExplorer.portrait(assets, stage)
         COQUETTE -> GingerCoquette.portrait(assets, stage)
+        ASTRAL -> LumiAstral.portrait(assets, stage)
     }
 
     internal fun retry() = when (this) {
         EXPLORER -> CorgiExplorer.retry()
         COQUETTE -> GingerCoquette.retry()
+        ASTRAL -> LumiAstral.retry()
     }
 
     companion object {

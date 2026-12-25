@@ -18,7 +18,9 @@ import android.view.View
 import androidx.annotation.StringRes
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.LumiAstral
 import com.pixelpals.app.core.visuals.GingerCoquette
+import com.pixelpals.app.core.visuals.AstralArt
 import com.pixelpals.app.core.visuals.CoquetteArt
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
@@ -110,6 +112,8 @@ abstract class BaseBehavior(
     // Lista que soporta frames nulos para no perder el orden de los índices
     protected val frames = mutableListOf<Bitmap?>()
     protected val spriteFrameRects = mutableListOf<Rect>()
+    internal var astralArt: AstralArt? = null
+        private set
     internal var coquetteArt: CoquetteArt? = null
         private set
     private var lookCells: List<Bitmap>? = null
@@ -309,11 +313,13 @@ abstract class BaseBehavior(
                     val specJson = context.assets.open(resolvedSpecPath).bufferedReader().use { it.readText() }
                     val base = PetAtlasSpec.fromJson(JSONObject(specJson))
                     val dress = if (GingerCoquette.equipped(petType)) GingerCoquette.load(context.assets, stage) else null
-                    val spec = dress?.runtimeSpec(base) ?: base
+                    val astral = if (LumiAstral.equipped(petType)) LumiAstral.load(context.assets, stage) else null
+                    val spec = astral?.runtimeSpec(base) ?: dress?.runtimeSpec(base) ?: base
                     val resolvedAtlasPath: String = if (petType == null) spec.atlasPath else PetStageVisuals.stageAssetPath(petType, stage, spec.atlasPath)
                     val look: List<Bitmap>? = if (CorgiExplorer.equipped(petType))
-                        CorgiExplorer.motion(context.assets, stage) else dress?.motion
+                        CorgiExplorer.motion(context.assets, stage) else astral?.motion ?: dress?.motion
                     val maskKey: String = when {
+                        astral != null -> "astral-v1/$resolvedAtlasPath"
                         dress != null -> "coquette-v1/$resolvedAtlasPath"
                         look != null -> "explorer-v1/$resolvedAtlasPath"
                         else -> resolvedAtlasPath
@@ -333,7 +339,7 @@ abstract class BaseBehavior(
                     val body: BodyLanguage? = atlasBitmap?.let {
                         BodyLanguage.load(petType, stage, spec, it, spec.renderHints.recommendedBleedInsetPx.coerceAtLeast(0), look)
                     }
-                    AtlasLoadResult(spec, atlasBitmap, hitMask, null, body, look, dress)
+                    AtlasLoadResult(spec, atlasBitmap, hitMask, null, body, look, dress, astral)
                 } catch (e: Exception) {
                     AtlasLoadResult(null, null, null, e)
                 }
@@ -345,6 +351,7 @@ abstract class BaseBehavior(
 
             spriteSheetSpec = spec
             coquetteArt = result.dress
+            astralArt = result.astral
             lookCells = result.lookCells
             bodyLanguage = result.body
             spriteSheetBitmap = loadedSheet
@@ -788,13 +795,12 @@ abstract class BaseBehavior(
             }
         }
         frames.clear()
-        val cachedAtlases = ATLAS_CACHE.snapshot().values
-        // A wardrobe change can evict an original that another Corgi view still shares.
-        if (bridge.petType != PetType.CORGI && lookCells == null && spriteSheetBitmap != null && !cachedAtlases.contains(spriteSheetBitmap)) {
-            spriteSheetBitmap?.recycle()
-        }
+        // Eviction on a wardrobe change does not give this view exclusive ownership.
+        // Only a resource sheet decoded privately by loadSpriteSheetAsync can be recycled here.
+        if (spriteSheetSpec == null) spriteSheetBitmap?.recycle()
         spriteSheetBitmap = null
         coquetteArt = null
+        astralArt = null
         lookCells = null
         spriteHitMask = null
         bodyLanguage = null
@@ -866,4 +872,5 @@ private data class AtlasLoadResult(
     val body: BodyLanguage? = null,
     val lookCells: List<Bitmap>? = null,
     val dress: CoquetteArt? = null,
+    val astral: AstralArt? = null,
 )

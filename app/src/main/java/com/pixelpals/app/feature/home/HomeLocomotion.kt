@@ -5,8 +5,11 @@ import com.pixelpals.app.core.motion.GingerArtworkScale
 import android.content.Context
 import android.graphics.*
 import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.LumiAstral
 import com.pixelpals.app.core.visuals.GingerCoquette
 import com.pixelpals.app.core.visuals.ExplorerArt
+import com.pixelpals.app.core.visuals.AstralArt
+import com.pixelpals.app.core.motion.astralRestIndex
 import com.pixelpals.app.core.visuals.CoquetteArt
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
@@ -51,6 +54,7 @@ class HomeLocomotion private constructor(
     private val usesTelaGait: Boolean = false,
     private val lumiStage: PetStage? = null,
     internal val explorer: ExplorerArt? = null,
+    internal val astral: AstralArt? = null,
     internal val coquette: CoquetteArt? = null,
     private val corgiIdle: CorgiIdle? = null,
     private val gingerIdle: GingerIdle? = null,
@@ -181,7 +185,7 @@ class HomeLocomotion private constructor(
         val glow: Float = LumiMagicPainter.intensity(.65f, energy, bond, false) * signal.light * light
         if (lumiStage != null) {
             orientFox(canvas, target, frame)
-            val orb = LumiOrb.at(lumiStage, frame)
+            val orb = astral?.orbs?.get(frame) ?: LumiOrb.at(lumiStage, frame)
             if (articulated) requireNotNull(body).mapPoint(orb.u, orb.v, sourceOrb)
             else sourceOrb.set(orb.u, orb.v)
             sprites.mapPoint(target, frame, sourceOrb.x, sourceOrb.y, orbPoint)
@@ -262,7 +266,9 @@ class HomeLocomotion private constructor(
             else -> (motion.elapsed * 1000).toLong()
         }
         val timedFox: Boolean = lumiStage != null && clip.frames.size == 4 && clip.frameDurationMs == 900 && !reduced
-        val index: Int = if (timedFox && name == "idle") {
+        val index: Int = if (astral != null && name == "sleep") {
+            astralRestIndex(phase)
+        } else if (timedFox && name == "idle") {
             BodyMotion.lumiIdleFrame(if (poseClip == null) motion.elapsed else poseSeconds)
         } else if (timedFox && (name == "front_social" || name == "meal_glow")) {
             BodyMotion.lumiGreetingFrame(poseSeconds)
@@ -283,8 +289,8 @@ class HomeLocomotion private constructor(
                 wakeFrame(motion, clip, index) else clip.frames[index]
             if (usesKittenBank && frame >= 4) clipKittenPadding(canvas, target, frame)
             if (lumiStage != null) orientFox(canvas, target, frame)
-            if (lumiStage != null && effectSeconds != null) {
-                val orb = LumiOrb.at(lumiStage, frame)
+            if (lumiStage != null && effectSeconds != null && (astral == null || frame != 14)) {
+                val orb = astral?.orbs?.get(frame) ?: LumiOrb.at(lumiStage, frame)
                 val expressive: Boolean = planted && (name == "idle" || name == "front_social" || name == "meal_glow") &&
                     body?.prepare(frame, if (poseClip == null) motion.elapsed else poseSeconds, motion.context.energy, bond) == true
                 if (expressive) requireNotNull(body).mapPoint(orb.u, orb.v, sourceOrb)
@@ -347,7 +353,8 @@ class HomeLocomotion private constructor(
     private fun wakeFrame(motion: CompanionMotion, wake: PetClipSpec, index: Int): Int {
         val sleep: PetClipSpec = clips["sleep"] ?: return wake.frames[index]
         if (!reverseWake) return wake.frames[index]
-        val reached: Int = (motion.restElapsedBeforeWake * 1000f / sleep.frameDurationMs)
+        val reached: Int = if (astral != null) astralRestIndex((motion.restElapsedBeforeWake * 1000f).toLong())
+        else (motion.restElapsedBeforeWake * 1000f / sleep.frameDurationMs)
             .toInt().coerceIn(0, sleep.frames.lastIndex)
         val step: Int = (motion.elapsed / CompanionMotion.WAKE_SECONDS * (reached + 1)).toInt()
         return sleep.frames[(reached - step).coerceAtLeast(0)]
@@ -494,19 +501,23 @@ class HomeLocomotion private constructor(
         return kotlin.math.sin(response * Math.PI.toFloat()).coerceAtLeast(0f)
     }
     companion object {
-        /** Keep only the six or eight poses used in the dialog. Decode with the same matte as Home. */
-        private fun gingerOriginalPreview(context: Context, stage: PetStage): List<Bitmap> {
-            val folder = PetStageVisuals.assetFolder(PetType.GINGER, stage)
-            val file = if (stage == PetStage.BABY) "ginger_motion_v2.json" else "ginger_turn_v2.json"
+        /** Decode with the same matte as Home. Retain only the cells used in the dialog. */
+        private fun originalPreview(context: Context, pet: PetType, stage: PetStage, frames: List<Int>): List<Bitmap> {
+            val folder = PetStageVisuals.assetFolder(pet, stage)
+            val file = when {
+                pet == PetType.LUMI -> "lumi_motion_v2.json"
+                stage == PetStage.BABY -> "ginger_motion_v2.json"
+                else -> "ginger_turn_v2.json"
+            }
             val spec = context.assets.open("$folder/$file").bufferedReader().use {
                 PetAtlasSpec.fromJson(JSONObject(it.readText()))
             }
-            val path = PetStageVisuals.stageAssetPath(PetType.GINGER, stage, spec.atlasPath)
+            val path = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
             val atlas = requireNotNull(PetMotionAtlas.decode(context.assets, path, sample = 2))
             try {
                 val side = atlas.width / spec.columns
                 require(atlas.height == side * spec.rows)
-                return GingerCoquette.previewFrames.filter { it < spec.frameCount }.map { frame ->
+                return frames.filter { it < spec.frameCount }.map { frame ->
                     Bitmap.createBitmap(atlas, frame % spec.columns * side, frame / spec.columns * side, side, side)
                 }
             } finally {
@@ -519,12 +530,23 @@ class HomeLocomotion private constructor(
             withContext(Dispatchers.IO) {
                 if (pet == PetType.GINGER) {
                     val poses = if (dressed) GingerCoquette.preview(context.assets, stage) ?: return@withContext null
-                        else gingerOriginalPreview(context, stage)
+                        else originalPreview(context, pet, stage, GingerCoquette.previewFrames)
                     val side = poses.first().width
                     return@withContext HomeSpriteFrames(poses.map { it to Rect(0, 0, side, side) },
                         PointF(side / 2f, side * GingerArtworkScale.GROUND), GingerArtworkScale.CELL,
                         List(poses.size) { GingerArtworkScale.frame(0) },
                         referenceBounds = List(poses.size) { Rect(0, 0, side, side) })
+                }
+                if (pet == PetType.LUMI) {
+                    val poses = if (dressed) LumiAstral.preview(context.assets, stage) ?: return@withContext null
+                        else originalPreview(context, pet, stage, LumiAstral.previewFrames)
+                    require(poses.size == LumiAstral.previewFrames.size)
+                    val orbs = if (dressed) LumiAstral.magicOrbs(context.assets, stage) ?: return@withContext null
+                        else (36..39).map { LumiOrb.at(stage, it) }
+                    val side = poses.first().width
+                    return@withContext HomeSpriteFrames(poses.map { it to Rect(0, 0, side, side) },
+                        PointF(side / 2f, side * 368f / 384f), cellScale = .87f,
+                        referenceBounds = List(poses.size) { Rect(0, 0, side, side) }, magicOrbs = orbs)
                 }
                 require(pet == PetType.CORGI)
                 val folder = PetStageVisuals.assetFolder(PetType.CORGI, stage)
@@ -559,7 +581,8 @@ class HomeLocomotion private constructor(
 
         suspend fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet),
                          explorerEnabled: Boolean = CorgiExplorer.equipped(pet),
-                         coquetteEnabled: Boolean = GingerCoquette.equipped(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
+                         coquetteEnabled: Boolean = GingerCoquette.equipped(pet),
+                         astralEnabled: Boolean = LumiAstral.equipped(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
             val folder: String = PetStageVisuals.assetFolder(pet, stage)
             // Only the reviewed supplemental pack may extend Corgi's original bank.
             if (pet == PetType.CORGI && "corgi_motion_v2.json" !in context.assets.list(folder).orEmpty())
@@ -580,7 +603,9 @@ class HomeLocomotion private constructor(
             if (filename == null) return@withContext loadLegacy(context, pet, stage)
             val path: String = "$folder/$filename"
             val json: JSONObject = context.assets.open(path).bufferedReader().use { JSONObject(it.readText()) }
-            val spec: PetAtlasSpec = PetAtlasSpec.fromJson(json)
+            val base = PetAtlasSpec.fromJson(json)
+            val astral = if (pet == PetType.LUMI && astralEnabled) LumiAstral.load(context.assets, stage) else null
+            val spec = astral?.runtimeSpec(base) ?: base
             val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
             // Avoid enlarging 128px decodes of small cells on the adult home camera.
             val sample: Int = when (pet) {
@@ -589,7 +614,7 @@ class HomeLocomotion private constructor(
             }
             val look: ExplorerArt? = PetStageVisuals.explorer(context.assets, pet, stage, explorerEnabled)
             val dress: CoquetteArt? = if (pet == PetType.GINGER && coquetteEnabled) GingerCoquette.load(context.assets, stage) else null
-            val bitmap: Bitmap = dress?.motion?.first() ?: look?.motion?.first() ?: requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
+            val bitmap: Bitmap = astral?.motion?.first() ?: dress?.motion?.first() ?: look?.motion?.first() ?: requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
             val width: Int = if (look == null) bitmap.width / spec.columns else spec.frameWidth
             val height: Int = if (look == null) bitmap.height / spec.rows else spec.frameHeight
             fun choose(vararg ids: String): PetClipSpec = ids.firstNotNullOfOrNull { spec.clip(it) } ?: spec.clips.first()
@@ -632,6 +657,12 @@ class HomeLocomotion private constructor(
             val withWake: Map<String, PetClipSpec> = selected + ("sleep" to sleep) + ("wake" to (spec.clip("wake") ?: sleep.copy(id = "wake", frames = sleep.frames.reversed(), loop = false)))
             val anchor: PointF? = if (json.optJSONObject("renderHints")?.optBoolean("preserveFrameAnchors") == true)
                 spec.pivot?.let { PointF(it.x * width.toFloat() / spec.frameWidth, it.y * height.toFloat() / spec.frameHeight) } else null
+            if (astral != null) {
+                val cells = astral.motion.map { it to Rect(0, 0, it.width, it.height) }
+                return@withContext HomeLocomotion(pet, cells, withWake, false, lumiStage = stage, astral = astral,
+                    anchor = PointF(AstralArt.SIDE / 2f, AstralArt.FLOOR.toFloat()),
+                    body = BodyLanguage.load(pet, stage, spec, bitmap, cells = astral.motion))
+            }
             if (dress != null) {
                 val runtime = dress.runtimeSpec(spec)
                 return@withContext HomeLocomotion(pet, dress.motion.map { it to Rect(0, 0, it.width, it.height) },

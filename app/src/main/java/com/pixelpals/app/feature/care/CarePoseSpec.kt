@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.pixelpals.app.core.visuals.PetMotionAtlas
 import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.LumiAstral
 import com.pixelpals.app.core.visuals.GingerCoquette
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
@@ -60,7 +61,8 @@ data class CarePoseSpec(
 
 /** Look sheets may also be in use by the room and the desktop. */
 data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage, val shared: Boolean = false,
-                        val firstRow: Int = 0, val cellSize: Int? = null)
+                        val firstRow: Int = 0, val cellSize: Int? = null,
+                        val sourceFrames: List<Int>? = null)
 
 object CarePoseLoader {
     fun isAvailable(assets: AssetManager, pet: PetType): Boolean =
@@ -84,6 +86,16 @@ object CarePoseLoader {
         assets.open(spec.atlas.atlasPath).use { BitmapFactory.decodeStream(it, null, options) }
         require(options.outWidth == spec.atlas.frameWidth * spec.atlas.columns)
         require(options.outHeight == spec.atlas.frameHeight * spec.atlas.rows)
+        if (LumiAstral.equipped(pet)) {
+            val row = action?.let { spec.getFrame(it, 0L) / spec.atlas.columns }
+            LumiAstral.care(assets, stage, row)?.let { art ->
+                val anchors = spec.anchors.mapIndexed { i, point ->
+                    point.copy(mouth = art.mouth[i], head = art.head[i])
+                }
+                return@withContext CarePosePack(spec.copy(anchors = anchors), art.sheet, stage,
+                    sourceFrames = art.frames, cellSize = art.side)
+            }
+        }
         if (GingerCoquette.equipped(pet)) {
             val row = action?.let { spec.getFrame(it, 0L) / spec.atlas.columns }
             GingerCoquette.care(assets, stage, row)?.let { sheet ->

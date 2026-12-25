@@ -19,9 +19,9 @@ class ExtraFiltersTest {
     @Test fun eachLookBelongsToBothAgesAndRespectsEachCollection() {
         val filter = ExtraFilters(ExtraType.LOOK, ExtraCollection.AFFORDABLE)
         for (look in com.pixelpals.app.core.visuals.PetLook.entries) for (stage in PetStage.entries) {
-            val selected = state.copy(selectedPet = look.pet, isInitialLoading = false, balance = 200)
-            assertTrue(filter.rows(selected.copy(balance = 199), stage).isEmpty())
-            assertTrue(filter.rows(selected.copy(selectedPet = PetType.LUMI), stage).isEmpty())
+            val selected = state.copy(selectedPet = look.pet, isInitialLoading = false, balance = look.price)
+            assertTrue(filter.rows(selected.copy(balance = look.price - 1), stage).isEmpty())
+            assertTrue(filter.rows(selected.copy(selectedPet = PetType.MOKI), stage).isEmpty())
             val row = filter.rows(selected, stage).last() as CosmeticCatalogRow.Look
             assertEquals(look.product, row.stableId)
             assertEquals(stage, row.stage)

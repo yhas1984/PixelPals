@@ -3,9 +3,8 @@ package com.pixelpals.app.core.visuals
 import com.pixelpals.app.core.stage.PetStage
 
 /** Coordinates in the original 384px motion cells. The pendant and eyes also contain cyan. */
-internal class LumiOrb(x: Int, y: Int) {
-    val u: Float = (x + .5f) / 384f
-    val v: Float = (y + .5f) / 384f
+internal class LumiOrb(val u: Float, val v: Float) {
+    constructor(x: Int, y: Int) : this((x + .5f) / 384f, (y + .5f) / 384f)
 
     companion object {
         private val adult: Array<LumiOrb> = arrayOf(
@@ -36,7 +35,7 @@ internal class LumiOrb(x: Int, y: Int) {
         // Both V2 banks face right in locomotion but left at rest. The turn
         // changes its heading at the front pose (14), before the host flips.
         fun mirrored(frame: Int): Boolean = frame in 0..3 || frame in 12..13 ||
-            frame in 24..27 || frame in 32..39
+            frame in 24..27 || frame in 32..41
 
         fun at(stage: PetStage, frame: Int): LumiOrb {
             val atlas: Array<LumiOrb> = if (stage == PetStage.BABY) baby else adult

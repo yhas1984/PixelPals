@@ -12,9 +12,12 @@ import com.pixelpals.app.PetView
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.motion.CorgiExpression
+import com.pixelpals.app.core.motion.LumiMode
+import com.pixelpals.app.core.motion.LumiMotionController
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.feature.overlay.behavior.GingerBehavior
+import com.pixelpals.app.feature.overlay.behavior.LumiBehavior
 import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.feature.care.DesktopCarePlayback
@@ -55,8 +58,9 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
         check((view.layoutParams as WindowManager.LayoutParams).type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
         val actor = view.awaitInstinctActor()
         val ginger = actor is GingerBehavior
-        val id = if (ginger) "ginger" else "corgi"
+        val id = view.petType.name.lowercase()
         val motion = when (actor) {
+            is LumiBehavior -> checkNotNull(actor.astralArt).motion
             is GingerBehavior -> checkNotNull(actor.coquetteArt).motion
             is CorgiBehavior -> withContext(Dispatchers.IO) { checkNotNull(CorgiExplorer.motion(view.context.assets, stage)) }
             else -> error("Unexpected actor")
@@ -108,7 +112,7 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
                 }
                 if (ball != null) draw(ball, top)
                 if (event == "PLAY" && ball != null) sawYarn = true
-                if (event == "turn" || event == "walk-back") poses += view.currentFrame
+                if (event == "turn" || event == "walk-back" || actor is LumiBehavior) poses += view.currentFrame
                 trace.appendLine("$number,${now-start},$event,${view.currentFrame},${view.windowX},${ball != null}")
                 val path = File(video, number++.toString().padStart(4, '0') + ".png")
                 withContext(Dispatchers.IO) {
@@ -121,7 +125,32 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
         val previous = dao.getByPetId(id)
         try {
             // Cue the production timelines. Do not set frame indices or replace the live clock.
-            if (ginger) {
+            if (actor is LumiBehavior) {
+                val controller = LumiBehavior::class.java.getDeclaredField("controller")
+                    .apply { isAccessible = true }.get(actor) as LumiMotionController
+                capture("arrival", 950)
+                actor.reset()
+                check(controller.startMagicFlourish())
+                capture("magic", 1000)
+                check(view.performAccessibilityAction(R.id.desktopCatchStar, null))
+                check(!view.performAccessibilityAction(R.id.desktopCatchStar, null))
+                capture("caught", 1800)
+                check((36..39).all { it in poses }) { "$stage incomplete magic $poses" }
+                actor.reset()
+                val walk = LumiMotionController::class.java.getDeclaredMethod("startWalk")
+                    .apply { isAccessible = true }
+                walk.invoke(controller)
+                if (controller.mode == LumiMode.TURN) capture("turn", 3000) { controller.mode == LumiMode.TURN }
+                capture("walk", 2500)
+                if (14 !in poses) {
+                    actor.reset()
+                    controller.visitSpot(if (controller.getPose().facingRight) 0f else 1f)
+                    capture("turn", 3000) { controller.mode == LumiMode.TURN }
+                }
+                check((12..15).all { it in poses } && 42 in poses && poses.any { it in 4..11 }) {
+                    "$stage incomplete turn or walk $poses"
+                }
+            } else if (ginger) {
                 val walk = GingerBehavior::class.java.getDeclaredMethod("startWalk", Float::class.javaObjectType)
                     .apply { isAccessible = true }
                 delay(250)

@@ -1,0 +1,48 @@
+OnePlus NE2213 · Android 16 · debug aislada · USB
+Gradle 8.13 · :app:assembleDebug :app:assembleDebugAndroidTest :app:mergeReleaseAssets
+BUILD SUCCESSFUL in 5s
+
+:app:testDebugUnitTest
+BUILD SUCCESSFUL in 6s
+148 clases, 735 pruebas, 0 omitidas, 0 fallos, 0 errores
+
+Contenido del APK debug en assets/looks/lumi_guardian_astral
+ 2079747          2066193   1%                            131 files
+diff -qr frente a fase4/pack sin diferencias
+Carpeta ausente en assets/release/mergeReleaseAssets/looks
+
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#turnRestAndMagicKeepTheirOwnOrbCoordinates
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#hardwareTreeAndDesktopMagic
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#sharedBitmapBudgetInBothHosts
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#evolutionKeepsLookAcrossStagesAndOwnsItsSprites
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#changingLookPreservesMotionAndRestoresOriginalOnBothSurfaces
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#actualPetViewKeepsTheLookDuringScheduledSleep
+OK com.pixelpals.app.feature.home.LumiAstralIntegrationTest#allCareActionsUseTheEquippedStage
+Time: 15,492
+OK (7 tests)
+
+OK com.pixelpals.app.feature.overlay.behavior.LumiDesktopStarTest#catchingRepeatedStarsDoesNotOpenCareOrPreventDragging
+OK com.pixelpals.app.feature.overlay.behavior.LumiWakeRenderingTest#emergesBeforeRespondingToAffectionAndExportsTheSequence
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#impNeverPlaysTheMalformedFaceOrQuadrupedApproach
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#selectedYarnAppearsInRoomAndGingerDesktopWithoutChangingFood
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#mokiLeafDoesNotSwitchSidesWhenTheHeadTurns
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#equippedTintChangesEveryPetAndDoesNotLeakIntoLaterFrames
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#traysKeepSpeciesToolsAndExplicitlySharedFoodAndFurniture
+OK com.pixelpals.app.feature.care.SpeciesCareRenderingTest#speciesHaveVisibleUnclippedDesktopFramesAndReviewSheets
+OK com.pixelpals.app.feature.care.CareSceneAssetsTest#malformedAnchorsAndMissingClipsAreRejected
+OK com.pixelpals.app.feature.care.CareSceneAssetsTest#allPetsRenderEveryActionInBothModesWithOneCompletion
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#previewsKeepTheHomeCameraAndShareCellsWhenEquippedLater
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#sharedBitmapBudgetInBothHosts
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#evolutionKeepsLookAcrossStagesAndOwnsItsSprites
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#hardwareHostsAndDesktopYarn
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#changingLookPreservesMotionAndRestoresOriginalOnBothSurfaces
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#actualPetViewKeepsTheLookDuringScheduledSleep
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#climbingAndPlayingKeepTheSameDress
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#frontBowStaysOnTheSameSideWhenTurningInEitherDirection
+OK com.pixelpals.app.feature.home.GingerCoquetteIntegrationTest#allCareActionsUseTheEquippedStage
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#evolutionKeepsLookAcrossStagesAndOwnsItsSprites
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#changingLookPreservesMotionAndRestoresOriginalOnBothSurfaces
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#actualPetViewKeepsTheLookDuringScheduledSleep
+OK com.pixelpals.app.feature.home.CorgiExplorerIntegrationTest#allCareActionsUseTheEquippedStage
+Time: 38,578
+OK (23 tests)
