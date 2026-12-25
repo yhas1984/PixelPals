@@ -12,7 +12,7 @@ import com.pixelpals.app.R
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.feature.treasure.TreasureAlbumActivity
 import com.pixelpals.app.database.CompanionJournalEntity
-import com.pixelpals.app.core.review.PlayReviewLauncher
+import com.pixelpals.app.core.review.PendingReviewMomentStore
 import com.pixelpals.app.core.review.ReviewPromptInput
 import kotlinx.coroutines.*
 import java.time.Instant
@@ -32,6 +32,8 @@ class AdventuresFragment : Fragment() {
     private var rewardDialog: AlertDialog? = null
     private var rewardDialogShowing: Boolean = false
     private var viewDestroyed: Boolean = false
+    internal val readyForReview: Boolean
+        get() = isResumed && !viewDestroyed && !rewardDialogShowing && !model.busy.value && !model.error.value
     private val scenes: MutableList<HomeSceneView> = mutableListOf()
 
     private data class TravelRenderKey(
@@ -102,7 +104,7 @@ class AdventuresFragment : Fragment() {
         if (rewardDialogShowing) return
         while (!viewDestroyed && isAdded) {
             val moment: ReviewPromptInput = model.consumePendingReviewMoment() ?: break
-            PlayReviewLauncher(requireContext()).requestMoment(requireActivity(), moment, moment.petId)
+            PendingReviewMomentStore(requireContext()).record(moment.moment, moment.petId, moment.eventAt)
         }
     }
 

@@ -3,6 +3,7 @@ package com.pixelpals.app.core.review
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.google.android.gms.tasks.Task
@@ -10,11 +11,14 @@ import com.google.android.play.core.review.ReviewInfo
 import com.google.android.play.core.review.ReviewManager
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.pixelpals.app.BuildConfig
-import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 
 interface ReviewPromptStateStore {
     fun read(): ReviewPromptState
     fun recordRequest(at: Long, versionCode: Long)
+    fun reserve(at: Long, versionCode: Long) = recordRequest(at, versionCode)
+    fun confirmLaunch() {}
 
     /**
      * Devuelve el store al estado [state] anterior a una reserva que no llegó
@@ -25,10 +29,22 @@ interface ReviewPromptStateStore {
     fun restore(state: ReviewPromptState) {}
 }
 
-class SharedPreferencesReviewPromptStateStore(context: Context) : ReviewPromptStateStore {
-    private val preferences = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+class SharedPreferencesReviewPromptStateStore(context: Context, simulated: Boolean = false) : ReviewPromptStateStore {
+    private val preferences = context.applicationContext.getSharedPreferences(
+        if (simulated) "pixelpals_review_simulated" else PREFERENCES, Context.MODE_PRIVATE,
+    )
 
-    override fun read(): ReviewPromptState = ReviewPromptState(
+    // Do not spend a month of cooldown if Android kills us while Play prepares ReviewInfo.
+    // The launcher serializes reservations across activities and store instances.
+    override fun reserve(at: Long, versionCode: Long) {
+        reservations[preferences] = ReviewPromptState(at, versionCode, read().requestCount + 1)
+    }
+
+    override fun confirmLaunch() {
+        reservations.remove(preferences)?.let { recordRequest(it.lastRequestedAt, it.lastVersionCode) }
+    }
+
+    override fun read(): ReviewPromptState = reservations[preferences] ?: ReviewPromptState(
         lastRequestedAt = preferences.getLong(KEY_LAST_REQUESTED_AT, 0L),
         lastVersionCode = preferences.getLong(KEY_LAST_VERSION_CODE, 0L),
         requestCount = preferences.getInt(KEY_REQUEST_COUNT, 0),
@@ -46,6 +62,7 @@ class SharedPreferencesReviewPromptStateStore(context: Context) : ReviewPromptSt
 
     @Synchronized
     override fun restore(state: ReviewPromptState) {
+        if (reservations.remove(preferences) != null) return
         preferences.edit {
             putLong(KEY_LAST_REQUESTED_AT, state.lastRequestedAt)
             putLong(KEY_LAST_VERSION_CODE, state.lastVersionCode)
@@ -54,6 +71,7 @@ class SharedPreferencesReviewPromptStateStore(context: Context) : ReviewPromptSt
     }
 
     private companion object {
+        val reservations = java.util.concurrent.ConcurrentHashMap<SharedPreferences, ReviewPromptState>()
         const val PREFERENCES: String = "pixelpals_review_prompt"
         const val KEY_LAST_REQUESTED_AT: String = "last_requested_at"
         const val KEY_LAST_VERSION_CODE: String = "last_version_code"
@@ -66,8 +84,11 @@ class PendingReviewMomentStore(context: Context) {
 
     private val preferences = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
-    @Synchronized
-    fun record(moment: ReviewMoment, petId: String, eventAt: Long = System.currentTimeMillis()) {
+    fun record(moment: ReviewMoment, petId: String, eventAt: Long = System.currentTimeMillis()) = synchronized(lock) {
+        if (petId.isBlank() || eventAt <= 0L) return@synchronized
+        // A delayed expedition callback must not displace a more recent desktop event.
+        val current = preferences.getLong(KEY_EVENT_AT, 0L)
+        if (current > eventAt && current <= System.currentTimeMillis()) return@synchronized
         preferences.edit {
             putString(KEY_MOMENT, moment.name)
             putString(KEY_PET_ID, petId)
@@ -75,26 +96,31 @@ class PendingReviewMomentStore(context: Context) {
         }
     }
 
-    /** Reads without deleting: eligibility is checked before consuming. */
-    @Synchronized
-    fun peek(): PendingMoment? {
-        val moment: ReviewMoment = preferences.getString(KEY_MOMENT, null)
-            ?.let { value -> ReviewMoment.entries.firstOrNull { it.name == value } }
-            ?: return null
-        val petId: String = preferences.getString(KEY_PET_ID, null) ?: return null
-        val eventAt: Long = preferences.getLong(KEY_EVENT_AT, 0L)
-        return PendingMoment(moment, petId, eventAt)
+    fun peek(): PendingMoment? = synchronized(lock) {
+        val name = preferences.getString(KEY_MOMENT, null)
+        val moment = ReviewMoment.entries.firstOrNull { it.name == name } ?: return null
+        val petId = preferences.getString(KEY_PET_ID, null) ?: return null
+        PendingMoment(moment, petId, preferences.getLong(KEY_EVENT_AT, 0L))
     }
 
-    @Synchronized
-    fun clear() {
-        preferences.edit { clear() }
+    fun clear() = synchronized(lock) { preferences.edit { clear() } }
+
+    fun clearIfSame(expected: PendingMoment) = synchronized(lock) {
+        if (peek() == expected) clear()
     }
 
-    @Synchronized
-    fun consume(): PendingMoment? = peek()?.also { clear() }
+    fun consume(): PendingMoment? = synchronized(lock) { peek()?.also { clear() } }
+
+    internal fun observe(onRecorded: () -> Unit): () -> Unit {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_EVENT_AT && peek() != null) onRecorded()
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        return { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
 
     private companion object {
+        val lock = Any()
         const val PREFERENCES: String = "pixelpals_pending_review_moment"
         const val KEY_MOMENT: String = "moment"
         const val KEY_PET_ID: String = "pet_id"
@@ -125,8 +151,8 @@ class ReviewUsageStore(context: Context) : ReviewUsageSource {
 
     /** Call when the app comes to the foreground; gaps decide new sessions. */
     fun recordSession(now: Long = System.currentTimeMillis()): ReviewUsageState {
-        val next: ReviewUsageState =
-            ReviewUsageTracker.recordSession(current(), now, LocalDate.now().toEpochDay())
+        val day = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+        val next = ReviewUsageTracker.recordSession(current(), now, day)
         preferences.edit {
             putLong(KEY_FIRST_SESSION_AT, next.firstSessionAt)
             putLong(KEY_LAST_SESSION_AT, next.lastSessionAt)
@@ -164,7 +190,9 @@ enum class ReviewLaunchResult {
 
 /** Desenlace asíncrono del flujo de review solicitado a Play. */
 enum class ReviewLaunchOutcome {
-    /** Play confirmó la petición y el flujo se lanzó; el usuario decide si valora. */
+    DEFERRED,
+
+    /** La tarea terminó. Google no comunica si mostró la tarjeta o si hubo reseña. */
     SUCCEEDED,
 
     /** Play no pudo lanzar el flujo; la reserva se revirtió y el momento sigue pendiente. */
@@ -179,10 +207,10 @@ enum class ReviewLaunchOutcome {
  * para reintentarlo en un próximo primer plano.
  */
 object PendingReviewMomentPolicy {
-    const val LIFETIME_MS: Long = 24L * 60L * 60L * 1000L
+    const val LIFETIME_MS: Long = ReviewPromptPolicy.MOMENT_LIFETIME_MS
 
     fun isExpired(pending: PendingReviewMomentStore.PendingMoment, now: Long): Boolean =
-        now - pending.eventAt > LIFETIME_MS
+        pending.eventAt <= 0L || pending.eventAt > now || now - pending.eventAt > LIFETIME_MS
 
     /**
      * Un callback de éxito solo limpia el momento si sigue siendo el mismo que
@@ -204,6 +232,8 @@ class PlayReviewLauncher(
     private val manager: ReviewManager = ReviewManagerFactory.create(context.applicationContext),
     private val versionCode: Long = BuildConfig.VERSION_CODE.toLong(),
     private val clock: () -> Long = System::currentTimeMillis,
+    private val canPresent: () -> Boolean = { true },
+    private val onDecision: (ReviewDecision) -> Unit = {},
 ) {
     /**
      * Intenta lanzar el flujo oficial de review para [input].
@@ -228,6 +258,10 @@ class PlayReviewLauncher(
         input: ReviewPromptInput,
         onResult: ((ReviewLaunchOutcome) -> Unit)? = null,
     ): ReviewLaunchResult {
+        if (!canPresent()) {
+            onDecision(ReviewDecision.BLOCKED)
+            return ReviewLaunchResult.SKIPPED
+        }
         val now: Long = clock()
         val usage: ReviewUsageState = usageStore.current()
         // Callers pass what they know (adoption date, bond); usage counters
@@ -244,10 +278,12 @@ class PlayReviewLauncher(
         // las instancias del launcher en el proceso.
         val previous: ReviewPromptState? = synchronized(launchLock) {
             val current: ReviewPromptState = stateStore.read()
-            if (!policy.isEligible(enriched, current, now, versionCode)) {
+            val decision = policy.evaluate(enriched, current, now)
+            onDecision(decision)
+            if (decision != ReviewDecision.READY) {
                 null
             } else {
-                stateStore.recordRequest(now, versionCode)
+                stateStore.reserve(now, versionCode)
                 current
             }
         }
@@ -266,6 +302,13 @@ class PlayReviewLauncher(
                 onResult?.invoke(ReviewLaunchOutcome.FAILED)
                 return@addOnCompleteListener
             }
+            // ReviewInfo can arrive after a pause, a dialog or a change of destination.
+            if (!canPresent()) {
+                rollback(previous)
+                onDecision(ReviewDecision.BLOCKED)
+                onResult?.invoke(ReviewLaunchOutcome.DEFERRED)
+                return@addOnCompleteListener
+            }
             val launch: Task<Void> = try {
                 manager.launchReviewFlow(activity, completed.result)
             } catch (_: Exception) {
@@ -273,6 +316,7 @@ class PlayReviewLauncher(
                 onResult?.invoke(ReviewLaunchOutcome.FAILED)
                 return@addOnCompleteListener
             }
+            synchronized(launchLock) { stateStore.confirmLaunch() }
             // El flujo solo se da por lanzado cuando Play completa la tarea.
             // No se ramifica por si el usuario valora o no: eso no lo reporta Play.
             launch.addOnCompleteListener { finished ->
@@ -296,11 +340,9 @@ class PlayReviewLauncher(
         if (petId.isBlank()) return maybeLaunch(activity, input)
         val store = PendingReviewMomentStore(activity)
         store.record(input.moment, petId, input.eventAt)
-        val recorded: PendingReviewMomentStore.PendingMoment? = store.peek()
+        val recorded = PendingReviewMomentStore.PendingMoment(input.moment, petId, input.eventAt)
         return maybeLaunch(activity, input) { outcome ->
-            if (recorded != null && PendingReviewMomentPolicy.shouldClearOnOutcome(outcome, recorded, store.peek())) {
-                store.clear()
-            }
+            if (outcome == ReviewLaunchOutcome.SUCCEEDED) store.clearIfSame(recorded)
         }
     }
 
@@ -316,16 +358,13 @@ class PlayReviewLauncher(
          */
         private val launchLock: Any = Any()
 
-        fun openStoreListing(context: Context) {
-            val packageName: String = context.packageName.removeSuffix(".debug")
-            val marketIntent = Intent(Intent.ACTION_VIEW, "market://details?id=$packageName".toUri())
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            runCatching { context.startActivity(marketIntent) }.onFailure {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$packageName".toUri())
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
+        fun openStoreListing(context: Context): Boolean {
+            val packageName = if (BuildConfig.DEBUG) "com.pixelpals.app" else context.packageName
+            fun open(uri: String): Boolean = runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.isSuccess
+            return open("market://details?id=$packageName") ||
+                open("https://play.google.com/store/apps/details?id=$packageName")
         }
     }
 }

@@ -102,32 +102,54 @@ class ReviewPromptPolicyTest {
     }
 
     @Test
-    fun repeatWaitsNinetyDays() {
+    fun repeatWaitsThirtyDays() {
         val tooSoon = ReviewPromptState(
-            lastRequestedAt = now - TimeUnit.DAYS.toMillis(89),
+            lastRequestedAt = now - TimeUnit.DAYS.toMillis(29),
             lastVersionCode = 23,
             requestCount = 1,
         )
-        val ready = tooSoon.copy(lastRequestedAt = now - TimeUnit.DAYS.toMillis(90))
+        val ready = tooSoon.copy(lastRequestedAt = now - TimeUnit.DAYS.toMillis(30))
         assertFalse(policy.isEligible(input(), tooSoon, now, 24))
         assertTrue(policy.isEligible(input(), ready, now, 24))
     }
 
     @Test
-    fun stopsAfterTwoRequests() {
+    fun stopsAfterThreeRequests() {
         val state = ReviewPromptState(
             lastRequestedAt = now - TimeUnit.DAYS.toMillis(200),
             lastVersionCode = 20,
-            requestCount = 2,
+            requestCount = 3,
         )
+        assertTrue(policy.isEligible(input(), state.copy(requestCount = 2), now, 24))
         assertFalse(policy.isEligible(input(), state, now, 24))
+    }
+
+    @Test
+    fun diagnosticAndEligibilityAgreeAtTheBoundaries() {
+        val state = ReviewPromptState(now - ReviewPromptPolicy.REPEAT_DELAY_MS, 24, 1)
+        val valid = input(eventAt = now - TimeUnit.HOURS.toMillis(72))
+        assertEquals(ReviewDecision.READY, policy.evaluate(valid, state, now))
+        assertEquals(ReviewDecision.COOLDOWN, policy.evaluate(valid, state, now - 1))
+        assertEquals(ReviewDecision.EXPIRED, policy.evaluate(valid, state, now + 1))
+        assertEquals(ReviewDecision.LIMIT, policy.evaluate(valid, state.copy(requestCount = 3), now))
+        assertEquals(ReviewDecision.BOND, policy.evaluate(valid.copy(bond = 7), state, now))
+        assertEquals(ReviewDecision.INVALID_TIME, policy.evaluate(valid.copy(eventAt = now + 1), state, now))
+    }
+
+    @Test
+    fun aCompletedCareProducesJustOneMoment() {
+        assertEquals(ReviewMoment.MEMORY_UNLOCKED, completedCareMoment(11, 12, true, true, true))
+        assertEquals(ReviewMoment.SHARED_RITUAL, completedCareMoment(11, 12, false, true, true))
+        assertEquals(ReviewMoment.BOND_MILESTONE, completedCareMoment(11, 12, false, false, true))
+        assertEquals(ReviewMoment.CARE_STREAK, completedCareMoment(10, 11, false, false, true))
+        assertEquals(ReviewMoment.CARE_COMPLETED, completedCareMoment(10, 11, false, false, false))
     }
 
     @Test
     fun stalePositiveMomentIsIgnored() {
         assertFalse(
             policy.isEligible(
-                input(eventAt = now - TimeUnit.HOURS.toMillis(25)),
+                input(eventAt = now - TimeUnit.HOURS.toMillis(73)),
                 ReviewPromptState(),
                 now,
                 24,

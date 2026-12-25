@@ -1,0 +1,29 @@
+<resources>
+    <string name="review_title">Review diagnostics</string>
+    <string name="review_simulated">Debug simulation · No reviews are sent.</string>
+    <string name="review_counts">%1$d sessions · %2$d days · %3$d/%4$d attempts</string>
+    <string name="review_empty">No pending moment.</string>
+    <string name="review_pending">A recent achievement is pending.</string>
+    <string name="review_check">Last check · %1$s</string>
+    <string name="review_unchecked">No checks recorded yet.</string>
+    <string name="review_blocked">Waiting for a free screen or pet data.</string>
+    <string name="review_new">Less than 12 hours of use.</string>
+    <string name="review_sessions">At least 3 sessions are required.</string>
+    <string name="review_days">Use the app on at least 2 different days.</string>
+    <string name="review_bond">The pet needs 8 bond points.</string>
+    <string name="review_invalid">Invalid moment or date.</string>
+    <string name="review_expired">The moment expired after 72 hours.</string>
+    <string name="review_streak">The care streak was interrupted.</string>
+    <string name="review_limit">Local attempt limit reached.</string>
+    <string name="review_cooldown">Waiting between attempts.</string>
+    <string name="review_ready">Local criteria met.</string>
+    <string name="review_done">Request completed · %1$s</string>
+    <string name="review_failed">Request failed · %1$s</string>
+    <string name="review_prior">Previous attempt · %1$s</string>
+    <string name="review_next">Next attempt possible from %1$s.</string>
+    <string name="review_disclaimer">Google Play decides whether to show the form. It does not report whether you saw it or submitted a review.</string>
+    <string name="review_simulate">Simulate API</string>
+    <string name="review_sim_ok">Simulation complete. No review was sent.</string>
+    <string name="review_sim_error">Simulation failed.</string>
+    <string name="review_listing_unavailable">Could not open PixelPals on Google Play.</string>
+</resources>

@@ -1,0 +1,29 @@
+<resources>
+    <string name="review_title">Diagnóstico de valoraciones</string>
+    <string name="review_simulated">Simulación debug · No se envían reseñas.</string>
+    <string name="review_counts">%1$d sesiones · %2$d días · %3$d/%4$d intentos</string>
+    <string name="review_empty">Sin momentos pendientes.</string>
+    <string name="review_pending">Hay un logro pendiente.</string>
+    <string name="review_check">Última comprobación · %1$s</string>
+    <string name="review_unchecked">Aún no hay comprobaciones registradas.</string>
+    <string name="review_blocked">En espera de una pantalla libre o de los datos de la mascota.</string>
+    <string name="review_new">Han pasado menos de 12 horas desde el primer uso.</string>
+    <string name="review_sessions">Hacen falta 3 sesiones.</string>
+    <string name="review_days">Se requieren 2 días distintos de uso.</string>
+    <string name="review_bond">La mascota necesita 8 puntos de vínculo.</string>
+    <string name="review_invalid">El momento o la fecha no son válidos.</string>
+    <string name="review_expired">El momento caducó al pasar 72 horas.</string>
+    <string name="review_streak">Se interrumpió la racha de cuidados.</string>
+    <string name="review_limit">Se alcanzó el límite local de intentos.</string>
+    <string name="review_cooldown">En pausa entre intentos.</string>
+    <string name="review_ready">Se cumplieron los requisitos locales.</string>
+    <string name="review_done">Solicitud completada · %1$s</string>
+    <string name="review_failed">Solicitud fallida · %1$s</string>
+    <string name="review_prior">Intento anterior · %1$s</string>
+    <string name="review_next">Próximo intento posible a partir del %1$s.</string>
+    <string name="review_disclaimer">Google Play decide si muestra el formulario. No informa si lo viste o si enviaste una reseña.</string>
+    <string name="review_simulate">Simular API</string>
+    <string name="review_sim_ok">Simulación completada sin enviar reseñas.</string>
+    <string name="review_sim_error">Falló la simulación.</string>
+    <string name="review_listing_unavailable">No se pudo abrir la ficha de PixelPals en Google Play.</string>
+</resources>

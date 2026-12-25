@@ -41,10 +41,40 @@ class PendingReviewMomentStoreTest {
     }
 
     @Test
+    fun anOlderExpeditionCannotOverwriteNewerCare() {
+        val store = PendingReviewMomentStore(InstrumentationRegistry.getInstrumentation().targetContext)
+        val now = System.currentTimeMillis()
+        store.clear()
+        try {
+            store.record(ReviewMoment.CARE_COMPLETED, "corgi", now)
+            store.record(ReviewMoment.EXPEDITION_REWARD, "lumi", now - 1_000L)
+            assertEquals(ReviewMoment.CARE_COMPLETED, store.peek()?.moment)
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
+    fun oldCallbackCannotClearAnotherHostsMoment() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val first = PendingReviewMomentStore(context)
+        val second = PendingReviewMomentStore(context)
+        try {
+            first.record(ReviewMoment.EVOLUTION, "lumi", eventAt)
+            val launched = requireNotNull(first.peek())
+            second.record(ReviewMoment.SHARED_RITUAL, "corgi", eventAt + 1)
+            first.clearIfSame(launched)
+            assertEquals(ReviewMoment.SHARED_RITUAL, first.peek()?.moment)
+        } finally {
+            first.clear()
+        }
+    }
+
+    @Test
     fun pendingMomentIsOnlyClearedAfterSuccessOrExpiry() {
         val pending = PendingReviewMomentStore.PendingMoment(ReviewMoment.EXPEDITION_REWARD, "corgi", eventAt)
-        assertFalse(PendingReviewMomentPolicy.isExpired(pending, eventAt + TimeUnit.HOURS.toMillis(23)))
-        assertTrue(PendingReviewMomentPolicy.isExpired(pending, eventAt + TimeUnit.HOURS.toMillis(25)))
+        assertFalse(PendingReviewMomentPolicy.isExpired(pending, eventAt + TimeUnit.HOURS.toMillis(72)))
+        assertTrue(PendingReviewMomentPolicy.isExpired(pending, eventAt + TimeUnit.HOURS.toMillis(73)))
         assertFalse(
             "Un fallo de Play no debe consumir el momento pendiente",
             PendingReviewMomentPolicy.shouldClearOnOutcome(ReviewLaunchOutcome.FAILED, pending, pending),

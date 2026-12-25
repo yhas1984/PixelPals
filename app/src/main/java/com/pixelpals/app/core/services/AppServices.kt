@@ -2,6 +2,8 @@ package com.pixelpals.app.core.services
 
 import android.content.Context
 import com.pixelpals.app.BuildConfig
+import com.pixelpals.app.core.review.PendingReviewMomentStore
+import com.pixelpals.app.core.review.completedCareMoment
 import com.pixelpals.app.core.analytics.NoOpAnalyticsTracker
 import com.pixelpals.app.core.analytics.AnalyticsTracker
 import com.pixelpals.app.core.analytics.LogcatAnalyticsTracker
@@ -44,8 +46,23 @@ object AppServices {
                 val result: CareSceneResult = repository(appContext).completeCareScene(request.pet, request.action)
                 if (result is CareSceneResult.Completed) {
                     // Ancillary work cannot turn an already committed action into a retryable error.
+                    val preferences = CompanionPreferences(appContext)
+                    val habits = preferences.habits(request.pet)
+                    val answeredRitual = runCatching {
+                        val previous = habits.lastResponse()
+                        preferences.responses(request.pet).completed(request, result)
+                        habits.lastResponse() > previous
+                    }.getOrDefault(false)
                     runCatching {
-                        CompanionPreferences(appContext).responses(request.pet).completed(request, result)
+                        val before = result.before
+                        val after = result.after
+                        val moment = completedCareMoment(
+                            before.bond, after.bond,
+                            unlockedMemory = after.memoriesUnlocked > before.memoriesUnlocked,
+                            answeredRitual = answeredRitual,
+                            reachedStreak = before.careStreakDays < 3 && after.careStreakDays >= 3,
+                        )
+                        PendingReviewMomentStore(appContext).record(moment, after.petId)
                     }
                     runCatching {
                         PetCareNotificationManager.cancel(appContext)

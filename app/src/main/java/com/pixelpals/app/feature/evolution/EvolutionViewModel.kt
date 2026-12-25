@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.evolution
 
+import com.pixelpals.app.core.review.PendingReviewMomentStore
+import com.pixelpals.app.core.review.ReviewMoment
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -129,6 +131,9 @@ class EvolutionViewModel(application: Application) : AndroidViewModel(applicatio
             }
             when (result) {
                 is EvolutionResult.Evolved, is EvolutionResult.AlreadyAdult -> {
+                    if (result is EvolutionResult.Evolved) {
+                        PendingReviewMomentStore(app).record(ReviewMoment.EVOLUTION, currentPet.name.lowercase())
+                    }
                     // The Activity is foreground here, so the overlay is already hidden and is
                     // recreated with ADULT art before the app can return to background.
                     runCatching { PetService.requestOverlayReload(app) }

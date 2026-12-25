@@ -57,6 +57,11 @@ class AppOpenAdController private constructor(context: Context) {
         consentManager.addListener(consentListener)
     }
 
+    private var reviewPauseUntil = 0L
+    internal val blocksReview: Boolean
+        get() = launchWindowOpen || isShowing || consentManager.isGatheringConsent ||
+            android.os.SystemClock.elapsedRealtime() < reviewPauseUntil
+
     val isShowingAd: Boolean
         get() = isShowing
 
@@ -249,6 +254,8 @@ class AppOpenAdController private constructor(context: Context) {
         closeLaunchWindow()
         appOpenAd.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
+                // Avoid a second modal immediately after the app-open ad.
+                reviewPauseUntil = android.os.SystemClock.elapsedRealtime() + 30_000L
                 isShowing = false
                 Log.d(TAG, "App Open dismissed")
             }

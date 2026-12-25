@@ -15,19 +15,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.pixelpals.app.core.ads.AppOpenAdController
 import com.pixelpals.app.core.domain.PetType
-import com.pixelpals.app.core.review.PendingReviewMomentPolicy
-import com.pixelpals.app.core.review.PendingReviewMomentStore
-import com.pixelpals.app.core.review.PlayReviewLauncher
-import com.pixelpals.app.core.review.ReviewLaunchOutcome
-import com.pixelpals.app.core.review.ReviewPromptInput
-import com.pixelpals.app.core.review.ReviewUsageStore
-import com.pixelpals.app.core.services.AppServices
+import com.pixelpals.app.core.review.ReviewCoordinator
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.databinding.ActivityRootBinding
+import com.pixelpals.app.feature.home.AdventuresFragment
 import com.pixelpals.app.feature.store.StoreFragment
 import com.pixelpals.app.navigation.PixelPalsDestination
 import com.pixelpals.app.navigation.RootDestinationReducer
@@ -35,7 +29,6 @@ import com.pixelpals.app.navigation.RootNavigationController
 import com.pixelpals.app.navigation.RootNavigator
 import com.pixelpals.app.navigation.StoreSection
 import com.pixelpals.app.status.CareAction
-import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity(), RootNavigator {
     companion object {
@@ -91,6 +84,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         navigationController = RootNavigationController(supportFragmentManager, R.id.rootContent)
         configureBottomNavigation()
         configureBackNavigation()
+        lifecycle.addObserver(reviews)
         val requestedDestination: PixelPalsDestination = RootDestinationReducer.restore(
             savedInstanceState?.getString(STATE_DESTINATION),
             intent.getStringExtra(EXTRA_DESTINATION),
@@ -124,10 +118,24 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         home?.openCareFromDeepLink(petId, action)
     }
 
-    override fun onResume() {
-        super.onResume()
-        ReviewUsageStore(this).recordSession()
-        consumePendingReviewMoment()
+    private val reviews by lazy {
+        ReviewCoordinator(this) {
+            val current = currentDestination
+            !appOpenAdController.blocksReview && when (current) {
+                PixelPalsDestination.HOME ->
+                    (supportFragmentManager.findFragmentByTag(current.fragmentTag) as? HomeFragment)?.readyForReview == true
+                PixelPalsDestination.ADVENTURES ->
+                    (supportFragmentManager.findFragmentByTag(current.fragmentTag) as? AdventuresFragment)?.readyForReview == true
+                else -> false
+            }
+        }
+    }
+
+    internal fun scheduleReview() = reviews.schedule()
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) scheduleReview()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -162,6 +170,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
             isAnimated = isAnimated && com.pixelpals.app.feature.home.UiMotion.enabled(this),
         )
         currentDestination = destination
+        scheduleReview()
         bottomNavigation.menu.findItem(destination.menuId).isChecked = true
         if (target is StoreFragment && storeSection != null) {
             target.selectSection(storeSection)
@@ -210,42 +219,6 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         val lastExit = manager.getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull()
         if (lastExit?.reason == ApplicationExitInfo.REASON_USER_REQUESTED && lastExit.timestamp >= enabledAt) {
             store.setPetEnabled(false)
-        }
-    }
-
-    private fun consumePendingReviewMoment() {
-        val store = PendingReviewMomentStore(this)
-        // Peek first: deleting before the eligibility check used to throw
-        // away moments from users who were not eligible yet that day.
-        val pending = store.peek() ?: return
-        if (PendingReviewMomentPolicy.isExpired(pending, System.currentTimeMillis())) {
-            store.clear()
-            return
-        }
-        val pet: PetType = PetType.entries.firstOrNull { it.name.lowercase() == pending.petId } ?: return
-        lifecycleScope.launch {
-            val home = AppServices.companions(this@MainActivity).dao.getHome(pending.petId) ?: return@launch
-            val status = AppServices.repository(this@MainActivity).getStatusSnapshot(pet)
-            PlayReviewLauncher(this@MainActivity).maybeLaunch(
-                this@MainActivity,
-                ReviewPromptInput(
-                    moment = pending.moment,
-                    firstSeenAt = home.adoptedAt,
-                    bond = status.bond,
-                    careStreakDays = status.careStreakDays,
-                    eventAt = pending.eventAt,
-                ),
-            ) { outcome: ReviewLaunchOutcome ->
-                // El pendiente solo se consume cuando Play confirma que el
-                // flujo se lanzó. Si falla (sin Play/red) la reserva se revierte
-                // y el momento se conserva hasta caducar para reintentarlo en
-                // el próximo primer plano; pedir el flujo (STARTED) tampoco
-                // borra nada todavía. Solo se borra si sigue siendo el mismo
-                // momento que se lanzó (no uno más nuevo grabado entretanto).
-                if (PendingReviewMomentPolicy.shouldClearOnOutcome(outcome, pending, store.peek())) {
-                    store.clear()
-                }
-            }
         }
     }
 

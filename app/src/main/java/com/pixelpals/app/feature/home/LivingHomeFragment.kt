@@ -24,10 +24,8 @@ import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.stage.GrowthFeature
 import com.pixelpals.app.core.stage.GrowthRules
 import com.pixelpals.app.core.stage.BabyPackGuard
-import com.pixelpals.app.core.review.PlayReviewLauncher
+import com.pixelpals.app.core.review.PendingReviewMomentStore
 import com.pixelpals.app.core.review.ReviewMoment
-import com.pixelpals.app.core.review.BondMilestones
-import com.pixelpals.app.core.review.ReviewPromptInput
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.repository.PetProgress
@@ -92,6 +90,9 @@ open class LivingHomeFragment : Fragment() {
     private var debugStageSwitch: SwitchCompat? = null
     private var pendingCareObject: String? = null
     private var isCareOpen: Boolean = false
+    internal val readyForReview: Boolean
+        get() = isResumed && !isCareOpen && errorText?.visibility != View.VISIBLE && scene?.isEditing == false && scene?.isPetLoaded == true &&
+            introductionDialog?.isShowing != true && firstHomeGuide?.visibility != View.VISIBLE
     private var desktopPermissionJob: Job? = null
     private val desktopPermissionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         desktopPermissionJob?.cancel()
@@ -216,6 +217,7 @@ open class LivingHomeFragment : Fragment() {
             view.onPet = { openCare(CareSceneAction.PET) }
             view.onVisitBlocked = { reason -> showVisitNotice(view, reason) }
             view.onEditingChanged = { editing ->
+                if (!editing) (activity as? com.pixelpals.app.MainActivity)?.scheduleReview()
                 if (editing) dismissVisitNotice()
                 finishDecorating.isEnabled = editing && isResumed
                 if (editing) webFeeding?.cancel()
@@ -256,7 +258,7 @@ open class LivingHomeFragment : Fragment() {
                 val pet: PetType = view.pet
                 if (pet == model.pet.value) model.perform {
                     if (model.repository.place(pet, id, x, y)) {
-                        offerReviewAfterDecorating()
+                        PendingReviewMomentStore(context).record(ReviewMoment.HOME_DECORATED, pet.name.lowercase())
                         refreshDecorationTray()
                         updateDecorationHint(null)
                     } else {
@@ -402,26 +404,7 @@ open class LivingHomeFragment : Fragment() {
                     recordCompletedCare()
                     CompanionPreferences(requireContext()).completeFirstHomeCare((careModel?.pet ?: model.pet.value).name.lowercase())
                     renderFirstHomeGuide(lastWorld.home, scene?.isTravelling == true)
-                    // Reminder offer first; review never stacks on top of it.
-                    val reminderOffered: Boolean = offerReminderOptInAfterCare()
-                    if (!reminderOffered) lastWorld.home?.let { home ->
-                        val moment: ReviewMoment = if (BondMilestones.crossed(result.before.bond, result.after.bond)) {
-                            ReviewMoment.BOND_MILESTONE
-                        } else {
-                            ReviewMoment.CARE_COMPLETED
-                        }
-                        PlayReviewLauncher(requireContext()).requestMoment(
-                            requireActivity(),
-                            ReviewPromptInput(
-                                moment = moment,
-                                firstSeenAt = home.adoptedAt,
-                                bond = result.after.bond,
-                                careStreakDays = result.after.careStreakDays,
-                                eventAt = System.currentTimeMillis(),
-                            ),
-                            (careModel?.pet ?: model.pet.value).name.lowercase(),
-                        )
-                    }
+                    offerReminderOptInAfterCare()
                 }
                 val objectId = pendingCareObject
                 pendingCareObject = null
@@ -485,23 +468,6 @@ open class LivingHomeFragment : Fragment() {
             }
             .show()
         return true
-    }
-
-    private fun offerReviewAfterDecorating() {
-        val home = lastWorld.home ?: return
-        val status = model.status.value ?: return
-        if (!isAdded) return
-        PlayReviewLauncher(requireContext()).requestMoment(
-            requireActivity(),
-            ReviewPromptInput(
-                moment = ReviewMoment.HOME_DECORATED,
-                firstSeenAt = home.adoptedAt,
-                bond = status.bond,
-                careStreakDays = status.careStreakDays,
-                eventAt = System.currentTimeMillis(),
-            ),
-            model.pet.value.name.lowercase(),
-        )
     }
 
     private val unlockReceiver = object : android.content.BroadcastReceiver() {
@@ -1021,6 +987,7 @@ open class LivingHomeFragment : Fragment() {
         val returning = isCareOpen && isResumed
         pendingCareObject = null
         isCareOpen = false
+        if (returning) (activity as? com.pixelpals.app.MainActivity)?.scheduleReview()
         UiMotion.finish(panel)
         panel?.pausePresentation()
         panel?.visibility = View.GONE
