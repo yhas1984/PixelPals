@@ -18,6 +18,8 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.PatitoSailor
+import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.feature.overlay.behavior.BloopBehavior
 import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
@@ -36,10 +38,16 @@ import org.junit.Test
 
 /** Sample only our hardware-accelerated window. Never copy the wallpaper or the launcher. */
 @SdkSuppress(minSdkVersion = 29)
-class SailorLauncherTest {
+class SailorLauncherTest : LauncherLookTest(PetLook.SAILOR)
+
+@SdkSuppress(minSdkVersion = 29)
+class BloopLauncherTest : LauncherLookTest(PetLook.ILLUSIONIST)
+
+abstract class LauncherLookTest(private val look: PetLook) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
-    private val pet = PetType.PATITO
+    private val pet = look.pet
+    private val bloop = look == PetLook.ILLUSIONIST
     private val dir = File(context.cacheDir, "wardrobe")
     private val animating = PetView::class.java.getDeclaredField("isAnimating").apply { isAccessible = true }
     private val sheet = BaseBehavior::class.java.getDeclaredField("spriteSheetBitmap").apply { isAccessible = true }
@@ -67,12 +75,13 @@ class SailorLauncherTest {
     }
 
     @Test fun compareOnLauncher(): Unit = runBlocking {
-        assumeTrue(context.packageName == "com.pixelpals.app.backupqamarino7")
+        val expected = if (bloop) "backupqailusion7" else "backupqamarino7"
+        assumeTrue(context.packageName == "com.pixelpals.app.$expected")
         check(Settings.canDrawOverlays(context) && !PetService.isRunning)
-        check(AppServices.repository(context).isCosmeticOwned(PetLook.SAILOR.product))
+        check(AppServices.repository(context).isCosmeticOwned(look.product))
         val growth = PetGrowthStore(context)
         val originalStage = growth.stageOf(pet)
-        val originalLook = PetLook.SAILOR.equipped()
+        val originalLook = look.equipped()
         CompanionPreferences(context).apply {
             hasSeenIntroduction = true
             reducedMotion = false
@@ -82,26 +91,32 @@ class SailorLauncherTest {
         val report = SailorMemoryReport(File(dir, "desktop.csv"))
         timeline.writeText("stage,pass,look,frame,x,y,width,height,left,top,right,bottom,lift,launcher\n")
         try {
-            for (pass in 1..3) for (stage in PetStage.entries) {
+            for (pass in 1..(if (bloop) 6 else 3)) for (stage in PetStage.entries) {
                 check(growth.debugSetStage(pet, stage))
-                for (wearing in listOf(pass == 2, pass != 2)) {
-                    val key = "${stage.id},$pass," + if (wearing) "sailor" else "original"
+                for (wearing in listOf(pass % 2 == 0, pass % 2 != 0)) {
+                    val key = "${stage.id},$pass," + if (wearing) look.name.lowercase() else "original"
                     try {
-                        val view = activate(stage, wearing, pass == 3)
+                        val view = activate(stage, wearing, pass >= 3)
                         withContext(Dispatchers.Main) {
                             await("visible $key") { !PetService.isOwnAppForeground && view.isShown && animating.getBoolean(view) }
                             check(view.petType == pet && view.petStage == stage)
                             check((view.layoutParams as WindowManager.LayoutParams).type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-                            val actor = view.awaitInstinctActor() as DuckBehavior
-                            val path = (spec.get(actor) as PetAtlasSpec).atlasPath
-                            check(PatitoSailor.owns(path) == wearing) { "$key $path" }
+                            val actor = view.awaitInstinctActor()
+                            val path = (spec.get(actor) as? PetAtlasSpec)?.atlasPath
+                            if (bloop) {
+                                check(actor is BloopBehavior)
+                                check(if (wearing) path == BloopIllusionist.folder(stage) + "/ilusionista_motion_v2.webp"
+                                    else path == null) { "$key $path" }
+                            } else check(actor is DuckBehavior && PatitoSailor.owns(path) == wearing)
                             assertLauncher()
                             report.record(view, key) {
                                 check(windows().single() === view && animating.getBoolean(view))
-                                val bitmap = sheet.get(actor) as Bitmap
-                                val side = if (!wearing) 1024 else if (stage == PetStage.BABY) 768 else 896
-                                check(!bitmap.isRecycled && bitmap.width == side && bitmap.height == side)
-                                bitmap.allocationByteCount
+                                if (bloop) bloopBytes(actor, wearing, stage) else {
+                                    val bitmap = sheet.get(actor) as Bitmap
+                                    val side = if (!wearing) 1024 else if (stage == PetStage.BABY) 768 else 896
+                                    check(!bitmap.isRecycled && bitmap.width == side && bitmap.height == side)
+                                    bitmap.allocationByteCount
+                                }
                             }
                             capture(view, actor, key, pass == 1)
                             assertLauncher()
@@ -116,12 +131,27 @@ class SailorLauncherTest {
             }
         } finally {
             growth.debugSetStage(pet, originalStage)
-            AppServices.repository(context).equipLook(pet, PetLook.SAILOR, originalLook)
+            AppServices.repository(context).equipLook(pet, look, originalLook)
         }
     }
 
+    private fun bloopBytes(actor: BaseBehavior, wearing: Boolean, stage: PetStage): Int {
+        val frames = BaseBehavior::class.java.getDeclaredField("frames").apply { isAccessible = true }
+        val loose = (frames.get(actor) as List<*>).filterIsInstance<Bitmap>()
+        val atlas = sheet.get(actor) as Bitmap?
+        if (!wearing) {
+            check(atlas == null && loose.size == 8 && loose.none { it.isRecycled })
+            // The original adult reuses its idle image for disappearance.
+            return loose.distinct().sumOf { it.allocationByteCount }
+        }
+        check(loose.isEmpty() && atlas != null && !atlas.isRecycled)
+        val cell = atlas.width / 4
+        check(cell in 64..(if (stage == PetStage.BABY) 176 else 192) && atlas.height == cell * 3)
+        return atlas.allocationByteCount
+    }
+
     private suspend fun activate(stage: PetStage, wearing: Boolean, reload: Boolean): PetView {
-        AppServices.repository(context).equipLook(pet, PetLook.SAILOR, wearing xor reload)
+        AppServices.repository(context).equipLook(pet, look, wearing xor reload)
         ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
             scenario.onActivity { PetService.requestPetChange(it, pet) }
             return withContext(Dispatchers.Main) {
@@ -143,7 +173,7 @@ class SailorLauncherTest {
         }
     }
 
-    private suspend fun capture(view: PetView, actor: DuckBehavior, key: String, flight: Boolean) {
+    private suspend fun capture(view: PetView, actor: BaseBehavior, key: String, flight: Boolean) {
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val pixels = IntArray(view.width * view.height)
@@ -177,6 +207,27 @@ class SailorLauncherTest {
             check(right > left && bottom > top && minOf(left, top, w-1-right, h-1-bottom) > 0) { "$key $index edges" }
         }
         try {
+            if (actor is BloopBehavior) {
+                actor.cancelInstinct()
+                sample()
+                if (!flight) return
+                // Inspect the sleep cell in the live window without changing the rest schedule.
+                val previous = view.currentFrame
+                try {
+                    view.currentFrame = 7
+                    sample()
+                } finally { view.currentFrame = previous }
+                // Trigger the normal sequence and let the real frame clock advance it.
+                actor.javaClass.getDeclaredMethod("startPeek").apply { isAccessible = true }.invoke(actor)
+                var hidden = false
+                await("prank $key") {
+                    if (view.currentFrame == 6 && view.animAlpha == 0f) hidden = true
+                    if (view.animAlpha > .65f) sample()
+                    hidden && seen.containsAll(listOf(0, 1, 6, 2, 3, 5))
+                }
+                return
+            }
+            check(actor is DuckBehavior)
             sample()
             if (!flight) return
             actor.cancelInstinct()

@@ -1,4 +1,12 @@
 <resources>
+    <string name="illusionist_title">Illusionist Bloop</string>
+    <string name="illusionist_description">A gold-trimmed top hat, a red bow tie and a violet cape.</string>
+    <string name="illusionist_look">Illusionist</string>
+    <string name="illusionist_both">One purchase covers baby and adult Bloop.</string>
+    <string name="illusionist_hover">Float</string>
+    <string name="illusionist_heart">Love</string>
+    <string name="illusionist_magic">Magic</string>
+    <string name="illusionist_sleep">Sleep</string>
     <string name="sailor_title">Sailor Patito</string>
     <string name="sailor_description">A sailor cap, striped shirt and red neckerchief.</string>
     <string name="sailor_look">Sailor</string>

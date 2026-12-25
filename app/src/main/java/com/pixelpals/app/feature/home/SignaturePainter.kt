@@ -97,7 +97,7 @@ internal class SignaturePainter {
             }
             PetType.TARO -> water(c, v)
             PetType.ANGEL -> harp(c, t, strength)
-            PetType.BLOOP -> wisp(c, t, strength)
+            PetType.BLOOP -> wisp(c, t, strength, v.illusionist)
             PetType.TELA -> weave(c, v)
             PetType.GINGER -> Unit
         }
@@ -190,13 +190,23 @@ internal class SignaturePainter {
         }
     }
 
-    private fun wisp(c: Canvas, t: Float, strength: Float) {
-        val x: Float = 96f + 58f * strength
+    private fun wisp(c: Canvas, t: Float, strength: Float, illusionist: Boolean) {
+        val x: Float = 96f + (if (illusionist) -43f else 58f) * strength
         val y: Float = 115f - 143f * strength
         glow(c, 96f, 115f, 0xffb1fbff.toInt(), strength)
         tint(0xffdcffff.toInt(), strength)
         c.drawCircle(x, y, 13f, paint)
         c.drawCircle(x - 19f, y + 19f + sin(15f * t) * 8f, 5f, paint)
+        if (!illusionist) return
+        tint(0xffffd66b.toInt(), strength)
+        repeat(3) { i ->
+            val a: Float = 7f * t + i * 2f * PI.toFloat() / 3f
+            val sx: Float = x + 26f * cos(a)
+            val sy: Float = y + 22f * sin(a)
+            val r: Float = 6f * strength
+            c.drawOval(sx - r, sy - r * .27f, sx + r, sy + r * .27f, paint)
+            c.drawOval(sx - r * .27f, sy - r, sx + r * .27f, sy + r, paint)
+        }
     }
 
     private fun weave(c: Canvas, v: SignatureVisit) {

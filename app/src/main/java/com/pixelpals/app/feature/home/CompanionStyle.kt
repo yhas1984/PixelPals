@@ -1,6 +1,10 @@
 package com.pixelpals.app.feature.home
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -68,7 +72,24 @@ internal class CompanionStyle(context: Context, private val pet: PetType, privat
 }
 
 internal class HomeIdentity(context: Context) : LinearLayout(context) {
-    private val portrait: ImageView = ImageView(context)
+    private val portrait: ImageView = object : ImageView(context) {
+        private val paint: Paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        private val source: Rect = Rect()
+        private val destination: Rect = Rect()
+        override fun onDraw(canvas: Canvas): Unit {
+            val sheet: Bitmap = illusionSheet ?: return super.onDraw(canvas)
+            val side: Int = sheet.width / 4
+            source.set(0, 0, side, side)
+            destination.set(paddingLeft, paddingTop, width - paddingRight, height - paddingBottom)
+            canvas.drawBitmap(sheet, source, destination, paint)
+        }
+    }
+    // Borrow frame zero only while the scene owns the atlas.
+    var illusionSheet: Bitmap? = null
+        set(value) {
+            field = value
+            portrait.invalidate()
+        }
     private val stageLabel: TextView = TextView(context).apply { textSize = 11f }
     val title: TextView = HomeUi.text(context, context.getString(R.string.home_title), 26f)
     val description: TextView = HomeUi.text(context, context.getString(R.string.home_loading), 14f)
@@ -95,6 +116,7 @@ internal class HomeIdentity(context: Context) : LinearLayout(context) {
     }
 
     fun bind(style: CompanionStyle) {
+        illusionSheet = null
         style.bindPortrait(portrait)
         style.bindStage(stageLabel)
     }

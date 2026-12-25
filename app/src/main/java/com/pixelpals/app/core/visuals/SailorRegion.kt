@@ -13,9 +13,12 @@ internal object SailorRegion {
     fun supports(spec: PetAtlasSpec): Boolean = spec.petId == "patito" &&
         spec.atlasPath.endsWith("/marinero_care_v1.webp") && spec.columns == 4 && spec.rows == 6
 
+    fun isBloop(spec: PetAtlasSpec): Boolean = spec.petId == "bloop" && BloopIllusionist.owns(spec.atlasPath) &&
+        spec.atlasPath.endsWith("/ilusionista_care_v1.webp") && spec.columns == 4 && spec.rows == 6
+
     @Suppress("DEPRECATION")
     fun read(assets: AssetManager, spec: PetAtlasSpec, first: Int, count: Int): Bitmap? {
-        require(supports(spec) && first >= 0 && first % spec.columns == 0)
+        require((supports(spec) || isBloop(spec)) && first >= 0 && first % spec.columns == 0)
         require(count in 1..spec.columns || count % spec.columns == 0 && count > 0)
         require(first + count <= spec.frameCount)
         val top: Int = first / spec.columns * spec.frameHeight

@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.BloopIllusionist
 import com.pixelpals.app.core.visuals.PatitoSailor
 import android.content.Intent
 import android.app.Activity
@@ -89,7 +90,7 @@ open class LivingHomeFragment : Fragment() {
     private var postcardJob: Job? = null
     private var postcardButton: Button? = null
     private var debugStageSwitch: SwitchCompat? = null
-    private var loadedSailor: Boolean = false
+    private var loadedLook: Boolean = false
     private var pendingCareObject: String? = null
     private var isCareOpen: Boolean = false
     internal val readyForReview: Boolean
@@ -647,11 +648,13 @@ open class LivingHomeFragment : Fragment() {
         }
     }
 
+    private fun hasLook(pet: PetType?): Boolean = PatitoSailor.selected(pet) || BloopIllusionist.selected(pet)
+
     private fun bindPet(pet: PetType): Unit {
         val stage: PetStage = PetStageRegistry.stageOf(pet)
         val petChanged: Boolean = currentPet != pet
-        val sailor: Boolean = PatitoSailor.selected(pet)
-        if (!petChanged && loadedStage == stage && loadedSailor == sailor) return
+        val look: Boolean = hasLook(pet)
+        if (!petChanged && loadedStage == stage && loadedLook == look) return
         dismissVisitNotice()
         if (petChanged) {
             webFeeding?.cancel()
@@ -676,7 +679,7 @@ open class LivingHomeFragment : Fragment() {
         // Same pet + new stage (first adoption or evolution cutscene): reload the room art.
         val changingIdentity = loadedStage != null
         loadedStage = stage
-        loadedSailor = sailor
+        loadedLook = look
         val style = CompanionStyle(requireContext(), pet, stage)
         identity?.bind(style)
         if (changingIdentity) UiMotion.enter(identity, 5)
@@ -771,7 +774,10 @@ open class LivingHomeFragment : Fragment() {
         loadJob?.cancel()
         scene?.beginLoad()
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
-            try { scene?.loadPet(pet, PetStageRegistry.stageOf(pet))
+            try {
+                val room: HomeSceneView = scene ?: return@launch
+                room.loadPet(pet, PetStageRegistry.stageOf(pet))
+                identity?.illusionSheet = room.illusionSheet
             } catch (exception: CancellationException) { throw exception
             } catch (_: Exception) { model.error.value = true }
         }
@@ -821,7 +827,7 @@ open class LivingHomeFragment : Fragment() {
         val economy = AppServices.repository(requireContext())
         val cosmetic = economy.getEquippedCosmetic(home.petId)?.let { com.pixelpals.app.data.catalog.CosmeticCatalog.findById(requireContext(), it) }
         val effect = cosmetic?.effect?.takeIf {
-            !PatitoSailor.selected(model.pet.value) || it is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect
+            !hasLook(model.pet.value) || it is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect
         }
         scene?.let { CompanionPreview.applyEffect(it, effect) }
         treasureJob?.cancel()
@@ -957,7 +963,7 @@ open class LivingHomeFragment : Fragment() {
     private fun syncStageIfNeeded(): Unit {
         if (scene == null || !isAdded) return
         val pet: PetType = model.pet.value
-        if (currentPet != pet || loadedStage != PetStageRegistry.stageOf(pet) || loadedSailor != PatitoSailor.selected(pet)) bindPet(pet)
+        if (currentPet != pet || loadedStage != PetStageRegistry.stageOf(pet) || loadedLook != hasLook(pet)) bindPet(pet)
     }
 
     private fun confirmEvolution(): Unit {
@@ -1282,6 +1288,7 @@ open class LivingHomeFragment : Fragment() {
         if (scene != null && currentPet != null) {
             loadJob?.cancel()
             loadJob = null
+            identity?.illusionSheet = null
             scene?.releasePet()
             petSceneReleased = true
         }
@@ -1326,7 +1333,7 @@ open class LivingHomeFragment : Fragment() {
         decorationTrayScroll = null; decorationTrayEmpty = null
         editingDecorationId = null; decorationTrayKey = null
         growthCard = null; loadedStage = null; debugStageSwitch = null
-        loadedSailor = false
+        loadedLook = false
         petSceneReleased = false
         super.onDestroyView()
     }

@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.evolution
 
+import com.pixelpals.app.core.visuals.BloopIllusionist
 import com.pixelpals.app.core.visuals.PatitoSailor
 import android.content.Context
 import android.content.res.AssetManager
@@ -27,9 +28,15 @@ internal object EvolutionSpritesLoader {
     suspend fun load(context: Context, pet: PetType): EvolutionSprites = withContext(Dispatchers.IO) {
         val assets: AssetManager = context.applicationContext.assets
         val sailor: Boolean = PatitoSailor.use(assets, pet)
-        val baby: Bitmap = if (sailor) PatitoSailor.portrait(assets, PetStage.BABY) else decode(assets, assetPath(pet, "baby"))
+        val illusionist: Boolean = BloopIllusionist.use(assets, pet)
+        fun image(stage: PetStage): Bitmap = when {
+            sailor -> PatitoSailor.portrait(assets, stage)
+            illusionist -> BloopIllusionist.portrait(assets, stage)
+            else -> decode(assets, assetPath(pet, stage.id))
+        }
+        val baby: Bitmap = image(PetStage.BABY)
         try {
-            val adult: Bitmap = if (sailor) PatitoSailor.portrait(assets, PetStage.ADULT) else decode(assets, assetPath(pet, "adult"))
+            val adult: Bitmap = image(PetStage.ADULT)
             EvolutionSprites(baby, adult)
         } catch (failure: Throwable) {
             baby.recycle()

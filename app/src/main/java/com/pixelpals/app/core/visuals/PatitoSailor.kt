@@ -14,7 +14,7 @@ import java.lang.ref.WeakReference
 import org.json.JSONObject
 
 /** A single wardrobe choice covers both ages. Debug fitting never grants ownership. */
-internal object PatitoSailor {
+internal object PatitoSailor : LookWardrobe {
     private const val KEY = "patito_marinero"
     private const val ROOT = "looks/$KEY/"
     @Volatile private var previewEnabled: Boolean = false
@@ -26,12 +26,12 @@ internal object PatitoSailor {
         wardrobe = context.getSharedPreferences("pixelpals_wardrobe", Context.MODE_PRIVATE)
     }
 
-    fun selected(pet: PetType?): Boolean {
+    override fun selected(pet: PetType?): Boolean {
         if (pet != PetType.PATITO) return false
         return (BuildConfig.DEBUG && previewEnabled) || equipped()
     }
 
-    fun equipped(): Boolean = wardrobe?.getBoolean(KEY, false) == true
+    override fun equipped(): Boolean = wardrobe?.getBoolean(KEY, false) == true
 
     /** Instrumentation only. The store compares sheets without changing this flag. */
     fun preview(enabled: Boolean) {
@@ -39,13 +39,13 @@ internal object PatitoSailor {
         previewEnabled = enabled
     }
 
-    fun saveSelection(enabled: Boolean) {
+    override fun saveSelection(enabled: Boolean) {
         check(checkNotNull(wardrobe).edit().putBoolean(KEY, enabled).commit())
         previewEnabled = false
     }
 
     @Synchronized
-    fun retry() {
+    override fun retry() {
         available = null
     }
 
@@ -53,7 +53,7 @@ internal object PatitoSailor {
     fun owns(path: String?): Boolean = path?.startsWith(ROOT) == true
 
     /** Called only by IO loaders. An incomplete pair must fall back together. */
-    fun use(assets: AssetManager, pet: PetType?, requested: Boolean = selected(pet)): Boolean {
+    override fun use(assets: AssetManager, pet: PetType?, requested: Boolean): Boolean {
         if (pet != PetType.PATITO || !requested) return false
         return available ?: synchronized(this) {
             available ?: runCatching {
@@ -94,6 +94,6 @@ internal object PatitoSailor {
         return bitmap
     }
 
-    fun portrait(assets: AssetManager, stage: PetStage): Bitmap =
+    override fun portrait(assets: AssetManager, stage: PetStage): Bitmap =
         assets.open("${folder(stage)}/evolution.webp").use { requireNotNull(BitmapFactory.decodeStream(it)) }
 }

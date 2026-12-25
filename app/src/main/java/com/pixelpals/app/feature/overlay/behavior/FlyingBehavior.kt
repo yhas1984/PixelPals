@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.visuals.BloopSheet
 import com.pixelpals.app.core.motion.PetArtworkScale
 import android.graphics.Canvas
 import com.pixelpals.app.core.domain.PetState
@@ -67,7 +68,7 @@ abstract class FlyingBehavior(
             cancelInstinct()
             return
         }
-        val size: Float = bridge.petSpriteSize * bridge.spriteScale * spriteAtlasDrawScale
+        val size: Float = bridge.petSpriteSize * bridge.spriteScale * (if (BloopSheet.owns(spriteSheetSpec?.atlasPath)) 1f else spriteAtlasDrawScale)
         bridge.currentFrame = action.frame
         bridge.animOffsetX = entryX + direction * action.x * size
         bridge.animOffsetY = entryLift - action.lift * size
@@ -78,7 +79,10 @@ abstract class FlyingBehavior(
     }
 
     final override fun drawAtlasOverlay(canvas: Canvas, halfSize: Float, frameIndex: Int): Unit {
-        gesture?.let { FlightGesturePainter.draw(canvas, it, halfSize * 2f) }
+        val action: FlightGesture = gesture ?: return
+        val illusionist: Boolean = BloopSheet.owns(spriteSheetSpec?.atlasPath)
+        val size: Float = halfSize * 2f / (if (illusionist) spriteAtlasDrawScale else 1f)
+        FlightGesturePainter.draw(canvas, action, size, illusionist)
     }
 
     final override fun cancelInstinct(): Unit {

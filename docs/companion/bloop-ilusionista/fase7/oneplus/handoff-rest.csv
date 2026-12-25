@@ -1,0 +1,5 @@
+stage,action,atlas,coins
+baby,false,loose,37
+baby,true,looks/bloop_ilusionista/baby/ilusionista_motion_v2.webp,37
+adult,false,loose,37
+adult,true,looks/bloop_ilusionista/adult/ilusionista_motion_v2.webp,37

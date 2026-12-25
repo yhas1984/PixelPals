@@ -40,7 +40,7 @@ internal class LookFittingRoom(
     private val openCoins: () -> Unit,
 ) : ScrollView(context) {
     private val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    private val stageView = FittingModel(context)
+    private val stageView = FittingModel(context, look)
     private var stage = initialStage
     private var dressed = true
     private var request: Job? = null
@@ -120,7 +120,13 @@ internal class LookFittingRoom(
             dressed = it == 1
             load()
         }
-        poses = options(R.string.explorer_stand, R.string.explorer_walk, R.string.sailor_fly, R.string.sailor_swim) {
+        val labels: IntArray = when (look) {
+            PetLook.SAILOR -> intArrayOf(R.string.explorer_stand, R.string.explorer_walk,
+                R.string.sailor_fly, R.string.sailor_swim)
+            PetLook.ILLUSIONIST -> intArrayOf(R.string.illusionist_hover, R.string.illusionist_heart,
+                R.string.illusionist_magic, R.string.illusionist_sleep)
+        }
+        poses = options(*labels) {
             stageView.pose = it
             updateOptions()
         }
@@ -162,13 +168,7 @@ internal class LookFittingRoom(
         request = scope.launch {
             val art = comparison[selected] ?: try {
                 withContext(Dispatchers.IO) {
-                    if (selected) {
-                        check(look.prepare(context.assets))
-                        PatitoSailor.motion(context.assets, "${PatitoSailor.folder(age)}/marinero_patito_motion_v2.webp")
-                    } else {
-                        val folder: String = PetStageVisuals.assetFolder(look.pet, age)
-                        PetMotionAtlas.decode(context.assets, "$folder/patito_motion_v2.png")
-                    }
+                    loadFittingSheet(context, look, age, selected)
                 }?.also { comparison[selected] = it }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -177,7 +177,7 @@ internal class LookFittingRoom(
             }
             ready = art != null
             failed = !ready
-            stageView.show(art, age)
+            stageView.show(art, age, selected)
             render(state)
         }
     }
@@ -249,7 +249,22 @@ internal class LookFittingRoom(
     }
 }
 
-internal class FittingModel(context: Context) : View(context) {
+internal fun loadFittingSheet(context: Context, look: PetLook, age: PetStage, dressed: Boolean): Bitmap? {
+    if (dressed) check(look.prepare(context.assets))
+    return when (look) {
+        PetLook.ILLUSIONIST -> BloopFitting.load(context, age, dressed)
+        PetLook.SAILOR -> if (dressed) {
+            PatitoSailor.motion(context.assets, PatitoSailor.folder(age) + "/marinero_patito_motion_v2.webp")
+        } else {
+            val folder: String = PetStageVisuals.assetFolder(look.pet, age)
+            PetMotionAtlas.decode(context.assets, folder + "/patito_motion_v2.png")
+        }
+    }
+}
+
+internal class FittingModel(context: Context, look: PetLook = PetLook.SAILOR) : View(context) {
+    private val bloop: BloopFitting? = if (look == PetLook.ILLUSIONIST) BloopFitting() else null
+    private var dressed: Boolean = true
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val target = RectF()
     private val animated = ValueAnimator.areAnimatorsEnabled() && !CompanionPreferences(context).reducedMotion
@@ -273,7 +288,8 @@ internal class FittingModel(context: Context) : View(context) {
 
     init {
         background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0xfffcf5dd.toInt(), 0xfff0dfc3.toInt())).apply {
+            if (bloop != null) intArrayOf(0xff7466ab.toInt(), 0xffc7c0eb.toInt())
+            else intArrayOf(0xfffcf5dd.toInt(), 0xfff0dfc3.toInt())).apply {
             cornerRadius = 16f * resources.displayMetrics.density
         }
     }
@@ -283,7 +299,8 @@ internal class FittingModel(context: Context) : View(context) {
     private val pond: IntArray = intArrayOf(0, 2, 1, 3, 1, 2, 0)
     private val elevation: FloatArray = floatArrayOf(0f, .03f, .06f, .08f, .08f, .08f, .06f, .03f, 0f, 0f)
 
-    fun show(model: Bitmap?, age: PetStage): Unit {
+    fun show(model: Bitmap?, age: PetStage, dressed: Boolean = true): Unit {
+        this.dressed = dressed
         art = model
         stage = age
         running = model != null
@@ -301,10 +318,15 @@ internal class FittingModel(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas): Unit {
         super.onDraw(canvas)
         val model: Bitmap = art ?: return
-        val moving: Boolean = running && animated && pose != 0 && isShown && hasWindowFocus()
+        val moving: Boolean = running && animated && (pose != 0 || bloop != null) && isShown && hasWindowFocus()
         val now: Long = SystemClock.uptimeMillis()
         if (moving && last != 0L) elapsed += (now - last).coerceIn(0L, 80L)
         last = if (moving) now else 0
+        if (bloop != null) {
+            bloop.draw(canvas, model, stage, dressed, pose, if (animated) elapsed else null, width, height)
+            if (moving) postInvalidateDelayed(40)
+            return
+        }
         val species = PetLook.SAILOR.pet
         // Keep one scale for every pose, leaving headroom for the cap at peak lift.
         val side: Float = minOf(width * .78f, height * .86f) *

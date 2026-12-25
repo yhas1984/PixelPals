@@ -34,13 +34,13 @@ internal object FlightGesturePainter {
         cubicTo(1f, .14f, .26f, .62f, 0f, .9f)
     }
 
-    fun draw(canvas: Canvas, action: FlightGesture, size: Float): Unit {
+    fun draw(canvas: Canvas, action: FlightGesture, size: Float, illusionist: Boolean = false): Unit {
         canvas.save()
         canvas.scale(size, size)
         if (action.ritual) {
             val progress = action.ritualProgress
             when (action.pet) {
-                PetType.BLOOP -> heartBubble(canvas, progress, action.baby)
+                PetType.BLOOP -> heartBubble(canvas, progress, action.baby, illusionist)
                 PetType.ANGEL -> starArch(canvas, progress, action.baby)
                 PetType.DIABLILLO -> firework(canvas, progress, action.baby)
                 else -> Unit
@@ -52,7 +52,8 @@ internal object FlightGesturePainter {
         val pulse: Float = sin(PI.toFloat() * t).coerceAtLeast(0f)
         when (action.pet) {
             PetType.BLOOP -> if (action.accents > 0 || action.frame == 6 || action.frame == 5) {
-                drawWisps(canvas, t, pulse, action.accents.takeIf { it > 0 } ?: 3)
+                drawBloopAccents(canvas, t, action.baby, illusionist && action.frame == 6,
+                    action.accents.takeIf { it > 0 } ?: 3)
             }
             PetType.ANGEL -> if (action.accents > 0 || action.frame == 9 || action.frame == 12) {
                 if (action.chapter == InstinctChapter.DISCOVERY) {
@@ -102,7 +103,7 @@ internal object FlightGesturePainter {
         canvas.drawCircle(x - .42f * radius, y - .54f * radius, .145f * radius, ink)
     }
 
-    private fun heartBubble(canvas: Canvas, t: Float, baby: Boolean) {
+    private fun heartBubble(canvas: Canvas, t: Float, baby: Boolean, illusionist: Boolean) {
         val join = progress(t, .26f, .55f)
         val reveal = progress(t, .49f, .61f)
         val fade = 1f - progress(t, .79f, .92f)
@@ -115,6 +116,13 @@ internal object FlightGesturePainter {
         val size = (if (baby) .108f else .099f) * reveal * fade
         if (size <= .001f) return
         bubble(canvas, center, y, size)
+        if (illusionist) repeat(2) { index ->
+            val theta: Float = PI.toFloat() * (index + (t - .5f) * 2f)
+            canvas.save()
+            canvas.translate(center + size * 1.36f * cos(theta), y + size * 1.30f * sin(theta))
+            drawLight(canvas, size * .29f, outlined = true)
+            canvas.restore()
+        }
         canvas.save()
         canvas.translate(center, y)
         val beat = size * (.63f + .085f * sin(42f * t))
@@ -190,6 +198,16 @@ internal object FlightGesturePainter {
         canvas.scale(.72f, .72f)
         ink.color = 0xfffff9da.toInt()
         canvas.drawPath(star, ink)
+    }
+
+    /** Canvas is centered on Bloop and scaled to one untrimmed cell. */
+    fun drawBloopAccents(canvas: Canvas, t: Float, baby: Boolean, hat: Boolean, count: Int = 3): Unit {
+        val pulse: Float = sin(PI.toFloat() * t).coerceAtLeast(0f)
+        if (!hat) return drawWisps(canvas, t, pulse, count)
+        canvas.save()
+        canvas.translate(if (baby) -.23f else -.15f, -.23f - .11f * t)
+        drawLight(canvas, pulse * .045f, outlined = true)
+        canvas.restore()
     }
 
     private fun drawWisps(canvas: Canvas, t: Float, pulse: Float, count: Int): Unit {

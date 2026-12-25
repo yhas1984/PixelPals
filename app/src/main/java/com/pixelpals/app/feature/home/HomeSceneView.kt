@@ -844,7 +844,8 @@ class HomeSceneView(context: Context) : View(context) {
         inspected = null
         val memory = recallFurniture(FurnitureMemory.SIGNATURE)
         if (tree) startTree(rhythm, memory)
-        else signatureVisit = SignatureVisit(pet, currentStage, signatureSpot, rhythm, memory, sailor = locomotion?.sailor == true).also { it.start(motion, web) }
+        else signatureVisit = SignatureVisit(pet, currentStage, signatureSpot, rhythm, memory, sailor = locomotion?.sailor == true,
+            illusionist = locomotion?.illusionist == true).also { it.start(motion, web) }
         signatureChoice.defer()
         if (liveSignatureRoom()) preferences.markSignatureStarted(pet, signatureClock())
         expediteQuietFrame()
@@ -1032,6 +1033,7 @@ class HomeSceneView(context: Context) : View(context) {
     }
 
     internal val renderedActorSize: Float get() = actor.width()
+    internal val illusionSheet: Bitmap? get() = locomotion?.illusionSheet
     internal val isPetLoaded: Boolean get() = locomotion != null
 
     /** Hides stale vector/old art while a pet scene is loading. */

@@ -1,0 +1,17 @@
+age,slot,pose,source_index,source_margin,proof_margin,width,height,home_px,desktop_px
+baby,0,float,0,42,77,269,357,130,98
+baby,1,peek,1,42,79,272,353,129,97
+baby,2,boo,2,40,78,275,355,129,98
+baby,3,giggle,3,43,80,257,351,128,97
+baby,4,shy,4,43,78,260,355,129,98
+baby,5,tender,5,31,73,280,366,133,101
+baby,6,poof,7,26,64,272,384,140,106
+baby,7,sleep,6,39,74,316,363,132,100
+adult,0,float,0,19,62,245,387,237,176
+adult,1,peek,1,24,65,236,382,234,174
+adult,2,boo,2,19,62,237,387,237,176
+adult,3,giggle,3,24,65,244,382,234,174
+adult,4,shy,4,15,57,225,397,243,181
+adult,5,tender,5,15,57,247,397,243,181
+adult,6,poof,7,8,57,235,397,243,181
+adult,7,sleep,6,37,79,263,348,213,158

@@ -1,5 +1,8 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.core.visuals.BloopSheet
+
 import com.pixelpals.app.core.visuals.PatitoSailor
 import com.pixelpals.app.core.motion.InstinctChapter
 import com.pixelpals.app.core.motion.PauseRoutine
@@ -295,6 +298,8 @@ abstract class BaseBehavior(
         val petType: PetType? = bridge.petType
         val stage: PetStage = bridge.petStage
         val sailor: Boolean = PatitoSailor.selected(petType)
+        val targetSprite: Int = bridge.petSpriteSize
+        val illusionist: Boolean = BloopIllusionist.owns(specAssetPath)
         val baseSpecPath: String = if (petType == null) specAssetPath else PetStageVisuals.stageAssetPath(petType, stage, specAssetPath)
         val startedAt = System.currentTimeMillis()
         isLoading = true
@@ -302,22 +307,30 @@ abstract class BaseBehavior(
             val context = (bridge as View).context
             val result = withContext(Dispatchers.IO) {
                 try {
+                    if (illusionist && !BloopIllusionist.use(context.assets, petType, requested = true))
+                        return@withContext AtlasLoadResult(null, null, null, null)
                     val resolvedSpecPath = if (PatitoSailor.use(context.assets, petType, sailor))
                         PatitoSailor.folder(stage) + "/patito_motion_v2.json" else baseSpecPath
                     val specJson = context.assets.open(resolvedSpecPath).bufferedReader().use { it.readText() }
-                    val spec = PetAtlasSpec.fromJson(JSONObject(specJson))
+                    var spec: PetAtlasSpec = PetAtlasSpec.fromJson(JSONObject(specJson))
                     val resolvedAtlasPath: String = if (petType == null) spec.atlasPath else PetStageVisuals.stageAssetPath(petType, stage, spec.atlasPath)
                     // Cache de atlas por ruta: cambiar de pet no re-decodifica el PNG grande.
-                    var atlasBitmap = if (PatitoSailor.owns(resolvedAtlasPath)) PatitoSailor.motion(context.assets, resolvedAtlasPath)
+                    var atlasBitmap = if (BloopSheet.owns(resolvedAtlasPath)) BloopSheet.desktop(context.assets, resolvedAtlasPath, spec.frameWidth, targetSprite)
+                        else if (PatitoSailor.owns(resolvedAtlasPath)) PatitoSailor.motion(context.assets, resolvedAtlasPath)
                         else ATLAS_CACHE.get(resolvedAtlasPath)
                     if (atlasBitmap == null) {
                         atlasBitmap = PetMotionAtlas.decode(context.assets, resolvedAtlasPath)
                         if (atlasBitmap != null) ATLAS_CACHE.put(resolvedAtlasPath, atlasBitmap)
                     }
-                    var hitMask = HIT_MASK_CACHE.get(resolvedAtlasPath)
+                    val maskKey: String = if (BloopSheet.owns(resolvedAtlasPath)) {
+                        val side: Int = requireNotNull(atlasBitmap).width / spec.columns
+                        spec = spec.copy(frameWidth = side, frameHeight = side, pivot = PetAtlasPivot(side / 2, side / 2))
+                        resolvedAtlasPath + "#" + side
+                    } else resolvedAtlasPath
+                    var hitMask = HIT_MASK_CACHE.get(maskKey)
                     if (hitMask == null && atlasBitmap != null) {
                         hitMask = PetAlphaHitMask.fromBitmap(atlasBitmap, spec)
-                        HIT_MASK_CACHE.put(resolvedAtlasPath, hitMask)
+                        HIT_MASK_CACHE.put(maskKey, hitMask)
                     }
                     val body: BodyLanguage? = atlasBitmap?.let {
                         BodyLanguage.load(petType, stage, spec, it, spec.renderHints.recommendedBleedInsetPx.coerceAtLeast(0))
@@ -331,6 +344,10 @@ abstract class BaseBehavior(
             val spec = result.spec
             val loadedSheet = result.bitmap
             val error = result.error
+            if (illusionist && (loadedSheet == null || spec == null)) {
+                loadFramesAsync()
+                return@launch
+            }
 
             spriteSheetSpec = spec
             bodyLanguage = result.body
@@ -775,7 +792,7 @@ abstract class BaseBehavior(
         }
         frames.clear()
         val cachedAtlases = ATLAS_CACHE.snapshot().values
-        if (spriteSheetBitmap != null && !PatitoSailor.owns(spriteSheetSpec?.atlasPath) && !cachedAtlases.contains(spriteSheetBitmap)) {
+        if (spriteSheetBitmap != null && !BloopSheet.owns(spriteSheetSpec?.atlasPath) && !PatitoSailor.owns(spriteSheetSpec?.atlasPath) && !cachedAtlases.contains(spriteSheetBitmap)) {
             spriteSheetBitmap?.recycle()
         }
         spriteSheetBitmap = null

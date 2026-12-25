@@ -1,5 +1,8 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.core.visuals.BloopSheet
+
 import com.pixelpals.app.core.visuals.PatitoSailor
 import com.pixelpals.app.core.motion.GingerArtworkScale
 import android.content.Context
@@ -37,6 +40,7 @@ class HomeLocomotion private constructor(
     private val anchor: android.graphics.PointF? = null,
     private val restArtwork: HomeRestArtwork? = null,
     internal val sailor: Boolean = false,
+    internal val illusionist: Boolean = false,
     private val cellScale: Float? = null,
     private val frameScales: List<Float>? = null,
     private val usesCorgiPostures: Boolean = false,
@@ -52,8 +56,10 @@ class HomeLocomotion private constructor(
     private val body: BodyLanguage? = null,
     private val frameMirrors: List<Boolean>? = null,
     private val desktopCellScale: Float? = null,
+    private val flightScale: Float = 1f,
     referenceBounds: List<Rect>? = null,
 ) {
+    internal val illusionSheet: Bitmap? = if (illusionist) frames.first().first else null
     private val sprites: HomeSpriteFrames = HomeSpriteFrames(frames, anchor, cellScale, frameScales, frameMirrors, referenceBounds)
     internal val desktopSizeAdjustment: Float get() = desktopCellScale?.let(sprites::targetSizeAdjustment) ?: 1f
     internal fun clipDurationSeconds(id: String): Float =
@@ -146,9 +152,9 @@ class HomeLocomotion private constructor(
             target.centerX() + target.width() * .43f)
     }
 
-    private fun drawFlight(canvas: Canvas, paint: Paint, target: RectF, action: FlightGesture): Unit {
+    internal fun drawFlight(canvas: Canvas, paint: Paint, target: RectF, action: FlightGesture): Unit {
         sprites.cellBounds(target, action.frame, standingCell)
-        val size: Float = standingCell.width()
+        val size: Float = standingCell.width() * flightScale
         val alpha: Int = paint.alpha
         canvas.save()
         canvas.translate(action.x * size, -action.lift * size)
@@ -158,7 +164,7 @@ class HomeLocomotion private constructor(
         sprites.draw(canvas, paint, target, action.frame)
         paint.alpha = alpha
         canvas.translate(standingCell.centerX(), standingCell.centerY())
-        FlightGesturePainter.draw(canvas, action, size)
+        FlightGesturePainter.draw(canvas, action, size, illusionist)
         canvas.restore()
     }
 
@@ -489,7 +495,11 @@ class HomeLocomotion private constructor(
     companion object {
         suspend fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
             val sailor: Boolean = PatitoSailor.use(context.assets, pet)
-            val folder: String = if (sailor) PatitoSailor.folder(stage) else PetStageVisuals.assetFolder(pet, stage)
+            val folder: String = when {
+                sailor -> PatitoSailor.folder(stage)
+                BloopIllusionist.use(context.assets, pet) -> BloopIllusionist.folder(stage)
+                else -> PetStageVisuals.assetFolder(pet, stage)
+            }
             // Only the reviewed supplemental pack may extend Corgi's original bank.
             if (pet == PetType.CORGI && "corgi_motion_v2.json" !in context.assets.list(folder).orEmpty())
                 return@withContext loadLegacy(context, pet, stage)
@@ -516,7 +526,8 @@ class HomeLocomotion private constructor(
                 PetType.CORGI, PetType.PATITO, PetType.YUKI, PetType.MENTA -> 1
                 else -> 2
             }
-            val bitmap: Bitmap = if (sailor) PatitoSailor.motion(context.assets, atlasPath)
+            val bitmap: Bitmap = if (BloopSheet.owns(atlasPath)) BloopSheet.motion(context.assets, atlasPath)
+                else if (sailor) PatitoSailor.motion(context.assets, atlasPath)
                 else requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
             val width: Int = bitmap.width / spec.columns
             val height: Int = bitmap.height / spec.rows
@@ -558,6 +569,22 @@ class HomeLocomotion private constructor(
                     it.copy(frames = com.pixelpals.app.core.motion.TelaRestPose.frames) else it
             }
             val withWake: Map<String, PetClipSpec> = selected + ("sleep" to sleep) + ("wake" to (spec.clip("wake") ?: sleep.copy(id = "wake", frames = sleep.frames.reversed(), loop = false)))
+            if (BloopSheet.owns(atlasPath)) {
+                // Preserve the original 384px camera and the cloud baseline after trimming.
+                val field: Float = 384f * spec.renderHints.drawScale
+                val scale: Float = .8f * field * 2f / (if (stage == PetStage.BABY) 504f else 496f)
+                val pivot: PointF = PointF(width / 2f, height * (.5f + 128f / field))
+                val frames: List<Pair<Bitmap, Rect>> = (0 until spec.frameCount).map {
+                    val x: Int = it % spec.columns * width
+                    val y: Int = it / spec.columns * height
+                    bitmap to Rect(x, y, x + width, y + height)
+                }
+                val cloud: HomeSpriteFrames = HomeSpriteFrames(sleep.frames.map { frames[it] }, pivot, scale)
+                return@withContext HomeLocomotion(pet, frames, withWake, false, anchor = pivot,
+                    cellScale = scale, illusionist = true, flightScale = 384f / field,
+                    frameMirrors = List(spec.frameCount) { it == 9 },
+                    restArtwork = HomeRestArtwork(cloud, sleep.frames.indices.toList(), false))
+            }
             val anchor: PointF? = if (json.optJSONObject("renderHints")?.optBoolean("preserveFrameAnchors") == true)
                 spec.pivot?.let { PointF(it.x * width.toFloat() / spec.frameWidth, it.y * height.toFloat() / spec.frameHeight) } else null
             if (pet == PetType.CORGI) {

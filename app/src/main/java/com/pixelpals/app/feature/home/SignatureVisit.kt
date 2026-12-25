@@ -51,6 +51,7 @@ internal class SignatureVisit(
     val rhythm: SignatureRhythm? = null,
     val memory: FurnitureMemory = FurnitureMemory(),
     val sailor: Boolean = false,
+    val illusionist: Boolean = false,
 ) {
     enum class Phase { APPROACH, BOARD, ACTION, DISMOUNT, RETURN, DONE }
 

@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.visuals.SailorRegion
 import android.graphics.ColorFilter
 import android.graphics.Canvas
 import android.graphics.Color
@@ -45,6 +46,8 @@ class SpeciesCareRenderer {
     private var frame: Int = 0
     private var stageCenterX: Float = 0f
     private var stageGround: Float = 0f
+    private var illusionist: Boolean = false
+    private var adultIllusion: Boolean = false
     private var sailor: Boolean = false
     private var interactionDirection: Float = 1f
     private var pose: SpeciesCarePose = SpeciesCarePose()
@@ -55,7 +58,9 @@ class SpeciesCareRenderer {
     private fun prepare(pack: CarePosePack, action: CareSceneAction, elapsed: Long, progress: Float,
                         width: Float, height: Float, reduced: Boolean, desktopSize: Int?,
                         variation: CarePlayVariation, desktopBaselineOffsetY: Float? = null, colorFilter: ColorFilter? = null): Unit {
-        sailor = com.pixelpals.app.core.visuals.SailorRegion.supports(pack.spec.atlas)
+        illusionist = SailorRegion.isBloop(pack.spec.atlas)
+        adultIllusion = illusionist && pack.stage == PetStage.ADULT
+        sailor = SailorRegion.supports(pack.spec.atlas)
         val next: PetType = PetType.valueOf(pack.spec.atlas.petId.uppercase(java.util.Locale.ROOT))
         if (pet != next) { pet = next; profile = PetCareProfile.forPet(next) }
         val entryAnchors: CarePoseAnchors = pack.spec.anchors[pack.spec.getFrame(action, 0L)]
@@ -170,7 +175,7 @@ class SpeciesCareRenderer {
                 // Align with the cushion, not the top of the canopy. The sleeping
                 // adult ghost floats further above its ground anchor than the baby.
                 val drop = when (pet) {
-                    PetType.BLOOP -> if (pack.stage == PetStage.BABY) .29f else .10f
+                    PetType.BLOOP -> if (pack.stage == PetStage.BABY) .29f else if (illusionist) .19f else .10f
                     PetType.ANGEL -> .18f
                     PetType.YUKI, PetType.MENTA -> .25f
                     else -> .42f
@@ -266,12 +271,47 @@ class SpeciesCareRenderer {
         val pos: CarePoint = previewToolPosition(canvas, scene, action, anchors)
         val toolWidth: Float = subjectWidth * when (action) {
             CareSceneAction.PLAY -> .34f
-            CareSceneAction.FEED, CareSceneAction.MEDICINE -> .30f
+            CareSceneAction.FEED -> if (illusionist) .265f else .30f
+            CareSceneAction.MEDICINE -> if (illusionist) .38f else .30f
             else -> .31f
         }
-        val drift: Float = if (reduced || (sailor && action == CareSceneAction.FEED)) 0f else sin(elapsed / 1000f * 4.2f) * toolWidth * .04f
+        val fixed: Boolean = (sailor && action == CareSceneAction.FEED) ||
+            (illusionist && (action == CareSceneAction.FEED || action == CareSceneAction.MEDICINE))
+        val drift: Float = if (reduced || fixed) 0f else sin(elapsed / 1000f * 4.2f) * toolWidth * .04f
         val box = RectF(pos.x - toolWidth / 2f + drift, pos.y - toolWidth / 2f, pos.x + toolWidth / 2f + drift, pos.y + toolWidth / 2f)
+        if (illusionist && scene.hasContact && action == CareSceneAction.MEDICINE) {
+            val mouth: CarePoint = point(anchors.mouth)
+            canvas.save()
+            canvas.rotate(58f, mouth.x, mouth.y)
+            PetCare3dPreview.drawFitted(canvas, art.spoon, box, previewPaint)
+            canvas.restore()
+            return
+        }
         PetCare3dPreview.drawFitted(canvas, previewToolBitmap(art, action), box, previewPaint)
+        if (illusionist && action == CareSceneAction.PLAY && !reduced && scene.hasContact && !scene.isCancelled) {
+            drawIllusionStar(canvas, scene.progress, anchors.body.x, pos)
+        }
+    }
+
+    private fun drawIllusionStar(canvas: Canvas, progress: Float, bodyX: Float, pos: CarePoint): Unit {
+        val subjectWidth: Float = actor.width()
+        // Follow the age-specific hand position before lifting the star.
+        val t: Float = ((progress - .09f) / .77f).coerceIn(0f, 1f)
+        if (t <= 0f || t >= 1f) return
+        val arrive: Float = (t / .56f).coerceAtMost(1f)
+        val rise: Float = ((t - .56f) / .44f).coerceIn(0f, 1f)
+        val hand: CarePoint = point(CarePoint(bodyX + (if (adultIllusion) .205f else .266f), if (adultIllusion) .43f else .56f))
+        val x: Float = pos.x + (hand.x - pos.x) * arrive + subjectWidth * (.04f * (1f - arrive) * sin(t * PI.toFloat()) + .08f * rise)
+        val y: Float = pos.y + (hand.y - pos.y) * arrive - subjectWidth * (.10f * (1f - arrive) + .28f * rise)
+        val radius: Float = subjectWidth * .057f * sin(PI.toFloat() * t)
+        if (radius < .5f) return
+        previewPaint.color = 0x92aff6ff.toInt()
+        canvas.drawCircle(x, y, radius, previewPaint)
+        previewPaint.color = 0xffffe182.toInt()
+        canvas.drawOval(x - radius, y - radius * .23f, x + radius, y + radius * .23f, previewPaint)
+        canvas.drawOval(x - radius * .23f, y - radius, x + radius * .23f, y + radius, previewPaint)
+        previewPaint.color = Color.WHITE
+        canvas.drawCircle(x - radius * .43f, y - radius * .49f, radius * .20f, previewPaint)
     }
 
     private fun previewToolPosition(
@@ -292,18 +332,25 @@ class SpeciesCareRenderer {
         return when (action) {
             CareSceneAction.FEED -> point(anchors.mouth).let {
                 // Place the top rim at the mouth, keeping both eyes visible.
-                if (sailor)
+                if (illusionist)
+                    CarePoint(it.x - size * .099f, it.y + size * (if (adultIllusion) .079f else .098f))
+                else if (sailor)
                     CarePoint(stageCenterX + interactionDirection * size * .326f, stageGround - size * .10f)
                 else if (pet == PetType.YUKI || pet == PetType.MENTA || pet == PetType.TELA)
                     CarePoint(it.x + interactionDirection * size * .025f, it.y + size * .13f)
                 else CarePoint(it.x - interactionDirection * size * .16f, it.y + size * .02f)
             }
             CareSceneAction.MEDICINE -> point(anchors.mouth).let {
-                if (sailor)
+                if (illusionist)
+                    CarePoint(it.x + size * .047f, it.y - size * .026f)
+                else if (sailor)
                     CarePoint(it.x + interactionDirection * size * .043f, it.y - size * .023f)
                 else CarePoint(it.x + interactionDirection * size * .14f, it.y - size * .02f)
             }
-            CareSceneAction.PET -> point(anchors.head).let { CarePoint(it.x + interactionDirection * size * .05f, it.y - size * .13f) }
+            CareSceneAction.PET -> point(anchors.head).let {
+                if (illusionist)
+                CarePoint(it.x + interactionDirection * size * .035f, it.y - size * .064f)
+                else CarePoint(it.x + interactionDirection * size * .05f, it.y - size * .13f) }
             CareSceneAction.CLEAN -> point(anchors.body).let { CarePoint(it.x + interactionDirection * size * .12f, it.y - size * .02f) }
             CareSceneAction.PLAY -> point(anchors.ground).let { CarePoint(it.x + interactionDirection * size * .42f, it.y - size * .16f) }
             CareSceneAction.REST -> point(anchors.ground)

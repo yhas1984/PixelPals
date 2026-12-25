@@ -1,5 +1,6 @@
 package com.pixelpals.app
 
+import com.pixelpals.app.core.visuals.BloopIllusionist
 import com.pixelpals.app.core.motion.PetArtworkScale
 import android.annotation.SuppressLint
 import android.content.Context
@@ -1345,7 +1346,7 @@ class PetView(
         equippedCosmetic = equippedId?.let { id ->
             com.pixelpals.app.data.catalog.CosmeticCatalog.findById(context, id)
         }
-        if (com.pixelpals.app.core.visuals.PatitoSailor.selected(petType) &&
+        if ((com.pixelpals.app.core.visuals.PatitoSailor.selected(petType) || BloopIllusionist.selected(petType)) &&
             equippedCosmetic?.effect !is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect) {
             equippedCosmetic = null
         }

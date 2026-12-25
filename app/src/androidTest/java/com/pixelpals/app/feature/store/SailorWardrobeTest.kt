@@ -9,6 +9,7 @@ import androidx.test.filters.SdkSuppress
 import com.pixelpals.app.PetService
 import com.pixelpals.app.PetView
 import com.pixelpals.app.core.visuals.PatitoSailor
+import com.pixelpals.app.core.visuals.BloopIllusionist
 import com.pixelpals.app.feature.home.awaitInstinctActor
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
@@ -45,10 +46,23 @@ import org.junit.Before
 import org.junit.Test
 
 /** Only a fresh, disposable installation may run these ordered process tests. */
-class SailorWardrobeTest {
+class SailorWardrobeTest : WardrobeTest(PetLook.SAILOR)
+
+class BloopWardrobeTest : WardrobeTest(PetLook.ILLUSIONIST)
+
+abstract class WardrobeTest(private val look: PetLook) {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val pet = PetType.PATITO
-    private val look = PetLook.SAILOR
+    private val pet = look.pet
+    private val bloop = look == PetLook.ILLUSIONIST
+    private val other = if (bloop) PetLook.SAILOR else PetLook.ILLUSIONIST
+    private val style = if (bloop) "illusionist" else "sailor"
+    private val magic = if (bloop) R.string.illusionist_magic else R.string.sailor_fly
+    private val rest = if (bloop) R.string.illusionist_sleep else R.string.sailor_swim
+
+    private suspend fun activeAtHome(): Boolean {
+        val motion = HomeLocomotion.load(context, pet)
+        return if (bloop) motion.illusionist else motion.sailor
+    }
     private val repo by lazy { AppServices.repository(context) }
     private val growth by lazy { PetGrowthStore(context) }
     private val output = File(context.cacheDir, "wardrobe")
@@ -56,7 +70,10 @@ class SailorWardrobeTest {
     private lateinit var screen: ActivityScenario<MainActivity>
 
     @Before fun isolate() {
-        assumeTrue(context.packageName in setOf("com.pixelpals.app.backupqamarino6", "com.pixelpals.app.backupqamarino7"))
+        val disposable = "com.pixelpals.app.backupqailusion6"
+        val finalCheck = "com.pixelpals.app.backupqailusion7"
+        assumeTrue(context.packageName in setOf(disposable, finalCheck) || (!bloop && context.packageName in
+            setOf("com.pixelpals.app.backupqamarino6", "com.pixelpals.app.backupqamarino7")))
         output.mkdirs()
     }
 
@@ -82,37 +99,53 @@ class SailorWardrobeTest {
     @Test fun buyAndGrow(): Unit = runBlocking {
         SelectedPetStore(context).save(pet)
         check(growth.debugSetStage(pet, PetStage.BABY))
-        check(repo.purchaseLook(PetType.CORGI, look) is CoinSpendResult.Failure)
+        check(repo.purchaseLook(other.pet, look) is CoinSpendResult.Failure)
         check(runCatching { repo.equipLook(pet, look, true) }.isFailure)
-        repo.grantCoins(null, 249 - repo.getCoinBalance(null))
+        repo.grantCoins(null, look.price - 1 - repo.getCoinBalance(null))
         check(repo.purchaseLook(pet, look) == CoinSpendResult.InsufficientFunds)
         shop {
             open("catalog-baby")
             capture("short")
+            if (bloop) {
+                press(R.string.growth_stage_adult)
+                press(R.string.explorer_plain)
+                press(R.string.growth_stage_baby)
+                press(look.style)
+            }
             press(R.string.growth_stage_adult)
-            press(R.string.sailor_fly)
-            capture("adult-fly")
+            press(magic)
+            capture(if (bloop) "adult-magic" else "adult-fly")
             press(R.string.explorer_plain)
             capture("adult-original")
-            press(R.string.sailor_look)
-            press(R.string.sailor_swim)
-            capture("adult-swim")
+            if (bloop) {
+                press(rest)
+                capture("adult-original-sleep")
+            }
+            press(look.style)
+            press(rest)
+            capture(if (bloop) "adult-sleep" else "adult-swim")
             press(R.string.growth_stage_baby)
-            capture("baby-swim")
+            capture(if (bloop) "baby-sleep" else "baby-swim")
             press(R.string.explorer_plain)
             capture("baby-original")
         }
         check(growth.stageOf(pet) == PetStage.BABY && !look.equipped())
-        check(repo.getCoinBalance(null) == 249)
+        check(repo.getCoinBalance(null) == look.price - 1)
         repo.grantCoins(null, 38)
         shop {
             open()
-            press(R.string.explorer_walk)
-            capture("baby-walk")
+            press(if (bloop) R.string.illusionist_heart else R.string.explorer_walk)
+            capture(if (bloop) "baby-love" else "baby-walk")
             press(R.string.explorer_buy, look.price)
             capture("confirm")
             press(android.R.string.cancel)
-            check(repo.getCoinBalance(null) == 287 && !repo.isCosmeticOwned(look.product))
+            check(repo.getCoinBalance(null) == look.price + 37 && !repo.isCosmeticOwned(look.product))
+            if (bloop) {
+                press(R.string.explorer_buy, look.price)
+                press(R.string.growth_stage_adult)
+                press(R.string.growth_stage_baby)
+                check(!repo.isCosmeticOwned(look.product))
+            }
             press(R.string.explorer_buy, look.price)
             Thread.sleep(450)
             press(R.string.explorer_yes)
@@ -122,9 +155,10 @@ class SailorWardrobeTest {
             press(R.string.store_equip_button)
             waitForAction(CosmeticAction.EQUIPPED)
             capture("equipped-baby")
-            check(HomeLocomotion.load(context, pet).sailor)
+            check(activeAtHome())
         }
         check(repo.getCoinBalance(null) == 37 && look.equipped())
+        check(!other.equipped() && !repo.isCosmeticOwned(other.product))
         // End this process immediately. The next invocation must recover the adult and the outfit.
         check(growth.completeEvolution(pet))
     }
@@ -134,7 +168,7 @@ class SailorWardrobeTest {
         check(look.equipped()) { "Outfit missing after restart" }
         check(repo.isCosmeticOwned(look.product) && repo.getCoinBalance(null) == 37)
         check(repo.purchaseLook(pet, look) == CoinSpendResult.AlreadyOwned)
-        check(HomeLocomotion.load(context, pet).sailor)
+        check(activeAtHome())
         shop {
             open("catalog-adult")
             waitForAction(CosmeticAction.EQUIPPED)
@@ -142,17 +176,17 @@ class SailorWardrobeTest {
             press(R.string.store_unequip_button)
             waitForAction(CosmeticAction.EQUIP)
             capture("removed")
-            check(!HomeLocomotion.load(context, pet).sailor)
+            check(!activeAtHome())
             press(R.string.store_equip_button)
             waitForAction(CosmeticAction.EQUIPPED)
-            check(HomeLocomotion.load(context, pet).sailor)
+            check(activeAtHome())
             check(repo.getCoinBalance(null) == 37)
         }
     }
 
     @Test @SdkSuppress(minSdkVersion = 29)
     fun wardrobeToLauncher(): Unit = runBlocking {
-        assumeTrue(context.packageName.endsWith(".backupqamarino7"))
+        assumeTrue(context.packageName.endsWith(if (bloop) ".backupqailusion7" else ".backupqamarino7"))
         check(android.provider.Settings.canDrawOverlays(context) && !PetService.isRunning)
         check(look.equipped() && repo.isCosmeticOwned(look.product))
         val before = repo.getCoinBalance(null)
@@ -188,13 +222,15 @@ class SailorWardrobeTest {
                         }
                         val actor = updated.awaitInstinctActor()
                         val spec = BaseBehavior::class.java.getDeclaredField("spriteSheetSpec").apply { isAccessible = true }
-                        val path = (spec.get(actor) as PetAtlasSpec).atlasPath
-                        check(overlay() === updated && PatitoSailor.owns(path) == equip)
+                        val path = (spec.get(actor) as? PetAtlasSpec)?.atlasPath
+                        val dressed = if (bloop) BloopIllusionist.owns(path) else PatitoSailor.owns(path)
+                        check(overlay() === updated && updated.petType == pet && dressed == equip)
+                        if (bloop) check(if (equip) path?.startsWith(BloopIllusionist.folder(age) + "/") == true else path == null)
                         delay(600)
-                        save(updated, "handoff-${age.id}-" + if (equip) "sailor" else "original")
+                        save(updated, "handoff-${age.id}-" + if (equip) style else "original")
                         val coins = repo.getCoinBalance(null)
                         check(coins == before)
-                        report.appendText("${age.id},$equip,$path,$coins\n")
+                        report.appendText("${age.id},$equip,${path ?: "loose"},$coins\n")
                     }
                 }
                 withContext(Dispatchers.Main) {
@@ -210,17 +246,22 @@ class SailorWardrobeTest {
     }
 
     @Test fun fittingMemory(): Unit = runBlocking {
-        assumeTrue(context.packageName.endsWith(".backupqamarino7"))
+        assumeTrue(bloop || context.packageName.endsWith(".backupqamarino7"))
         check(repo.isCosmeticOwned(look.product) && look.equipped())
         val report = SailorMemoryReport(File(output, "shop.csv"))
         val previous = growth.stageOf(pet)
         val funds = repo.getCoinBalance(null)
         shop {
-            for (pass in 1..3) for (stage in PetStage.entries) {
+            val passes = when {
+                !bloop -> 3
+                context.packageName.endsWith(".backupqailusion7") -> 12
+                else -> 6
+            }
+            for (pass in 1..passes) for (stage in PetStage.entries) {
                 val key = "${stage.id},$pass"
                 open()
                 press(if (stage == PetStage.BABY) R.string.growth_stage_baby else R.string.growth_stage_adult)
-                press(R.string.sailor_fly)
+                press(magic)
                 lateinit var fitting: LookFittingRoom
                 lateinit var popup: Dialog
                 await("preview") { _, store ->
@@ -230,19 +271,22 @@ class SailorWardrobeTest {
                     fitting.ready && fitting.hasWindowFocus()
                 }
                 val cache = fitting.javaClass.getDeclaredField("comparison").apply { isAccessible = true }
-                val bytes = if (stage == PetStage.BABY) 768 * 768 * 4 else 896 * 896 * 4
+                val bytes = when {
+                    bloop -> (if (stage == PetStage.BABY) 176 * 176 else 192 * 192) * 12 * 4
+                    else -> if (stage == PetStage.BABY) 768 * 768 * 4 else 896 * 896 * 4
+                }
                 fun measure(plain: Boolean): Int {
                     val sheets = cache.get(fitting) as Map<*, *>
                     check(fitting.ready && sheets.size == if (plain) 2 else 1)
                     check((sheets[true] as Bitmap).allocationByteCount == bytes)
-                    if (plain) check((sheets[false] as Bitmap).allocationByteCount == 4194304)
+                    if (plain) check((sheets[false] as Bitmap).allocationByteCount == if (bloop) 192 * 192 * 8 * 4 else 4194304)
                     return sheets.values.sumOf { (it as Bitmap).allocationByteCount }
                 }
-                report.record(fitting, "$key,sailor") { measure(false) }
+                report.record(fitting, "$key,$style") { measure(false) }
                 press(R.string.explorer_plain)
                 await("original") { _, _ -> fitting.ready }
                 report.record(fitting, "$key,comparison") { measure(true) }
-                press(R.string.sailor_look)
+                press(look.style)
                 await("return") { _, _ -> fitting.ready && measure(true) > 0 }
                 InstrumentationRegistry.getInstrumentation().runOnMainSync { popup.dismiss() }
                 await("released") { _, _ -> !fitting.isAttachedToWindow && (cache.get(fitting) as Map<*, *>).isEmpty() }
@@ -283,7 +327,7 @@ class SailorWardrobeTest {
     }
 
     private fun open(catalog: String? = null) {
-        await("sailor card") { activity, _ ->
+        await("$style card") { activity, _ ->
             val button = activity.findViewById<Button>(R.id.openExplorer)
             button != null && button.isShown && button.isEnabled && activity.findViewById<ImageView>(R.id.lookIcon).drawable != null
         }
@@ -328,19 +372,46 @@ class SailorWardrobeTest {
 
     @Test fun previewBounds(): Unit = runBlocking {
         for (stage in PetStage.entries) for (dressed in listOf(false, true)) {
-            val name = stage.id + if (dressed) "-sailor" else "-original"
-            val folder = com.pixelpals.app.core.visuals.PetStageVisuals.assetFolder(pet, stage)
-            val art = if (dressed) {
-                val path = com.pixelpals.app.core.visuals.PatitoSailor.folder(stage) + "/marinero_patito_motion_v2.webp"
-                com.pixelpals.app.core.visuals.PatitoSailor.motion(context.assets, path)
-            } else checkNotNull(com.pixelpals.app.core.visuals.PetMotionAtlas.decode(context.assets, "$folder/patito_motion_v2.png"))
+            val name = stage.id + if (dressed) "-$style" else "-original"
+            val art = checkNotNull(loadFittingSheet(context, look, stage, dressed))
             kotlinx.coroutines.withContext(Dispatchers.Main) {
-                val model = FittingModel(context)
+                val model = FittingModel(context, look)
                 model.layout(0, 0, 820, 492)
-                model.show(art, stage)
+                model.show(art, stage, dressed)
                 verifyFrames(name, model)
             }
         }
+    }
+
+    @Test fun reducedMotionKeepsChosenPose(): Unit = runBlocking {
+        assumeTrue(bloop)
+        val prefs = com.pixelpals.app.feature.home.CompanionPreferences(context)
+        val previous = prefs.reducedMotion
+        try {
+            prefs.reducedMotion = true
+            for (stage in PetStage.entries) for (dressed in listOf(false, true)) {
+                val art = checkNotNull(loadFittingSheet(context, look, stage, dressed))
+                withContext(Dispatchers.Main) {
+                    val model = FittingModel(context, look)
+                    model.layout(0, 0, 560, 352)
+                    model.show(art, stage, dressed)
+                    val elapsed = model.javaClass.getDeclaredField("elapsed").apply { isAccessible = true }
+                    val frames = mutableListOf<Bitmap>()
+                    for (pose in 0..3) {
+                        model.pose = pose
+                        val before = Bitmap.createBitmap(560, 352, Bitmap.Config.ARGB_8888)
+                        model.draw(Canvas(before))
+                        elapsed.setLong(model, 1460)
+                        val after = Bitmap.createBitmap(560, 352, Bitmap.Config.ARGB_8888)
+                        model.draw(Canvas(after))
+                        check(before.sameAs(after) && frames.none { before.sameAs(it) })
+                        frames.add(before)
+                        after.recycle()
+                    }
+                    frames.forEach { it.recycle() }
+                }
+            }
+        } finally { prefs.reducedMotion = previous }
     }
 
     private fun verifyFrames(name: String, model: FittingModel) {
@@ -356,10 +427,12 @@ class SailorWardrobeTest {
         report.writeText("pose,step,top,bottomMargin\n")
         try {
             model.background = null
-            for ((mode, count) in listOf(1, 6, 10, 7).withIndex()) {
+            val counts = if (bloop) listOf(4, 5, 7, 6) else listOf(1, 6, 10, 7)
+            val intervals = if (bloop) listOf(450L, 325L, 230L, 450L) else listOf(0L, 130L, 155L, 250L)
+            for ((mode, count) in counts.withIndex()) {
                 pose.setInt(model, mode)
                 repeat(count) { step ->
-                    clock.setLong(model, step * listOf(0L, 130L, 155L, 250L)[mode])
+                    clock.setLong(model, step * intervals[mode])
                     last.setLong(model, 0)
                     bitmap.eraseColor(0)
                     model.draw(canvas)
@@ -367,6 +440,14 @@ class SailorWardrobeTest {
                     val top = pixels.indexOfFirst { it ushr 24 >= 32 } / model.width
                     val bottom = model.height - 1 - pixels.indexOfLast { it ushr 24 >= 32 } / model.width
                     report.appendText("$mode,$step,$top,$bottom\n")
+                    if (bloop && step == listOf(0, 2, 3, 2)[mode]) {
+                        model.background = background
+                        save(model, "$name-$mode")
+                        model.background = null
+                    }
+                    check((0 until model.height).none { y ->
+                        pixels[y * model.width] ushr 24 >= 32 || pixels[(y + 1) * model.width - 1] ushr 24 >= 32
+                    })
                     check(top > 0 && bottom > 0) { "$name $mode $step clipped" }
                 }
             }

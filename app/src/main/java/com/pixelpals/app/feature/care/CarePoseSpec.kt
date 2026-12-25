@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.visuals.BloopIllusionist
 import com.pixelpals.app.core.visuals.PatitoSailor
 import android.content.res.AssetManager
 import android.graphics.Bitmap
@@ -75,12 +76,15 @@ object CarePoseLoader {
         load(assets, pet, PetStageRegistry.stageOf(pet))
 
     suspend fun load(assets: AssetManager, pet: PetType, stage: PetStage, action: CareSceneAction? = null): CarePosePack = withContext(Dispatchers.IO) {
-        val specPath: String = if (PatitoSailor.use(assets, pet)) PatitoSailor.folder(stage) + "/care_v1.json"
-            else PetStageVisuals.careSpecPath(pet, stage)
+        val specPath: String = when {
+            PatitoSailor.use(assets, pet) -> PatitoSailor.folder(stage) + "/care_v1.json"
+            BloopIllusionist.use(assets, pet) -> BloopIllusionist.folder(stage) + "/care_v1.json"
+            else -> PetStageVisuals.careSpecPath(pet, stage)
+        }
         val spec: CarePoseSpec = assets.open(specPath)
             .bufferedReader().use { CarePoseSpec.parse(JSONObject(it.readText())) }
         require(spec.atlas.petId == pet.name.lowercase())
-        if (action != null && SailorRegion.supports(spec.atlas)) {
+        if (action != null && (SailorRegion.supports(spec.atlas) || SailorRegion.isBloop(spec.atlas))) {
             val cells = requireNotNull(spec.atlas.clip(action.name.lowercase())).frames
             // Rest recovery uses C12 from the clean row after C16–C19.
             val start: Int = if (action == CareSceneAction.REST) 12 else cells.min() / 4 * 4

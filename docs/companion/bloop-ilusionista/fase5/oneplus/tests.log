@@ -1,0 +1,21 @@
+
+com.pixelpals.app.feature.home.IllusionMemoryTest:.
+com.pixelpals.app.feature.home.BloopIllusionistIntegrationTest:...
+com.pixelpals.app.feature.home.IlusionistaReviewTest:..
+
+Time: 23,951
+
+OK (6 tests)
+
+
+
+com.pixelpals.app.feature.home.IlusionistaReviewTest:.
+com.pixelpals.app.feature.home.SignatureReviewTest:.
+com.pixelpals.app.feature.home.RoomObjectReviewTest:.
+com.pixelpals.app.feature.home.InstinctEmotionRenderingTest:..
+
+Time: 23,334
+
+OK (5 tests)
+
+

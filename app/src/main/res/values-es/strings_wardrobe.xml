@@ -1,4 +1,12 @@
 <resources>
+    <string name="illusionist_title">Bloop Ilusionista</string>
+    <string name="illusionist_description">Chistera con detalles dorados, pajarita roja y capa violeta.</string>
+    <string name="illusionist_look">Ilusionista</string>
+    <string name="illusionist_both">Una sola compra para Bloop bebé y adulto.</string>
+    <string name="illusionist_hover">Flotar</string>
+    <string name="illusionist_heart">Cariño</string>
+    <string name="illusionist_magic">Magia</string>
+    <string name="illusionist_sleep">Dormir</string>
     <string name="sailor_title">Patito Marinero</string>
     <string name="sailor_description">Gorro de marinero, camiseta de rayas y pañuelo rojo.</string>
     <string name="sailor_look">Marinero</string>

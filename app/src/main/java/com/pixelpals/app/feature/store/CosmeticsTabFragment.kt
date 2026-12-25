@@ -151,7 +151,7 @@ class CosmeticsTabFragment : Fragment() {
                     lookIcon = withContext(Dispatchers.IO) { look.portrait(context.assets, stage) }
                     if (portraitKey == key && bindingReference != null) render(storeFragment.getStoreViewModel().uiState.value)
                 }
-                val pose = try {
+                val pose = if (key.third && lookIcon != null) lookIcon else try {
                     renderExtraPose(context, state.selectedPet, stage)
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled

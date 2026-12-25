@@ -1,5 +1,6 @@
 package com.pixelpals.app
 
+import com.pixelpals.app.core.visuals.BloopIllusionist
 import com.pixelpals.app.core.visuals.PatitoSailor
 import android.app.Activity
 import android.app.Application
@@ -31,6 +32,7 @@ class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbac
         // The stage must be readable synchronously from the first frame.
         PetStageRegistry.source = growthStore
         PatitoSailor.restore(this)
+        BloopIllusionist.restore(this)
         // One-time compatibility migrations: explicit opt-in/enabled flags replace
         // the old implicit fallbacks without auto-enabling overlay or reminders on new installs.
         SelectedPetStore.migrateLegacyEnabledIfNeeded(this)
