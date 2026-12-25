@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.visuals.TaroGardener
+import com.pixelpals.app.core.visuals.GardenerArt
 import com.pixelpals.app.core.motion.InstinctChapter
 import com.pixelpals.app.core.motion.PauseRoutine
 import com.pixelpals.app.core.visuals.PauseGesturePainter
@@ -114,6 +116,8 @@ abstract class BaseBehavior(
     // Lista que soporta frames nulos para no perder el orden de los índices
     protected val frames = mutableListOf<Bitmap?>()
     protected val spriteFrameRects = mutableListOf<Rect>()
+    internal var gardenerArt: GardenerArt? = null
+        private set
     internal var ninjaArt: NinjaArt? = null
         private set
     internal var astralArt: AstralArt? = null
@@ -319,11 +323,13 @@ abstract class BaseBehavior(
                     val dress = if (GingerCoquette.equipped(petType)) GingerCoquette.load(context.assets, stage) else null
                     val astral = if (LumiAstral.equipped(petType)) LumiAstral.load(context.assets, stage) else null
                     val ninja = if (MokiNinja.equipped(petType)) MokiNinja.load(context.assets, stage) else null
-                    val spec = ninja?.runtimeSpec(base) ?: astral?.runtimeSpec(base) ?: dress?.runtimeSpec(base) ?: base
+                    val gardener = if (TaroGardener.equipped(petType)) TaroGardener.load(context.assets, stage) else null
+                    val spec = gardener?.runtimeSpec(base) ?: ninja?.runtimeSpec(base) ?: astral?.runtimeSpec(base) ?: dress?.runtimeSpec(base) ?: base
                     val resolvedAtlasPath: String = if (petType == null) spec.atlasPath else PetStageVisuals.stageAssetPath(petType, stage, spec.atlasPath)
                     val look: List<Bitmap>? = if (CorgiExplorer.equipped(petType))
-                        CorgiExplorer.motion(context.assets, stage) else ninja?.motion ?: astral?.motion ?: dress?.motion
+                        CorgiExplorer.motion(context.assets, stage) else gardener?.motion ?: ninja?.motion ?: astral?.motion ?: dress?.motion
                     val maskKey: String = when {
+                        gardener != null -> "gardener-v1/$resolvedAtlasPath"
                         ninja != null -> "ninja-v1/$resolvedAtlasPath"
                         astral != null -> "astral-v1/$resolvedAtlasPath"
                         dress != null -> "coquette-v1/$resolvedAtlasPath"
@@ -345,7 +351,7 @@ abstract class BaseBehavior(
                     val body: BodyLanguage? = atlasBitmap?.let {
                         BodyLanguage.load(petType, stage, spec, it, spec.renderHints.recommendedBleedInsetPx.coerceAtLeast(0), look)
                     }
-                    AtlasLoadResult(spec, atlasBitmap, hitMask, null, body, look, dress, astral, ninja)
+                    AtlasLoadResult(spec, atlasBitmap, hitMask, null, body, look, dress, astral, ninja, gardener)
                 } catch (e: Exception) {
                     AtlasLoadResult(null, null, null, e)
                 }
@@ -357,6 +363,7 @@ abstract class BaseBehavior(
 
             spriteSheetSpec = spec
             coquetteArt = result.dress
+            gardenerArt = result.gardener
             ninjaArt = result.ninja
             astralArt = result.astral
             lookCells = result.lookCells
@@ -811,6 +818,7 @@ abstract class BaseBehavior(
         if (spriteSheetSpec == null) spriteSheetBitmap?.recycle()
         spriteSheetBitmap = null
         coquetteArt = null
+        gardenerArt = null
         ninjaArt = null
         astralArt = null
         lookCells = null
@@ -886,4 +894,5 @@ private data class AtlasLoadResult(
     val dress: CoquetteArt? = null,
     val astral: AstralArt? = null,
     val ninja: NinjaArt? = null,
+    val gardener: GardenerArt? = null,
 )

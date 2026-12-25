@@ -24,13 +24,16 @@ enum class PetLook(
     ASTRAL(PetType.LUMI, "look_lumi_guardian_astral", 250,
         R.string.astral_title, R.string.astral_description, R.string.astral_look, R.string.astral_both),
     NINJA(PetType.MOKI, "look_moki_ninja_bambu", 250,
-        R.string.ninja_title, R.string.ninja_description, R.string.ninja_look, R.string.ninja_both);
+        R.string.ninja_title, R.string.ninja_description, R.string.ninja_look, R.string.ninja_both),
+    GARDENER(PetType.TARO, "look_taro_jardinero", 250,
+        R.string.gardener_title, R.string.gardener_description, R.string.gardener_look, R.string.gardener_both);
 
     val selection get() = when (this) {
         EXPLORER -> CorgiExplorer.selection
         COQUETTE -> GingerCoquette.selection
         ASTRAL -> LumiAstral.selection
         NINJA -> MokiNinja.selection
+        GARDENER -> TaroGardener.selection
     }
 
     fun equipped(): Boolean = when (this) {
@@ -38,6 +41,7 @@ enum class PetLook(
         COQUETTE -> GingerCoquette.equipped(pet)
         ASTRAL -> LumiAstral.equipped(pet)
         NINJA -> MokiNinja.equipped(pet)
+        GARDENER -> TaroGardener.equipped(pet)
     }
 
     internal fun prepare(assets: AssetManager, stage: PetStage): Boolean = when (this) {
@@ -45,6 +49,7 @@ enum class PetLook(
         COQUETTE -> GingerCoquette.prepare(assets)
         ASTRAL -> LumiAstral.prepare(assets)
         NINJA -> MokiNinja.prepare(assets)
+        GARDENER -> TaroGardener.prepare(assets)
     }
 
     internal fun saveSelection(context: Context, enabled: Boolean) = when (this) {
@@ -52,6 +57,7 @@ enum class PetLook(
         COQUETTE -> GingerCoquette.saveSelection(context, enabled)
         ASTRAL -> LumiAstral.saveSelection(context, enabled)
         NINJA -> MokiNinja.saveSelection(context, enabled)
+        GARDENER -> TaroGardener.saveSelection(context, enabled)
     }
 
     internal fun portrait(assets: AssetManager, stage: PetStage): Bitmap? = when (this) {
@@ -59,6 +65,7 @@ enum class PetLook(
         COQUETTE -> GingerCoquette.portrait(assets, stage)
         ASTRAL -> LumiAstral.portrait(assets, stage)
         NINJA -> MokiNinja.portrait(assets, stage)
+        GARDENER -> TaroGardener.portrait(assets, stage)
     }
 
     internal fun retry() = when (this) {
@@ -66,6 +73,7 @@ enum class PetLook(
         COQUETTE -> GingerCoquette.retry()
         ASTRAL -> LumiAstral.retry()
         NINJA -> MokiNinja.retry()
+        GARDENER -> TaroGardener.retry()
     }
 
     companion object {

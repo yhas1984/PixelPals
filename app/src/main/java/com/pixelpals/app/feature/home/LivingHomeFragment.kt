@@ -749,6 +749,7 @@ open class LivingHomeFragment : Fragment() {
             PetLook.COQUETTE -> room.coquetteArt?.portrait
             PetLook.ASTRAL -> room.astralArt?.portrait
             PetLook.NINJA -> room.ninjaArt?.portrait
+            PetLook.GARDENER -> room.gardenerArt?.portrait
         }
         fun bind() = identity?.bind(CompanionStyle(requireContext(), look.pet, stage), portrait())
         lookJob?.cancel()
@@ -767,6 +768,7 @@ open class LivingHomeFragment : Fragment() {
                     PetLook.COQUETTE -> room.switchCoquette(enabled, current)
                     PetLook.ASTRAL -> room.switchAstral(enabled, current)
                     PetLook.NINJA -> room.switchNinja(enabled, current)
+                    PetLook.GARDENER -> room.switchGardener(enabled, current)
                 }
                 if (applied) {
                     panel?.pausePresentation()

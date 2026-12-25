@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taro · Jardinero | PixelPals</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#113e38;background:#fbf7eb;font:15px/1.45 system-ui,sans-serif}
+main{width:min(1150px,93%);margin:auto;padding:28px 0}
+header,nav,fieldset,.title,.tools,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,nav,.title,.tools,footer{justify-content:space-between}
+header{gap:20px}
+h1,h2,p{margin:0}
+h1{font:normal clamp(36px,5vw,56px)/1.15 Georgia,serif;letter-spacing:-.04em;margin:4px 0 6px}
+i{color:#246554}
+small,h2{font:bold 12px system-ui;letter-spacing:.13em;text-transform:uppercase}
+small,.price{color:#8e4229}
+.price{border-left:2px solid #eda725;padding:2px 18px;font-size:13px}
+.price strong{font:bold 24px Georgia,serif;display:block;margin-bottom:4px}
+nav{margin:20px 0 15px}
+fieldset{border:0;padding:4px;gap:2px;background:#e6e9df;border-radius:14px;margin:0;min-width:0}
+button,select{color:inherit;cursor:pointer;border:none;background:none;border-radius:10px;font:600 14px system-ui;padding:9px 13px}
+button[aria-pressed=true]{color:white;background:#1d583d}
+:focus-visible,button:hover{outline:2px solid #a34925;outline-offset:1px}
+.pane{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+article{background:#fffef9;border:1px solid #dcded4;border-radius:16px;overflow:hidden}
+.title{padding:9px 14px}
+.title span,footer{font-size:13px;color:#4f625c}
+.stage{display:flex;align-items:flex-end;justify-content:center;gap:3%;background:#232e3b;aspect-ratio:1.88;overflow:hidden;padding-bottom:3%}
+body[data-bg=claro] .stage{background:white}
+body[data-bg=hogar] .stage{background:#806a58 url(../../../app/src/main/assets/home3d/backdrops/taro_cozy.webp) center 80%/cover}
+.sprite{width:47%;flex:none;aspect-ratio:1;background-size:300% 200%;background-repeat:no-repeat;background-position:var(--x) var(--y)}
+.bebe{width:34.78%;background-image:url(jardinero-bebe.png)}
+[data-mode=look] .pane .bebe,[data-mode=original] .pane .bebe{margin-bottom:var(--baseline)}
+.adulto{background-image:url(jardinero-adulto.png)}
+.old.bebe{background-image:url(base-bebe.png)}
+.old.adulto{background-image:url(base-adulto.png)}
+[data-mode=par] .pane .sprite{width:47%}
+.captions{display:grid;grid-template-columns:34.78% 47%;justify-content:center;gap:3%;text-align:center;font-size:12px;padding:6px 0}
+[data-mode=par] .captions,.captions.equal{grid-template-columns:1fr 1fr;gap:0}
+footer{padding:14px 0;border-top:1px solid #cfd7cb;margin-top:18px}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:bold}
+.zoom{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.zoom .stage{aspect-ratio:1;padding:0}
+.zoom .sprite{width:100%}
+select{background:#e6e9df;margin:10px 0}
+a{color:#135847}
+[hidden]{display:none}
+@media(max-width:980px){.pane{grid-template-columns:1fr 1fr}}
+@media(max-width:660px){.pane{grid-template-columns:1fr}button,select{padding:9px;font-size:13px}h2{font-size:11px}.price{padding-left:12px}.price strong{font-size:19px}main{padding-top:16px}}
+</style>
+<body data-bg="oscuro" data-mode="look" data-age="bebe">
+<main>
+<header><div><small>PixelPals &nbsp; / &nbsp; Vestuario &nbsp; · &nbsp; Fase 01</small>
+<h1>Taro <i>Jardinero</i></h1>
+<p>Del primer brote a la primera cosecha. El sombrero viaja de la cabeza al caparazón.</p></div>
+<div class="price"><strong>250 monedas</strong>Precio propuesto · Ambas edades</div></header>
+<nav aria-label="Opciones de la lámina">
+<fieldset aria-label="Comparar" data-key="mode"><button value="look">Jardinero</button><button value="original">Base</button><button value="par">Antes y después</button></fieldset>
+<fieldset aria-label="Etapa" data-key="age"><button value="bebe">Bebé</button><button value="adulto">Adulto</button></fieldset>
+<fieldset aria-label="Fondo" data-key="bg"><button value="oscuro">Oscuro</button><button value="claro">Claro</button><button value="hogar">Hogar</button></fieldset>
+</nav>
+<div class="pane"></div>
+<details><summary>Ampliar una pose y compararla con el original</summary>
+<div class="tools"><label>Etapa y pose <select></select></label><a href="concepto.png">Ver boceto inicial</a></div>
+<div class="zoom"></div><div class="captions equal"><b>Base</b><b>Jardinero</b></div></details>
+<footer><span id="note"></span><a href="medidas.csv" download>Descargar medidas de las 12 poses</a></footer>
+</main>
+<script>
+const poses=['De frente','En marcha','Saludo','Escondido','Asomándose','Descanso'];
+const ids=['M24','M4','M25','M19','M21','M33'];
+// Extremos inferiores a escala 512, según medidas.csv.
+const footLines=[[484,489],[493,491],[485,489],[493,491],[500,491],[487,491]];
+const ages={bebe:'Bebé',adulto:'Adulto'};
+const settings=document.body.dataset, params=new URLSearchParams(location.search);
+for(const key of ['bg','mode','age']){
+ const value=params.get(key);
+ if([...document.querySelectorAll('[data-key='+key+'] button')].some(b=>b.value===value))settings[key]=value;
+}
+function sprite(age,i,original=false){
+ const line=footLines[i];
+ const shift=line?-34.78*((512-line[0])-(512-line[1])/.74)/512:0;
+ return '<div class="sprite '+age+(original?' old':'')+'" style="--baseline:'+shift+'%;--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*100+'%" role="img" aria-label="Taro '+ages[age]+' · '+poses[i]+(original?' base':' Jardinero')+'"></div>'
+}
+function draw(){
+ const par=settings.mode==='par',old=settings.mode==='original';
+ document.querySelector('[data-key=age]').hidden=!par;
+ document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.value===settings[b.parentNode.dataset.key])));
+ document.querySelector('.pane').innerHTML=poses.map((name,i)=>
+ '<article><div class="title"><h2>'+name+'</h2><span>'+ids[i]+'</span></div><div class="stage">'+
+ (par?sprite(settings.age,i,true)+sprite(settings.age,i):sprite('bebe',i,old)+sprite('adulto',i,old))+
+ '</div><div class="captions">'+(par?'<span>Base</span><b>Jardinero</b>':'<span>Bebé</span><span>Adulto</span>')+'</div></article>').join('');
+ document.querySelector('#note').textContent=par?'Comparación a igual escala · '+ages[settings.age]:'Escala de las celdas · Bebé 74 % y adulto 100 %';
+}
+const select=document.querySelector('select');
+for(const [age,label] of Object.entries(ages)) poses.forEach((name,i)=>select.add(new Option(label+' · '+name,age+'-'+i)));
+function zoom(){
+ const [age,index]=select.value.split('-');
+ document.querySelector('.zoom').innerHTML=[true,false].map(old=>'<div class="stage">'+sprite(age,+index,old)+'</div>').join('');
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>{settings[b.parentNode.dataset.key]=b.value;draw()});
+select.value='bebe-0';select.onchange=zoom;draw();zoom();
+</script>
+</body></html>

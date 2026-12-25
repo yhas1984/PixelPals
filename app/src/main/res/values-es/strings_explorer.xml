@@ -1,4 +1,10 @@
 <resources>
+    <string name="gardener_title">Taro Jardinero</string>
+    <string name="gardener_description">Sombrero de paja con flores, peto vaquero y pañuelo amarillo.</string>
+    <string name="gardener_look">Jardinero</string>
+    <string name="gardener_both">Una sola compra para Taro bebé y adulto.</string>
+    <string name="gardener_shell">Caparazón</string>
+    <string name="gardener_pinwheel">Molinillo</string>
     <string name="ninja_title">Moki Ninja de Bambú</string>
     <string name="ninja_description">Túnica con bambú bordado, bufanda roja y emblema dorado en la frente.</string>
     <string name="ninja_look">Ninja de Bambú</string>

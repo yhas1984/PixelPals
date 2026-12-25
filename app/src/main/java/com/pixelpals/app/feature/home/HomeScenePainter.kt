@@ -123,6 +123,39 @@ class HomeScenePainter {
         canvas.restore()
     }
 
+    /** Set the rotor at eye level without stretching its blades or lifting its shadow. */
+    internal fun drawStandingPinwheel(canvas: Canvas, x: Float, hubY: Float, floorY: Float,
+                                      size: Float, rotation: Float) {
+        val scale: Float = size / 67f
+        val foot: Float = 40f + (floorY - hubY) / scale
+        canvas.save()
+        canvas.translate(x, hubY)
+        canvas.scale(scale, scale)
+        canvas.translate(-50f, -40f)
+        contactShadow.draw(canvas, 50f, foot, 26f, 7f, .64f)
+        drawPinwheel(canvas, requireNotNull(DecorationCatalog.find("pinwheel")).color, rotation, foot)
+        canvas.restore()
+    }
+
+    private fun drawPinwheel(canvas: Canvas, color: Int, toyRotation: Float, foot: Float) {
+        // The rotating tips need clearance above the pivot in the small care tray too.
+        box(canvas, 0xFFA78365.toInt(), 48f, 40f, 4f, foot - 40f, 1f)
+        for (i in 0..3) {
+            canvas.save()
+            canvas.rotate(i * 90f + toyRotation, 50f, 40f)
+            path.reset()
+            path.moveTo(50f, 40f)
+            path.lineTo(28f, 20f)
+            path.lineTo(28f, 40f)
+            path.close()
+            paint.color = if (i % 2 == 0) color else 0xFFE4C486.toInt()
+            canvas.drawPath(path, paint)
+            canvas.restore()
+        }
+        oval(canvas, 0xff94614a.toInt(), 46f, 36f, 8f, 8f)
+        oval(canvas, 0xffffe7aa.toInt(), 47f, 37f, 6f, 6f)
+    }
+
     private fun drawDecorationVariant(
         canvas: Canvas,
         item: Decoration,
@@ -140,22 +173,7 @@ class HomeScenePainter {
             }
             DecorationKind.TOY -> {
                 if (item.id == "pinwheel") {
-                    // The rotating tips need clearance above the pivot in the small care tray too.
-                    box(canvas, 0xFFA78365.toInt(), 48f, 40f, 4f, 49f, 1f)
-                    for (i in 0..3) {
-                        canvas.save()
-                        canvas.rotate(i * 90f + toyRotation, 50f, 40f)
-                        path.reset()
-                        path.moveTo(50f, 40f)
-                        path.lineTo(28f, 20f)
-                        path.lineTo(28f, 40f)
-                        path.close()
-                        paint.color = if (i % 2 == 0) color else 0xFFE4C486.toInt()
-                        canvas.drawPath(path, paint)
-                        canvas.restore()
-                    }
-                    oval(canvas, 0xff94614a.toInt(), 46f, 36f, 8f, 8f)
-                    oval(canvas, 0xffffe7aa.toInt(), 47f, 37f, 6f, 6f)
+                    drawPinwheel(canvas, color, toyRotation, 89f)
                 } else if (item.id == "star_toy") drawStar(canvas, color, 50f, 57f, 30f)
                 else {
                     oval(canvas, color, 25f, 34f, 52f, 52f)

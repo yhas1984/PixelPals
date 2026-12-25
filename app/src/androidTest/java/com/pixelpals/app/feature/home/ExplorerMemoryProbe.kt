@@ -35,6 +35,14 @@ internal class ExplorerMemoryProbe(private val directory: File, private val run:
         fun read(name: String): Any? =
             BaseBehavior::class.java.getDeclaredField(name).apply { isAccessible = true }.get(actor)
         val motion = read("spriteSheetBitmap") as Bitmap
+        if (actor is com.pixelpals.app.feature.overlay.behavior.TaroRuntimeBehavior) {
+            val art = actor.gardenerArt ?: return listOf(motion.allocationByteCount, 0, 0)
+            val cells: Set<Bitmap> = art.motion.toSet()
+            // M30 and M31 share unchanged pixels with M2 and M3.
+            check(cells.size == 38 && motion === art.motion.first())
+            check(art.portrait !in cells && cells.none { it.isRecycled })
+            return listOf(cells.sumOf { it.allocationByteCount }, art.portrait.allocationByteCount, 0)
+        }
         if (actor is com.pixelpals.app.feature.overlay.behavior.MokiBehavior) {
             val art = actor.ninjaArt ?: return listOf(motion.allocationByteCount, 0, 0)
             val cells: Set<Bitmap> = art.motion.toSet()

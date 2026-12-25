@@ -1,0 +1,24 @@
+review-bebe
+INSTRUMENTATION_RESULT: result=PASS 126 sprites HWUI NE2213
+INSTRUMENTATION_CODE: -1
+film-bebe
+INSTRUMENTATION_RESULT: result=PASS film bebe pid=17723
+INSTRUMENTATION_CODE: -1
+hardware-adulto
+INSTRUMENTATION_RESULT: result=PASS hardware adulto pid=17916
+INSTRUMENTATION_CODE: -1
+hardware-bebe
+INSTRUMENTATION_RESULT: result=PASS hardware bebe pid=17805
+INSTRUMENTATION_CODE: -1
+software-adulto
+INSTRUMENTATION_RESULT: result=PASS software adulto pid=17948
+INSTRUMENTATION_CODE: -1
+software-bebe
+INSTRUMENTATION_RESULT: result=PASS software bebe pid=17845
+INSTRUMENTATION_CODE: -1
+sheets-adulto
+INSTRUMENTATION_RESULT: result=PASS sheets adulto pid=17879
+INSTRUMENTATION_CODE: -1
+sheets-bebe
+INSTRUMENTATION_RESULT: result=PASS sheets bebe pid=17766
+INSTRUMENTATION_CODE: -1

@@ -21,6 +21,11 @@ import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.core.visuals.MokiInsect
+import com.pixelpals.app.core.care.scene.CareSceneAction
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.TaroPinwheel
+import com.pixelpals.app.core.visuals.TaroGardener
+import com.pixelpals.app.feature.care.CarePropPainter
 import com.pixelpals.app.core.visuals.MokiNinja
 import com.pixelpals.app.core.motion.MokiHunt
 import com.pixelpals.app.core.visuals.GingerCoquette
@@ -132,7 +137,12 @@ internal class LookFittingRoom(
             stageView.pose = it
             updateOptions()
         }
-        poses = if (look == PetLook.NINJA) basic + options(R.string.ninja_hunt, R.string.ninja_camouflage) {
+        val extra = when (look) {
+            PetLook.GARDENER -> intArrayOf(R.string.gardener_shell, R.string.gardener_pinwheel)
+            PetLook.NINJA -> intArrayOf(R.string.ninja_hunt, R.string.ninja_camouflage)
+            else -> null
+        }
+        poses = if (extra != null) basic + options(*extra) {
             stageView.pose = basic.size + it
             updateOptions()
         } else basic
@@ -298,17 +308,25 @@ private class FittingModel(context: Context, private val look: PetLook) : View(c
         val now = SystemClock.uptimeMillis()
         if (moving && last != 0L) elapsed += (now - last).coerceIn(0L, 80L)
         last = if (moving) now else 0
-        val zoom = if (look == PetLook.COQUETTE) 1.27f else 1.05f
+        val zoom = when (look) {
+            PetLook.COQUETTE -> 1.27f
+            PetLook.GARDENER -> 1f
+            else -> 1.05f
+        }
         val side = minOf(width * .86f, height * zoom) * PetArtworkScale.growthScale(look.pet, stage)
         val ground = height * .88f
-        val x = width * .5f
+        val x = width * .5f - if (look == PetLook.GARDENER && pose == 4) side * .14f else 0f
         target.set(x - side / 2, ground - side * .96f, x + side / 2, ground + side * .04f)
         paint.color = 0x262f2515
         canvas.drawOval(x - side * .31f, ground - side * .035f, x + side * .31f, ground + side * .04f, paint)
         paint.color = android.graphics.Color.WHITE
         canvas.save()
-        if (look == PetLook.ASTRAL || look == PetLook.NINJA) {
-            if (look == PetLook.NINJA) drawMoki(canvas, model) else drawLumi(canvas, model)
+        if (look == PetLook.ASTRAL || look == PetLook.NINJA || look == PetLook.GARDENER) {
+            when (look) {
+                PetLook.GARDENER -> drawTaro(canvas, model)
+                PetLook.NINJA -> drawMoki(canvas, model)
+                else -> drawLumi(canvas, model)
+            }
             canvas.restore()
             if (moving) postInvalidateDelayed(40)
             return
@@ -342,6 +360,57 @@ private class FittingModel(context: Context, private val look: PetLook) : View(c
     }
 
     private val cell = RectF()
+
+    private val pinwheel by lazy { CarePropPainter() }
+
+    private fun drawTaro(canvas: Canvas, model: HomeSpriteFrames) {
+        val time = if (animated) elapsed else 0L
+        val frames = TaroGardener.previewFrames
+        fun slot(frame: Int): Int = frames.indexOf(frame)
+        val index = when (pose) {
+            1 -> slot(4 + (time / 180 % 8).toInt())
+            2 -> {
+                // The original turn uses M12..M15. Its upright M24 would lift the head mid-turn.
+                val step = when {
+                    !animated -> if (dressed) 3 else 1
+                    dressed -> (time % 1200 / 120).toInt().coerceAtMost(6)
+                    else -> (time % 1200 / 300).toInt()
+                }
+                val reflected = (time / 1200 % 2 == 1L) xor (dressed && step > 3)
+                if (reflected) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
+                if (dressed) when (minOf(step, 6 - step)) {
+                    0 -> slot(12)
+                    1 -> frames.size
+                    2 -> slot(13)
+                    else -> frames.size + 1
+                } else when (step) {
+                    0 -> slot(12)
+                    1 -> slot(13)
+                    2 -> frames.size
+                    else -> frames.size + 1
+                }
+            }
+            3 -> {
+                val beat = if (animated) (time / 260 % 12).toInt() else 4
+                slot(when (beat) {
+                    0, 11 -> 0
+                    in 1..4 -> 15 + beat
+                    5, 6 -> 19
+                    else -> 20 + beat - 7
+                })
+            }
+            4 -> slot(36 + (if (animated) (time % 1440 / 360).toInt() else 2))
+            else -> slot(24)
+        }
+        model.draw(canvas, paint, target, index)
+        if (pose != 4) return
+        val size = target.width()
+        val foot = target.bottom - size * .04f
+        val diameter = size * .39f
+        pinwheel.toyRotation = TaroPinwheel.angle(time / 1000f, null)
+        pinwheel.draw(canvas, CareSceneAction.PLAY, target.centerX() + size * .51f,
+            foot - diameter * (58f / 134f), diameter, pet = PetType.TARO)
+    }
 
     private var hunt: MokiHunt? = null
     private var insect: MokiInsect? = null

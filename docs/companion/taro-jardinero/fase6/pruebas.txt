@@ -1,0 +1,75 @@
+Taro Jardinero · OnePlus NE2213 · copia temporal backupqagardener6
+> Task :app:mergeReleaseAssets UP-TO-DATE
+> Task :app:compileReleaseKotlin
+> Task :app:testDebugUnitTest
+> Task :app:assembleDebug
+> Task :app:assembleDebugAndroidTest
+BUILD SUCCESSFUL in 7s
+Variantes de prueba. Archivos, bytes, bytes comprimidos y coincidencia con main
+JVM 148 {'tests': 740, 'failures': 0, 'errors': 0, 'skipped': 0}
+complete 127 2288684 2273215 True
+incomplete 126 2268606 2253137 True
+
+[live]
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 32,243
+OK (1 test)
+
+[reduced]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 2,15
+OK (1 test)
+
+[poses]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 1,584
+OK (1 test)
+
+[rollback]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 0,139
+OK (1 test)
+
+[adult]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 0,466
+OK (1 test)
+
+[purchase]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 3,797
+OK (1 test)
+
+[cold]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 0,336
+OK (1 test)
+
+[regression]
+com.pixelpals.app.feature.store.CosmeticPreviewActionTest:.
+com.pixelpals.app.feature.home.TaroGardenerIntegrationTest:..........
+com.pixelpals.app.feature.home.TaroArtworkContinuityTest:..
+com.pixelpals.app.feature.care.PinwheelConsistencyTest:..
+com.pixelpals.app.feature.home.SharedPropArtworkTest:....
+com.pixelpals.app.PetViewTouchTest:.
+Time: 24,199
+OK (20 tests)
+
+[partial-owned]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 0,202
+OK (1 test)
+
+[partial-new]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 0,257
+OK (1 test)
+
+[BABY · bytes del probador]
+gardener=3833856
+original=3833856
+
+[ADULT · bytes del probador]
+gardener=3833856
+original=3833856
+Paquetes temporales retirados. Verificado con pm list packages com.pixelpals.app.backupqagardener6.

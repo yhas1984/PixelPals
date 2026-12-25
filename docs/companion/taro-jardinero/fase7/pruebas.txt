@@ -1,0 +1,103 @@
+Taro Jardinero · OnePlus NE2213 · Android 16 · copia temporal backupqagardener7
+> Task :app:assembleDebug UP-TO-DATE
+> Task :app:testDebugUnitTest UP-TO-DATE
+> Task :app:compileReleaseKotlin UP-TO-DATE
+> Task :app:mergeReleaseAssets UP-TO-DATE
+> Task :app:assembleDebugAndroidTest
+BUILD SUCCESSFUL in 1s
+Recursos del traje. Archivos, bytes, bytes comprimidos e igualdad con main
+JVM 148 {'tests': 740, 'failures': 0, 'errors': 0, 'skipped': 0}
+app/build/outputs/apk/debug/app-debug 127 2288684 2273215 True
+Antes del ajuste del molinillo
+[shop]
+java.lang.IllegalStateException: pinwheel
+Time: 19,861
+java.lang.IllegalStateException: pinwheel
+Tests run: 1,  Failures: 1
+[shop2]
+Time: 36,242
+OK (1 test)
+[clips]
+Time: 81,637
+OK (1 test)
+[memory]
+Time: 44,761
+OK (1 test)
+[live]
+java.lang.IllegalStateException: focus-preview-BABY
+Time: 19,063
+java.lang.IllegalStateException: focus-preview-BABY
+Tests run: 1,  Failures: 1
+[live2]
+Time: 62,601
+OK (1 test)
+Primera regresión con Jardinero equipado. Se corrigió el estado de referencia de la prueba del atlas original.
+Error in homeUsesDesktopAtlasAndKeepsSleepToWakePose(com.pixelpals.app.feature.home.TaroArtworkContinuityTest):
+java.lang.AssertionError: Home must use the same Taro atlas as desktop, not a debug-only replacement
+java.lang.AssertionError: Home must use the same Taro atlas as desktop, not a debug-only replacement
+Tests run: 21,  Failures: 1
+Después del ajuste del molinillo y con la regresión repetida
+
+[clips2]
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 80,991
+OK (1 test)
+
+[memory2]
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 42,895
+OK (1 test)
+
+[shop3]
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 30,769
+OK (1 test)
+
+[live3]
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 48,437
+OK (1 test)
+
+[stress]
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 96,707
+OK (1 test)
+
+[regression2]
+com.pixelpals.app.feature.store.CosmeticPreviewActionTest:.
+com.pixelpals.app.feature.home.TaroGardenerIntegrationTest:..........
+com.pixelpals.app.feature.home.TaroArtworkContinuityTest:..
+com.pixelpals.app.feature.care.PinwheelConsistencyTest:...
+com.pixelpals.app.feature.home.SharedPropArtworkTest:....
+com.pixelpals.app.PetViewTouchTest:.
+Time: 23,361
+OK (21 tests)
+
+[extra-reducedMotionDoesNotChangeTheActiveAgeOrSelection]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 2,121
+OK (1 test)
+
+[extra-fittingAnimationAndTextureBudget]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 1,55
+OK (1 test)
+
+[extra-interruptionBetweenDebitAndEntitlementRollsBack]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 0,164
+OK (1 test)
+
+[extra-adultPurchaseAndIndependentSelections]
+com.pixelpals.app.feature.store.GardenerWardrobeTest:.
+Time: 0,464
+OK (1 test)
+
+[BABY · bytes del probador]
+gardener=3833856
+original=3833856
+
+[ADULT · bytes del probador]
+gardener=3833856
+original=3833856
+Desinstalación verificada de backupqagardener7 y su instrumentación.

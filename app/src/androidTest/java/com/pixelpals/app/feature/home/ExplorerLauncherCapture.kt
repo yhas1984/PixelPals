@@ -22,6 +22,7 @@ import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.feature.overlay.behavior.GingerBehavior
 import com.pixelpals.app.feature.overlay.behavior.LumiBehavior
 import com.pixelpals.app.feature.overlay.behavior.MokiBehavior
+import com.pixelpals.app.feature.overlay.behavior.TaroRuntimeBehavior
 import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.feature.care.DesktopCarePlayback
@@ -64,6 +65,7 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
         val ginger = actor is GingerBehavior
         val id = view.petType.name.lowercase()
         val motion = when (actor) {
+            is TaroRuntimeBehavior -> checkNotNull(actor.gardenerArt).motion
             is MokiBehavior -> checkNotNull(actor.ninjaArt).motion
             is LumiBehavior -> checkNotNull(actor.astralArt).motion
             is GingerBehavior -> checkNotNull(actor.coquetteArt).motion
@@ -71,7 +73,7 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
             else -> error("Unexpected actor")
         }
         check(sheet.get(actor) === motion.first())
-        val isNinja: Boolean = actor is MokiBehavior
+        val measureMargins: Boolean = actor is MokiBehavior || actor is TaroRuntimeBehavior
         val margins: StringBuilder = StringBuilder("frame,left,top,right,bottom,x,y,width,height\n")
         val location = IntArray(2)
         val target = Bitmap.createBitmap(view.screenWidth, view.height + 80, Bitmap.Config.ARGB_8888)
@@ -93,7 +95,7 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
             if (child === view) {
                 val pixels = IntArray(layer.width * layer.height)
                 layer.getPixels(pixels, 0, layer.width, 0, 0, layer.width, layer.height)
-                if (isNinja) {
+                if (measureMargins) {
                     var left: Int = layer.width
                     var right: Int = -1
                     var topMargin: Int = layer.height
@@ -139,20 +141,35 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
                 }
                 if (ball != null) draw(ball, top)
                 if (event == "PLAY" && ball != null) sawYarn = true
-                if (event == "turn" || event == "walk-back" || actor is LumiBehavior || isNinja) poses += view.currentFrame
+                if (event == "turn" || event == "walk-back" || actor is LumiBehavior || measureMargins) poses += view.currentFrame
                 trace.appendLine("$number,${now-start},$event,${view.currentFrame},${view.windowX},${ball != null}")
                 val path = File(video, number++.toString().padStart(4, '0') + ".png")
                 withContext(Dispatchers.IO) {
                     path.outputStream().use { check(target.compress(Bitmap.CompressFormat.PNG, 100, it)) }
                 }
-                delay((80 - (SystemClock.uptimeMillis() - now)).coerceAtLeast(1L))
+                val interval: Long = if (event == "visit" || event == "shell") 48L else 80L
+                delay((interval - (SystemClock.uptimeMillis() - now)).coerceAtLeast(1L))
             } while (active() && SystemClock.uptimeMillis() - since < ms)
         }
         val dao = AppDatabase.getDatabase(view.context).petStatusDao()
         val previous = dao.getByPetId(id)
         try {
             // Cue the production timelines. Do not set frame indices or replace the live clock.
-            if (actor is MokiBehavior) {
+            if (actor is TaroRuntimeBehavior) {
+                capture("arrival", 950)
+                actor.reset()
+                check(actor.tryStartInstinct(null, false))
+                capture("visit", 18000) { actor.instinctActive }
+                check(!actor.instinctActive && (12..15).all { it in poses } &&
+                    (36..39).all { it in poses } && poses.any { it in 4..11 }) {
+                    "$stage incomplete pinwheel visit $poses"
+                }
+                poses.clear()
+                actor.onInteract()
+                capture("shell", 5500) { view.currentFrame in 28..31 || view.currentFrame in 16..23 }
+                check((16..23).all { it in poses }) { "$stage incomplete retreat $poses" }
+                capture("return", 650)
+            } else if (actor is MokiBehavior) {
                 val controller: MokiMotionController = MokiBehavior::class.java.getDeclaredField("controller")
                     .apply { isAccessible = true }.get(actor) as MokiMotionController
                 capture("arrival", 800)
@@ -242,7 +259,7 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
             target.recycle()
             withContext(Dispatchers.IO) {
                 timeline.writeText(trace.toString())
-                if (isNinja) File(dir, "margins-$stage.csv").writeText(margins.toString())
+                if (measureMargins) File(dir, "margins-$stage.csv").writeText(margins.toString())
             }
             if (previous != null) dao.upsert(previous)
         }

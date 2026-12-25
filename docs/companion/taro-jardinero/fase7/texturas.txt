@@ -1,0 +1,84 @@
+[desktop-adult-1-gardener.txt]
+GPU Caches:
+  Image:
+    Texture: 720.00 KB (5 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+[desktop-adult-1-original.txt]
+GPU Caches:
+  Image:
+    Texture: 22.50 MB (1 entry)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+[desktop-adult-2-gardener.txt]
+GPU Caches:
+  Image:
+    Texture: 576.00 KB (4 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+[desktop-adult-2-original.txt]
+GPU Caches:
+  Image:
+    Texture: 22.50 MB (1 entry)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+[desktop-adult-3-gardener.txt]
+GPU Caches:
+  Image:
+    Texture: 864.00 KB (6 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+[desktop-adult-3-original.txt]
+GPU Caches:
+  Image:
+    Texture: 22.50 MB (1 entry)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+[desktop-baby-1-gardener.txt]
+GPU Caches:
+  Image:
+    Texture: 720.00 KB (5 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+[desktop-baby-1-original.txt]
+GPU Caches:
+  Image:
+    Texture: 22.50 MB (1 entry)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+[desktop-baby-2-gardener.txt]
+GPU Caches:
+  Image:
+    Texture: 864.00 KB (6 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+[desktop-baby-2-original.txt]
+GPU Caches:
+  Image:
+    Texture: 22.50 MB (1 entry)
+  Scratch:
+    Texture: 5.31 MB (18 entries)
+Total GPU memory usage:
+[desktop-baby-3-gardener.txt]
+GPU Caches:
+  Image:
+    Texture: 720.00 KB (5 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+[desktop-baby-3-original.txt]
+GPU Caches:
+  Image:
+    Texture: 22.50 MB (1 entry)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:

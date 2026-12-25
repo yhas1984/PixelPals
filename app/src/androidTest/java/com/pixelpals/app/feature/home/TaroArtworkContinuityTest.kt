@@ -11,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.PetRandom
+import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
 import com.pixelpals.app.feature.overlay.behavior.TaroRuntimeBehavior
 import com.pixelpals.app.feature.overlay.behavior.TestPetBridge
@@ -27,7 +28,10 @@ import java.io.File
 class TaroArtworkContinuityTest {
     @Test fun homeUsesDesktopAtlasAndKeepsSleepToWakePose(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val actor: HomeLocomotion = HomeLocomotion.load(context, PetType.TARO)
+        // The reference PNG below is the original adult, independent of the current wardrobe.
+        val actor: HomeLocomotion = HomeLocomotion.load(
+            context, PetType.TARO, PetStage.ADULT, gardenerEnabled = false,
+        )
         val sprites: Any = requireNotNull(HomeLocomotion::class.java.getDeclaredField("sprites")
             .apply { isAccessible = true }.get(actor))
         val frames: List<*> = sprites.javaClass.getDeclaredField("frames")
@@ -42,7 +46,7 @@ class TaroArtworkContinuityTest {
         val waking: Bitmap = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888)
         val sheet: Bitmap = Bitmap.createBitmap(1440, 1000, Bitmap.Config.ARGB_8888)
         try {
-            assertTrue("Home must use the same Taro atlas as desktop, not a debug-only replacement", expected.sameAs(loaded))
+            assertTrue("Original adult Taro must use the desktop atlas in Home", expected.sameAs(loaded))
             val target: RectF = RectF(20f, 20f, 220f, 220f)
             val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             val motion: CompanionMotion = CompanionMotion()

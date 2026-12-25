@@ -86,6 +86,12 @@ object CarePoseLoader {
         assets.open(spec.atlas.atlasPath).use { BitmapFactory.decodeStream(it, null, options) }
         require(options.outWidth == spec.atlas.frameWidth * spec.atlas.columns)
         require(options.outHeight == spec.atlas.frameHeight * spec.atlas.rows)
+        if (com.pixelpals.app.core.visuals.TaroGardener.equipped(pet)) {
+            com.pixelpals.app.core.visuals.TaroGardener.care(assets, stage, action, spec.anchors)?.let { art ->
+                return@withContext CarePosePack(spec.copy(anchors = art.anchors), art.sheet, stage,
+                    sourceFrames = art.frames, cellSize = com.pixelpals.app.core.visuals.GardenerArt.SIDE)
+            }
+        }
         if (com.pixelpals.app.core.visuals.MokiNinja.equipped(pet)) {
             com.pixelpals.app.core.visuals.MokiNinja.care(assets, stage, action, spec.anchors)?.let { art ->
                 return@withContext CarePosePack(spec.copy(anchors = art.anchors), art.sheet, stage,

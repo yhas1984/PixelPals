@@ -1,0 +1,26 @@
+OnePlus NE2213 · debug · com.pixelpals.app.backupqagardener5
+Gradle 8.13 · :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:mergeReleaseAssets
+JVM {'tests': 739, 'failures': 0, 'skipped': 0, 'errors': 0}
+Pack files / bytes / compressed bytes 127 2288684 2273215
+APK debug matches all 127 files. No Taro Gardener assets in merged release assets.
+
+com.pixelpals.app.feature.home.TaroGardenerIntegrationTest:..........
+
+Time: 20,534
+
+OK (10 tests)
+
+
+
+
+com.pixelpals.app.feature.home.TaroArtworkContinuityTest:..
+com.pixelpals.app.feature.care.PinwheelConsistencyTest:..
+com.pixelpals.app.feature.home.SharedPropArtworkTest:....
+com.pixelpals.app.PetViewTouchTest:.
+
+Time: 2,889
+
+OK (9 tests)
+
+
+

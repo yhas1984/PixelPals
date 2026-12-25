@@ -12,6 +12,26 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PinwheelConsistencyTest {
+    @Test fun standingPinwheelKeepsItsFootOnTheFloorWhenTheRotorIsRaised() {
+        val image: Bitmap = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
+        val painter: HomeScenePainter = HomeScenePainter()
+        val pixels = IntArray(300 * 300)
+        try {
+            for (size in listOf(38f, 51f)) {
+                for (angle in 0..345 step 15) {
+                    image.eraseColor(Color.TRANSPARENT)
+                    painter.drawStandingPinwheel(Canvas(image), 270f, 90f, 205f, size, angle.toFloat())
+                    image.getPixels(pixels, 0, 300, 0, 0, 300, 300)
+                    val foot: Int = pixels.indexOfLast { it == 0xFFA78365.toInt() }
+                    assertTrue("Wooden foot $size $angle", foot / 300 in 203..205 && foot % 300 in 268..272)
+                    assertTrue("Rotor clipped at $angle", (0..299).all { pixels[it * 300 + 299] == 0 })
+                }
+            }
+        } finally {
+            image.recycle()
+        }
+    }
+
     @Test fun taroDoesNotDragThePinwheelSupportDuringCare(): Unit = kotlinx.coroutines.runBlocking {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val pack = CarePoseLoader.load(context.assets, PetType.TARO)

@@ -44,6 +44,8 @@ class SpeciesCareRenderer {
     // Between the two reaching hands in the reviewed care frame 5.
     private val impBalloonGripAnchor: CarePoint = CarePoint(.70f, .654f)
     private var astral = false
+    private var gardener = false
+    private val pinwheelScale: Float get() = if (gardener) .40f else .28f
     private var ninja = false
     private var frame: Int = 0
     private var stageCenterX: Float = 0f
@@ -59,6 +61,7 @@ class SpeciesCareRenderer {
                         variation: CarePlayVariation, desktopBaselineOffsetY: Float? = null, colorFilter: ColorFilter? = null): Unit {
         val next: PetType = PetType.valueOf(pack.spec.atlas.petId.uppercase(java.util.Locale.ROOT))
         if (pet != next) { pet = next; profile = PetCareProfile.forPet(next) }
+        gardener = pet == PetType.TARO && pack.sourceFrames != null
         ninja = pet == PetType.MOKI && pack.sourceFrames != null
         astral = pet == PetType.LUMI && pack.sourceFrames != null
         val entryAnchors: CarePoseAnchors = pack.spec.anchors[pack.spec.getFrame(action, 0L)]
@@ -124,12 +127,13 @@ class SpeciesCareRenderer {
             CarePlayStyle.CLOUD_DRIFT -> anchors.head
             CarePlayStyle.PEEK, CarePlayStyle.MAGIC_CHASE -> anchors.mouth
             CarePlayStyle.PAW -> anchors.mouth
-            CarePlayStyle.PADDLE, CarePlayStyle.SLIDE, CarePlayStyle.SLITHER, CarePlayStyle.FOLLOW -> anchors.ground
+            CarePlayStyle.FOLLOW -> if (gardener) anchors.head else anchors.ground
+            CarePlayStyle.PADDLE, CarePlayStyle.SLIDE, CarePlayStyle.SLITHER -> anchors.ground
             else -> anchors.body
         }
     })
 
-    private fun shell(anchors: CarePoseAnchors): CarePoint = CarePoint(
+    private fun shell(anchors: CarePoseAnchors): CarePoint = if (gardener) anchors.body else CarePoint(
         anchors.body.x + if (anchors.mouth.x < anchors.body.x) .18f else -.18f,
         anchors.body.y - .1f,
     )
@@ -169,19 +173,20 @@ class SpeciesCareRenderer {
             if (previewBed != null) {
                 // Align with the cushion, not the top of the canopy. The sleeping
                 // adult ghost floats further above its ground anchor than the baby.
-                val drop = if (ninja) .22f else when (pet) {
+                val drop = if (ninja || gardener) .22f else when (pet) {
                     PetType.BLOOP -> if (pack.stage == PetStage.BABY) .29f else .10f
                     PetType.ANGEL -> .18f
                     PetType.YUKI, PetType.MENTA -> .25f
                     else -> .42f
                 }
-                val bottom = if (pet == PetType.YUKI || pet == PetType.MENTA || astral || ninja)
+                val bottom = if (pet == PetType.YUKI || pet == PetType.MENTA || astral || ninja || gardener)
                     minOf(ground.y + bedSize * drop, canvas.height - bedSize * .015f)
                 else ground.y + bedSize * drop
                 val bedBox = RectF(ground.x - bedSize * .54f, bottom - bedSize, ground.x + bedSize * .54f, bottom)
                 PetCare3dPreview.drawFitted(canvas, previewBed, bedBox, previewPaint)
             } else {
-                props.draw(canvas, action, ground.x, ground.y, bedSize * if (ninja) .88f else 1.08f, pet = pet)
+                if (gardener) props.draw(canvas, action, ground.x - bedSize * .0528f, ground.y - bedSize * .072f, bedSize * .88f, pet = pet)
+                else props.draw(canvas, action, ground.x, ground.y, bedSize * if (ninja) .88f else 1.08f, pet = pet)
             }
             canvas.restore()
         }
@@ -230,7 +235,7 @@ class SpeciesCareRenderer {
             foam.draw(canvas, contact(anchors, action), actor.width(), CareWashMotion.sample(scene.progress, reduced))
         }
         if (scene != null && action != CareSceneAction.REST) {
-            if (preview != null && !ninja) {
+            if (preview != null && !ninja && !gardener) {
                 drawPreviewTool(canvas, preview, scene, action, anchors, elapsed, reduced)
             } else {
                 drawTool(canvas, scene, anchors, reduced)
@@ -363,7 +368,11 @@ class SpeciesCareRenderer {
                     (scene.animationMs.toFloat() / ImpCareMotion.EATING_DURATION_MS).coerceIn(0f, 1f) else p
                 amount = if (pet == PetType.DIABLILLO) ImpCareMotion.getFoodAmount(scene.animationMs)
                     else (1f - ((p - .2f) / .65f)).coerceIn(0f, 1f)
-                if (ninja) {
+                if (gardener) {
+                    val distance = (1f - p / .27f).coerceIn(0f, 1f)
+                    amount = ((.32f - p) / .17f).coerceIn(0f, 1f)
+                    position = CarePoint(mouth.x + size * .32f * distance, mouth.y + size * (.02f + .1f * distance))
+                } else if (ninja) {
                     val reach = 1f - ((p - .25f) / .37f).coerceIn(0f, 1f)
                     amount = reach
                     position = CarePoint(mouth.x - size * .36f * reach, mouth.y + size * .032f * reach)
@@ -383,7 +392,7 @@ class SpeciesCareRenderer {
                 if (profile.play == CarePlayStyle.FOLLOW) {
                     // The pinwheel's support ends 58/134 of its drawn size below its origin.
                     // Anchor it to the scene, not to Taro's advancing body or changing pose.
-                    position = CarePoint(stageCenterX + size * .27f, stageGround - size * .28f * (58f / 134f))
+                    position = CarePoint(stageCenterX + size * (if (gardener) .43f else .27f), stageGround - size * pinwheelScale * (58f / 134f))
                 }
                 if (profile.play == CarePlayStyle.WEB) {
                     line(canvas, CarePoint(body.x, actor.top + size * .06f), position, Color.rgb(208, 197, 229), size * .009f)
@@ -392,22 +401,26 @@ class SpeciesCareRenderer {
             CareSceneAction.PET -> {
                 val stroke: Float = if (pet == PetType.DIABLILLO) ImpCareMotion.samplePetting(p, reduced).handOffset
                     else if (reduced) 0f else .05f * sin(phase)
-                position = CarePoint(target.x + size * stroke, target.y - size * .12f)
+                position = if (gardener) CarePoint(target.x + size * (stroke - .065f), target.y - size * .05f)
+                    else CarePoint(target.x + size * stroke, target.y - size * .12f)
             }
-            CareSceneAction.CLEAN -> position = CarePoint(target.x + size * .12f * if (reduced) 1f else sin(phase), target.y)
+            CareSceneAction.CLEAN -> position = if (gardener) CarePoint(target.x + size * ((if (reduced) 0f else .043f * sin(phase)) - .042f), target.y)
+                else CarePoint(target.x + size * .12f * if (reduced) 1f else sin(phase), target.y)
             CareSceneAction.MEDICINE -> {
                 position = if (ninja && bloop3d != null) CarePoint(mouth.x - size * .045f, mouth.y + size * .04f)
+                    else if (gardener) CareSpoonGeometry.originAt(mouth, size * .20f)
                     else CareSpoonGeometry.originAt(mouth, size * if (ninja) .23f else .30f)
                 amount = (1f - p).coerceIn(0f, 1f)
             }
             CareSceneAction.REST -> Unit
         }
         val toolScale: Float = when {
-            ninja && scene.action == CareSceneAction.FEED -> .22f
+            gardener && scene.action == CareSceneAction.MEDICINE -> .20f
+            (ninja || gardener) && scene.action == CareSceneAction.FEED -> .22f
             ninja && scene.action == CareSceneAction.PLAY -> .32f
             ninja && scene.action == CareSceneAction.MEDICINE -> .23f
             scene.action == CareSceneAction.PLAY && profile.play in setOf(CarePlayStyle.PEEK, CarePlayStyle.CLOUD_DRIFT) -> .36f
-            scene.action == CareSceneAction.PLAY -> .28f
+            scene.action == CareSceneAction.PLAY -> pinwheelScale
             else -> .30f
         }
         // Use the equipped furniture with the suit's contact trajectory. Only the fly is procedural.
@@ -431,6 +444,11 @@ class SpeciesCareRenderer {
                 canvas.restore()
             }
             return
+        }
+        if (gardener) {
+            val radius = size * toolScale * .5f
+            position = CarePoint(position.x.coerceIn(radius, maxOf(radius, canvas.width - radius)),
+                position.y.coerceIn(radius, maxOf(radius, canvas.height - radius)))
         }
         props.toyRotation = if (scene.action == CareSceneAction.PLAY && scene.hasContact && !reduced)
             (scene.animationMs * .09f) % 360f else 0f

@@ -27,6 +27,7 @@ import com.pixelpals.app.feature.home.CompanionPreferences
 import com.pixelpals.app.feature.home.ExplorerMemoryProbe
 import com.pixelpals.app.core.visuals.LumiAstral
 import com.pixelpals.app.core.visuals.MokiNinja
+import com.pixelpals.app.core.visuals.TaroGardener
 import kotlinx.coroutines.Dispatchers
 import androidx.room.Room
 import com.pixelpals.app.data.repository.PixelPalsRepository
@@ -49,6 +50,7 @@ import java.io.File
 
 /** Two independent instrumentation invocations against a new disposable install. */
 class ExplorerWardrobeTest : WardrobeContract(PetLook.EXPLORER, "backupqaexplorer6", "explorer")
+class GardenerWardrobeTest : WardrobeContract(PetLook.GARDENER, "backupqagardener6", "wardrobeGardener")
 class NinjaWardrobeTest : WardrobeContract(PetLook.NINJA, "backupqaninja6", "wardrobeNinja")
 class AstralWardrobeTest : WardrobeContract(PetLook.ASTRAL, "backupqaastral6", "wardrobeAstral")
 class CoquetteWardrobeTest : WardrobeContract(PetLook.COQUETTE, "backupqacoquette6", "coquette")
@@ -63,12 +65,14 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
         PetLook.COQUETTE -> coquette?.portrait
         PetLook.ASTRAL -> astral?.portrait
         PetLook.NINJA -> ninja?.portrait
+        PetLook.GARDENER -> gardener?.portrait
     }
     private val repo by lazy { AppServices.repository(context) }
     private val dir = File(context.filesDir, directory)
 
     @Before fun disposableOnly() {
-        val phaseSeven = (look == PetLook.NINJA && context.packageName == "com.pixelpals.app.backupqaninja7") ||
+        val phaseSeven = (look == PetLook.GARDENER && context.packageName == "com.pixelpals.app.backupqagardener7") ||
+            (look == PetLook.NINJA && context.packageName == "com.pixelpals.app.backupqaninja7") ||
             (look == PetLook.COQUETTE && context.packageName == "com.pixelpals.app.backupqacoquette7") ||
             (look == PetLook.ASTRAL && context.packageName == "com.pixelpals.app.backupqaastral7")
         assumeTrue((phaseSeven || context.packageName == "com.pixelpals.app.$suffix") &&
@@ -84,6 +88,7 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
             PetLook.COQUETTE -> "ginger_coquette/adulta-C0.webp"
             PetLook.ASTRAL -> "lumi_guardian_astral/adulto-C0.webp"
             PetLook.NINJA -> "moki_ninja_bambu/adulto-C0.webp"
+            PetLook.GARDENER -> "taro_jardinero/adulto-C0.webp"
         }
         assertTrue(runCatching { context.assets.open("looks/$missing").close() }.isFailure)
         if (repo.isCosmeticOwned(look.product)) {
@@ -97,7 +102,7 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
             assertEquals(look.price, repo.getCoinBalance(null))
             assertFalse(repo.isCosmeticOwned(look.product))
         }
-        assertNull(HomeLocomotion.load(context, pet, PetStage.BABY, explorerEnabled = true, coquetteEnabled = true, astralEnabled = true, ninjaEnabled = true).outfit())
+        assertNull(HomeLocomotion.load(context, pet, PetStage.BABY, explorerEnabled = true, coquetteEnabled = true, astralEnabled = true, ninjaEnabled = true, gardenerEnabled = true).outfit())
     }
 
     @Test fun interruptionBetweenDebitAndEntitlementRollsBack(): Unit = runBlocking {
@@ -148,7 +153,7 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
     }
 
     @Test fun reducedMotionDoesNotChangeTheActiveAgeOrSelection(): Unit = runBlocking {
-        assumeTrue(look == PetLook.ASTRAL || look == PetLook.NINJA)
+        assumeTrue(look == PetLook.ASTRAL || look == PetLook.NINJA || look == PetLook.GARDENER)
         val settings = CompanionPreferences(context)
         val previous = settings.reducedMotion
         val active = look.equipped()
@@ -169,7 +174,7 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
     }
 
     @Test fun fittingAnimationAndTextureBudget(): Unit = runBlocking {
-        assumeTrue(look == PetLook.ASTRAL || look == PetLook.NINJA)
+        assumeTrue(look == PetLook.ASTRAL || look == PetLook.NINJA || look == PetLook.GARDENER)
         val active = look.equipped()
         val balance = repo.getCoinBalance(null)
         val stage = PetGrowthStore(context).stageOf(pet)
@@ -261,7 +266,8 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
             .apply { isAccessible = true }.get(room) as View
         val time = model.javaClass.getDeclaredField("elapsed").apply { isAccessible = true }
         val ninja = look == PetLook.NINJA
-        val rows = if (ninja) 4 else 3
+        val gardener = look == PetLook.GARDENER
+        val rows = if (ninja || gardener) 4 else 3
         val sheet = Bitmap.createBitmap(5 * 300, rows * 2 * 184, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)
         canvas.drawColor(0xff26263a.toInt())
@@ -277,7 +283,7 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
                 model.draw(canvas)
                 canvas.restore()
             }
-            if (ninja) {
+            if (ninja || gardener) {
                 val first = Bitmap.createBitmap(sheet, 2, y * 184 + 2, 296, 180)
                 val middle = Bitmap.createBitmap(sheet, 602, y * 184 + 2, 296, 180)
                 assertFalse("Frozen $stage row $y, Android animations enabled = " +
@@ -291,7 +297,14 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
                 press(R.string.explorer_plain)
                 withTimeout(8000) { while (!room.ready) delay(20) }
             }
-            if (ninja) {
+            if (gardener) {
+                row(bank * rows, R.string.explorer_walk, listOf(0L, 360L, 720L, 1080L, 1260L))
+                val turns = if (bank == 0) listOf(0L, 240L, 360L, 480L, 720L)
+                    else listOf(0L, 300L, 600L, 900L, 1200L)
+                row(bank * rows + 1, R.string.explorer_turn, turns)
+                row(bank * rows + 2, R.string.gardener_shell, listOf(0L, 780L, 1300L, 1820L, 2600L))
+                row(bank * rows + 3, R.string.gardener_pinwheel, listOf(0L, 360L, 720L, 1080L, 1440L))
+            } else if (ninja) {
                 val strike = if (stage == PetStage.BABY) 1150L else 780L
                 row(bank * rows, R.string.explorer_walk, listOf(0L, 150L, 300L, 450L, 600L))
                 row(bank * rows + 1, R.string.explorer_turn, listOf(0L, 110L, 220L, 330L, 440L))
@@ -307,10 +320,23 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
         val original = ExplorerMemoryProbe.fittingTextures(room, false)
         val worn = preview.sumOf { it.allocationByteCount }
         val base = original.sumOf { it.allocationByteCount }
-        assertEquals(if (ninja) 14 * 192 * 192 * 4 else 16 * 216 * 216 * 4, worn)
-        assertEquals((if (ninja) 11 else 17) * 192 * 192 * 4, base)
+        assertEquals(if (gardener) 26 * 192 * 192 * 4 else if (ninja) 14 * 192 * 192 * 4 else 16 * 216 * 216 * 4, worn)
+        assertEquals((if (gardener) 26 else if (ninja) 11 else 17) * 192 * 192 * 4, base)
         withContext(Dispatchers.IO) {
-            if (ninja) {
+            if (gardener) {
+                val art = checkNotNull(TaroGardener.load(context.assets, stage))
+                val turns = checkNotNull(TaroGardener.home(context.assets, stage))
+                assertEquals(24, preview.count { it in art.motion })
+                assertTrue(preview.containsAll(turns))
+                assertFalse(original.any { it in preview })
+                val plain = checkNotNull(HomeLocomotion.fittingFrames(context, pet, stage, false))
+                val target = android.graphics.RectF(0f, 0f, 200f, 200f)
+                val feet = android.graphics.RectF()
+                for (i in original.indices) {
+                    plain.bounds(target, i, feet)
+                    assertEquals("Taro original $stage slot $i", 192f, feet.bottom, .01f)
+                }
+            } else if (ninja) {
                 val art = checkNotNull(MokiNinja.load(context.assets, stage))
                 val home = checkNotNull(MokiNinja.home(context.assets, stage))
                 assertTrue((art.motion + home).containsAll(preview))
@@ -402,9 +428,14 @@ abstract class WardrobeContract(private val look: PetLook, private val suffix: S
             }
             press(R.string.explorer_walk)
             capture(room, "walk")
-            if (look == PetLook.ASTRAL || look == PetLook.NINJA) {
-                press(if (look == PetLook.NINJA) R.string.ninja_hunt else R.string.astral_magic)
-                capture(room, if (look == PetLook.NINJA) "hunt" else "magic")
+            if (look == PetLook.ASTRAL || look == PetLook.NINJA || look == PetLook.GARDENER) {
+                val (id, label) = when (look) {
+                    PetLook.GARDENER -> R.string.gardener_pinwheel to "pinwheel"
+                    PetLook.NINJA -> R.string.ninja_hunt to "hunt"
+                    else -> R.string.astral_magic to "magic"
+                }
+                press(id)
+                capture(room, label)
                 if (name.startsWith("still-")) {
                     val model = LookFittingRoom::class.java.getDeclaredField("stageView")
                         .apply { isAccessible = true }.get(room) as View

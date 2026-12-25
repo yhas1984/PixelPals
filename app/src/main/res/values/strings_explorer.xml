@@ -1,4 +1,10 @@
 <resources>
+    <string name="gardener_title">Taro the Gardener</string>
+    <string name="gardener_description">A flower-trimmed straw hat, denim overalls and a yellow neckerchief.</string>
+    <string name="gardener_look">Gardener</string>
+    <string name="gardener_both">One purchase covers baby and adult Taro.</string>
+    <string name="gardener_shell">Shell</string>
+    <string name="gardener_pinwheel">Pinwheel</string>
     <string name="ninja_title">Moki Bamboo Ninja</string>
     <string name="ninja_description">A bamboo-embroidered tunic, red scarf and golden headband emblem.</string>
     <string name="ninja_look">Bamboo Ninja</string>

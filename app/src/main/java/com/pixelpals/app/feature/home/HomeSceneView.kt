@@ -1099,6 +1099,22 @@ class HomeSceneView(context: Context) : View(context) {
         return true
     }
 
+    internal val gardenerArt: com.pixelpals.app.core.visuals.GardenerArt? get() = locomotion?.gardener
+
+    internal suspend fun switchGardener(enabled: Boolean, canApply: () -> Boolean): Boolean {
+        if (pet != PetType.TARO || loadingPet || !isPetLoaded) return false
+        val request: Int = ++lookRequest
+        val generation: Int = loadGeneration
+        val stage: PetStage = currentStage
+        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, gardenerEnabled = enabled)
+        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
+            pet != PetType.TARO || currentStage != stage || !canApply() || (next.gardener != null) != enabled) return false
+        motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
+        locomotion = next
+        invalidate()
+        return true
+    }
+
     /** Hides stale vector/old art while a pet scene is loading. */
     internal fun beginLoad(): Unit {
         clearInvitation()
@@ -2025,7 +2041,7 @@ class HomeSceneView(context: Context) : View(context) {
             contactShadow.draw(canvas, x, floor, radius * (1f - elevation * .28f), size * .061f, density)
         }
         paint.color = Color.WHITE
-        val allowExtras = (sprites.explorer == null && sprites.coquette == null && sprites.astral == null && sprites.ninja == null) || previewCosmetics
+        val allowExtras = (sprites.explorer == null && sprites.coquette == null && sprites.astral == null && sprites.ninja == null && sprites.gardener == null) || previewCosmetics
         paint.colorFilter = cosmeticFilter?.takeIf { allowExtras } ?: if (night && !restPreview) palette.moonlight else palette.daylight
         canvas.save()
         canvas.translate(0f, -lift)
@@ -2050,7 +2066,9 @@ class HomeSceneView(context: Context) : View(context) {
             sprites.drawInstinct(canvas, paint, actor, action, if (onWeb) web.angleDegrees else 0f)
             if (action.watching && action.wheel == null) {
                 travelWheel.toyRotation = toyAngles["pinwheel"] ?: 0f
-                travelWheel.draw(canvas, CareSceneAction.PLAY, x + size * .47f, actorY - size * .14f,
+                if (sprites.gardener != null) travelWheel.draw(canvas, CareSceneAction.PLAY,
+                    x + size * .56f, actorY - size * .58f, size * .30f, pet = PetType.TARO)
+                else travelWheel.draw(canvas, CareSceneAction.PLAY, x + size * .47f, actorY - size * .14f,
                     size * .24f, pet = PetType.TARO)
             }
         }
@@ -2067,7 +2085,8 @@ class HomeSceneView(context: Context) : View(context) {
             chase == null && yarn == null && visit == null && motion.activity != CompanionActivity.REST) {
             reactions?.let { com.pixelpals.app.core.visuals.ContextPainter.draw(canvas, pet, it, x, actor.centerY(), size) }
             if (action != null && need == null) {
-                com.pixelpals.app.core.visuals.SpecialMomentPainter.drawInstinct(canvas, pet, x, actor.centerY() - lift,
+                com.pixelpals.app.core.visuals.SpecialMomentPainter.drawInstinct(canvas, pet,
+                    if (sprites.gardener != null && action.expression?.effect?.emotion == CompanionEmotion.CURIOUS) x + size * .21f else x, actor.centerY() - lift,
                     size, action.expression, action.gesture)
             }
         }
