@@ -93,13 +93,13 @@ class HomeContentVisibilityTest {
     @Test fun homeActionsShareOnePanelAboveInformation(): Unit = withHome { scenario, fragment ->
         scenario.onActivity {
             val root = fragment.requireView()
-            val actions = root.findViewById<Button>(R.id.companionCare).parent as ViewGroup
+            val actions = root.findViewById<ViewGroup>(R.id.homeActionsPanel)
             val buttons = descendants(root).filterIsInstance<Button>().toList()
             for (label in listOf(
                 R.string.home_care, SignatureSpot.action(root.findViewById<HomeSceneView>(R.id.companionScene).pet), R.string.home_decorate,
                 R.string.home_share, R.string.home_desktop, R.string.home_rename,
             )) {
-                val button = buttons.single { it.text == root.context.getString(label) }
+                val button = buttons.single { it.id != R.id.firstHomeDesktop && it.text == root.context.getString(label) }
                 var ancestor = button.parent
                 while (ancestor is ViewGroup && ancestor !== actions) ancestor = ancestor.parent
                 assertEquals("${root.context.getString(label)} belongs to the actions panel", actions, ancestor)

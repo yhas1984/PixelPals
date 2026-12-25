@@ -22,9 +22,9 @@
     <string name="economy_compact_affordable">Earn at least %1$d coins/day with each companion · You can already afford %2$s (%3$d).</string>
     <string name="economy_compact_complete">Earn at least %1$d coins/day with each companion · Every companion already lives with you.</string>
     <string name="onboarding_adopt_button">Adopt</string>
-    <string name="onboarding_choose_message">Seven companions are waiting, no account needed. Pick the one you like; you can change their name afterwards.</string>
+    <string name="onboarding_choose_message">Choose a pet to care for in PixelPals. You can also bring them to your phone’s home screen.</string>
 
-    <string name="onboarding_carousel_hint">Swipe to meet them all. No account needed — you can change their name afterwards.</string>
+    <string name="onboarding_carousel_hint">Swipe to choose your pet</string>
     <string name="onboarding_pet_description">%1$s. %2$s Companion %3$d of %4$d. Swipe to see the next companion, or tap Adopt to choose %1$s.</string>
     <string name="onboarding_pet_description_last">%1$s. %2$s Companion %3$d of %4$d. Tap Adopt to choose %1$s.</string>
     <string name="onboarding_personality_bloop">A mischievous, tender little ghost who hides, pops up and tries to startle you with a soft Boo!</string>
@@ -32,4 +32,6 @@
     <string name="onboarding_personality_ginger">A curious, affectionate kitten who loves a calm, sunny home.</string>
     <string name="onboarding_personality_patito">A curious little duck. Quack quack — everything is worth a look.</string>
     <string name="onboarding_personality_moki">A sticky chameleon who clings on and blends into every corner.</string>
+    <string name="onboarding_desktop_title">A pet on your home screen</string>
+    <string name="onboarding_desktop_message">Care for your pet in PixelPals and take them with you while you use other apps.</string>
 </resources>

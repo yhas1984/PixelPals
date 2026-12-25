@@ -1,82 +1,36 @@
 package com.pixelpals.app.core.review
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import com.google.android.gms.tasks.Task
-import com.google.android.play.core.review.ReviewInfo
-import com.google.android.play.core.review.ReviewManager
-import com.google.android.play.core.review.ReviewManagerFactory
 import com.pixelpals.app.BuildConfig
 import java.time.Instant
 import java.time.ZoneId
 
-interface ReviewPromptStateStore {
-    fun read(): ReviewPromptState
-    fun recordRequest(at: Long, versionCode: Long)
-    fun reserve(at: Long, versionCode: Long) = recordRequest(at, versionCode)
-    fun confirmLaunch() {}
+/** Keep the existing installation budget across updates. A debug preview never uses this store. */
+internal class ReviewInvitationStore(context: Context) {
+    private val preferences = context.applicationContext.getSharedPreferences("pixelpals_review_prompt", Context.MODE_PRIVATE)
 
-    /**
-     * Devuelve el store al estado [state] anterior a una reserva que no llegó
-     * a lanzar el flujo de review: así un fallo de Play no consume el momento
-     * ni el cooldown. Las implementaciones persistentes deben sobrescribirlo;
-     * el valor por defecto mantiene compatibles a los stores de solo lectura.
-     */
-    fun restore(state: ReviewPromptState) {}
-}
-
-class SharedPreferencesReviewPromptStateStore(context: Context, simulated: Boolean = false) : ReviewPromptStateStore {
-    private val preferences = context.applicationContext.getSharedPreferences(
-        if (simulated) "pixelpals_review_simulated" else PREFERENCES, Context.MODE_PRIVATE,
+    fun read(): ReviewPromptState = ReviewPromptState(
+        lastRequestedAt = preferences.getLong("last_requested_at", 0L),
+        lastVersionCode = preferences.getLong("last_version_code", 0L),
+        requestCount = preferences.getInt("request_count", 0),
+        stopped = preferences.getBoolean("stopped", false),
     )
 
-    // Do not spend a month of cooldown if Android kills us while Play prepares ReviewInfo.
-    // The launcher serializes reservations across activities and store instances.
-    override fun reserve(at: Long, versionCode: Long) {
-        reservations[preferences] = ReviewPromptState(at, versionCode, read().requestCount + 1)
-    }
-
-    override fun confirmLaunch() {
-        reservations.remove(preferences)?.let { recordRequest(it.lastRequestedAt, it.lastVersionCode) }
-    }
-
-    override fun read(): ReviewPromptState = reservations[preferences] ?: ReviewPromptState(
-        lastRequestedAt = preferences.getLong(KEY_LAST_REQUESTED_AT, 0L),
-        lastVersionCode = preferences.getLong(KEY_LAST_VERSION_CODE, 0L),
-        requestCount = preferences.getInt(KEY_REQUEST_COUNT, 0),
-    )
-
-    @Synchronized
-    override fun recordRequest(at: Long, versionCode: Long) {
-        val count: Int = preferences.getInt(KEY_REQUEST_COUNT, 0)
+    /** UI calls are serialized on the main thread. Charge only a successfully attached dialog. */
+    fun recordShown(at: Long) {
+        val count = read().requestCount
         preferences.edit {
-            putLong(KEY_LAST_REQUESTED_AT, at)
-            putLong(KEY_LAST_VERSION_CODE, versionCode)
-            putInt(KEY_REQUEST_COUNT, count + 1)
+            putLong("last_requested_at", at)
+            putLong("last_version_code", BuildConfig.VERSION_CODE.toLong())
+            putInt("request_count", count + 1)
         }
     }
 
-    @Synchronized
-    override fun restore(state: ReviewPromptState) {
-        if (reservations.remove(preferences) != null) return
-        preferences.edit {
-            putLong(KEY_LAST_REQUESTED_AT, state.lastRequestedAt)
-            putLong(KEY_LAST_VERSION_CODE, state.lastVersionCode)
-            putInt(KEY_REQUEST_COUNT, state.requestCount)
-        }
-    }
-
-    private companion object {
-        val reservations = java.util.concurrent.ConcurrentHashMap<SharedPreferences, ReviewPromptState>()
-        const val PREFERENCES: String = "pixelpals_review_prompt"
-        const val KEY_LAST_REQUESTED_AT: String = "last_requested_at"
-        const val KEY_LAST_VERSION_CODE: String = "last_version_code"
-        const val KEY_REQUEST_COUNT: String = "request_count"
-    }
+    fun stop() = preferences.edit { putBoolean("stopped", true) }
 }
 
 class PendingReviewMomentStore(context: Context) {
@@ -128,20 +82,11 @@ class PendingReviewMomentStore(context: Context) {
     }
 }
 
-/**
- * Persists the local usage counters (first session, session count, distinct
- * days) that [ReviewPromptPolicy] needs. Nothing leaves the device.
- */
-/** Read-only view of the local review-usage counters; fakeable in tests. */
-interface ReviewUsageSource {
-    fun current(): ReviewUsageState
-}
-
-class ReviewUsageStore(context: Context) : ReviewUsageSource {
+class ReviewUsageStore(context: Context) {
     private val preferences =
         context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
-    override fun current(): ReviewUsageState = ReviewUsageState(
+    fun current(): ReviewUsageState = ReviewUsageState(
         firstSessionAt = preferences.getLong(KEY_FIRST_SESSION_AT, 0L),
         lastSessionAt = preferences.getLong(KEY_LAST_SESSION_AT, 0L),
         sessionCount = preferences.getInt(KEY_SESSION_COUNT, 0),
@@ -173,198 +118,19 @@ class ReviewUsageStore(context: Context) : ReviewUsageSource {
     }
 }
 
-/** Resultado síncrono de [PlayReviewLauncher.maybeLaunch]. */
-enum class ReviewLaunchResult {
-    /**
-     * El intento quedó reservado y el flujo se pidió a Play; el desenlace
-     * final (lanzado o fallido) llega por el callback de [PlayReviewLauncher.maybeLaunch].
-     */
-    STARTED,
-
-    /** El momento no era elegible o ya había una petición en curso; no se reservó nada. */
-    SKIPPED,
-
-    /** La petición falló de forma síncrona; la reserva ya se revirtió. */
-    FAILED,
-}
-
-/** Desenlace asíncrono del flujo de review solicitado a Play. */
-enum class ReviewLaunchOutcome {
-    DEFERRED,
-
-    /** La tarea terminó. Google no comunica si mostró la tarjeta o si hubo reseña. */
-    SUCCEEDED,
-
-    /** Play no pudo lanzar el flujo; la reserva se revirtió y el momento sigue pendiente. */
-    FAILED,
-}
-
-/**
- * Política de limpieza del momento de review persistido en
- * [PendingReviewMomentStore]. El momento no se borra al pedir el flujo: solo
- * cuando Play confirma el lanzamiento ([shouldClearOnOutcome]) o cuando caduca
- * ([isExpired]). Si Play no está disponible se conserva hasta [LIFETIME_MS]
- * para reintentarlo en un próximo primer plano.
- */
 object PendingReviewMomentPolicy {
-    const val LIFETIME_MS: Long = ReviewPromptPolicy.MOMENT_LIFETIME_MS
-
     fun isExpired(pending: PendingReviewMomentStore.PendingMoment, now: Long): Boolean =
-        pending.eventAt <= 0L || pending.eventAt > now || now - pending.eventAt > LIFETIME_MS
-
-    /**
-     * Un callback de éxito solo limpia el momento si sigue siendo el mismo que
-     * se lanzó: si Play falla no se borra, y si entretanto se grabó un momento
-     * más nuevo tampoco se pisa.
-     */
-    fun shouldClearOnOutcome(
-        outcome: ReviewLaunchOutcome,
-        launched: PendingReviewMomentStore.PendingMoment,
-        current: PendingReviewMomentStore.PendingMoment?,
-    ): Boolean = outcome == ReviewLaunchOutcome.SUCCEEDED && current == launched
+        pending.eventAt !in 1..now || now - pending.eventAt > ReviewPromptPolicy.MOMENT_LIFETIME_MS
 }
 
-class PlayReviewLauncher(
-    context: Context,
-    private val policy: ReviewPromptPolicy = ReviewPromptPolicy(),
-    private val stateStore: ReviewPromptStateStore = SharedPreferencesReviewPromptStateStore(context),
-    private val usageStore: ReviewUsageSource = ReviewUsageStore(context),
-    private val manager: ReviewManager = ReviewManagerFactory.create(context.applicationContext),
-    private val versionCode: Long = BuildConfig.VERSION_CODE.toLong(),
-    private val clock: () -> Long = System::currentTimeMillis,
-    private val canPresent: () -> Boolean = { true },
-    private val onDecision: (ReviewDecision) -> Unit = {},
-) {
-    /**
-     * Intenta lanzar el flujo oficial de review para [input].
-     *
-     * La elegibilidad se comprueba y el intento se reserva de forma síncrona
-     * bajo [launchLock] antes de pedir el flujo a Play. Como todas las
-     * pantallas comparten el estado persistido, dos llamadas simultáneas
-     * (incluso desde instancias distintas del launcher) no pueden reservar ni
-     * lanzar dos veces: la segunda ve el cooldown ya escrito. Si
-     * `requestReviewFlow` o `launchReviewFlow` fallan, la reserva se revierte
-     * con [ReviewPromptStateStore.restore] y se notifica
-     * [ReviewLaunchOutcome.FAILED] por [onResult] para que el momento no se
-     * pierda ni se dé por intentado.
-     *
-     * @return [ReviewLaunchResult.STARTED] si la reserva quedó hecha y el
-     * flujo se pidió (el desenlace llega por [onResult]);
-     * [ReviewLaunchResult.SKIPPED] si no era elegible o ya había una petición
-     * en curso; [ReviewLaunchResult.FAILED] si falló antes de pedir el flujo.
-     */
-    fun maybeLaunch(
-        activity: Activity,
-        input: ReviewPromptInput,
-        onResult: ((ReviewLaunchOutcome) -> Unit)? = null,
-    ): ReviewLaunchResult {
-        if (!canPresent()) {
-            onDecision(ReviewDecision.BLOCKED)
-            return ReviewLaunchResult.SKIPPED
-        }
-        val now: Long = clock()
-        val usage: ReviewUsageState = usageStore.current()
-        // Callers pass what they know (adoption date, bond); usage counters
-        // and the earliest known date are filled in here, in one place.
-        val enriched: ReviewPromptInput = input.copy(
-            firstSeenAt = listOf(input.firstSeenAt, usage.firstSessionAt)
-                .filter { it > 0L }
-                .minOrNull() ?: 0L,
-            sessionCount = maxOf(input.sessionCount, usage.sessionCount),
-            distinctDays = maxOf(input.distinctDays, usage.distinctDays),
-        )
-        // Reserva atómica: la comprobación de elegibilidad y la escritura del
-        // intento/cooldown son una sola sección crítica compartida por todas
-        // las instancias del launcher en el proceso.
-        val previous: ReviewPromptState? = synchronized(launchLock) {
-            val current: ReviewPromptState = stateStore.read()
-            val decision = policy.evaluate(enriched, current, now)
-            onDecision(decision)
-            if (decision != ReviewDecision.READY) {
-                null
-            } else {
-                stateStore.reserve(now, versionCode)
-                current
-            }
-        }
-        if (previous == null) return ReviewLaunchResult.SKIPPED
-
-        val request: Task<ReviewInfo> = try {
-            manager.requestReviewFlow()
-        } catch (_: Exception) {
-            rollback(previous)
-            onResult?.invoke(ReviewLaunchOutcome.FAILED)
-            return ReviewLaunchResult.FAILED
-        }
-        request.addOnCompleteListener { completed ->
-            if (!completed.isSuccessful) {
-                rollback(previous)
-                onResult?.invoke(ReviewLaunchOutcome.FAILED)
-                return@addOnCompleteListener
-            }
-            // ReviewInfo can arrive after a pause, a dialog or a change of destination.
-            if (!canPresent()) {
-                rollback(previous)
-                onDecision(ReviewDecision.BLOCKED)
-                onResult?.invoke(ReviewLaunchOutcome.DEFERRED)
-                return@addOnCompleteListener
-            }
-            val launch: Task<Void> = try {
-                manager.launchReviewFlow(activity, completed.result)
-            } catch (_: Exception) {
-                rollback(previous)
-                onResult?.invoke(ReviewLaunchOutcome.FAILED)
-                return@addOnCompleteListener
-            }
-            synchronized(launchLock) { stateStore.confirmLaunch() }
-            // El flujo solo se da por lanzado cuando Play completa la tarea.
-            // No se ramifica por si el usuario valora o no: eso no lo reporta Play.
-            launch.addOnCompleteListener { finished ->
-                if (finished.isSuccessful) {
-                    onResult?.invoke(ReviewLaunchOutcome.SUCCEEDED)
-                } else {
-                    rollback(previous)
-                    onResult?.invoke(ReviewLaunchOutcome.FAILED)
-                }
-            }
-        }
-        return ReviewLaunchResult.STARTED
-    }
-
-    /**
-     * Registra el momento como pendiente antes de pedir el flujo. Si el usuario
-     * aún no es elegible (o Play falla), el momento sobrevive para reintentarse
-     * en el próximo primer plano; solo se limpia cuando Play confirma el lanzamiento.
-     */
-    fun requestMoment(activity: Activity, input: ReviewPromptInput, petId: String): ReviewLaunchResult {
-        if (petId.isBlank()) return maybeLaunch(activity, input)
-        val store = PendingReviewMomentStore(activity)
-        store.record(input.moment, petId, input.eventAt)
-        val recorded = PendingReviewMomentStore.PendingMoment(input.moment, petId, input.eventAt)
-        return maybeLaunch(activity, input) { outcome ->
-            if (outcome == ReviewLaunchOutcome.SUCCEEDED) store.clearIfSame(recorded)
-        }
-    }
-
-    private fun rollback(previous: ReviewPromptState): Unit {
-        synchronized(launchLock) { stateStore.restore(previous) }
-    }
-
-    companion object {
-        /**
-         * Mutex de proceso: cada pantalla crea su propio [PlayReviewLauncher],
-         * pero todas comparten el estado persistido; la comprobación y la
-         * reserva deben ser atómicas entre instancias.
-         */
-        private val launchLock: Any = Any()
-
-        fun openStoreListing(context: Context): Boolean {
-            val packageName = if (BuildConfig.DEBUG) "com.pixelpals.app" else context.packageName
-            fun open(uri: String): Boolean = runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }.isSuccess
-            return open("market://details?id=$packageName") ||
-                open("https://play.google.com/store/apps/details?id=$packageName")
-        }
+/** A direct, voluntary link to the public listing. Android cannot report a submitted review. */
+internal object PlayReviewLauncher {
+    fun openStoreListing(context: Context): Boolean {
+        val packageName = if (BuildConfig.DEBUG) "com.pixelpals.app" else context.packageName
+        fun open(uri: String): Boolean = runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+        return open("market://details?id=$packageName") ||
+            open("https://play.google.com/store/apps/details?id=$packageName")
     }
 }

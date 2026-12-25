@@ -10,34 +10,61 @@
     android:paddingEnd="@dimen/onboarding_screen_padding_horizontal"
     android:paddingBottom="@dimen/onboarding_screen_padding_bottom">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="@string/onboarding_choose_title"
-        android:textColor="@color/text_primary"
-        android:textSize="@dimen/onboarding_title_text_size"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/onboarding_hint_margin_top"
-        android:gravity="center"
-        android:text="@string/onboarding_carousel_hint"
-        android:textColor="@color/text_secondary"
-        android:textSize="@dimen/onboarding_hint_text_size" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/onboarding_carousel"
+    <!-- Keep adoption reachable even if large text needs more room than the viewport. -->
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="@dimen/onboarding_carousel_margin_top"
         android:layout_weight="1"
-        android:clipToPadding="false"
-        android:overScrollMode="never" />
+        android:fillViewport="true"
+        android:overScrollMode="ifContentScrolls">
 
-    <!-- Visual only: each page announces its own "Companion N of 7". -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:id="@+id/onboarding_desktop_title"
+                android:breakStrategy="balanced"
+                android:text="@string/onboarding_desktop_title"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/onboarding_title_text_size"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/onboarding_hint_margin_top"
+                android:gravity="center"
+                android:breakStrategy="balanced"
+                android:text="@string/onboarding_desktop_message"
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/onboarding_hint_text_size" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/onboarding_carousel"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/onboarding_page_min_height"
+                android:layout_marginTop="@dimen/onboarding_carousel_margin_top"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:overScrollMode="never" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/onboarding_carousel_hint"
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/onboarding_hint_text_size" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Visual only. Each page announces its own position and total. -->
     <LinearLayout
         android:id="@+id/onboarding_dots"
         android:layout_width="wrap_content"

@@ -1,6 +1,20 @@
 package com.pixelpals.app.feature.home
 
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.view.View
 import android.os.Build
+import androidx.core.view.drawToBitmap
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
+import com.pixelpals.app.BuildConfig
 import android.os.SystemClock
 import android.widget.Button
 import android.widget.TextView
@@ -27,13 +41,15 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Changes selection/onboarding fixtures: disposable emulator only. */
+/** Changes selection/onboarding fixtures: disposable emulator or explicitly isolated QA package only. */
 @RunWith(AndroidJUnit4::class)
 class HomeIntroductionFlowTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
+    private val disposableBuild = BuildConfig.DEBUG && context.packageName == "com.pixelpals.app.backupqafirstdesk"
+
     @Before fun prepare(): Unit = runBlocking {
-        assumeTrue(Build.FINGERPRINT.contains("generic") || Build.MODEL.contains("Emulator") || Build.HARDWARE == "ranchu")
+        assumeTrue(disposableBuild || Build.FINGERPRINT.contains("generic") || Build.MODEL.contains("Emulator") || Build.HARDWARE == "ranchu")
         context.getSharedPreferences("pixelpals_selection", 0).edit().clear().commit()
         CompanionPreferences(context).hasSeenIntroduction = false
         CompanionPreferences(context).finishFirstHome()
@@ -126,6 +142,89 @@ class HomeIntroductionFlowTest {
         instrumentation.waitForIdleSync()
     }
 
+    private fun capture(view: View, name: String) {
+        if (!disposableBuild) return
+        val full = view.drawToBitmap()
+        val width = minOf(540, full.width)
+        val image = Bitmap.createScaledBitmap(full, width, full.height * width / full.width, true)
+        context.openFileOutput("$name.png", 0).use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        if (image !== full) image.recycle()
+        full.recycle()
+    }
+
+    @Test fun shortScreenKeepsCarouselAndAdoptionReachableWithLargeText() {
+        instrumentation.runOnMainSync {
+            val config = android.content.res.Configuration(context.resources.configuration).apply {
+                fontScale = 1.8f
+                screenWidthDp = 320
+                screenHeightDp = 480
+            }
+            val large = context.createConfigurationContext(config)
+            val root = android.view.LayoutInflater.from(large)
+                .inflate(R.layout.fragment_onboarding_carousel, null)
+            fun exact(dp: Int) = View.MeasureSpec.makeMeasureSpec(HomeUi.dp(large, dp), View.MeasureSpec.EXACTLY)
+            root.measure(exact(320), exact(480))
+            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+            val pages = root.findViewById<RecyclerView>(R.id.onboarding_carousel)
+            val adopt = root.findViewById<Button>(R.id.onboarding_adopt_button)
+            assertTrue(pages.height >= large.resources.getDimensionPixelSize(R.dimen.onboarding_page_min_height))
+            assertTrue(adopt.height > 0 && adopt.bottom <= root.height)
+        }
+    }
+
+    @Test fun desktopDiscoveryBeforeCareAndAfterSkipping() {
+        assumeTrue(!android.provider.Settings.canDrawOverlays(context))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val carousel = awaitCarousel(scenario)
+            assertTrue(awaitRestPreviewReady(scenario, 0))
+            onView(withId(R.id.onboarding_desktop_title)).inRoot(isDialog()).check(matches(isCompletelyDisplayed()))
+            scenario.onActivity {
+                capture(carousel.requireDialog().window!!.decorView, "first")
+                carouselButton(carousel).performClick()
+            }
+            cancelNameDialog(scenario)
+            val invitation = onView(withId(R.id.firstHomeDesktop))
+            invitation.check(matches(isCompletelyDisplayed()))
+            scenario.onActivity {
+                assertFalse(CompanionPreferences(context).hasCompletedFirstHomeCare)
+                assertFalse(it.findViewById<Button>(R.id.homeDesktopAction).isShown)
+                capture(it.window.decorView, "home")
+            }
+            onView(withId(R.id.firstHomeSkip)).check(matches(isCompletelyDisplayed()))
+            invitation.perform(click())
+            onView(withText(R.string.home_permission_open)).inRoot(isDialog()).check { view, error ->
+                if (error != null) throw error
+                capture(view.rootView, "permission")
+            }
+            onView(withText(R.string.home_permission_later)).inRoot(isDialog()).perform(click())
+            invitation.check(matches(isCompletelyDisplayed()))
+            onView(withId(R.id.firstHomeSkip)).perform(click())
+            assertNull(CompanionPreferences(context).firstHomePet)
+            onView(withId(R.id.homeDesktopAction)).check(matches(isCompletelyDisplayed()))
+            scenario.onActivity {
+                assertFalse(it.findViewById<Button>(R.id.firstHomeDesktop).isShown)
+                capture(it.window.decorView, "return")
+            }
+            // Verify the settings handoff without changing permissions on the device.
+            val filter = IntentFilter(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+                addDataScheme("package")
+                addDataSchemeSpecificPart(context.packageName, android.os.PatternMatcher.PATTERN_LITERAL)
+            }
+            val monitor = instrumentation.addMonitor(
+                filter, Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null), true,
+            )
+            try {
+                onView(withId(R.id.homeDesktopAction)).perform(click())
+                assertEquals(0, monitor.hits)
+                onView(withText(R.string.home_permission_open)).inRoot(isDialog()).perform(click())
+                assertEquals(1, monitor.hits)
+                onView(withId(R.id.homeDesktopAction)).check(matches(isCompletelyDisplayed()))
+            } finally {
+                instrumentation.removeMonitor(monitor)
+            }
+        }
+    }
+
     @Test fun newUserCarouselSurvivesRecreationAndAdoptsDefaultCompanion() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val initial = awaitCarousel(scenario)
@@ -165,8 +264,7 @@ class HomeIntroductionFlowTest {
     @Test fun carouselAdoptsThePageTheUserSwipedTo() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val carousel = awaitCarousel(scenario)
-            // Walk every page, including the last two, which reuse RecyclerView
-            // holders recycled from earlier positions. Each must reveal its
+            // Walk every page, including recycled holders. Each must reveal its
             // official rest preview instead of staying on the static sprite.
             val pages = com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy.pages
             pages.forEachIndexed { index, pet ->
@@ -186,6 +284,7 @@ class HomeIntroductionFlowTest {
                 }
                 assertEquals("Adopt must follow page $index", label, visibleLabel)
                 assertTrue("Page $index ($pet) must show its rest preview", awaitRestPreviewReady(scenario, index))
+                scenario.onActivity { capture(carousel.requireDialog().findViewById(R.id.onboarding_carousel), "page$index") }
             }
             // Return to Bloop and adopt the selected page.
             scenario.onActivity { carouselList(carousel).smoothScrollToPosition(1) }
@@ -235,6 +334,8 @@ class HomeIntroductionFlowTest {
             val named = blank.copy(nickname = "Copito", adoptedAt = 1L)
             val guide: FirstHomeGuideView = createGuide()
             guide.render(blank, false)
+            guide.findViewById<Button>(R.id.firstHomeDesktop).performClick()
+            assertEquals(1, desktop)
             guide.findViewById<android.widget.Button>(R.id.firstHomeAction).performClick()
             assertEquals(1, cares)
             guide.render(named, false)
@@ -247,8 +348,9 @@ class HomeIntroductionFlowTest {
             val restored: FirstHomeGuideView = createGuide()
             restored.render(named, false)
             assertTrue(CompanionPreferences(context).hasCompletedFirstHomeCare)
-            restored.findViewById<android.widget.Button>(R.id.firstHomeAction).performClick()
-            assertEquals(1, desktop)
+            assertEquals(View.GONE, restored.findViewById<Button>(R.id.firstHomeAction).visibility)
+            restored.findViewById<Button>(R.id.firstHomeDesktop).performClick()
+            assertEquals(2, desktop)
             assertEquals("Declining permission must leave the invitation available", "corgi", preferences.firstHomePet)
             restored.render(named, true)
             assertEquals(android.view.View.GONE, restored.visibility)
@@ -295,7 +397,9 @@ class HomeIntroductionFlowTest {
             awaitCondition {
                 var ready: Boolean = false
                 scenario.onActivity { activity ->
-                    ready = activity.findViewById<android.widget.Button>(R.id.firstHomeAction)?.text == context.getString(R.string.home_desktop)
+                    val desktop = activity.findViewById<Button>(R.id.firstHomeDesktop)
+                    ready = desktop?.isShown == true && desktop.text == context.getString(R.string.home_desktop) &&
+                        activity.findViewById<Button>(R.id.firstHomeAction)?.visibility == View.GONE
                 }
                 ready
             }

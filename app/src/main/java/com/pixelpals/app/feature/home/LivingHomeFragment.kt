@@ -107,6 +107,7 @@ open class LivingHomeFragment : Fragment() {
                 }
                 delay(100)
             }
+            if (isResumed) notifyUser(R.string.home_permission_denied)
         }
     }
     private val reminderPermissionLauncher = registerForActivityResult(
@@ -324,6 +325,7 @@ open class LivingHomeFragment : Fragment() {
         // Home actions stay together in one panel; status, growth and other
         // information follow below the buttons.
         val actionsPanel: LinearLayout = LinearLayout(context).apply {
+            id = R.id.homeActionsPanel
             orientation = LinearLayout.VERTICAL
             background = HomeUi.surface(
                 ContextCompat.getColor(context, R.color.surface_elevated),
@@ -339,11 +341,20 @@ open class LivingHomeFragment : Fragment() {
                 bottomMargin = HomeUi.dp(context, 4)
             }
         }
+        firstHomeGuide = FirstHomeGuideView(context, { openCare(CareSceneAction.PET) }, ::requestDesktop) {
+            syncTravelVisibility()
+            renderGrowth()
+        }.also {
+            column.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = HomeUi.dp(context, 8) })
+        }
         column.addView(actionsPanel)
         careButton = HomeUi.button(context, getString(R.string.home_care), true) { openCare() }.also {
             it.id = R.id.companionCare
-            actionsPanel.addView(it)
         }
+        travel = HomeUi.button(context, getString(R.string.home_desktop)) { requestDesktop() }.apply {
+            id = R.id.homeDesktopAction
+        }
+        actionsPanel.addView(HomeUi.row(context, requireNotNull(careButton), requireNotNull(travel)))
         needs = HomeNeeds(context).also(actionsPanel::addView)
         furnitureButton = HomeUi.button(context, getString(R.string.home_explore_furniture)) { showFurniture() }.also {
             it.visibility = View.GONE
@@ -365,19 +376,7 @@ open class LivingHomeFragment : Fragment() {
             HomeUi.button(context, getString(R.string.home_decorate)) { showDecorations() },
             HomeUi.button(context, getString(R.string.home_share)) { sharePostcard() }.also { postcardButton = it },
         ).also { actionsPanel.addView(it) }
-        travel = HomeUi.button(context, getString(R.string.home_desktop)) { requestDesktop() }.also(actionsPanel::addView)
         actionsPanel.addView(HomeUi.button(context, getString(R.string.home_rename)) { showAdoption() })
-        firstHomeGuide = FirstHomeGuideView(context, { openCare(CareSceneAction.PET) }, ::requestDesktop)
-            .also(column::addView)
-        // The guide's skip button clears firstHomePet and hides the guide inside
-        // FirstHomeGuideView; mirror that here so the growth card can appear immediately
-        // instead of waiting for the next refresh. Behaviour is otherwise identical.
-        firstHomeGuide?.findViewById<View>(R.id.firstHomeSkip)?.setOnClickListener {
-            CompanionPreferences(requireContext()).finishFirstHome()
-            firstHomeGuide?.visibility = View.GONE
-            syncTravelVisibility()
-            renderGrowth()
-        }
         greeting = HomeUi.text(context, "", 15f).apply {
             setTextColor(ContextCompat.getColor(context, R.color.text_primary))
             setPadding(HomeUi.dp(context, 4), HomeUi.dp(context, 10), HomeUi.dp(context, 4), HomeUi.dp(context, 12))
@@ -867,17 +866,14 @@ open class LivingHomeFragment : Fragment() {
         }
     }
 
-    /**
-     * The guide already offers "Llevar al escritorio" once care is done. Hide the
-     * regular desktop button in that state so the home never shows it twice.
-     */
+    /** Keep a single desktop action visible throughout adoption and ordinary use. */
     private fun renderFirstHomeGuide(home: com.pixelpals.app.database.CompanionHomeEntity?, travelling: Boolean): Unit {
-        firstHomeGuide?.render(home, travelling)
+        firstHomeGuide?.render(if (isCareOpen) null else home, travelling)
         syncTravelVisibility()
     }
 
     private fun syncTravelVisibility(): Unit {
-        travel?.visibility = if (firstHomeGuide?.suggestsDesktop == true) View.GONE else View.VISIBLE
+        travel?.visibility = if (isCareOpen || firstHomeGuide?.visibility == View.VISIBLE) View.GONE else View.VISIBLE
     }
 
     private fun renderGreeting(): Unit {
@@ -972,6 +968,7 @@ open class LivingHomeFragment : Fragment() {
         webFeeding?.cancel()
         pendingCareObject = objectId
         isCareOpen = true
+        renderFirstHomeGuide(null, false)
         UiMotion.finish(scene)
         scene?.beginCarePresentation()
         scene?.visibility = View.GONE
@@ -986,7 +983,10 @@ open class LivingHomeFragment : Fragment() {
     private fun closeCare(): Unit {
         val returning = isCareOpen && isResumed
         pendingCareObject = null
-        isCareOpen = false
+        if (isCareOpen) {
+            isCareOpen = false
+            renderFirstHomeGuide(lastWorld.home, lastWorld.expedition?.petId == model.pet.value.name.lowercase())
+        }
         if (returning) (activity as? com.pixelpals.app.MainActivity)?.scheduleReview()
         UiMotion.finish(panel)
         panel?.pausePresentation()
@@ -1181,26 +1181,49 @@ open class LivingHomeFragment : Fragment() {
     }
 
     private fun requestDesktop(): Unit {
-        if (!Settings.canDrawOverlays(requireContext())) {
-            AlertDialog.Builder(requireContext()).setMessage(R.string.home_permission)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.home_permission_open) { _, _ ->
-                    try {
-                        desktopPermissionLauncher.launch(
-                            com.pixelpals.app.core.overlay.OverlayPermissionIntent.create(requireContext()),
-                        )
-                    } catch (_: android.content.ActivityNotFoundException) {
-                        desktopPermissionLauncher.launch(
-                            com.pixelpals.app.core.overlay.OverlayPermissionIntent.appDetails(requireContext()),
-                        )
-                    }
-                }.show()
+        val context = requireContext()
+        val pet = model.pet.value
+        if (isCareOpen || lastWorld.expedition?.petId == pet.name.lowercase()) return
+        if (!Settings.canDrawOverlays(context)) {
+            val name = lastWorld.home?.takeIf { it.petId == pet.name.lowercase() }?.nickname
+                ?.takeIf { it.isNotBlank() } ?: getString(pet.displayNameResId)
+            val label = context.applicationInfo.loadLabel(context.packageManager)
+            AlertDialog.Builder(context)
+                .setTitle(getString(R.string.home_permission_title, name))
+                .setMessage(getString(R.string.home_permission, label))
+                .setNegativeButton(R.string.home_permission_later, null)
+                .setPositiveButton(R.string.home_permission_open) { _, _ -> openDesktopSettings() }
+                .show()
             return
         }
-        PetService.requestPetChange(requireContext(), model.pet.value)
-        val preferences = CompanionPreferences(requireContext())
-        if (preferences.firstHomePet == model.pet.value.name.lowercase() && preferences.hasCompletedFirstHomeCare) preferences.finishFirstHome()
+        PetService.requestPetChange(context, pet)
+        if (!SelectedPetStore(context).isPetEnabled()) {
+            notifyUser(R.string.home_desktop_error)
+            return
+        }
+        val preferences = CompanionPreferences(context)
+        if (preferences.firstHomePet == pet.name.lowercase()) {
+            preferences.finishFirstHome()
+            renderFirstHomeGuide(lastWorld.home, false)
+            renderGrowth()
+        }
         requireActivity().moveTaskToBack(true)
+    }
+
+    private fun openDesktopSettings() {
+        val context = requireContext()
+        val permission = com.pixelpals.app.core.overlay.OverlayPermissionIntent
+        for (intent in listOf(permission.create(context), permission.appDetails(context))) {
+            try {
+                desktopPermissionLauncher.launch(intent)
+                return
+            } catch (_: android.content.ActivityNotFoundException) {
+                // Some launchers only expose the app details page.
+            } catch (_: SecurityException) {
+                // Try the less specific system page when an OEM blocks the direct link.
+            }
+        }
+        notifyUser(R.string.home_desktop_error)
     }
 
     private fun sharePostcard(): Unit {

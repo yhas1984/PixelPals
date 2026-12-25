@@ -45,6 +45,7 @@ import com.pixelpals.app.notifications.PetCareNotificationScheduler
 import com.pixelpals.app.notifications.PetCareReminderPreferences
 import com.pixelpals.app.core.review.PlayReviewLauncher
 import com.pixelpals.app.core.review.ReviewDiagnostics
+import com.pixelpals.app.core.review.ReviewInvitationStore
 
 class SettingsFragment : Fragment() {
     companion object {
@@ -296,7 +297,9 @@ class SettingsFragment : Fragment() {
             importProgressLauncher.launch(arrayOf("application/json", "text/plain"))
         }
         binding.btnRateApp.setOnClickListener {
-            if (!PlayReviewLauncher.openStoreListing(requireContext())) {
+            if (PlayReviewLauncher.openStoreListing(requireContext())) {
+                ReviewInvitationStore(requireContext()).stop()
+            } else {
                 Toast.makeText(requireContext(), R.string.review_listing_unavailable, Toast.LENGTH_LONG).show()
             }
         }

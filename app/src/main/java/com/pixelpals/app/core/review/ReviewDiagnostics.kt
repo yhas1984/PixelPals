@@ -1,12 +1,15 @@
 package com.pixelpals.app.core.review
 
-import android.app.Activity
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import android.content.Context
 import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
-import com.google.android.play.core.review.testing.FakeReviewManager
 import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.R
 import java.util.Date
@@ -18,11 +21,6 @@ internal class ReviewDiagnostics(context: Context) {
     fun decision(value: ReviewDecision) = prefs.edit {
         putString("decision", value.name)
         putLong("checked", System.currentTimeMillis())
-    }
-
-    fun completed(success: Boolean) = prefs.edit {
-        putLong("finished", System.currentTimeMillis())
-        putBoolean("success", success)
     }
 
     private fun reason() = when (prefs.getString("decision", null)) {
@@ -46,9 +44,8 @@ internal class ReviewDiagnostics(context: Context) {
             return DateFormat.getDateFormat(this).format(value) + " " + DateFormat.getTimeFormat(this).format(value)
         }
         val usage = ReviewUsageStore(this).current()
-        val state = SharedPreferencesReviewPromptStateStore(this, simulated = BuildConfig.DEBUG).read()
+        val state = ReviewInvitationStore(this).read()
         val checked = prefs.getLong("checked", 0L)
-        val finished = prefs.getLong("finished", 0L)
         val pending = PendingReviewMomentStore(this).peek()
         buildString {
             if (BuildConfig.DEBUG) appendLine(getString(R.string.review_simulated))
@@ -57,14 +54,11 @@ internal class ReviewDiagnostics(context: Context) {
             appendLine(getString(if (pending == null) R.string.review_empty else R.string.review_pending))
             if (checked > 0) appendLine(getString(R.string.review_check, date(checked)))
             appendLine(getString(reason()))
-            if (finished > 0) {
-                appendLine(getString(if (prefs.getBoolean("success", false)) R.string.review_done
-                    else R.string.review_failed, date(finished)))
-            } else if (state.lastRequestedAt > 0L) {
-                appendLine(getString(R.string.review_prior, date(state.lastRequestedAt)))
-            }
+            if (state.lastRequestedAt > 0L) appendLine(getString(R.string.review_prior, date(state.lastRequestedAt)))
             val earliest = state.lastRequestedAt + ReviewPromptPolicy.REPEAT_DELAY_MS
-            if (state.requestCount >= ReviewPromptPolicy.MAX_REQUESTS) {
+            if (state.stopped) {
+                appendLine(getString(R.string.review_stopped))
+            } else if (state.requestCount >= ReviewPromptPolicy.MAX_REQUESTS) {
                 appendLine(getString(R.string.review_limit))
             } else if (earliest > System.currentTimeMillis()) {
                 appendLine(getString(R.string.review_next, date(earliest)))
@@ -74,25 +68,26 @@ internal class ReviewDiagnostics(context: Context) {
         }
     }
 
-    fun show(activity: Activity) {
+    fun show(activity: FragmentActivity) {
         val dialog = AlertDialog.Builder(activity)
             .setTitle(R.string.review_title)
             .setMessage(summary(activity))
             .setPositiveButton(android.R.string.ok, null)
-        if (BuildConfig.DEBUG) dialog.setNeutralButton(R.string.review_simulate) { _, _ ->
-            simulate(activity)
+        if (BuildConfig.DEBUG) dialog.setNeutralButton(R.string.review_preview) { _, _ ->
+            activity.lifecycleScope.launch {
+                val pet = try {
+                    ReviewPortrait.load(activity)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    Toast.makeText(activity, R.string.home_error, Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    ReviewInvitation(activity).show(pet, preview = true)
+                }
+            }
         }
         dialog.show()
-    }
-
-    /** Exercise only the Play adapter. Never modify the automatic review budget or pending moment. */
-    private fun simulate(activity: Activity) {
-        val manager = FakeReviewManager(activity.applicationContext)
-        manager.requestReviewFlow().onSuccessTask { info ->
-            manager.launchReviewFlow(activity, info)
-        }.addOnCompleteListener(activity) { task ->
-            Toast.makeText(activity, if (task.isSuccessful) R.string.review_sim_ok else R.string.review_sim_error,
-                Toast.LENGTH_LONG).show()
-        }
     }
 }
