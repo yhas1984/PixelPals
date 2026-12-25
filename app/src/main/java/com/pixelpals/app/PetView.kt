@@ -81,9 +81,9 @@ import com.pixelpals.app.core.motion.PhysicsBody
 import com.pixelpals.app.core.motion.PhysicsEvent
 import com.pixelpals.app.core.motion.PhysicsProfile
 import com.pixelpals.app.core.services.AppServices
-import com.pixelpals.app.core.review.BondMilestones
 import com.pixelpals.app.core.review.PendingReviewMomentStore
 import com.pixelpals.app.core.review.ReviewMoment
+import com.pixelpals.app.core.review.completedCareMoment
 import com.pixelpals.app.data.repository.PetProgress
 import com.pixelpals.app.data.repository.PixelPalsRepository
 import com.pixelpals.app.feature.overlay.behavior.*
@@ -724,7 +724,15 @@ class PetView(
     override fun trackInteraction() {
         progress.trackInteraction()
         uiScope.launch {
-            updatePetStatus(repository.recordInteraction(petType))
+            val before = petStatus.takeIf { statusLoaded }
+            val after = repository.recordInteraction(petType)
+            updatePetStatus(after)
+            if (before != null && before.petId == after.petId && after.bond > before.bond) {
+                val moment = completedCareMoment(before.bond, after.bond,
+                    unlockedMemory = after.memoriesUnlocked > before.memoriesUnlocked,
+                    answeredRitual = false, reachedStreak = false)
+                PendingReviewMomentStore(context).record(moment, after.petId)
+            }
             PetCareNotificationManager.cancel(context)
             PetCareNotificationScheduler.schedule(context)
             analytics.track(
@@ -1162,14 +1170,6 @@ class PetView(
             // Care mirrors its own canvas; restore the native heading after reset so
             // the first post-care frame cannot flash in the default right-facing pose.
             animScaleX = if (facingLeftAfterCare) -1f else 1f
-        }
-        if (result is CareSceneResult.Completed) {
-            val moment: ReviewMoment = if (BondMilestones.crossed(result.before.bond, result.after.bond)) {
-                ReviewMoment.BOND_MILESTONE
-            } else {
-                ReviewMoment.CARE_COMPLETED
-            }
-            PendingReviewMomentStore(context).record(moment, petType.name.lowercase())
         }
         showCareResult(completedAction, result)
         invalidate()

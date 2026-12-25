@@ -18,6 +18,8 @@ enum class ReviewMoment {
     MEMORY_UNLOCKED,
     BOND_MILESTONE,
     HOME_DECORATED,
+    EVOLUTION,
+    SHARED_RITUAL,
 }
 
 data class ReviewPromptInput(
@@ -87,33 +89,58 @@ object BondMilestones {
         levels.any { level -> before < level && after >= level }
 }
 
+internal fun completedCareMoment(
+    beforeBond: Int,
+    afterBond: Int,
+    unlockedMemory: Boolean,
+    answeredRitual: Boolean,
+    reachedStreak: Boolean,
+): ReviewMoment = when {
+    unlockedMemory -> ReviewMoment.MEMORY_UNLOCKED
+    answeredRitual -> ReviewMoment.SHARED_RITUAL
+    BondMilestones.crossed(beforeBond, afterBond) -> ReviewMoment.BOND_MILESTONE
+    reachedStreak -> ReviewMoment.CARE_STREAK
+    else -> ReviewMoment.CARE_COMPLETED
+}
+
+enum class ReviewDecision {
+    BLOCKED, TOO_NEW, SESSIONS, DAYS, BOND, INVALID_TIME, EXPIRED, STREAK, LIMIT, COOLDOWN, READY,
+}
+
 class ReviewPromptPolicy(
     // Two distinct days are still required; 12 h avoids asking within a single burst.
     private val minimumAgeMs: Long = TimeUnit.HOURS.toMillis(12),
     private val minimumSessions: Int = 3,
     private val minimumDistinctDays: Int = 2,
     private val minimumBond: Int = 8,
-    private val minimumRepeatDelayMs: Long = TimeUnit.DAYS.toMillis(90),
-    private val maximumRequests: Int = 2,
-    private val positiveMomentLifetimeMs: Long = TimeUnit.HOURS.toMillis(24),
+    private val minimumRepeatDelayMs: Long = REPEAT_DELAY_MS,
+    private val maximumRequests: Int = MAX_REQUESTS,
+    private val positiveMomentLifetimeMs: Long = MOMENT_LIFETIME_MS,
 ) {
     fun isEligible(
         input: ReviewPromptInput,
         state: ReviewPromptState,
         now: Long,
         versionCode: Long,
-    ): Boolean {
-        if (input.blockedContext) return false
-        if (input.firstSeenAt <= 0L || now < input.firstSeenAt) return false
-        if (now - input.firstSeenAt < minimumAgeMs) return false
-        if (input.sessionCount < minimumSessions) return false
-        if (input.distinctDays < minimumDistinctDays) return false
-        if (input.bond < minimumBond) return false
-        if (input.eventAt <= 0L || now < input.eventAt) return false
-        if (now - input.eventAt > positiveMomentLifetimeMs) return false
-        if (input.moment == ReviewMoment.CARE_STREAK && input.careStreakDays < 3) return false
-        if (state.requestCount >= maximumRequests) return false
-        if (state.lastRequestedAt > 0L && now - state.lastRequestedAt < minimumRepeatDelayMs) return false
-        return true
+    ): Boolean = evaluate(input, state, now) == ReviewDecision.READY
+
+    fun evaluate(input: ReviewPromptInput, state: ReviewPromptState, now: Long): ReviewDecision = when {
+        input.blockedContext -> ReviewDecision.BLOCKED
+        input.eventAt <= 0L || now < input.eventAt -> ReviewDecision.INVALID_TIME
+        now - input.eventAt > positiveMomentLifetimeMs -> ReviewDecision.EXPIRED
+        state.requestCount >= maximumRequests -> ReviewDecision.LIMIT
+        state.lastRequestedAt > 0L && now - state.lastRequestedAt < minimumRepeatDelayMs -> ReviewDecision.COOLDOWN
+        input.firstSeenAt <= 0L || now - input.firstSeenAt < minimumAgeMs -> ReviewDecision.TOO_NEW
+        input.sessionCount < minimumSessions -> ReviewDecision.SESSIONS
+        input.distinctDays < minimumDistinctDays -> ReviewDecision.DAYS
+        input.bond < minimumBond -> ReviewDecision.BOND
+        input.moment == ReviewMoment.CARE_STREAK && input.careStreakDays < 3 -> ReviewDecision.STREAK
+        else -> ReviewDecision.READY
+    }
+
+    companion object {
+        const val MOMENT_LIFETIME_MS: Long = 72L * 60L * 60L * 1000L
+        const val REPEAT_DELAY_MS: Long = 30L * 24L * 60L * 60L * 1000L
+        const val MAX_REQUESTS: Int = 3
     }
 }

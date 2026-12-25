@@ -2,6 +2,18 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.25] — 2026-12-25
+
+Valoraciones más fiables y diagnóstico local.
+
+### Fixed
+- **Solicitudes de valoración:** se aplazan mientras hay cuidados, edición, introducción, diálogos, consentimiento o anuncios de apertura, y se reevalúan al recuperar el foco. El momento pendiente dura 72 horas y solo se consume cuando Play confirma el flujo o caduca; un fallo revierte el intento. Hasta 3 intentos locales separados 30 días (antes 2 cada 90), 12 horas desde el primer uso, 3 sesiones en 2 días y 8 puntos de vínculo. Se reserva el turno antes de preguntar a Play para evitar lanzamientos dobles.
+- **Ajustes → Valorar PixelPals:** la pulsación corta abre la ficha de Google Play con alternativa en el navegador y aviso si no está disponible; la pulsación larga abre un diagnóstico local en español o inglés con días, sesiones, intentos, último resultado y motivo del bloqueo, sin solicitar reseña ni recoger datos personales. En debug se usa el simulador de Play y el botón «Simular API» no gasta intentos.
+- **Momentos de cuidado:** escritorio y habitación comparten `completedCareMoment` para registrar como máximo un momento por evento (recuerdo, ritual, hito, racha o cuidado).
+
+### Verificación
+- 730 tests JVM debug y 719 release, sin fallos. 20 pruebas instrumentadas de valoraciones en copia desechable `.backupqareview`: `PendingReviewMomentStoreTest` 4, `PlayReviewLauncherTest` 11, `AdventuresEventPersistenceTest` 4 y `ReviewJourneyTest` 1. Release 2.7.25/60 verificada. No se envió ninguna reseña real; la tarjeta debe validarse en internal con la cuenta del canal.
+
 ## [2.7.24] — 2026-12-24
 
 Avisos claros al explorar muebles.

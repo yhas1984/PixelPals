@@ -14,7 +14,8 @@ import com.pixelpals.app.BuildConfig
 class GoogleMobileAdsConsentManager private constructor(context: Context) {
     private val consentInformation = UserMessagingPlatform.getConsentInformation(context)
     private val listeners: ConsentStateListeners = ConsentStateListeners()
-    private var isGatheringConsent: Boolean = false
+    internal var isGatheringConsent: Boolean = false
+        private set
     private var hasCompletedConsentUpdate: Boolean = false
     private val pendingConsentCallbacks: MutableList<(FormError?) -> Unit> = mutableListOf()
 

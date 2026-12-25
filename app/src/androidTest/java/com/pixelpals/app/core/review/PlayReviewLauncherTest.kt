@@ -344,6 +344,46 @@ class PlayReviewLauncherTest {
         }
     }
 
+    @Test
+    fun lostFocusBeforeReviewInfoArrivesDoesNotSpendAnAttempt() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val state = RecordingStateStore()
+        val outcome = AtomicReference<ReviewLaunchOutcome?>(null)
+        val decisions = mutableListOf<ReviewDecision>()
+        var allowed = true
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val launcher = PlayReviewLauncher(context, stateStore = state, usageStore = emptyUsage,
+                    manager = FakeReviewManager(context), clock = { now }, canPresent = { allowed },
+                    onDecision = { decisions.add(it) })
+                assertEquals(ReviewLaunchResult.STARTED,
+                    launcher.maybeLaunch(activity, eligibleInput()) { outcome.set(it) })
+                allowed = false
+            }
+            assertEquals(ReviewLaunchOutcome.DEFERRED, awaitOutcome(outcome))
+        }
+        assertEquals(listOf(ReviewDecision.READY, ReviewDecision.BLOCKED), decisions)
+        assertEquals(ReviewPromptState(), state.read())
+    }
+
+    @Test
+    fun temporaryReservationBlocksAnotherHostWithoutPersistingUntilLaunch() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val first = SharedPreferencesReviewPromptStateStore(context, simulated = true)
+        val second = SharedPreferencesReviewPromptStateStore(context, simulated = true)
+        val original = first.read()
+        val prefs = context.getSharedPreferences("pixelpals_review_simulated", Context.MODE_PRIVATE)
+        try {
+            first.reserve(now, 59)
+            assertEquals(original.requestCount + 1, second.read().requestCount)
+            assertEquals(original.requestCount, prefs.getInt("request_count", 0))
+            first.confirmLaunch()
+            assertEquals(original.requestCount + 1, prefs.getInt("request_count", 0))
+        } finally {
+            first.restore(original)
+        }
+    }
+
     private fun eligibleInput(): ReviewPromptInput = ReviewPromptInput(
         moment = ReviewMoment.EXPEDITION_REWARD,
         firstSeenAt = now - TimeUnit.DAYS.toMillis(8),
