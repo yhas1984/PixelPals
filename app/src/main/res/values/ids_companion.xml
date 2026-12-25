@@ -1,5 +1,8 @@
 <resources>
     <item name="firstHomeGuide" type="id" />
+    <item name="firstHomeDesktop" type="id" />
+    <item name="homeActionsPanel" type="id" />
+    <item name="homeDesktopAction" type="id" />
     <item name="firstHomeAction" type="id" />
     <item name="firstHomeSkip" type="id" />
     <item name="petNameDraft" type="id" />

@@ -14,7 +14,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The first-home guide switches to the desktop action only after care and while visible. */
+/** The first-home guide offers the desktop before and after the optional care. */
 @RunWith(AndroidJUnit4::class)
 class FirstHomeGuideDesktopActionTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -38,27 +38,31 @@ class FirstHomeGuideDesktopActionTest {
         }
     }
 
-    @Test fun guideSuggestsDesktopOnlyAfterCareAndWhileVisible() {
+    @Test fun guideOffersDesktopBeforeAndAfterCareWhileVisible() {
         instrumentation.runOnMainSync {
             val home = CompanionHomeEntity("corgi", nickname = "Copito", adoptedAt = 1L)
             var desktop: Int = 0
             val guide = FirstHomeGuideView(context, {}, { desktop++ })
             guide.render(home, false)
             assertEquals(View.VISIBLE, guide.visibility)
-            assertFalse("care is still pending", guide.suggestsDesktop)
+            val action = guide.findViewById<Button>(R.id.firstHomeDesktop)
+            assertEquals(View.VISIBLE, action.visibility)
+            action.performClick()
+            assertEquals(1, desktop)
 
             preferences.completeFirstHomeCare("corgi")
             guide.render(home, false)
-            assertTrue("the guide should take over the desktop call to action", guide.suggestsDesktop)
-            guide.findViewById<Button>(R.id.firstHomeAction).performClick()
-            assertEquals(1, desktop)
+            assertEquals(View.VISIBLE, action.visibility)
+            assertEquals(View.GONE, guide.findViewById<Button>(R.id.firstHomeAction).visibility)
+            action.performClick()
+            assertEquals(2, desktop)
 
             guide.render(home, true)
             assertEquals(View.GONE, guide.visibility)
-            assertFalse("a travelling guide cannot show the action", guide.suggestsDesktop)
             guide.render(home, false)
-            guide.visibility = View.GONE
-            assertFalse("a skipped guide cannot show the action", guide.suggestsDesktop)
+            guide.findViewById<Button>(R.id.firstHomeSkip).performClick()
+            guide.render(home, false)
+            assertEquals(View.GONE, guide.visibility)
         }
     }
 

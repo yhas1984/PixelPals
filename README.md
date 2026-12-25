@@ -47,8 +47,8 @@ Cada mascota tiene lógica de movimiento propia, animaciones, interacción táct
 
 Definidas en [`app/build.gradle.kts`](app/build.gradle.kts):
 
-- `versionName`: `2.7.25`
-- `versionCode`: `60` (versión del repositorio; no necesariamente la publicada en Play. Play exige subir el código en cada nuevo envío)
+- `versionName`: `2.7.26`
+- `versionCode`: `61` (versión del repositorio; no necesariamente la publicada en Play. Play exige subir el código en cada nuevo envío)
 
 ### Requisitos
 
@@ -206,8 +206,8 @@ Each pet has its own movement logic, animation set, touch interactions, equippab
 
 Defined in [`app/build.gradle.kts`](app/build.gradle.kts):
 
-- `versionName`: `2.7.25`
-- `versionCode`: `60` (repository version; not necessarily the version published on Play. Play requires a higher code for each new upload)
+- `versionName`: `2.7.26`
+- `versionCode`: `61` (repository version; not necessarily the version published on Play. Play requires a higher code for each new upload)
 
 ### Requirements
 

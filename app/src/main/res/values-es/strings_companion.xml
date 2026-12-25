@@ -33,10 +33,10 @@
     <string name="bond_lumi_invite">¿Estrellas?</string>
     <string name="bond_meal">Mmm…</string>
     <string name="adventure_unknown">No se reconoce este viaje guardado. Puedes cancelarlo para seguir jugando; no se concederán recompensas.</string>
-    <string name="home_guide_care">Saluda a %1$s con una caricia. También puedes tocar a tu mascota en el hogar.</string>
-    <string name="home_guide_desktop">¡Tu primer momento juntos! %1$s también puede acompañarte en la pantalla. Es opcional: el hogar funciona sin ese permiso.</string>
+    <string name="home_guide_care">¿Quieres ver a %1$s en el escritorio y sobre otras apps?</string>
+    <string name="home_guide_desktop">Lleva a %1$s al escritorio para que te acompañe mientras usas otras apps.</string>
     <string name="home_guide_pet">Dar una caricia</string>
-    <string name="home_guide_skip">Seguir sin guía</string>
+    <string name="home_guide_skip">Seguir aquí</string>
     <string name="home_title">Un pequeño mundo, juntos</string>
     <string name="home_subtitle">Aquí empieza tu historia</string>
     <string name="home_cozy">Habitación acogedora</string>
@@ -58,7 +58,7 @@
     <string name="home_name_hint">Nombre (1–24 caracteres)</string>
     <string name="home_adopt">Empezar nuestra historia</string>
     <string name="home_rename">Cambiar nombre</string>
-    <string name="home_welcome">Tu mascota y tu progreso siguen aquí. Descubre tu nuevo hogar.</string>
+    <string name="home_welcome">Tu mascota y tu progreso siguen aquí. Toca «Llevar al escritorio» para verla mientras usas otras apps.</string>
     <string name="home_greeting_new">%1$s está conociéndote. Prueba una caricia.</string>
     <string name="home_greeting_friend">%1$s te reconoce y se acerca un poquito más.</string>
     <string name="home_greeting_close">%1$s se siente en casa contigo.</string>
@@ -110,8 +110,8 @@
     <string name="home_sound">Sonidos de interacción</string>
     <string name="home_haptics">Vibración</string>
     <string name="home_reduced_motion">Movimiento reducido</string>
-    <string name="home_permission">Tu mascota necesita permiso para aparecer en el escritorio. Puedes seguir disfrutando del hogar sin él.</string>
-    <string name="home_permission_open">Abrir permisos</string>
+    <string name="home_permission">Android necesita tu permiso para mostrar la mascota sobre otras apps.\n\n1. Si aparece una lista, elige %1$s.\n2. Activa «Mostrar sobre otras apps».\n3. Vuelve a PixelPals para ver a tu mascota en el escritorio.</string>
+    <string name="home_permission_open">Abrir ajustes</string>
     <string name="adventures_title">Pequeñas aventuras</string>
     <string name="adventures_subtitle">Trae a casa un pedacito del mundo.</string>
     <string name="adventure_meadow">Pradera de susurros</string>
@@ -200,4 +200,8 @@
     <string name="adventure_loot_coins">+%1$d monedas</string>
     <string name="adventure_loot_bond">+%1$d de vínculo</string>
     <string name="adventure_loot_decoration">+%1$d decoración(es) para tu hogar</string>
+    <string name="home_permission_title">Lleva a %1$s contigo</string>
+    <string name="home_permission_later">Ahora no</string>
+    <string name="home_permission_denied">El permiso sigue desactivado. Puedes volver a intentarlo desde Inicio.</string>
+    <string name="home_desktop_error">No se pudo activar la mascota. Inténtalo de nuevo desde Inicio.</string>
 </resources>

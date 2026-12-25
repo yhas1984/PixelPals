@@ -10,11 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * El momento de review persistido se lee sin borrarse, se consume una sola
- * vez y solo se limpia cuando Play confirma el lanzamiento o cuando caduca;
- * un fallo de Play no lo pierde.
- */
+/** Only the moment behind an attached invitation may be consumed. */
 @RunWith(AndroidJUnit4::class)
 class PendingReviewMomentStoreTest {
     private val eventAt: Long = 1_800_000_000_000L
@@ -71,29 +67,10 @@ class PendingReviewMomentStoreTest {
     }
 
     @Test
-    fun pendingMomentIsOnlyClearedAfterSuccessOrExpiry() {
+    fun expirationUsesTheSameWindowAsEligibility() {
         val pending = PendingReviewMomentStore.PendingMoment(ReviewMoment.EXPEDITION_REWARD, "corgi", eventAt)
         assertFalse(PendingReviewMomentPolicy.isExpired(pending, eventAt + TimeUnit.HOURS.toMillis(72)))
         assertTrue(PendingReviewMomentPolicy.isExpired(pending, eventAt + TimeUnit.HOURS.toMillis(73)))
-        assertFalse(
-            "Un fallo de Play no debe consumir el momento pendiente",
-            PendingReviewMomentPolicy.shouldClearOnOutcome(ReviewLaunchOutcome.FAILED, pending, pending),
-        )
-        assertFalse(
-            "El callback no debe borrar un momento más nuevo grabado entretanto",
-            PendingReviewMomentPolicy.shouldClearOnOutcome(
-                ReviewLaunchOutcome.SUCCEEDED,
-                pending,
-                pending.copy(eventAt = eventAt + 1_000L),
-            ),
-        )
-        assertFalse(
-            "Sin pendiente ya no hay nada que borrar",
-            PendingReviewMomentPolicy.shouldClearOnOutcome(ReviewLaunchOutcome.SUCCEEDED, pending, null),
-        )
-        assertTrue(
-            "Solo se consume cuando Play confirma el lanzamiento",
-            PendingReviewMomentPolicy.shouldClearOnOutcome(ReviewLaunchOutcome.SUCCEEDED, pending, pending),
-        )
+        assertTrue(PendingReviewMomentPolicy.isExpired(pending, eventAt - 1))
     }
 }

@@ -27,6 +27,11 @@
             android:layout_height="@dimen/onboarding_artwork_size"
             android:importantForAccessibility="noHideDescendants">
 
+            <com.pixelpals.app.feature.onboarding.DesktopIllustration
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no" />
+
             <View
                 android:id="@+id/onboarding_pet_shadow"
                 android:layout_width="150dp"

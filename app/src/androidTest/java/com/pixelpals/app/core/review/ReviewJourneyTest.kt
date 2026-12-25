@@ -10,6 +10,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.matcher.ViewMatchers.withText
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.BuildConfig
@@ -42,18 +46,16 @@ import org.junit.runner.RunWith
 class ReviewJourneyTest {
     /** Seeds a synthetic history and game progress. Only run on the disposable QA application ID. */
     @Test
-    fun overlayMemoryWaitsForHomeAndAFreeWindowThenUsesOnlyTheSimulatedBudget() {
+    fun overlayMemoryWaitsForHomeAndAFreeWindowThenShowsOneInvitation() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         assumeTrue(BuildConfig.DEBUG && app.packageName == "com.pixelpals.app.backupqareview")
         val pending = PendingReviewMomentStore(app)
-        val simulated = SharedPreferencesReviewPromptStateStore(app, simulated = true)
-        val real = SharedPreferencesReviewPromptStateStore(app)
-        val original = real.read()
+        val invitations = ReviewInvitationStore(app)
         val diag = ReviewDiagnostics(app)
         val now = System.currentTimeMillis()
         val usage = ReviewUsageStore(app)
         app.getSharedPreferences("pixelpals_review_usage", Context.MODE_PRIVATE).edit().clear().commit()
-        simulated.restore(ReviewPromptState())
+        app.getSharedPreferences("pixelpals_review_prompt", Context.MODE_PRIVATE).edit().clear().commit()
         usage.recordSession(now - TimeUnit.DAYS.toMillis(2))
         usage.recordSession(now - TimeUnit.DAYS.toMillis(1))
         CompanionPreferences(app).hasSeenIntroduction = true
@@ -75,7 +77,7 @@ class ReviewJourneyTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { it.navigate(PixelPalsDestination.STORE, null) }
             SystemClock.sleep(2400)
-            assertEquals(0, simulated.read().requestCount)
+            assertEquals(0, invitations.read().requestCount)
             lateinit var dialog: AlertDialog
             scenario.onActivity {
                 it.navigate(PixelPalsDestination.HOME, null)
@@ -83,10 +85,12 @@ class ReviewJourneyTest {
             }
             SystemClock.sleep(2400)
             assertNotNull(pending.peek())
-            assertEquals(0, simulated.read().requestCount)
+            assertEquals(0, invitations.read().requestCount)
             scenario.onActivity { dialog.dismiss() }
             waitUntil(app) { pending.peek() == null }
-            assertEquals(1, simulated.read().requestCount)
+            assertEquals(1, invitations.read().requestCount)
+            onView(withText(R.string.review_later)).inRoot(isDialog()).perform(click())
+            assertFalse(invitations.read().stopped)
             // A successful room action goes through the same coordinator, even without a panel callback.
             runBlocking {
                 val care = AppServices.careScenes(app)
@@ -100,11 +104,16 @@ class ReviewJourneyTest {
             assertEquals(ReviewMoment.CARE_COMPLETED, pending.peek()?.moment)
             pending.record(ReviewMoment.EVOLUTION, "corgi")
             waitUntil(app) { diag.summary(app).contains(app.getString(R.string.review_cooldown)) }
-            assertEquals(1, simulated.read().requestCount)
+            assertEquals(1, invitations.read().requestCount)
         }
         ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
+            var focused = false
+            waitUntil(app) {
+                scenario.onActivity { focused = it.hasWindowFocus() }
+                focused
+            }
             scenario.onActivity { assertTrue(it.findViewById<View>(R.id.btnRateApp).performLongClick()) }
-            onView(withText(R.string.review_title)).check { view, error ->
+            onView(withText(R.string.review_title)).inRoot(isDialog()).check { view, error ->
                 if (error != null) throw error
                 val bitmap = view.rootView.drawToBitmap()
                 app.openFileOutput("review.png", Context.MODE_PRIVATE).use {
@@ -112,12 +121,15 @@ class ReviewJourneyTest {
                 }
                 bitmap.recycle()
             }
-            onView(withText(R.string.review_simulate)).perform(click())
+            onView(withText(R.string.review_preview)).inRoot(isDialog()).perform(click())
+            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            assertTrue(device.wait(Until.hasObject(By.res(app.packageName, "reviewNever")), 5_000L))
+            onView(withText(R.string.review_never)).inRoot(isDialog()).perform(click())
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
         }
         assertEquals(ReviewMoment.EVOLUTION, pending.peek()?.moment)
-        assertEquals(original, real.read())
-        assertEquals(1, simulated.read().requestCount)
+        assertFalse(invitations.read().stopped)
+        assertEquals(1, invitations.read().requestCount)
     }
 
     private fun waitUntil(context: Context, condition: () -> Boolean) {

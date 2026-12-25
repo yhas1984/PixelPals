@@ -22,9 +22,9 @@
     <string name="economy_compact_affordable">Ganas al menos %1$d monedas/día con cada compañero · Ya puedes permitirte a %2$s (%3$d).</string>
     <string name="economy_compact_complete">Ganas al menos %1$d monedas/día con cada compañero · Todos los compañeros ya viven contigo.</string>
     <string name="onboarding_adopt_button">Adoptar</string>
-    <string name="onboarding_choose_message">Siete compañeros te esperan, sin cuenta. Elige el que te guste; después puedes cambiarle el nombre.</string>
+    <string name="onboarding_choose_message">Elige una mascota para cuidarla en PixelPals. También puedes llevarla al escritorio del móvil.</string>
 
-    <string name="onboarding_carousel_hint">Desliza para conocerlos a todos. Sin cuenta: podrás cambiarle el nombre después.</string>
+    <string name="onboarding_carousel_hint">Desliza para elegir tu mascota</string>
     <string name="onboarding_pet_description">%1$s. %2$s Compañero %3$d de %4$d. Desliza para ver el siguiente compañero o toca Adoptar para elegir a %1$s.</string>
     <string name="onboarding_pet_description_last">%1$s. %2$s Compañero %3$d de %4$d. Toca Adoptar para elegir a %1$s.</string>
     <string name="onboarding_personality_bloop">Un fantasmita travieso y tierno que se esconde, aparece de repente y juega a asustarte con un ¡Bu! suave.</string>
@@ -32,4 +32,6 @@
     <string name="onboarding_personality_ginger">Una gatita curiosa y cariñosa que adora un hogar tranquilo y soleado.</string>
     <string name="onboarding_personality_patito">Un patito curioso. ¡Cuac, cuac! Todo merece un vistazo.</string>
     <string name="onboarding_personality_moki">Un camaleón adhesivo que se pega y se camufla en cada rincón.</string>
+    <string name="onboarding_desktop_title">Tu mascota en el escritorio</string>
+    <string name="onboarding_desktop_message">Cuídala en PixelPals y deja que te acompañe mientras usas otras apps.</string>
 </resources>

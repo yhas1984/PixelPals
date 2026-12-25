@@ -2,6 +2,22 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.26] — 2026-12-25
+
+Invitación propia para valorar a PixelPals y mejor bienvenida de Inicio.
+
+### Added
+- **Invitación de valoración:** tarjeta dentro de Inicio o Aventuras con el retrato de la mascota activa (etapa, look equipado y cosmético), su apodo y una animación de bienvenida que respeta el movimiento reducido. Ofrece «Valorar en Google Play», «Quizás más tarde» y «No volver a mostrar»; la ficha se abre en Play o en el navegador y, si falla, se puede reintentar o cerrar.
+- **Retratos de valoración:** usa el arte de las doce mascotas y los retratos completos de Corgi, Patito y Diablillo adultos; incluye las poses de los cinco looks equipados en la rama de extras (sin compra ni equipamiento nuevos) y el cosmético equipado. Si no hay retrato válido, usa el arte de etapa.
+- **Onboarding y guía de Inicio:** renovación del carrusel de bienvenida, ilustración para llevar la mascota al escritorio, mensajes de permiso más claros y ajustes de la primera guía de Inicio y su acción de escritorio.
+
+### Changed
+- **Política de invitaciones:** 24 horas desde el primer uso, 3 sesiones en 2 días, 8 puntos de vínculo, un momento pendiente de 72 horas y hasta 3 invitaciones locales; tras «Quizás más tarde» pueden pasar al menos 14 días. Se aplaza durante cuidados, edición, introducción, diálogos, consentimiento y anuncios de apertura. Se elimina la dependencia de la API de reseñas de Google Play; el intento se registra al mostrar la invitación y la app no sabe si se valoró.
+- **Ajustes → Valorar PixelPals:** pulsación corta abre la ficha (con alternativa en navegador); pulsación larga abre el diagnóstico local con el nuevo estado de invitaciones. En debug, «Ver invitación» permite inspeccionar el diseño sin gastar intentos ni guardar decisiones.
+
+### Verificación
+- 731 tests JVM debug y 720 release, sin fallos. 18 pruebas instrumentadas de valoraciones en copia `.backupqareview` (PendingReviewMomentStore 4, PlayReviewLauncher 8, ReviewJourney 1, ReviewArtwork 1, AdventuresEventPersistence 4) y 15 de onboarding/guía en `.backupqafirstdesk` (HomeIntroductionFlow 8, FirstHomeGuideDesktopAction 2, HomeContentVisibility 5). Release 2.7.26/61 verificada; no se envió ninguna reseña real.
+
 ## [2.7.25] — 2026-12-25
 
 Valoraciones más fiables y diagnóstico local.

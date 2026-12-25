@@ -98,6 +98,7 @@ class CompanionCarouselDialogFragment : DialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        ViewCompat.setAccessibilityHeading(view.findViewById(R.id.onboarding_desktop_title), true)
         val baseLeft = view.paddingLeft
         val baseTop = view.paddingTop
         val baseRight = view.paddingRight
@@ -328,19 +329,30 @@ class CompanionCarouselDialogFragment : DialogFragment() {
                 // If even the text alone fills a short window (large fonts in
                 // landscape), keep a small visible pet and let the page scroll
                 // vertically to reveal the rest of the copy.
-                val fittedSize = if (size > 0) {
-                    size
-                } else {
-                    resources.getDimensionPixelSize(R.dimen.onboarding_artwork_min_size)
-                }
-                if (box.width == fittedSize && box.height == fittedSize) return
+                val fittedSize = size.coerceAtLeast(
+                    resources.getDimensionPixelSize(R.dimen.onboarding_artwork_min_size),
+                ).coerceAtMost(availableWidth.coerceAtLeast(1))
+                val petSide = (fittedSize * .74f).toInt()
+                if (box.width == fittedSize && box.height == fittedSize && animation.width == petSide) return
                 box.layoutParams = box.layoutParams.apply {
                     width = fittedSize
                     height = fittedSize
                 }
-                shadow.layoutParams = shadow.layoutParams.apply {
-                    width = (fittedSize * SHADOW_WIDTH_RATIO).toInt()
-                    height = (fittedSize * SHADOW_HEIGHT_RATIO).toInt()
+                // Place the live rest animation on the illustrated launcher, above its dock.
+                for (layer in listOf(artwork, animation)) {
+                    // The fallback portrait fills its bounds, unlike the padded animation.
+                    val side = if (layer === artwork) (fittedSize * .51f).toInt() else petSide
+                    layer.layoutParams = (layer.layoutParams as FrameLayout.LayoutParams).apply {
+                        width = side
+                        height = side
+                        gravity = android.view.Gravity.CENTER_HORIZONTAL or android.view.Gravity.BOTTOM
+                        bottomMargin = (fittedSize * (if (layer === artwork) .23f else .17f)).toInt()
+                    }
+                }
+                shadow.layoutParams = (shadow.layoutParams as FrameLayout.LayoutParams).apply {
+                    width = (petSide * SHADOW_WIDTH_RATIO).toInt()
+                    height = (petSide * SHADOW_HEIGHT_RATIO).toInt()
+                    bottomMargin = (fittedSize * .22f).toInt()
                 }
             }
 
@@ -415,8 +427,8 @@ class CompanionCarouselDialogFragment : DialogFragment() {
         const val RESULT_PET: String = "onboarding_carousel_pet"
         private const val STATE_PAGE: String = "onboarding_carousel_page"
         // Shadow proportions of the designed 260dp artwork (150x26dp).
-        private const val SHADOW_WIDTH_RATIO: Float = 150f / 260f
-        private const val SHADOW_HEIGHT_RATIO: Float = 26f / 260f
+        private const val SHADOW_WIDTH_RATIO: Float = .41f
+        private const val SHADOW_HEIGHT_RATIO: Float = .06f
 
         fun personalityResId(pet: PetType): Int = when (pet) {
             PetType.BLOOP -> R.string.onboarding_personality_bloop

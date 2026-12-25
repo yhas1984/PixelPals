@@ -11,10 +11,10 @@ class ReviewPromptPolicyTest {
     private val policy = ReviewPromptPolicy()
 
     @Test
-    fun newUserWithinTwelveHoursIsNotEligible() {
+    fun newUserWithinOneDayIsNotEligible() {
         assertFalse(
             policy.isEligible(
-                input(firstSeenAt = now - TimeUnit.HOURS.toMillis(11)),
+                input(firstSeenAt = now - TimeUnit.HOURS.toMillis(23)),
                 ReviewPromptState(),
                 now,
                 24,
@@ -23,10 +23,10 @@ class ReviewPromptPolicyTest {
     }
 
     @Test
-    fun usageAcrossTwoDaysCanBeEligibleAfterTwelveHours() {
+    fun usageAcrossTwoDaysCanBeEligibleAfterOneDay() {
         assertTrue(
             policy.isEligible(
-                input(firstSeenAt = now - TimeUnit.HOURS.toMillis(12)),
+                input(firstSeenAt = now - TimeUnit.HOURS.toMillis(24)),
                 ReviewPromptState(),
                 now,
                 24,
@@ -102,15 +102,22 @@ class ReviewPromptPolicyTest {
     }
 
     @Test
-    fun repeatWaitsThirtyDays() {
+    fun repeatWaitsFourteenDays() {
         val tooSoon = ReviewPromptState(
-            lastRequestedAt = now - TimeUnit.DAYS.toMillis(29),
+            lastRequestedAt = now - TimeUnit.DAYS.toMillis(13),
             lastVersionCode = 23,
             requestCount = 1,
         )
-        val ready = tooSoon.copy(lastRequestedAt = now - TimeUnit.DAYS.toMillis(30))
+        val ready = tooSoon.copy(lastRequestedAt = now - TimeUnit.DAYS.toMillis(14))
         assertFalse(policy.isEligible(input(), tooSoon, now, 24))
         assertTrue(policy.isEligible(input(), ready, now, 24))
+    }
+
+    @Test
+    fun optingOutSurvivesLongAbsencesAndAppUpdates() {
+        val state = ReviewPromptState(now - TimeUnit.DAYS.toMillis(365), 59, 1, stopped = true)
+        assertEquals(ReviewDecision.STOPPED, policy.evaluate(input(), state, now))
+        assertFalse(policy.isEligible(input(), state, now, 61))
     }
 
     @Test

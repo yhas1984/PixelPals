@@ -33,10 +33,10 @@
     <string name="bond_lumi_invite">Stars?</string>
     <string name="bond_meal">Mmm…</string>
     <string name="adventure_unknown">This saved trip cannot be recognised. You can cancel it to continue playing; no rewards will be granted.</string>
-    <string name="home_guide_care">Say hello to %1$s with a gentle stroke. You can also touch your pet in the home.</string>
-    <string name="home_guide_desktop">Your first moment together! %1$s can also keep you company on your screen. This is optional: your home works without that permission.</string>
+    <string name="home_guide_care">Want to see %1$s on your home screen and over other apps?</string>
+    <string name="home_guide_desktop">Take %1$s to your home screen and keep them close while you use other apps.</string>
     <string name="home_guide_pet">Give some affection</string>
-    <string name="home_guide_skip">Skip guide</string>
+    <string name="home_guide_skip">Stay here</string>
     <string name="home_title">A little world, together</string>
     <string name="home_subtitle">Make yourself at home</string>
     <string name="home_cozy">Cozy room</string>
@@ -46,7 +46,7 @@
     <string name="home_care">Spend time together</string>
     <string name="home_decorate">Decorate</string>
     <string name="home_share">Share a postcard</string>
-    <string name="home_desktop">Take to my desktop</string>
+    <string name="home_desktop">Add to home screen</string>
     <string name="home_stop">Pause desktop pet</string>
     <string name="home_name_new_title">Do you want to change the name of your new companion?</string>
     <string name="home_name_new_prompt_message">Right now they are called %1$s. You can change it later.</string>
@@ -58,7 +58,7 @@
     <string name="home_name_hint">Name (1–24 characters)</string>
     <string name="home_adopt">Start our story</string>
     <string name="home_rename">Edit name</string>
-    <string name="home_welcome">Your companion and progress are here. Discover your new home.</string>
+    <string name="home_welcome">Your pet and progress are safe. Tap “Add to home screen” to see your pet while you use other apps.</string>
     <string name="home_greeting_new">%1$s is getting to know you. Try a gentle touch.</string>
     <string name="home_greeting_friend">%1$s recognises you and comes a little closer.</string>
     <string name="home_greeting_close">%1$s feels at home with you.</string>
@@ -110,8 +110,8 @@
     <string name="home_sound">Interaction sounds</string>
     <string name="home_haptics">Vibration</string>
     <string name="home_reduced_motion">Reduced movement</string>
-    <string name="home_permission">Your pet needs permission to appear on your desktop. You can keep enjoying the home without it.</string>
-    <string name="home_permission_open">Open permission settings</string>
+    <string name="home_permission">Android needs your permission to show your pet over other apps.\n\n1. If a list appears, select %1$s.\n2. Turn on “Display over other apps”.\n3. Go back to PixelPals to see your pet on your home screen.</string>
+    <string name="home_permission_open">Open settings</string>
     <string name="adventures_title">Little adventures</string>
     <string name="adventures_subtitle">Bring a piece of the world back home.</string>
     <string name="adventure_meadow">Whispering meadow</string>
@@ -200,4 +200,8 @@
     <string name="adventure_loot_coins">+%1$d coins</string>
     <string name="adventure_loot_bond">+%1$d bond</string>
     <string name="adventure_loot_decoration">+%1$d decoration(s) for your home</string>
+    <string name="home_permission_title">Take %1$s with you</string>
+    <string name="home_permission_later">Not now</string>
+    <string name="home_permission_denied">Permission is still off. You can try again from Home at any time.</string>
+    <string name="home_desktop_error">Could not activate your pet. Try again from Home.</string>
 </resources>

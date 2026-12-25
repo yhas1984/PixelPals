@@ -2,14 +2,7 @@ package com.pixelpals.app.core.review
 
 import java.util.concurrent.TimeUnit
 
-/**
- * Positive, user-initiated moments after which the official Google Play
- * in-app review flow may be requested. Every moment is a completed success:
- * never an error, a purchase, an ad, or a first-run screen. There is no
- * satisfaction pre-question and no incentive of any kind; Google decides
- * whether the card is actually shown (undisclosed quota) and never reports
- * whether the user rated, so nothing in the app may branch on the outcome.
- */
+/** Completed moments eligible for an optional invitation. Never a purchase, ad or error. */
 enum class ReviewMoment {
     EXPEDITION_REWARD,
     TREASURE_DISCOVERY,
@@ -44,6 +37,7 @@ data class ReviewPromptState(
     val lastRequestedAt: Long = 0L,
     val lastVersionCode: Long = 0L,
     val requestCount: Int = 0,
+    val stopped: Boolean = false,
 )
 
 /** Local, privacy-light usage counters used only to time the prompt. */
@@ -104,12 +98,11 @@ internal fun completedCareMoment(
 }
 
 enum class ReviewDecision {
-    BLOCKED, TOO_NEW, SESSIONS, DAYS, BOND, INVALID_TIME, EXPIRED, STREAK, LIMIT, COOLDOWN, READY,
+    STOPPED, BLOCKED, TOO_NEW, SESSIONS, DAYS, BOND, INVALID_TIME, EXPIRED, STREAK, LIMIT, COOLDOWN, READY,
 }
 
 class ReviewPromptPolicy(
-    // Two distinct days are still required; 12 h avoids asking within a single burst.
-    private val minimumAgeMs: Long = TimeUnit.HOURS.toMillis(12),
+    private val minimumAgeMs: Long = TimeUnit.HOURS.toMillis(24),
     private val minimumSessions: Int = 3,
     private val minimumDistinctDays: Int = 2,
     private val minimumBond: Int = 8,
@@ -125,6 +118,7 @@ class ReviewPromptPolicy(
     ): Boolean = evaluate(input, state, now) == ReviewDecision.READY
 
     fun evaluate(input: ReviewPromptInput, state: ReviewPromptState, now: Long): ReviewDecision = when {
+        state.stopped -> ReviewDecision.STOPPED
         input.blockedContext -> ReviewDecision.BLOCKED
         input.eventAt <= 0L || now < input.eventAt -> ReviewDecision.INVALID_TIME
         now - input.eventAt > positiveMomentLifetimeMs -> ReviewDecision.EXPIRED
@@ -140,7 +134,7 @@ class ReviewPromptPolicy(
 
     companion object {
         const val MOMENT_LIFETIME_MS: Long = 72L * 60L * 60L * 1000L
-        const val REPEAT_DELAY_MS: Long = 30L * 24L * 60L * 60L * 1000L
+        const val REPEAT_DELAY_MS: Long = 14L * 24L * 60L * 60L * 1000L
         const val MAX_REQUESTS: Int = 3
     }
 }
