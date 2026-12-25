@@ -163,6 +163,7 @@ class PetView(
         companionTraits = personality.movement(CompanionTraits.derive(petType, home, petStatus.bond))
     }
     private val companionPreferences = com.pixelpals.app.feature.home.CompanionPreferences(context)
+    internal val isMotionReduced: Boolean get() = companionPreferences.reducedMotion
     internal val responses: CompanionResponses? = if (reactions == null) null else companionPreferences.responses(petType)
     internal val routine = if (CompanionBond.supports(petType)) DailyRoutine(petType, petStage) {
         memory?.recall()?.takeIf { it.isRitual }?.action
@@ -1348,7 +1349,7 @@ class PetView(
         equippedCosmetic = equippedId?.let { id ->
             com.pixelpals.app.data.catalog.CosmeticCatalog.findById(context, id)
         }
-        if ((CorgiExplorer.equipped(petType) || GingerCoquette.equipped(petType) || LumiAstral.equipped(petType)) && equippedCosmetic?.effect !is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect) {
+        if ((CorgiExplorer.equipped(petType) || GingerCoquette.equipped(petType) || LumiAstral.equipped(petType) || com.pixelpals.app.core.visuals.MokiNinja.equipped(petType)) && equippedCosmetic?.effect !is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect) {
             equippedCosmetic = null
         }
         val tint = (equippedCosmetic?.effect as? com.pixelpals.app.data.catalog.CosmeticEffect.TintEffect)

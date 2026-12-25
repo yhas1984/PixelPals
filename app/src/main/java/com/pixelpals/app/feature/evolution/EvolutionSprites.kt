@@ -28,6 +28,9 @@ internal data class EvolutionSprites(
 internal object EvolutionSpritesLoader {
     suspend fun load(context: Context, pet: PetType): EvolutionSprites = withContext(Dispatchers.IO) {
         val assets: AssetManager = context.applicationContext.assets
+        if (com.pixelpals.app.core.visuals.MokiNinja.equipped(pet)) {
+            com.pixelpals.app.core.visuals.MokiNinja.evolution(assets)?.let { return@withContext EvolutionSprites(it.first, it.second) }
+        }
         if (LumiAstral.equipped(pet)) {
             LumiAstral.evolution(assets)?.let { return@withContext EvolutionSprites(it.first, it.second) }
         }

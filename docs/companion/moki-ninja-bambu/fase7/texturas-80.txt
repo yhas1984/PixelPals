@@ -1,0 +1,126 @@
+stress-ADULT-0.txt
+GPU Caches:
+  Image:
+    Texture: 2.42 MB (20 entries)
+  Scratch:
+    Texture: 5.02 MB (20 entries)
+Total GPU memory usage:
+stress-ADULT-10.txt
+GPU Caches:
+  Image:
+    Texture: 2.42 MB (20 entries)
+  Scratch:
+    Texture: 3.06 MB (12 entries)
+Total GPU memory usage:
+stress-ADULT-20.txt
+GPU Caches:
+  Image:
+    Texture: 2.42 MB (20 entries)
+  Scratch:
+    Texture: 3.06 MB (12 entries)
+Total GPU memory usage:
+stress-ADULT-30.txt
+GPU Caches:
+  Image:
+    Texture: 2.42 MB (20 entries)
+  Scratch:
+    Texture: 2.26 MB (4 entries)
+Total GPU memory usage:
+stress-ADULT-40.txt
+GPU Caches:
+  Image:
+    Texture: 2.42 MB (20 entries)
+  Scratch:
+    Texture: 2.26 MB (4 entries)
+Total GPU memory usage:
+stress-ADULT-50.txt
+GPU Caches:
+  Image:
+    Texture: 2.40 MB (19 entries)
+  Scratch:
+    Texture: 2.26 MB (4 entries)
+Total GPU memory usage:
+stress-ADULT-60.txt
+GPU Caches:
+  Image:
+    Texture: 1.14 MB (10 entries)
+  Scratch:
+    Texture: 2.26 MB (4 entries)
+Total GPU memory usage:
+stress-ADULT-70.txt
+GPU Caches:
+  Image:
+    Texture: 1020.39 KB (9 entries)
+  Scratch:
+    Texture: 2.26 MB (4 entries)
+Total GPU memory usage:
+stress-ADULT-80.txt
+GPU Caches:
+  Image:
+    Texture: 876.39 KB (8 entries)
+  Scratch:
+    Texture: 2.26 MB (4 entries)
+Total GPU memory usage:
+stress-BABY-0.txt
+GPU Caches:
+  Image:
+    Texture: 1.85 MB (19 entries)
+  Scratch:
+    Texture: 4.54 MB (8 entries)
+Total GPU memory usage:
+stress-BABY-10.txt
+GPU Caches:
+  Image:
+    Texture: 1.85 MB (19 entries)
+  Scratch:
+    Texture: 5.65 MB (10 entries)
+Total GPU memory usage:
+stress-BABY-20.txt
+GPU Caches:
+  Image:
+    Texture: 1.85 MB (19 entries)
+  Scratch:
+    Texture: 5.23 MB (7 entries)
+Total GPU memory usage:
+stress-BABY-30.txt
+GPU Caches:
+  Image:
+    Texture: 1.85 MB (19 entries)
+  Scratch:
+    Texture: 5.23 MB (7 entries)
+Total GPU memory usage:
+stress-BABY-40.txt
+GPU Caches:
+  Image:
+    Texture: 1.85 MB (19 entries)
+  Scratch:
+    Texture: 5.23 MB (7 entries)
+Total GPU memory usage:
+stress-BABY-50.txt
+GPU Caches:
+  Image:
+    Texture: 1.70 MB (17 entries)
+  Scratch:
+    Texture: 5.23 MB (7 entries)
+Total GPU memory usage:
+stress-BABY-60.txt
+GPU Caches:
+  Image:
+    Texture: 444.39 KB (8 entries)
+  Scratch:
+    Texture: 5.23 MB (7 entries)
+Total GPU memory usage:
+stress-BABY-70.txt
+GPU Caches:
+  Image:
+    Texture: 300.39 KB (7 entries)
+  Scratch:
+    Texture: 5.23 MB (7 entries)
+Total GPU memory usage:
+stress-BABY-80.txt
+GPU Caches:
+  Image:
+    Texture: 300.39 KB (7 entries)
+  Scratch:
+    Texture: 5.23 MB (7 entries)
+Total GPU memory usage:

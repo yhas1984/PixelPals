@@ -443,6 +443,24 @@ class StoreViewModelTest {
         assertEquals(1, source.lookRequests)
     }
 
+    @Test fun ninjaCosts250AndCannotBeConfirmedForAnotherPet() = runTest(dispatcher) {
+        val source = FakeStoreDataSource(balance = 250)
+        var pet = PetType.MOKI
+        val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { pet })
+        advanceUntilIdle()
+        pet = PetType.GINGER
+        model.changeLook(PetLook.NINJA, CosmeticAction.BUY)
+        assertNull(model.uiState.value.activeOperation)
+        pet = PetType.MOKI
+        repeat(2) { model.changeLook(PetLook.NINJA, CosmeticAction.BUY) }
+        assertEquals("look_moki_ninja_bambu", model.uiState.value.activeOperation?.id)
+        advanceUntilIdle()
+        assertTrue(model.uiState.value.lookOwned)
+        assertFalse(model.uiState.value.lookEquipped)
+        assertEquals(0, model.uiState.value.balance)
+        assertEquals(1, source.lookRequests)
+    }
+
     private fun createViewModel(
         dataSource: StoreDataSource,
         billing: BillingRepository,

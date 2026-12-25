@@ -1083,6 +1083,22 @@ class HomeSceneView(context: Context) : View(context) {
         return true
     }
 
+    internal val ninjaArt: com.pixelpals.app.core.visuals.NinjaArt? get() = locomotion?.ninja
+
+    internal suspend fun switchNinja(enabled: Boolean, canApply: () -> Boolean): Boolean {
+        if (pet != PetType.MOKI || loadingPet || !isPetLoaded) return false
+        val request: Int = ++lookRequest
+        val generation: Int = loadGeneration
+        val stage: PetStage = currentStage
+        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, ninjaEnabled = enabled)
+        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
+            pet != PetType.MOKI || currentStage != stage || !canApply() || (next.ninja != null) != enabled) return false
+        motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
+        locomotion = next
+        invalidate()
+        return true
+    }
+
     /** Hides stale vector/old art while a pet scene is loading. */
     internal fun beginLoad(): Unit {
         clearInvitation()
@@ -2009,7 +2025,7 @@ class HomeSceneView(context: Context) : View(context) {
             contactShadow.draw(canvas, x, floor, radius * (1f - elevation * .28f), size * .061f, density)
         }
         paint.color = Color.WHITE
-        val allowExtras = (sprites.explorer == null && sprites.coquette == null && sprites.astral == null) || previewCosmetics
+        val allowExtras = (sprites.explorer == null && sprites.coquette == null && sprites.astral == null && sprites.ninja == null) || previewCosmetics
         paint.colorFilter = cosmeticFilter?.takeIf { allowExtras } ?: if (night && !restPreview) palette.moonlight else palette.daylight
         canvas.save()
         canvas.translate(0f, -lift)

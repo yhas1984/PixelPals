@@ -1,4 +1,10 @@
 <resources>
+    <string name="ninja_title">Moki Bamboo Ninja</string>
+    <string name="ninja_description">A bamboo-embroidered tunic, red scarf and golden headband emblem.</string>
+    <string name="ninja_look">Bamboo Ninja</string>
+    <string name="ninja_both">One purchase covers baby and adult Moki.</string>
+    <string name="ninja_hunt">Hunt</string>
+    <string name="ninja_camouflage">Camouflage</string>
     <string name="astral_title">Lumi Astral Guardian</string>
     <string name="astral_description">A constellation cape, turquoise brooch and golden crescent between the ears.</string>
     <string name="astral_look">Astral Guardian</string>

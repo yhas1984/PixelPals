@@ -1,0 +1,31 @@
+BABY recovery PLAY 50 2 21
+BABY recovery PLAY 60 3 12
+BABY recovery PLAY 70 3 14
+BABY recovery PLAY 80 2 4
+BABY recovery PLAY 82 4 28
+BABY recovery PLAY 87 3 6
+BABY recovery PLAY 92 5 22
+BABY recovery PLAY 97 4 40
+BABY recovery PET 87 14 806
+BABY REST 3 5
+BABY recovery REST 60 4 19
+BABY recovery REST 70 2 19
+BABY recovery REST 80 1 2
+BABY recovery REST 82 5 17
+BABY recovery REST 87 1 4
+BABY recovery REST 92 6 27
+BABY recovery REST 97 6 27
+ADULT PLAY 4 23
+ADULT recovery PLAY 50 1 3
+ADULT recovery PLAY 60 6 34
+ADULT recovery PLAY 70 3 9
+ADULT recovery PLAY 80 10 40
+ADULT recovery PLAY 82 14 61
+ADULT recovery PLAY 97 3 17
+ADULT REST 2 3
+ADULT recovery REST 60 2 9
+ADULT recovery REST 70 2 5
+ADULT recovery REST 80 8 24
+ADULT recovery REST 82 1 2
+ADULT recovery REST 97 25 90
+ADULT recovery REST 100 159 626

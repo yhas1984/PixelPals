@@ -19,6 +19,8 @@ import androidx.annotation.StringRes
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.core.visuals.LumiAstral
+import com.pixelpals.app.core.visuals.MokiNinja
+import com.pixelpals.app.core.visuals.NinjaArt
 import com.pixelpals.app.core.visuals.GingerCoquette
 import com.pixelpals.app.core.visuals.AstralArt
 import com.pixelpals.app.core.visuals.CoquetteArt
@@ -112,6 +114,8 @@ abstract class BaseBehavior(
     // Lista que soporta frames nulos para no perder el orden de los índices
     protected val frames = mutableListOf<Bitmap?>()
     protected val spriteFrameRects = mutableListOf<Rect>()
+    internal var ninjaArt: NinjaArt? = null
+        private set
     internal var astralArt: AstralArt? = null
         private set
     internal var coquetteArt: CoquetteArt? = null
@@ -314,11 +318,13 @@ abstract class BaseBehavior(
                     val base = PetAtlasSpec.fromJson(JSONObject(specJson))
                     val dress = if (GingerCoquette.equipped(petType)) GingerCoquette.load(context.assets, stage) else null
                     val astral = if (LumiAstral.equipped(petType)) LumiAstral.load(context.assets, stage) else null
-                    val spec = astral?.runtimeSpec(base) ?: dress?.runtimeSpec(base) ?: base
+                    val ninja = if (MokiNinja.equipped(petType)) MokiNinja.load(context.assets, stage) else null
+                    val spec = ninja?.runtimeSpec(base) ?: astral?.runtimeSpec(base) ?: dress?.runtimeSpec(base) ?: base
                     val resolvedAtlasPath: String = if (petType == null) spec.atlasPath else PetStageVisuals.stageAssetPath(petType, stage, spec.atlasPath)
                     val look: List<Bitmap>? = if (CorgiExplorer.equipped(petType))
-                        CorgiExplorer.motion(context.assets, stage) else astral?.motion ?: dress?.motion
+                        CorgiExplorer.motion(context.assets, stage) else ninja?.motion ?: astral?.motion ?: dress?.motion
                     val maskKey: String = when {
+                        ninja != null -> "ninja-v1/$resolvedAtlasPath"
                         astral != null -> "astral-v1/$resolvedAtlasPath"
                         dress != null -> "coquette-v1/$resolvedAtlasPath"
                         look != null -> "explorer-v1/$resolvedAtlasPath"
@@ -339,7 +345,7 @@ abstract class BaseBehavior(
                     val body: BodyLanguage? = atlasBitmap?.let {
                         BodyLanguage.load(petType, stage, spec, it, spec.renderHints.recommendedBleedInsetPx.coerceAtLeast(0), look)
                     }
-                    AtlasLoadResult(spec, atlasBitmap, hitMask, null, body, look, dress, astral)
+                    AtlasLoadResult(spec, atlasBitmap, hitMask, null, body, look, dress, astral, ninja)
                 } catch (e: Exception) {
                     AtlasLoadResult(null, null, null, e)
                 }
@@ -351,6 +357,7 @@ abstract class BaseBehavior(
 
             spriteSheetSpec = spec
             coquetteArt = result.dress
+            ninjaArt = result.ninja
             astralArt = result.astral
             lookCells = result.lookCells
             bodyLanguage = result.body
@@ -688,6 +695,9 @@ abstract class BaseBehavior(
         canvas.rotate(bridge.renderRotation + conditionRotation)
         canvas.scale(bridge.renderScaleX, bridge.renderScaleY)
         if (isFrameMirrored(drawnFrame)) canvas.scale(-1f, 1f)
+        ninjaArt?.corners?.getOrNull(drawnFrame - 8)?.let {
+            canvas.translate(it.x * 2f * halfSize, it.y * 2f * halfSize)
+        }
         spriteDestinationRect.set(-halfSize, -halfSize, halfSize, halfSize)
         val cameraScale: Float = getFrameCameraScale(drawnFrame)
         if (cameraScale != 1f) {
@@ -748,8 +758,9 @@ abstract class BaseBehavior(
         val cameraScale = getFrameCameraScale(frameIndex)
         if (!cameraScale.isFinite() || kotlin.math.abs(cameraScale) < MINIMUM_HIT_SCALE) return false
         val ground = (frameGround * 2f - 1f) * halfSize
-        val spriteX = unrotatedX / scaleX / cameraScale
-        val spriteY = ground + (unrotatedY / scaleY - ground) / cameraScale
+        val contact = ninjaArt?.corners?.getOrNull(frameIndex - 8)
+        val spriteX = (unrotatedX / scaleX - (contact?.x ?: 0f) * 2f * halfSize) / cameraScale
+        val spriteY = ground + (unrotatedY / scaleY - (contact?.y ?: 0f) * 2f * halfSize - ground) / cameraScale
         val sourceX = if (isFrameMirrored(frameIndex)) -spriteX else spriteX
         val frameX = (((sourceX / halfSize) + 1f) * 0.5f * spec.frameWidth).toInt()
         val frameY = (((spriteY / halfSize) + 1f) * 0.5f * spec.frameHeight).toInt()
@@ -800,6 +811,7 @@ abstract class BaseBehavior(
         if (spriteSheetSpec == null) spriteSheetBitmap?.recycle()
         spriteSheetBitmap = null
         coquetteArt = null
+        ninjaArt = null
         astralArt = null
         lookCells = null
         spriteHitMask = null
@@ -873,4 +885,5 @@ private data class AtlasLoadResult(
     val lookCells: List<Bitmap>? = null,
     val dress: CoquetteArt? = null,
     val astral: AstralArt? = null,
+    val ninja: NinjaArt? = null,
 )

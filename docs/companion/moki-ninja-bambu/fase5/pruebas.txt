@@ -1,0 +1,22 @@
+BUILD SUCCESSFUL in 4s
+testDebugUnitTest 737 skipped 0 failures 0 errors 0
+debug files 97 bytes 1324060 compressed 1312689
+
+com.pixelpals.app.feature.home.MokiNinjaIntegrationTest:.........
+
+Time: 16,606
+
+OK (9 tests)
+
+
+
+com.pixelpals.app.MokiReducedRestTest:.
+com.pixelpals.app.feature.home.MokiMatteTest:.
+com.pixelpals.app.feature.home.AutonomousSignatureTest:
+com.pixelpals.app.feature.home.AutonomousSignatureTest:
+
+Time: 0,877
+
+OK (4 tests)
+
+

@@ -40,18 +40,21 @@ class ExplorerLiveTest {
     private val coquette = coquetteLauncher || context.packageName == "com.pixelpals.app.backupqacoquette6"
     private val astralLauncher = context.packageName == "com.pixelpals.app.backupqaastral7"
     private val astral = astralLauncher || context.packageName == "com.pixelpals.app.backupqaastral6"
+    private val ninjaLauncher: Boolean = context.packageName == "com.pixelpals.app.backupqaninja7"
+    private val ninja = ninjaLauncher || context.packageName == "com.pixelpals.app.backupqaninja6"
     private val look = when {
+        ninja -> PetLook.NINJA
         astral -> PetLook.ASTRAL
         coquette -> PetLook.COQUETTE
         else -> PetLook.EXPLORER
     }
     private val pet = look.pet
     private val repo by lazy { AppServices.repository(context) }
-    private val dir = File(context.filesDir, if (astral) "liveAstral" else if (coquette) "liveCoquette" else "phase7")
+    private val dir = File(context.filesDir, if (ninja) "liveNinja" else if (astral) "liveAstral" else if (coquette) "liveCoquette" else "phase7")
     private val growth by lazy { PetGrowthStore(context) }
 
     @Before fun prepare() {
-        assumeTrue((astral || coquette || context.packageName == "com.pixelpals.app.backupqaexplorer7") &&
+        assumeTrue((ninja || astral || coquette || context.packageName == "com.pixelpals.app.backupqaexplorer7") &&
             context.packageName == InstrumentationRegistry.getArguments().getString("disposablePackage"))
         dir.mkdirs()
         // Home reconciles the selected companion on launch, even when opening the store.
@@ -87,8 +90,8 @@ class ExplorerLiveTest {
         if (this@tree is ViewGroup) repeat(childCount) { yieldAll(getChildAt(it).tree()) }
     }
 
-    private suspend fun save(view: View, name: String, window: android.view.Window? = null) {
-        delay(400)
+    private suspend fun save(view: View, name: String, window: android.view.Window? = null, settle: Boolean = true) {
+        if (settle) delay(400)
         await("focus-$name") { view.hasWindowFocus() }
         check(view.isAttachedToWindow && view.isShown && view.hasWindowFocus()) { name }
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -199,7 +202,7 @@ class ExplorerLiveTest {
     @Test
     @androidx.test.filters.SdkSuppress(minSdkVersion = 29)
     fun launcherClips(): Unit = runBlocking {
-        assumeTrue(look == PetLook.EXPLORER || coquetteLauncher || astralLauncher)
+        assumeTrue(look == PetLook.EXPLORER || coquetteLauncher || astralLauncher || ninjaLauncher)
         check(repo.isCosmeticOwned(look.product) && look.equipped())
         check(android.provider.Settings.canDrawOverlays(context) && !PetService.isRunning)
         for (stage in PetStage.entries) {
@@ -229,6 +232,10 @@ class ExplorerLiveTest {
     @androidx.test.filters.SdkSuppress(minSdkVersion = 29)
     fun lumiDesktopMemory(): Unit = compareDesktopMemory(astralLauncher)
 
+    @Test
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 29)
+    fun mokiDesktopMemory(): Unit = compareDesktopMemory(ninjaLauncher)
+
     @androidx.annotation.RequiresApi(29)
     private fun compareDesktopMemory(allowed: Boolean): Unit = runBlocking {
         assumeTrue(allowed && InstrumentationRegistry.getArguments().getString("launcher") == "true")
@@ -255,7 +262,12 @@ class ExplorerLiveTest {
                                     android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
                                 val actor = desktop.awaitInstinctActor()
                                 check(desktop.petType == pet)
-                                check((if (astral) actor.astralArt != null else actor.coquetteArt != null) == wearing)
+                                val equipped: Boolean = when {
+                                    ninja -> actor.ninjaArt != null
+                                    astral -> actor.astralArt != null
+                                    else -> actor.coquetteArt != null
+                                }
+                                check(equipped == wearing)
                                 probe.record(desktop, key)
                             }
                         } finally {
@@ -275,7 +287,7 @@ class ExplorerLiveTest {
     @Test fun shop(): Unit = runBlocking {
         val launcher = InstrumentationRegistry.getArguments().getString("launcher") == "true"
         if (launcher) {
-            require(look == PetLook.EXPLORER || coquetteLauncher || astralLauncher)
+            require(look == PetLook.EXPLORER || coquetteLauncher || astralLauncher || ninjaLauncher)
             check(android.os.Build.VERSION.SDK_INT >= 29 && android.provider.Settings.canDrawOverlays(context))
             check(!PetService.isRunning)
         }
@@ -356,12 +368,24 @@ class ExplorerLiveTest {
                         delay(1020)
                         save(decor, "magic-$stage")
                     }
+                    if (ninja) {
+                        val model = LookFittingRoom::class.java.getDeclaredField("stageView")
+                            .apply { isAccessible = true }.get(room)
+                        val clock = model.javaClass.getDeclaredField("elapsed").apply { isAccessible = true }
+                        press(R.string.ninja_camouflage)
+                        await("camouflage") { clock.getLong(model) % 1680 in 520L..700L }
+                        save(decor, "camouflage-$stage", settle = false)
+                        press(R.string.ninja_hunt)
+                        val contact = if (stage == PetStage.BABY) 1150L else 780L
+                        await("hunt") { clock.getLong(model) % 2200 - contact in 170L..265L }
+                        save(decor, "hunt-$stage", settle = false)
+                    }
                     press(R.string.explorer_walk)
                     save(decor, "walk-$stage")
                     press(R.string.explorer_turn)
                     press(if (stage == PetStage.BABY) adult else R.string.growth_stage_baby)
                     timed("other")
-                    if (coquetteLauncher || astral) {
+                    if (coquetteLauncher || astral || ninja) {
                         // Exercise a second window without interacting with the user's privacy options.
                         val model = LookFittingRoom::class.java.getDeclaredField("stageView")
                             .apply { isAccessible = true }.get(room)
@@ -388,6 +412,12 @@ class ExplorerLiveTest {
                         timed("switch-" + (it+1))
                         if (it == 0) save(decor, "plain-$stage")
                         delay(180)
+                    }
+                    if (ninja) {
+                        val preview = ExplorerMemoryProbe.fittingTextures(room, true)
+                        val original = ExplorerMemoryProbe.fittingTextures(room, false)
+                        assertEquals(14 * 192 * 192 * 4, preview.sumOf { it.allocationByteCount })
+                        assertEquals(11 * 192 * 192 * 4, original.sumOf { it.allocationByteCount })
                     }
                     if (astral) {
                         val dressed = ExplorerMemoryProbe.fittingTextures(room, true)
@@ -447,6 +477,7 @@ class ExplorerLiveTest {
                         val expected = when (look) {
                             PetLook.COQUETTE -> 8 * 240 * 240 * 4
                             PetLook.ASTRAL -> 16 * 216 * 216 * 4
+                            PetLook.NINJA -> 14 * 192 * 192 * 4
                             PetLook.EXPLORER -> 23 * 256 * 1024
                         }
                         assertEquals(expected, preview.sumOf { it.allocationByteCount })
@@ -468,6 +499,12 @@ class ExplorerLiveTest {
                             val dress = checkNotNull(checkNotNull(desktop).awaitInstinctActor().coquetteArt)
                             assertTrue(dress.motion.containsAll(preview))
                         }
+                        if (ninja) {
+                            val art = checkNotNull(checkNotNull(desktop).awaitInstinctActor().ninjaArt)
+                            // The three turn images are exclusive to Home and the fitting room.
+                            assertEquals(11, preview.count { it in art.motion })
+                            assertEquals(3, preview.count { it !in art.motion })
+                        }
                         if (astral) {
                             val actual = checkNotNull(desktop).awaitInstinctActor()
                             assertTrue(checkNotNull(actual.astralArt).motion.containsAll(preview))
@@ -482,7 +519,7 @@ class ExplorerLiveTest {
                     save(decor, "equipped-$stage")
                     dialog.dismiss()
                     await("close") { activity.window.decorView.hasWindowFocus() }
-                    if (coquetteLauncher || astral) {
+                    if (coquetteLauncher || astral || ninja) {
                         val cache = LookFittingRoom::class.java.getDeclaredField("comparison").apply { isAccessible = true }
                         check((cache.get(room) as Map<*, *>).isEmpty())
                     }
@@ -500,6 +537,7 @@ class ExplorerLiveTest {
                             it.isShown && it.hasWindowFocus() && when (look) {
                                 PetLook.COQUETTE -> it.coquetteArt != null
                                 PetLook.ASTRAL -> it.astralArt != null
+                                PetLook.NINJA -> it.ninjaArt != null
                                 PetLook.EXPLORER -> it.explorerPortrait != null
                             }
                         } == true

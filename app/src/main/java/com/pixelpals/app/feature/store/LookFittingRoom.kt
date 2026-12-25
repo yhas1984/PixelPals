@@ -20,6 +20,9 @@ import com.pixelpals.app.core.motion.CorgiTurnMotion
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.core.visuals.MokiInsect
+import com.pixelpals.app.core.visuals.MokiNinja
+import com.pixelpals.app.core.motion.MokiHunt
 import com.pixelpals.app.core.visuals.GingerCoquette
 import com.pixelpals.app.core.visuals.LumiAstral
 import com.pixelpals.app.core.visuals.LumiOrb
@@ -125,10 +128,14 @@ internal class LookFittingRoom(
         }
         val idle = if (look == PetLook.COQUETTE) R.string.coquette_sit else R.string.explorer_stand
         val labels = intArrayOf(idle, R.string.explorer_walk, R.string.explorer_turn)
-        poses = options(*(if (look == PetLook.ASTRAL) labels + R.string.astral_magic else labels)) {
+        val basic = options(*(if (look == PetLook.ASTRAL) labels + R.string.astral_magic else labels)) {
             stageView.pose = it
             updateOptions()
         }
+        poses = if (look == PetLook.NINJA) basic + options(R.string.ninja_hunt, R.string.ninja_camouflage) {
+            stageView.pose = basic.size + it
+            updateOptions()
+        } else basic
         label(R.string.explorer_hint, 13f, R.color.text_secondary)
         status = label(0, 14f, R.color.brand_primary)
         price = label(0, 14f, R.color.price_text)
@@ -300,8 +307,8 @@ private class FittingModel(context: Context, private val look: PetLook) : View(c
         canvas.drawOval(x - side * .31f, ground - side * .035f, x + side * .31f, ground + side * .04f, paint)
         paint.color = android.graphics.Color.WHITE
         canvas.save()
-        if (look == PetLook.ASTRAL) {
-            drawLumi(canvas, model)
+        if (look == PetLook.ASTRAL || look == PetLook.NINJA) {
+            if (look == PetLook.NINJA) drawMoki(canvas, model) else drawLumi(canvas, model)
             canvas.restore()
             if (moving) postInvalidateDelayed(40)
             return
@@ -335,6 +342,52 @@ private class FittingModel(context: Context, private val look: PetLook) : View(c
     }
 
     private val cell = RectF()
+
+    private var hunt: MokiHunt? = null
+    private var insect: MokiInsect? = null
+    private var huntTime = 0L
+    private var huntAge: PetStage? = null
+
+    private fun drawMoki(canvas: Canvas, model: HomeSpriteFrames) {
+        val time = if (animated) elapsed else 0L
+        val frames = MokiNinja.previewFrames
+        fun draw(frame: Int) = model.draw(canvas, paint, target, frames.indexOf(frame))
+        when (pose) {
+            1 -> draw(4 + (time / 150 % 4).toInt())
+            2 -> {
+                val step = if (animated) (time % 1100 / 110).toInt().coerceAtMost(4) else 2
+                if ((step > 2) xor (time / 1100 % 2 == 1L)) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
+                val phase = minOf(step, 4 - step)
+                if (dressed) model.draw(canvas, paint, target, frames.size + phase)
+                else draw(if (phase == 0) 4 else 0)
+            }
+            3 -> {
+                if (!animated) return draw(14)
+                val tick = time % 2200
+                if (huntAge != stage || tick < huntTime) {
+                    huntAge = stage
+                    hunt = MokiHunt(stage)
+                    insect = MokiInsect(stage)
+                    huntTime = 0L
+                }
+                val chase = checkNotNull(hunt)
+                val fly = checkNotNull(insect)
+                while (huntTime < tick) {
+                    val delta = minOf(100L, tick - huntTime)
+                    chase.advance(delta / 1000f)
+                    huntTime += delta
+                }
+                draw(chase.frame)
+                model.cellBounds(target, frames.indexOf(14), cell)
+                val x = cell.left + cell.width() * fly.tipU
+                val y = cell.top + cell.height() * (fly.tipV + model.mokiStrikeOffset)
+                val clearance = if (dressed) x else target.centerX() + target.width() * .43f
+                fly.draw(canvas, chase, x, y, cell.width(), clearance)
+            }
+            4 -> draw(if (!animated || time % 1680 in 420L..<840L) 12 else 0)
+            else -> draw(0)
+        }
+    }
 
     private fun drawLumi(canvas: Canvas, model: HomeSpriteFrames) {
         val step = (elapsed % 1100 / 110).toInt().coerceAtMost(4)

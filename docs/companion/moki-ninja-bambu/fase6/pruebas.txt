@@ -1,0 +1,65 @@
+Gradle 8.13 · assembleDebug, assembleDebugAndroidTest, testDebugUnitTest, compileReleaseKotlin, mergeReleaseAssets
+BUILD SUCCESSFUL in 3s
+testDebugUnitTest 738 skipped 0 failures 0 errors 0
+OnePlus · com.pixelpals.app.backupqaninja6
+
+reduced.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 1,937
+OK (1 test)
+
+poses.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 1,171
+OK (1 test)
+
+rollback.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 0,117
+OK (1 test)
+
+adult.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 0,474
+OK (1 test)
+
+purchase.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 3,745
+OK (1 test)
+
+cold.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 0,27
+OK (1 test)
+
+regression.log
+com.pixelpals.app.feature.store.CosmeticPreviewActionTest:.
+com.pixelpals.app.feature.home.MokiNinjaIntegrationTest:.........
+com.pixelpals.app.MokiReducedRestTest:.
+com.pixelpals.app.feature.home.MokiMatteTest:.
+Time: 18,462
+OK (12 tests)
+
+partial-owned.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 0,219
+OK (1 test)
+
+partial-new.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 0,266
+OK (1 test)
+
+live.log
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 31,401
+OK (1 test)
+
+bytes-ADULT.txt
+ninja=2064384
+original=1622016
+
+bytes-BABY.txt
+ninja=2064384
+original=1622016

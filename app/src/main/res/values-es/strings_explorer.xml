@@ -1,4 +1,10 @@
 <resources>
+    <string name="ninja_title">Moki Ninja de Bambú</string>
+    <string name="ninja_description">Túnica con bambú bordado, bufanda roja y emblema dorado en la frente.</string>
+    <string name="ninja_look">Ninja de Bambú</string>
+    <string name="ninja_both">Una sola compra para Moki bebé y adulto.</string>
+    <string name="ninja_hunt">Caza</string>
+    <string name="ninja_camouflage">Camuflaje</string>
     <string name="astral_title">Lumi Guardián Astral</string>
     <string name="astral_description">Capa de constelaciones, broche turquesa y una luna dorada entre las orejas.</string>
     <string name="astral_look">Guardián Astral</string>

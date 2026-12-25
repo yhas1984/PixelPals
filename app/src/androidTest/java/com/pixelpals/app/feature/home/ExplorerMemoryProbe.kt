@@ -35,6 +35,13 @@ internal class ExplorerMemoryProbe(private val directory: File, private val run:
         fun read(name: String): Any? =
             BaseBehavior::class.java.getDeclaredField(name).apply { isAccessible = true }.get(actor)
         val motion = read("spriteSheetBitmap") as Bitmap
+        if (actor is com.pixelpals.app.feature.overlay.behavior.MokiBehavior) {
+            val art = actor.ninjaArt ?: return listOf(motion.allocationByteCount, 0, 0)
+            val cells: Set<Bitmap> = art.motion.toSet()
+            check(cells.size == 20 && motion === art.motion.first())
+            check(art.portrait !in cells && cells.none { it.isRecycled })
+            return listOf(cells.sumOf { it.allocationByteCount }, art.portrait.allocationByteCount, 0)
+        }
         if (actor is com.pixelpals.app.feature.overlay.behavior.LumiBehavior) {
             val art = actor.astralArt ?: return listOf(motion.allocationByteCount, 0, 0)
             val cells = art.motion.toSet()

@@ -14,10 +14,14 @@ import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.motion.CorgiExpression
 import com.pixelpals.app.core.motion.LumiMode
 import com.pixelpals.app.core.motion.LumiMotionController
+import com.pixelpals.app.core.motion.MokiMode
+import com.pixelpals.app.core.motion.MokiMotionController
+import com.pixelpals.app.core.motion.MokiSurface
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.feature.overlay.behavior.GingerBehavior
 import com.pixelpals.app.feature.overlay.behavior.LumiBehavior
+import com.pixelpals.app.feature.overlay.behavior.MokiBehavior
 import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.feature.care.DesktopCarePlayback
@@ -60,12 +64,15 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
         val ginger = actor is GingerBehavior
         val id = view.petType.name.lowercase()
         val motion = when (actor) {
+            is MokiBehavior -> checkNotNull(actor.ninjaArt).motion
             is LumiBehavior -> checkNotNull(actor.astralArt).motion
             is GingerBehavior -> checkNotNull(actor.coquetteArt).motion
             is CorgiBehavior -> withContext(Dispatchers.IO) { checkNotNull(CorgiExplorer.motion(view.context.assets, stage)) }
             else -> error("Unexpected actor")
         }
         check(sheet.get(actor) === motion.first())
+        val isNinja: Boolean = actor is MokiBehavior
+        val margins: StringBuilder = StringBuilder("frame,left,top,right,bottom,x,y,width,height\n")
         val location = IntArray(2)
         val target = Bitmap.createBitmap(view.screenWidth, view.height + 80, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(target)
@@ -86,6 +93,26 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
             if (child === view) {
                 val pixels = IntArray(layer.width * layer.height)
                 layer.getPixels(pixels, 0, layer.width, 0, 0, layer.width, layer.height)
+                if (isNinja) {
+                    var left: Int = layer.width
+                    var right: Int = -1
+                    var topMargin: Int = layer.height
+                    var bottom: Int = -1
+                    for (index in pixels.indices) {
+                        if (pixels[index] ushr 24 < 60) continue
+                        val x: Int = index % layer.width
+                        val y: Int = index / layer.width
+                        left = minOf(left, x)
+                        right = maxOf(right, x)
+                        topMargin = minOf(topMargin, y)
+                        bottom = maxOf(bottom, y)
+                    }
+                    check(minOf(left, topMargin, layer.width - 1 - right, layer.height - 1 - bottom) > 0) {
+                        "$stage clipped frame $number at ($left, $topMargin, $right, $bottom)"
+                    }
+                    margins.appendLine("$number,$left,$topMargin,${layer.width-1-right},${layer.height-1-bottom}," +
+                        "${location[0]},${location[1]},${layer.width},${layer.height}")
+                }
                 check(pixels.count { it ushr 24 >= 128 } > 300) { "Empty pet frame $number" }
             }
             val opacity = (child.layoutParams as WindowManager.LayoutParams).alpha
@@ -112,7 +139,7 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
                 }
                 if (ball != null) draw(ball, top)
                 if (event == "PLAY" && ball != null) sawYarn = true
-                if (event == "turn" || event == "walk-back" || actor is LumiBehavior) poses += view.currentFrame
+                if (event == "turn" || event == "walk-back" || actor is LumiBehavior || isNinja) poses += view.currentFrame
                 trace.appendLine("$number,${now-start},$event,${view.currentFrame},${view.windowX},${ball != null}")
                 val path = File(video, number++.toString().padStart(4, '0') + ".png")
                 withContext(Dispatchers.IO) {
@@ -125,7 +152,24 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
         val previous = dao.getByPetId(id)
         try {
             // Cue the production timelines. Do not set frame indices or replace the live clock.
-            if (actor is LumiBehavior) {
+            if (actor is MokiBehavior) {
+                val controller: MokiMotionController = MokiBehavior::class.java.getDeclaredField("controller")
+                    .apply { isAccessible = true }.get(actor) as MokiMotionController
+                capture("arrival", 800)
+                actor.reset()
+                controller.settleAtBottom(view.windowX + view.petSpriteSize * .5f)
+                check(actor.tryStartInstinct(null, false))
+                capture("hunt", 5000) { actor.instinctActive }
+                capture("perch", 5000) { controller.mode == MokiMode.PERCH }
+                capture("camouflage", 4000) { controller.mode == MokiMode.CAMOUFLAGE }
+                capture("walk", 9500) { controller.mode == MokiMode.CRAWL }
+                capture("corner", 3000) { controller.mode == MokiMode.CORNER }
+                check(controller.surface == MokiSurface.RIGHT) { "$stage missing climb $poses" }
+                capture("climb", 2100)
+                check((4..16).all { it in poses }) { "$stage incomplete movement $poses" }
+                // Start upright care directly from the rotated wall pose.
+                check(controller.surface == MokiSurface.RIGHT)
+            } else if (actor is LumiBehavior) {
                 val controller = LumiBehavior::class.java.getDeclaredField("controller")
                     .apply { isAccessible = true }.get(actor) as LumiMotionController
                 capture("arrival", 950)
@@ -196,7 +240,10 @@ internal class ExplorerLauncherCapture(private val dir: File, private val stage:
             view.cancelDesktopCare()
             layers.values.forEach(Bitmap::recycle)
             target.recycle()
-            withContext(Dispatchers.IO) { timeline.writeText(trace.toString()) }
+            withContext(Dispatchers.IO) {
+                timeline.writeText(trace.toString())
+                if (isNinja) File(dir, "margins-$stage.csv").writeText(margins.toString())
+            }
             if (previous != null) dao.upsert(previous)
         }
     }

@@ -1,0 +1,5 @@
+version,age,corner_frame,climb_frame,pet_frame,corner_contact_x,climb_contact_x,corner_bottom,climb_bottom,pet_sample_top_margin,pet_touching_top_count
+clips,BABY,111,112,164,995,970,2351,2343,86,0
+clips,ADULT,107,108,160,1023,990,2370,2378,0,36
+clips2,BABY,113,114,158,971,970,2351,2333,86,0
+clips2,ADULT,108,109,153,990,990,2370,2359,37,0

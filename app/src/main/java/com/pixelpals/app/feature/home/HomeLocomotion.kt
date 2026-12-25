@@ -6,6 +6,8 @@ import android.content.Context
 import android.graphics.*
 import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.core.visuals.LumiAstral
+import com.pixelpals.app.core.visuals.MokiNinja
+import com.pixelpals.app.core.visuals.NinjaArt
 import com.pixelpals.app.core.visuals.GingerCoquette
 import com.pixelpals.app.core.visuals.ExplorerArt
 import com.pixelpals.app.core.visuals.AstralArt
@@ -54,6 +56,8 @@ class HomeLocomotion private constructor(
     private val usesTelaGait: Boolean = false,
     private val lumiStage: PetStage? = null,
     internal val explorer: ExplorerArt? = null,
+    internal val ninja: NinjaArt? = null,
+    internal val ninjaHome: List<Bitmap>? = null,
     internal val astral: AstralArt? = null,
     internal val coquette: CoquetteArt? = null,
     private val corgiIdle: CorgiIdle? = null,
@@ -151,8 +155,9 @@ class HomeLocomotion private constructor(
         val insect = action.insect ?: return
         sprites.cellBounds(target, 14, standingCell)
         insect.draw(canvas, hunt, standingCell.left + standingCell.width() * insect.tipU,
-            standingCell.top + standingCell.height() * insect.tipV, standingCell.width(),
-            target.centerX() + target.width() * .43f)
+            standingCell.top + standingCell.height() * (insect.tipV + (ninja?.strikeOffset ?: 0f)), standingCell.width(),
+            ninja?.let { standingCell.left + standingCell.width() * it.approach }
+                ?: (target.centerX() + target.width() * .43f))
     }
 
     private fun drawFlight(canvas: Canvas, paint: Paint, target: RectF, action: FlightGesture): Unit {
@@ -209,6 +214,14 @@ class HomeLocomotion private constructor(
         val planted: Boolean = !reduced && !motion.context.isUnwell && motion.context.energy > 25 &&
             !motion.isTurning && !motion.isApproaching &&
             (motion.activity == CompanionActivity.OBSERVE || motion.activity == CompanionActivity.GREET)
+        if (ninja != null && planted && poseClip == null && motion.activity == CompanionActivity.OBSERVE) {
+            val camo = clips.getValue("camouflage")
+            val elapsed = (motion.elapsed % 12f - 1.8f) * 1000f
+            if (elapsed >= 0f && elapsed < camo.frameDurationMs * camo.frames.size) {
+                sprites.draw(canvas, paint, target, camo.frames[(elapsed / camo.frameDurationMs).toInt()])
+                return
+            }
+        }
         if (planted && gingerIdle != null && motion.gingerIsSeated && motion.gingerPostureTransition == null &&
             motion.gingerPostureEndpoint == null && GingerIdle.usesBodyMotion(poseClip)) {
             val frame: Int = if (poseClip == "curious" && poseSeconds in .19f..<.76f) 16 else 0
@@ -280,6 +293,7 @@ class HomeLocomotion private constructor(
         } else (phase / clip.frameDurationMs).toInt().let { if (clip.loop) it % clip.frames.size else it.coerceAtMost(clip.frames.lastIndex) }
         canvas.save()
         if (nativeFacesLeft || (usesTelaGait && name == "walk")) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
+        if (ninja != null && name == "turn" && index >= 3) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
         if (usesCorgiTurns && name == "turn") {
             val pose = com.pixelpals.app.core.motion.CorgiTurnMotion.poseAt(if (poseClip != null) poseSeconds else motion.turnElapsed)
             if (pose.mirrored) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
@@ -505,6 +519,7 @@ class HomeLocomotion private constructor(
         private fun originalPreview(context: Context, pet: PetType, stage: PetStage, frames: List<Int>): List<Bitmap> {
             val folder = PetStageVisuals.assetFolder(pet, stage)
             val file = when {
+                pet == PetType.MOKI -> "moki_sheet_v1.json"
                 pet == PetType.LUMI -> "lumi_motion_v2.json"
                 stage == PetStage.BABY -> "ginger_motion_v2.json"
                 else -> "ginger_turn_v2.json"
@@ -528,6 +543,20 @@ class HomeLocomotion private constructor(
         /** The shop only needs the motion sheet. Keep the same fixed camera as the home actor. */
         internal suspend fun fittingFrames(context: Context, pet: PetType, stage: PetStage, dressed: Boolean): HomeSpriteFrames? =
             withContext(Dispatchers.IO) {
+                if (pet == PetType.MOKI) {
+                    val poses = if (dressed) MokiNinja.preview(context.assets, stage) ?: return@withContext null
+                        else originalPreview(context, pet, stage, MokiNinja.previewFrames)
+                    val side = NinjaArt.SIDE
+                    require(poses.size == MokiNinja.previewFrames.size + (if (dressed) 3 else 0))
+                    val cells = poses.map { it to Rect(0, 0, side, side) }
+                    // Only the suit has a baked-in floor. Original cells have varying padding,
+                    // so align their visible feet as in Home, at the same zoom as the suit.
+                    if (!dressed) return@withContext HomeSpriteFrames(cells, cellScale = .9f,
+                        frameMirrors = MokiNinja.previewFrames.map { it == MOKI_TONGUE_AIM })
+                    val offset = MokiNinja.strikeOffset(context.assets, stage) ?: return@withContext null
+                    return@withContext HomeSpriteFrames(cells, PointF(side / 2f, NinjaArt.FLOOR.toFloat()), .9f,
+                        referenceBounds = cells.map { it.second }, mokiStrikeOffset = offset)
+                }
                 if (pet == PetType.GINGER) {
                     val poses = if (dressed) GingerCoquette.preview(context.assets, stage) ?: return@withContext null
                         else originalPreview(context, pet, stage, GingerCoquette.previewFrames)
@@ -582,7 +611,8 @@ class HomeLocomotion private constructor(
         suspend fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet),
                          explorerEnabled: Boolean = CorgiExplorer.equipped(pet),
                          coquetteEnabled: Boolean = GingerCoquette.equipped(pet),
-                         astralEnabled: Boolean = LumiAstral.equipped(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
+                         astralEnabled: Boolean = LumiAstral.equipped(pet),
+                         ninjaEnabled: Boolean = MokiNinja.equipped(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
             val folder: String = PetStageVisuals.assetFolder(pet, stage)
             // Only the reviewed supplemental pack may extend Corgi's original bank.
             if (pet == PetType.CORGI && "corgi_motion_v2.json" !in context.assets.list(folder).orEmpty())
@@ -614,7 +644,9 @@ class HomeLocomotion private constructor(
             }
             val look: ExplorerArt? = PetStageVisuals.explorer(context.assets, pet, stage, explorerEnabled)
             val dress: CoquetteArt? = if (pet == PetType.GINGER && coquetteEnabled) GingerCoquette.load(context.assets, stage) else null
-            val bitmap: Bitmap = astral?.motion?.first() ?: dress?.motion?.first() ?: look?.motion?.first() ?: requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
+            val ninja = if (pet == PetType.MOKI && ninjaEnabled) MokiNinja.load(context.assets, stage) else null
+            val extra = ninja?.let { MokiNinja.home(context.assets, stage) }
+            val bitmap: Bitmap = (if (extra != null) ninja.motion.first() else null) ?: astral?.motion?.first() ?: dress?.motion?.first() ?: look?.motion?.first() ?: requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
             val width: Int = if (look == null) bitmap.width / spec.columns else spec.frameWidth
             val height: Int = if (look == null) bitmap.height / spec.rows else spec.frameHeight
             fun choose(vararg ids: String): PetClipSpec = ids.firstNotNullOfOrNull { spec.clip(it) } ?: spec.clips.first()
@@ -636,6 +668,7 @@ class HomeLocomotion private constructor(
                 "sleep" to (if (pet == PetType.ANGEL) choose("prayer").let { it.copy(frames = it.frames.take(2)) } else if (pet == PetType.MENTA) choose("blink", "idle") else choose("sleep", "prayer", "perch_loop", "idle")).copy(loop = false),
             )
             val selected: Map<String, PetClipSpec> = selectedBase + when (pet) {
+                PetType.MOKI -> if (extra != null) listOfNotNull(spec.clip("camouflage")).associateBy { it.id } else emptyMap()
                 PetType.GINGER -> listOfNotNull(spec.clip("groom"), if (spec.frameCount >= 19)
                     PetClipSpec("curious", listOf(0, 16, 16, 16, 0), false, 190) else null).associateBy { it.id }
                 PetType.LUMI -> listOfNotNull(lumiMagic, spec.clip("front_social"),
@@ -657,6 +690,16 @@ class HomeLocomotion private constructor(
             val withWake: Map<String, PetClipSpec> = selected + ("sleep" to sleep) + ("wake" to (spec.clip("wake") ?: sleep.copy(id = "wake", frames = sleep.frames.reversed(), loop = false)))
             val anchor: PointF? = if (json.optJSONObject("renderHints")?.optBoolean("preserveFrameAnchors") == true)
                 spec.pivot?.let { PointF(it.x * width.toFloat() / spec.frameWidth, it.y * height.toFloat() / spec.frameHeight) } else null
+            if (ninja != null && extra != null) {
+                val side = NinjaArt.SIDE
+                val cells = (ninja.motion + extra.take(3)).map { it to Rect(0, 0, side, side) }
+                val turn = PetClipSpec("turn", listOf(20, 21, 22, 21, 20), false, 72)
+                val rest = HomeSpriteFrames(extra.drop(3).map { it to Rect(0, 0, side, side) },
+                    PointF(side / 2f, side * 238f / 256f), .88f)
+                return@withContext HomeLocomotion(pet, cells, withWake + ("turn" to turn), false,
+                    anchor = PointF(side / 2f, NinjaArt.FLOOR.toFloat()), cellScale = .9f,
+                    restArtwork = HomeRestArtwork(rest, listOf(0, 1, 2, 3), false), ninja = ninja, ninjaHome = extra)
+            }
             if (astral != null) {
                 val cells = astral.motion.map { it to Rect(0, 0, it.width, it.height) }
                 return@withContext HomeLocomotion(pet, cells, withWake, false, lumiStage = stage, astral = astral,

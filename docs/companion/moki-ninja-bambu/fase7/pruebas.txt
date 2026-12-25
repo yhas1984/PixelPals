@@ -1,0 +1,64 @@
+OnePlus NE2213 · Android 16 · USB · com.pixelpals.app.backupqaninja7
+Gradle 8.13 · assembleDebug, assembleDebugAndroidTest, testDebugUnitTest, compileReleaseKotlin, mergeReleaseAssets
+BUILD SUCCESSFUL in 1s
+testDebugUnitTest 739 skipped 0 failures 0 errors 0
+Paquete de arte idéntico a la fase 4 en debug y en recursos de release
+Intentos iniciales de la tienda excluidos del recuento
+java.lang.IllegalStateException: hunt
+java.lang.IllegalStateException: focus-camouflage-BABY
+Tienda sin servicio antes del ajuste de escritorio
+
+shop3.log
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 31,41
+OK (1 test)
+
+Pruebas con el ajuste de escritorio
+
+clips2.log
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 83,617
+OK (1 test)
+
+memory2.log
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 42,932
+OK (1 test)
+
+live2.log
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 47,943
+OK (1 test)
+
+regression3.log
+com.pixelpals.app.feature.store.CosmeticPreviewActionTest:.
+com.pixelpals.app.feature.home.MokiNinjaIntegrationTest:.........
+com.pixelpals.app.MokiReducedRestTest:.
+com.pixelpals.app.feature.home.MokiMatteTest:.
+Time: 18,461
+OK (12 tests)
+
+extra2-adultPurchaseAndIndependentSelections.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 0,454
+OK (1 test)
+
+extra2-fittingAnimationAndTextureBudget.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 1,136
+OK (1 test)
+
+extra2-interruptionBetweenDebitAndEntitlementRollsBack.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 0,116
+OK (1 test)
+
+extra2-reducedMotionDoesNotChangeTheActiveAgeOrSelection.log
+com.pixelpals.app.feature.store.NinjaWardrobeTest:.
+Time: 1,89
+OK (1 test)
+
+stress2.log
+com.pixelpals.app.feature.home.ExplorerLiveTest:.
+Time: 96,044
+OK (1 test)

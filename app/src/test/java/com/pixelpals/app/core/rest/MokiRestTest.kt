@@ -7,6 +7,46 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MokiRestTest {
+    @Test fun ninjaTurnReservesTheTravelAlreadyDrawnInTheCornerFrames() {
+        for (inset in listOf(0f, 24f, 33f)) {
+            val actor = MokiMotionController(1f)
+            actor.updateViewport(400, 800, 100f, cornerEntryPx = inset, cornerExitPx = inset)
+            var visited = 0
+            for (i in 0..5000) {
+                val last = actor.getPose()
+                val pose = actor.update(1f / 60)
+                if (pose.frameIndex == 8 && last.frameIndex in 4..7) {
+                    assertEquals(inset, kotlin.math.hypot(pose.x - last.x, pose.y - last.y), .01f)
+                }
+                if (last.frameIndex == 11 && pose.frameIndex in 4..7) {
+                    assertEquals(inset + 92f / 60, kotlin.math.hypot(pose.x - last.x, pose.y - last.y), .01f)
+                    if (++visited == 4) break
+                }
+            }
+            assertEquals(4, visited)
+        }
+    }
+
+    @Test fun ninjaCamouflageYieldsToRestAndReducedMotion() {
+        for (growth in listOf(.72f, 1f)) {
+            for (cancel in 0..2) {
+                val actor = MokiMotionController(1f, growth = growth)
+                actor.updateViewport(1200, 1800, 160f)
+                repeat(156) { actor.update(1f / 60, allowCamouflage = true) }
+                assertEquals(MokiMode.CAMOUFLAGE, actor.mode)
+                assertEquals(12, actor.getPose().frameIndex)
+                if (cancel == 1) actor.requestRest(true)
+                if (cancel != 0) {
+                    assertEquals(0, actor.update(.02f, allowCamouflage = cancel != 2).frameIndex)
+                    assertTrue(actor.readyForRest)
+                } else {
+                    repeat(60) { actor.update(1f / 60, allowCamouflage = true) }
+                    assertEquals(MokiMode.CRAWL, actor.mode)
+                }
+            }
+        }
+    }
+
     @Test fun slowingDownForSleepDoesNotCycleTheFeetInPlace() {
         for (scale in listOf(.72f, 1f)) {
             val actor = MokiMotionController(1f, growth = scale)

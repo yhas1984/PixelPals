@@ -1,0 +1,84 @@
+desktop-adult-1-ninja.txt
+GPU Caches:
+  Image:
+    Texture: 576.00 KB (4 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+desktop-adult-1-original.txt
+GPU Caches:
+  Image:
+    Texture: 11.25 MB (1 entry)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+desktop-adult-2-ninja.txt
+GPU Caches:
+  Image:
+    Texture: 576.00 KB (4 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+desktop-adult-2-original.txt
+GPU Caches:
+  Image:
+    Texture: 11.25 MB (1 entry)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+desktop-adult-3-ninja.txt
+GPU Caches:
+  Image:
+    Texture: 576.00 KB (4 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+desktop-adult-3-original.txt
+GPU Caches:
+  Image:
+    Texture: 11.25 MB (1 entry)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+desktop-baby-1-ninja.txt
+GPU Caches:
+  Image:
+    Texture: 576.00 KB (4 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+desktop-baby-1-original.txt
+GPU Caches:
+  Image:
+    Texture: 11.25 MB (1 entry)
+  Scratch:
+    Texture: 4.57 MB (15 entries)
+Total GPU memory usage:
+desktop-baby-2-ninja.txt
+GPU Caches:
+  Image:
+    Texture: 576.00 KB (4 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+desktop-baby-2-original.txt
+GPU Caches:
+  Image:
+    Texture: 11.25 MB (1 entry)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+desktop-baby-3-ninja.txt
+GPU Caches:
+  Image:
+    Texture: 576.00 KB (4 entries)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
+desktop-baby-3-original.txt
+GPU Caches:
+  Image:
+    Texture: 11.25 MB (1 entry)
+  Scratch:
+    Texture: 4.47 MB (12 entries)
+Total GPU memory usage:
