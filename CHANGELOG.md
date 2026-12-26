@@ -2,6 +2,21 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.27] — 2026-12-26
+
+Los doce conjuntos de las mascotas ya están disponibles.
+
+### Added
+- **Tienda de conjuntos completa:** los 12 looks se pueden probar gratis en el probador, comprar con monedas (una compra cubre bebé y adulto), equipar o retirar en el armario y conservar al evolucionar. Precios: 200 monedas para Corgi Explorador y Ginger Coquette; 250 para Guardián Astral (Lumi), Ninja Bambú (Moki), Jardinero (Taro), Marinero (Patito), Ilusionista (Bloop), Mensajero Celestial (Ángel), Pirata de Brasas (Diablillo), Aviador Polar (Yuki), Princesa del Rocío (Menta) y Costurera (Tela).
+- **Arte y animación por mascota:** hojas de movimiento y cuidados propias por etapa, retratos de evolución, probador con poses representativas e integración en Inicio, escritorio, cuidados, evolución y retratos de la invitación de valoración.
+- **Recuperación de los cinco primeros:** los recursos y animaciones de Corgi, Ginger, Lumi, Moki y Taro se recuperaron de `feat/extras-corgi` (480 archivos idénticos byte a byte), manteniendo el probador y las compras de la rama actual.
+
+### Changed
+- `PetLook`, el probador y la tienda quedan unificados para los 12 conjuntos. Los tintes y flotantes se pausan mientras la mascota lleva un conjunto; las auras permanecen.
+
+### Verificación
+- 742 tests JVM debug y 731 release, sin fallos. Validador de recursos: 439 fotogramas, 4.200.095 bytes y margen mínimo de 3 px. La documentación de las fases registra 59 pruebas JVM seleccionadas y 17 recorridos instrumentados de `AllLooksTest` (12 conjuntos y repetición de los 5 recuperados), además de 25 JVM y 10 instrumentados de `AtlasOutfitTest` para los 5 nuevos. Release 2.7.27/62 verificada. No se ejecutó la batería instrumentada completa.
+
 ## [2.7.26] — 2026-12-25
 
 Invitación propia para valorar a PixelPals y mejor bienvenida de Inicio.
