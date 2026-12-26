@@ -19,7 +19,11 @@ import androidx.core.content.ContextCompat
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
-import kotlinx.coroutines.runBlocking
+import com.pixelpals.app.feature.home.CompanionPreferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlin.math.sin
 
 /** All care controls exist in the view tree; unavailable ones are dimmed.
@@ -41,12 +45,13 @@ internal class CorgiCareCloudView(
     private var visibleActions: List<CareSceneAction> = emptyList()
     private var unavailableActions: Set<CareSceneAction> = emptySet()
     private var suggestion: CareSceneAction? = null
+    private val reduceMotion: Boolean = CompanionPreferences(context).reducedMotion
     private val controls: Map<CareSceneAction, CloudActionView> = CareSceneAction.entries.associateWith { action ->
-        CloudActionView(context, action, pet).apply { setOnClickListener { onAction(action) } }
+        CloudActionView(context, action, pet, reduceMotion).apply { setOnClickListener { onAction(action) } }
     }
     private val animation: Runnable = object : Runnable {
         override fun run(): Unit {
-            if (!isAttachedToWindow || !ValueAnimator.areAnimatorsEnabled()) return
+            if (!isAttachedToWindow || reduceMotion || !ValueAnimator.areAnimatorsEnabled()) return
             for (index: Int in 0 until childCount) getChildAt(index).invalidate()
             postDelayed(this, 50L)
         }
@@ -82,8 +87,10 @@ internal class CorgiCareCloudView(
         invalidate()
     }
 
-    fun pointTo(x: Float, fromTop: Boolean): Unit {
-        tailX = x.coerceIn(dp(12).toFloat(), (width - dp(12)).coerceAtLeast(dp(12)).toFloat())
+    fun pointTo(x: Float, fromTop: Boolean, viewportWidth: Int = width): Unit {
+        val nextX = x.coerceIn(dp(12).toFloat(), (viewportWidth - dp(12)).coerceAtLeast(dp(12)).toFloat())
+        if (tailX == nextX && tailAtTop == fromTop) return
+        tailX = nextX
         if (tailAtTop != fromTop) {
             tailAtTop = fromTop
             for (index: Int in 0 until childCount) {
@@ -102,14 +109,14 @@ internal class CorgiCareCloudView(
         canvas.save()
         if (tailAtTop) canvas.translate(0f, dp(20).toFloat())
         outline.reset()
-        outline.moveTo(w * .18f, h * .92f)
-        outline.cubicTo(w * .01f, h * .97f, -w * .01f, h * .48f, w * .11f, h * .36f)
-        outline.cubicTo(w * .09f, h * .04f, w * .29f, -h * .03f, w * .41f, h * .14f)
-        outline.cubicTo(w * .50f, -h * .04f, w * .68f, h * .01f, w * .72f, h * .20f)
-        outline.cubicTo(w * .91f, h * .05f, w * 1.01f, h * .34f, w * .95f, h * .56f)
-        outline.cubicTo(w * 1.03f, h * .91f, w * .90f, h * 1.03f, w * .76f, h * .93f)
-        outline.cubicTo(w * .63f, h * 1.06f, w * .40f, h * .95f, w * .30f, h * .95f)
-        outline.cubicTo(w * .26f, h * 1.02f, w * .20f, h, w * .18f, h * .92f)
+        // Keep the 44 dp suggestion ring inside every lobe, including the two upper corners.
+        outline.moveTo(w * .34f, h * .10f)
+        outline.cubicTo(w * .18f, -h * .05f, -w * .05f, h * .13f, w * .04f, h * .50f)
+        outline.cubicTo(-w * .05f, h * .84f, w * .13f, h * 1.07f, w * .34f, h * .92f)
+        outline.cubicTo(w * .43f, h * 1.01f, w * .57f, h * 1.01f, w * .66f, h * .92f)
+        outline.cubicTo(w * .87f, h * 1.07f, w * 1.05f, h * .84f, w * .96f, h * .50f)
+        outline.cubicTo(w * 1.05f, h * .13f, w * .82f, -h * .05f, w * .66f, h * .10f)
+        outline.cubicTo(w * .57f, -h * .02f, w * .43f, -h * .02f, w * .34f, h * .10f)
         outline.close()
         paint.color = surface
         paint.style = Paint.Style.FILL
@@ -153,10 +160,12 @@ private class CloudActionView(
     context: Context,
     private val action: CareSceneAction,
     private val pet: PetType,
+    private val reduceMotion: Boolean,
 ) : View(context) {
     private val painter: CarePropPainter = CarePropPainter()
     private val iconPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private var icon: Bitmap? = null
+    private var loadJob: Job? = null
     init {
         contentDescription = context.getString(when (action) {
             CareSceneAction.FEED -> R.string.action_feed
@@ -171,12 +180,21 @@ private class CloudActionView(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         background = RippleDrawable(ColorStateList.valueOf(ContextCompat.getColor(context, R.color.surface_tinted)),
             null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) })
-        if (PetCare3dPreview.enabled(pet)) {
-            Thread {
-                val loaded: Bitmap? = runBlocking { PetCare3dPreview.loadIcon(context, pet, action) }
-                post { icon = loaded; invalidate() }
-            }.start()
+    }
+
+    override fun onAttachedToWindow(): Unit {
+        super.onAttachedToWindow()
+        if (icon != null || !PetCare3dPreview.enabled(pet)) return
+        loadJob = CoroutineScope(Dispatchers.Main.immediate).launch {
+            icon = PetCare3dPreview.loadControlIcon(context, pet, action)
+            invalidate()
         }
+    }
+
+    override fun onDetachedFromWindow(): Unit {
+        loadJob?.cancel()
+        loadJob = null
+        super.onDetachedFromWindow()
     }
 
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -186,7 +204,7 @@ private class CloudActionView(
     }
 
     fun setUnavailable(unavailable: Boolean, suggested: Boolean): Unit {
-        alpha = if (unavailable) 0.45f else 1f
+        alpha = if (unavailable) 0.60f else 1f
         contentDescription = context.getString(
             if (unavailable && action == CareSceneAction.MEDICINE)
                 R.string.care_scene_medicine_unavailable
@@ -207,24 +225,27 @@ private class CloudActionView(
 
     override fun onDraw(canvas: Canvas): Unit {
         super.onDraw(canvas)
-        val phase: Float = if (ValueAnimator.areAnimatorsEnabled())
+        val phase: Float = if (!reduceMotion && ValueAnimator.areAnimatorsEnabled())
             sin(SystemClock.uptimeMillis() / 340f + action.ordinal * 1.5f) else 0f
-        val size: Float = minOf(width, height) * .64f
+        // Leave air between the suggestion ring and the hand's cuff, bubbles and
+        // bouncing toys. Keep the 48 dp hit target and the ordinary icon unchanged.
+        val size: Float = minOf(width, height) * if (isActivated) .68f else .76f
+        val travel = if (isActivated) phase * .45f else phase
         canvas.save()
         val x: Float = width / 2f
         val y: Float = height / 2f
         if (isActivated) canvas.drawCircle(x, y, minOf(x, y) - ring.strokeWidth, ring)
         when (action) {
             CareSceneAction.FEED -> canvas.rotate(phase * 5f, x, y)
-            CareSceneAction.PLAY -> canvas.translate(0f, phase * size * .08f)
-            CareSceneAction.PET -> canvas.rotate(phase * 12f, x, y + size * .35f)
-            CareSceneAction.CLEAN -> canvas.translate(phase * size * .07f, 0f)
-            CareSceneAction.REST -> canvas.scale(1f, 1f + phase * .06f, x, y)
+            CareSceneAction.PLAY -> canvas.translate(0f, travel * size * .08f)
+            CareSceneAction.PET -> canvas.rotate(phase * 12f, x, if (isActivated) y else y + size * .35f)
+            CareSceneAction.CLEAN -> canvas.translate(travel * size * .07f, 0f)
+            CareSceneAction.REST -> canvas.scale(1f, 1f + travel * .06f, x, y)
             CareSceneAction.MEDICINE -> canvas.rotate(phase * 7f, x, y)
         }
         val bitmap: Bitmap? = icon
         if (bitmap != null) {
-            PetCare3dPreview.drawFitted(canvas, bitmap, RectF(x - size / 2f, y - size / 2f, x + size / 2f, y + size / 2f), iconPaint)
+            PetCare3dPreview.drawFitted(canvas, bitmap, RectF(x - size / 2f, y - size / 2f, x + size / 2f, y + size / 2f), iconPaint, bottomAligned = false)
         } else {
             painter.draw(canvas, action, x, y, size, pet = pet)
         }

@@ -4,6 +4,8 @@ import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.motion.PetAnimationClip
 import com.pixelpals.app.core.motion.PetAnimationPlayer
 import com.pixelpals.app.core.motion.PetRandom
+import com.pixelpals.app.core.motion.PetPhysics
+import com.pixelpals.app.core.motion.PhysicsBody
 import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.core.motion.GroundGait
 import com.pixelpals.app.status.PetMood
@@ -705,13 +707,35 @@ class TelaBehavior(
         bridge.updateTelaSilk(null)
         clearCornerWeb()
         cornerWebCooldown = INTERACTION_WEB_COOLDOWN_SECONDS
-        selectClipForMode(Mode.HANG)
+        selectClipForMode(Mode.WEB_HANG)
         advanceClip(dt)
         bridge.animRotation = sin(time * 2.4f) * 3f
         bridge.animOffsetX = sin(time * 2.4f) * 2f
         bridge.animOffsetY = 0f
         bridge.animScaleX = if (bridge.animScaleX < 0f) -1f else 1f
         bridge.animScaleY = 1f
+    }
+
+    /** After the throw slows, pull in the line towards the same anchor as PetPhysics. */
+    internal fun followSilk(body: PhysicsBody, dt: Float, reduced: Boolean) {
+        if (reduced || body.velocityX != 0f || body.velocityY != 0f) {
+            bridge.updateTelaSilk(null)
+            return
+        }
+        val target = PetPhysics.snapToNearestEdge(body, bridge.bounds)
+        val size = bridge.petSpriteSize.toFloat()
+        val dx = target.x - body.x
+        val dy = target.y - body.y
+        val tension = (kotlin.math.hypot(dx, dy) / size).coerceIn(0f, 1f)
+        selectClipForMode(Mode.WEB_ASCEND)
+        advanceClip(dt)
+        bridge.animRotation = 12f * (dx / size).coerceIn(-1f, 1f)
+        bridge.animOffsetX = 0f
+        bridge.updateTelaSilk(TelaSilkState(
+            target.x + if (dx == 0f) size * .5f else if (dx < 0f) 0f else size,
+            target.y + if (dy == 0f) size * .5f else if (dy < 0f) 0f else size,
+            body.x + size * .5f, body.y + size * .48f, 0f, tension,
+        ))
     }
 
     override fun reset(): Unit = resetPosture(reply = false)

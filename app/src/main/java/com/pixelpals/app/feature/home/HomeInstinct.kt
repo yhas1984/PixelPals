@@ -47,6 +47,8 @@ internal class HomeInstinct(
     private var watch = 0f
     var wheel: HomeDecorationEntity? = null
         private set
+    var wheelPlay: RoomObjectPlay? = null
+        private set
     var hunt: MokiHunt? = null
         private set
     val insect = if (pet == PetType.MOKI) MokiInsect(stage) else null
@@ -65,7 +67,7 @@ internal class HomeInstinct(
     var indicated: HomeDecorationEntity? = null
         private set
     val active: Boolean get() = gesture != null || flight != null || hunt != null || hop != null || visit != null || expression != null || indicated != null
-    val frame: Int? get() = gesture?.frame ?: flight?.frame ?: expression?.frame ?: hunt?.frame ?: hop?.frame ?: if (visit == Visit.WATCH)
+    val frame: Int? get() = gesture?.frame ?: flight?.frame ?: expression?.frame ?: hunt?.frame ?: hop?.frame ?: wheelPlay?.pinwheel?.frame ?: if (visit == Visit.WATCH)
         36 + (watch / TaroPinwheel.STEP).toInt().coerceIn(0, 3) else null
     val watching: Boolean get() = visit == Visit.WATCH
 
@@ -92,6 +94,7 @@ internal class HomeInstinct(
         hunt = null
         hop = null
         wheel = null
+        wheelPlay = null
         visit = null
         expression = null
         indicated = null
@@ -266,14 +269,31 @@ internal class HomeInstinct(
             Visit.OUT, Visit.BACK -> {
                 // No deadline. Even a slow baby must arrive before the blades can turn.
                 motion.advance(dt, 500f, 500f, tempo, 0)
-                if (motion.activity == CompanionActivity.OBSERVE) {
+                if (motion.activity == CompanionActivity.OBSERVE && !motion.isTurning) {
                     if (visit == Visit.BACK) finishOuting() else {
                         visit = Visit.WATCH
                         watch = 0f
+                        // Keep the shared story, ritual and travelling toy on their own clocks.
+                        val target = wheel
+                        if (target != null && chapter == null && ritual == null) {
+                            wheelPlay = RoomObjectPlay(target, pet, stage).also {
+                                val size = CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(pet, stage)
+                                it.pose.beginContact(motion.x, motion.y, size, motion.isFacingLeft)
+                            }
+                        }
                     }
                 }
             }
             Visit.WATCH -> {
+                wheelPlay?.let { play ->
+                    requireNotNull(play.pinwheel).advance(dt)
+                    if (!play.pose.active) {
+                        wheelPlay = null
+                        motion.visitPoint(returnX(items), originY)
+                        visit = Visit.BACK
+                    }
+                    return true
+                }
                 val ritualStage = if (ritual == CompanionRitual.PINWHEEL) stage else null
                 val angle: Float = TaroPinwheel.angle(watch, chapter, ritualStage)
                 watch += dt.coerceIn(0f, .1f)

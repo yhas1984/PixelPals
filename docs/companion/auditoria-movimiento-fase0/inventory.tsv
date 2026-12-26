@@ -1,0 +1,947 @@
+key	host	cells	clip	ms	frames
+replay_ANGEL_ADULT_BASE	desktop	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_ADULT_BASE	desktop	16	flap	145	4 5
+replay_ANGEL_ADULT_BASE	desktop	16	glide	240	6 7 6
+replay_ANGEL_ADULT_BASE	desktop	16	grace	230	8 9 10 11
+replay_ANGEL_ADULT_BASE	desktop	16	prayer	420	10 11 10
+replay_ANGEL_ADULT_BASE	desktop	16	touch	550	12
+replay_ANGEL_ADULT_BASE	desktop	16	drag	180	13
+replay_ANGEL_ADULT_BASE	desktop	16	fling_recover	180	14 15
+replay_ANGEL_ADULT_BASE	home	16	hover	180	0 1 0 15 0 1
+replay_ANGEL_ADULT_BASE	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_ADULT_BASE	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_ADULT_BASE	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_ADULT_BASE	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_ADULT_BASE	home	16	glide	240	6 7 6
+replay_ANGEL_ADULT_BASE	home	16	hover	180	0 1 0 15 0 1
+replay_ANGEL_ADULT_BASE	home	16	grace	230	8 9 10 11
+replay_ANGEL_ADULT_BASE	home	16	prayer	420	10 11
+replay_ANGEL_ADULT_BASE	home	16	wake	420	11 10
+replay_ANGEL_ADULT_LOOK	desktop	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_ADULT_LOOK	desktop	16	flap	145	4 5
+replay_ANGEL_ADULT_LOOK	desktop	16	glide	240	6 7 6
+replay_ANGEL_ADULT_LOOK	desktop	16	grace	230	8 9 10 11
+replay_ANGEL_ADULT_LOOK	desktop	16	prayer	420	10 11 10
+replay_ANGEL_ADULT_LOOK	desktop	16	touch	550	12
+replay_ANGEL_ADULT_LOOK	desktop	16	drag	180	13
+replay_ANGEL_ADULT_LOOK	desktop	16	fling_recover	180	14 15
+replay_ANGEL_ADULT_LOOK	home	16	hover	180	0 1 0 15 0 1
+replay_ANGEL_ADULT_LOOK	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_ADULT_LOOK	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_ADULT_LOOK	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_ADULT_LOOK	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_ADULT_LOOK	home	16	glide	240	6 7 6
+replay_ANGEL_ADULT_LOOK	home	16	hover	180	0 1 0 15 0 1
+replay_ANGEL_ADULT_LOOK	home	16	grace	230	8 9 10 11
+replay_ANGEL_ADULT_LOOK	home	16	prayer	420	10 11
+replay_ANGEL_ADULT_LOOK	home	16	wake	420	11 10
+replay_ANGEL_BABY_BASE	desktop	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_BASE	desktop	16	flap	145	4 5
+replay_ANGEL_BABY_BASE	desktop	16	glide	240	6 7 6
+replay_ANGEL_BABY_BASE	desktop	16	grace	230	8 9 10 11
+replay_ANGEL_BABY_BASE	desktop	16	prayer	420	10 11 10
+replay_ANGEL_BABY_BASE	desktop	16	touch	550	12
+replay_ANGEL_BABY_BASE	desktop	16	drag	180	13
+replay_ANGEL_BABY_BASE	desktop	16	fling_recover	180	14 15
+replay_ANGEL_BABY_BASE	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_BASE	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_BASE	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_BASE	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_BASE	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_BASE	home	16	glide	240	6 7 6
+replay_ANGEL_BABY_BASE	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_BASE	home	16	grace	230	8 9 10 11
+replay_ANGEL_BABY_BASE	home	16	prayer	420	10 11
+replay_ANGEL_BABY_BASE	home	16	wake	420	11 10
+replay_ANGEL_BABY_LOOK	desktop	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_LOOK	desktop	16	flap	145	4 5
+replay_ANGEL_BABY_LOOK	desktop	16	glide	240	6 7 6
+replay_ANGEL_BABY_LOOK	desktop	16	grace	230	8 9 10 11
+replay_ANGEL_BABY_LOOK	desktop	16	prayer	420	10 11 10
+replay_ANGEL_BABY_LOOK	desktop	16	touch	550	12
+replay_ANGEL_BABY_LOOK	desktop	16	drag	180	13
+replay_ANGEL_BABY_LOOK	desktop	16	fling_recover	180	14 15
+replay_ANGEL_BABY_LOOK	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_LOOK	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_LOOK	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_LOOK	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_LOOK	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_LOOK	home	16	glide	240	6 7 6
+replay_ANGEL_BABY_LOOK	home	16	hover	180	0 1 2 3 2 1
+replay_ANGEL_BABY_LOOK	home	16	grace	230	8 9 10 11
+replay_ANGEL_BABY_LOOK	home	16	prayer	420	10 11
+replay_ANGEL_BABY_LOOK	home	16	wake	420	11 10
+replay_BLOOP_ADULT_BASE	desktop	8	-	-	-
+replay_BLOOP_ADULT_BASE	home	8	idle	650	0 0 0 0 0 0 1 6 0 0 0 0 0 0
+replay_BLOOP_ADULT_BASE	home	8	walk	150	0 1
+replay_BLOOP_ADULT_BASE	home	8	play	450	3 2
+replay_BLOOP_ADULT_BASE	home	8	sleep	950	7
+replay_BLOOP_ADULT_BASE	home	8	wake	300	7
+replay_BLOOP_ADULT_LOOK	desktop	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_ADULT_LOOK	desktop	12	walk	150	9
+replay_BLOOP_ADULT_LOOK	desktop	12	play	450	3 2
+replay_BLOOP_ADULT_LOOK	desktop	12	sleep	400	10 7 11
+replay_BLOOP_ADULT_LOOK	desktop	12	wake	400	11 7 10
+replay_BLOOP_ADULT_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_ADULT_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_ADULT_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_ADULT_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_ADULT_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_ADULT_LOOK	home	12	walk	150	9
+replay_BLOOP_ADULT_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_ADULT_LOOK	home	12	play	450	3 2
+replay_BLOOP_ADULT_LOOK	home	12	sleep	400	10 7 11
+replay_BLOOP_ADULT_LOOK	home	12	wake	400	11 7 10
+replay_BLOOP_BABY_BASE	desktop	8	-	-	-
+replay_BLOOP_BABY_BASE	home	8	idle	650	0 0 0 0 0 0 1 6 0 0 0 0 0 0
+replay_BLOOP_BABY_BASE	home	8	walk	150	0 1
+replay_BLOOP_BABY_BASE	home	8	play	450	3 2
+replay_BLOOP_BABY_BASE	home	8	sleep	950	7
+replay_BLOOP_BABY_BASE	home	8	wake	300	7
+replay_BLOOP_BABY_LOOK	desktop	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_BABY_LOOK	desktop	12	walk	150	9
+replay_BLOOP_BABY_LOOK	desktop	12	play	450	3 2
+replay_BLOOP_BABY_LOOK	desktop	12	sleep	400	10 7 11
+replay_BLOOP_BABY_LOOK	desktop	12	wake	400	11 7 10
+replay_BLOOP_BABY_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_BABY_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_BABY_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_BABY_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_BABY_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_BABY_LOOK	home	12	walk	150	9
+replay_BLOOP_BABY_LOOK	home	12	idle	650	0 0 0 8 0 0 1 6 0 0 0 8 0 0
+replay_BLOOP_BABY_LOOK	home	12	play	450	3 2
+replay_BLOOP_BABY_LOOK	home	12	sleep	400	10 7 11
+replay_BLOOP_BABY_LOOK	home	12	wake	400	11 7 10
+replay_CORGI_ADULT_BASE	desktop	23	idle	500	0
+replay_CORGI_ADULT_BASE	desktop	23	walk	130	10 11 12 13
+replay_CORGI_ADULT_BASE	desktop	23	turn	80	0 20 21 22 21 20 0
+replay_CORGI_ADULT_BASE	desktop	23	play	350	2 0
+replay_CORGI_ADULT_BASE	desktop	23	sit_down	160	0 15 16 17
+replay_CORGI_ADULT_BASE	desktop	23	sit	350	17 18 19 18 17
+replay_CORGI_ADULT_BASE	desktop	23	stand_up	160	17 16 15 0
+replay_CORGI_ADULT_BASE	desktop	23	sleep	500	17
+replay_CORGI_ADULT_BASE	desktop	23	wake	160	17 16 15 0
+replay_CORGI_ADULT_BASE	home	23	idle	500	0
+replay_CORGI_ADULT_BASE	home	23	idle	500	0
+replay_CORGI_ADULT_BASE	home	23	idle	500	0
+replay_CORGI_ADULT_BASE	home	23	idle	500	0
+replay_CORGI_ADULT_BASE	home	23	idle	500	0
+replay_CORGI_ADULT_BASE	home	23	walk	130	10 11 12 13
+replay_CORGI_ADULT_BASE	home	23	turn	80	0 20 21 22 21 20 0
+replay_CORGI_ADULT_BASE	home	23	play	350	2 0
+replay_CORGI_ADULT_BASE	home	23	sleep	500	17
+replay_CORGI_ADULT_BASE	home	23	LOOK	100	0 20 21 22 22 22 22 22 21 20 0
+replay_CORGI_ADULT_BASE	home	23	INVITE	100	0 0 0 0 0 0 0 0 20 21 22 22 22 21 20 0
+replay_CORGI_ADULT_BASE	home	23	SNIFF	100	0 3 3 3 3 3 3 3 0
+replay_CORGI_ADULT_BASE	home	23	BLINK	100	0 15 16 16 17 17 17 18 19 18 17 17 17 16 16 15 0
+replay_CORGI_ADULT_BASE	home	23	wag	1650	0
+replay_CORGI_ADULT_BASE	home	23	wake	160	17 16 15 0
+replay_CORGI_ADULT_LOOK	desktop	23	idle	500	0
+replay_CORGI_ADULT_LOOK	desktop	23	walk	130	10 11 12 13
+replay_CORGI_ADULT_LOOK	desktop	23	turn	80	0 20 21 22 21 20 0
+replay_CORGI_ADULT_LOOK	desktop	23	play	350	2 0
+replay_CORGI_ADULT_LOOK	desktop	23	sit_down	160	0 15 16 17
+replay_CORGI_ADULT_LOOK	desktop	23	sit	350	17 18 19 18 17
+replay_CORGI_ADULT_LOOK	desktop	23	stand_up	160	17 16 15 0
+replay_CORGI_ADULT_LOOK	desktop	23	sleep	500	17
+replay_CORGI_ADULT_LOOK	desktop	23	wake	160	17 16 15 0
+replay_CORGI_ADULT_LOOK	home	23	idle	500	0
+replay_CORGI_ADULT_LOOK	home	23	idle	500	0
+replay_CORGI_ADULT_LOOK	home	23	idle	500	0
+replay_CORGI_ADULT_LOOK	home	23	idle	500	0
+replay_CORGI_ADULT_LOOK	home	23	idle	500	0
+replay_CORGI_ADULT_LOOK	home	23	walk	130	10 11 12 13
+replay_CORGI_ADULT_LOOK	home	23	turn	80	0 20 21 22 21 20 0
+replay_CORGI_ADULT_LOOK	home	23	play	350	2 0
+replay_CORGI_ADULT_LOOK	home	23	sleep	500	17
+replay_CORGI_ADULT_LOOK	home	23	LOOK	100	0 20 21 22 22 22 22 22 21 20 0
+replay_CORGI_ADULT_LOOK	home	23	INVITE	100	0 0 0 0 0 0 0 0 20 21 22 22 22 21 20 0
+replay_CORGI_ADULT_LOOK	home	23	SNIFF	100	0 3 3 3 3 3 3 3 0
+replay_CORGI_ADULT_LOOK	home	23	BLINK	100	0 15 16 16 17 17 17 18 19 18 17 17 17 16 16 15 0
+replay_CORGI_ADULT_LOOK	home	23	wag	1650	0
+replay_CORGI_ADULT_LOOK	home	23	wake	160	17 16 15 0
+replay_CORGI_BABY_BASE	desktop	23	idle	500	0
+replay_CORGI_BABY_BASE	desktop	23	walk	130	10 11 12 13
+replay_CORGI_BABY_BASE	desktop	23	turn	80	0 20 21 22 21 20 0
+replay_CORGI_BABY_BASE	desktop	23	play	350	2 0
+replay_CORGI_BABY_BASE	desktop	23	sit_down	160	0 15 16 17
+replay_CORGI_BABY_BASE	desktop	23	sit	350	17 18 19 18 17
+replay_CORGI_BABY_BASE	desktop	23	stand_up	160	17 16 15 0
+replay_CORGI_BABY_BASE	desktop	23	sleep	500	17
+replay_CORGI_BABY_BASE	desktop	23	wake	160	17 16 15 0
+replay_CORGI_BABY_BASE	home	23	idle	500	0
+replay_CORGI_BABY_BASE	home	23	idle	500	0
+replay_CORGI_BABY_BASE	home	23	idle	500	0
+replay_CORGI_BABY_BASE	home	23	idle	500	0
+replay_CORGI_BABY_BASE	home	23	idle	500	0
+replay_CORGI_BABY_BASE	home	23	walk	130	10 11 12 13
+replay_CORGI_BABY_BASE	home	23	turn	80	0 20 21 22 21 20 0
+replay_CORGI_BABY_BASE	home	23	play	350	2 0
+replay_CORGI_BABY_BASE	home	23	sleep	500	17
+replay_CORGI_BABY_BASE	home	23	LOOK	100	0 20 21 22 22 22 22 22 21 20 0
+replay_CORGI_BABY_BASE	home	23	INVITE	100	0 2 2 2 2 2 0 0 20 21 22 22 22 21 20 0
+replay_CORGI_BABY_BASE	home	23	SNIFF	100	0 3 3 3 3 3 3 3 0
+replay_CORGI_BABY_BASE	home	23	BLINK	100	0 15 16 16 17 17 17 18 19 18 17 17 17 16 16 15 0
+replay_CORGI_BABY_BASE	home	23	wag	1650	0
+replay_CORGI_BABY_BASE	home	23	wake	160	17 16 15 0
+replay_CORGI_BABY_LOOK	desktop	23	idle	500	0
+replay_CORGI_BABY_LOOK	desktop	23	walk	130	10 11 12 13
+replay_CORGI_BABY_LOOK	desktop	23	turn	80	0 20 21 22 21 20 0
+replay_CORGI_BABY_LOOK	desktop	23	play	350	2 0
+replay_CORGI_BABY_LOOK	desktop	23	sit_down	160	0 15 16 17
+replay_CORGI_BABY_LOOK	desktop	23	sit	350	17 18 19 18 17
+replay_CORGI_BABY_LOOK	desktop	23	stand_up	160	17 16 15 0
+replay_CORGI_BABY_LOOK	desktop	23	sleep	500	17
+replay_CORGI_BABY_LOOK	desktop	23	wake	160	17 16 15 0
+replay_CORGI_BABY_LOOK	home	23	idle	500	0
+replay_CORGI_BABY_LOOK	home	23	idle	500	0
+replay_CORGI_BABY_LOOK	home	23	idle	500	0
+replay_CORGI_BABY_LOOK	home	23	idle	500	0
+replay_CORGI_BABY_LOOK	home	23	idle	500	0
+replay_CORGI_BABY_LOOK	home	23	walk	130	10 11 12 13
+replay_CORGI_BABY_LOOK	home	23	turn	80	0 20 21 22 21 20 0
+replay_CORGI_BABY_LOOK	home	23	play	350	2 0
+replay_CORGI_BABY_LOOK	home	23	sleep	500	17
+replay_CORGI_BABY_LOOK	home	23	LOOK	100	0 20 21 22 22 22 22 22 21 20 0
+replay_CORGI_BABY_LOOK	home	23	INVITE	100	0 2 2 2 2 2 0 0 20 21 22 22 22 21 20 0
+replay_CORGI_BABY_LOOK	home	23	SNIFF	100	0 3 3 3 3 3 3 3 0
+replay_CORGI_BABY_LOOK	home	23	BLINK	100	0 15 16 16 17 17 17 18 19 18 17 17 17 16 16 15 0
+replay_CORGI_BABY_LOOK	home	23	wag	1650	0
+replay_CORGI_BABY_LOOK	home	23	wake	160	17 16 15 0
+replay_DIABLILLO_ADULT_BASE	desktop	10	-	-	-
+replay_DIABLILLO_ADULT_BASE	home	10	idle	650	0 1
+replay_DIABLILLO_ADULT_BASE	home	10	walk	150	2 3
+replay_DIABLILLO_ADULT_BASE	home	10	play	450	0 1
+replay_DIABLILLO_ADULT_BASE	home	10	sleep	950	0
+replay_DIABLILLO_ADULT_BASE	home	10	wake	300	0
+replay_DIABLILLO_ADULT_LOOK	desktop	10	idle	500	0 1
+replay_DIABLILLO_ADULT_LOOK	desktop	10	walk	180	2 3
+replay_DIABLILLO_ADULT_LOOK	desktop	10	turn	160	2 3
+replay_DIABLILLO_ADULT_LOOK	desktop	10	play	220	0 1
+replay_DIABLILLO_ADULT_LOOK	desktop	10	sleep	500	0
+replay_DIABLILLO_ADULT_LOOK	desktop	10	wake	300	0
+replay_DIABLILLO_ADULT_LOOK	home	10	idle	500	0 1
+replay_DIABLILLO_ADULT_LOOK	home	10	idle	500	0 1
+replay_DIABLILLO_ADULT_LOOK	home	10	idle	500	0 1
+replay_DIABLILLO_ADULT_LOOK	home	10	idle	500	0 1
+replay_DIABLILLO_ADULT_LOOK	home	10	idle	500	0 1
+replay_DIABLILLO_ADULT_LOOK	home	10	walk	180	2 3
+replay_DIABLILLO_ADULT_LOOK	home	10	turn	160	2 3
+replay_DIABLILLO_ADULT_LOOK	home	10	play	220	0 1
+replay_DIABLILLO_ADULT_LOOK	home	10	sleep	500	0
+replay_DIABLILLO_ADULT_LOOK	home	10	wake	300	0
+replay_DIABLILLO_BABY_BASE	desktop	10	idle	500	0 1
+replay_DIABLILLO_BABY_BASE	desktop	10	walk	180	2 3
+replay_DIABLILLO_BABY_BASE	desktop	10	turn	160	2 3
+replay_DIABLILLO_BABY_BASE	desktop	10	play	220	4 5
+replay_DIABLILLO_BABY_BASE	desktop	10	sleep	500	0
+replay_DIABLILLO_BABY_BASE	desktop	10	wake	300	0
+replay_DIABLILLO_BABY_BASE	home	10	idle	500	0 1
+replay_DIABLILLO_BABY_BASE	home	10	idle	500	0 1
+replay_DIABLILLO_BABY_BASE	home	10	idle	500	0 1
+replay_DIABLILLO_BABY_BASE	home	10	idle	500	0 1
+replay_DIABLILLO_BABY_BASE	home	10	idle	500	0 1
+replay_DIABLILLO_BABY_BASE	home	10	walk	180	2 3
+replay_DIABLILLO_BABY_BASE	home	10	turn	160	2 3
+replay_DIABLILLO_BABY_BASE	home	10	play	220	4 5
+replay_DIABLILLO_BABY_BASE	home	10	sleep	500	0
+replay_DIABLILLO_BABY_BASE	home	10	wake	300	0
+replay_DIABLILLO_BABY_LOOK	desktop	10	idle	500	0 1
+replay_DIABLILLO_BABY_LOOK	desktop	10	walk	180	2 3
+replay_DIABLILLO_BABY_LOOK	desktop	10	turn	160	2 3
+replay_DIABLILLO_BABY_LOOK	desktop	10	play	220	4 5
+replay_DIABLILLO_BABY_LOOK	desktop	10	sleep	500	0
+replay_DIABLILLO_BABY_LOOK	desktop	10	wake	300	0
+replay_DIABLILLO_BABY_LOOK	home	10	idle	500	0 1
+replay_DIABLILLO_BABY_LOOK	home	10	idle	500	0 1
+replay_DIABLILLO_BABY_LOOK	home	10	idle	500	0 1
+replay_DIABLILLO_BABY_LOOK	home	10	idle	500	0 1
+replay_DIABLILLO_BABY_LOOK	home	10	idle	500	0 1
+replay_DIABLILLO_BABY_LOOK	home	10	walk	180	2 3
+replay_DIABLILLO_BABY_LOOK	home	10	turn	160	2 3
+replay_DIABLILLO_BABY_LOOK	home	10	play	220	4 5
+replay_DIABLILLO_BABY_LOOK	home	10	sleep	500	0
+replay_DIABLILLO_BABY_LOOK	home	10	wake	300	0
+replay_GINGER_ADULT_BASE	desktop	24	sit	1200	0
+replay_GINGER_ADULT_BASE	desktop	24	groom	360	0 1 0
+replay_GINGER_ADULT_BASE	desktop	24	walk	135	4 5 6 7
+replay_GINGER_ADULT_BASE	desktop	24	stalk	190	8 9 10
+replay_GINGER_ADULT_BASE	desktop	24	pounce	120	11 12
+replay_GINGER_ADULT_BASE	desktop	24	land	150	13 14
+replay_GINGER_ADULT_BASE	desktop	24	touch_drag	240	15
+replay_GINGER_ADULT_BASE	desktop	24	stand_up	165	0 16 17 18
+replay_GINGER_ADULT_BASE	desktop	24	sit_down	165	18 17 16 0
+replay_GINGER_ADULT_BASE	desktop	24	standing	1000	18
+replay_GINGER_ADULT_BASE	desktop	24	sleep	180	18 19 20 21
+replay_GINGER_ADULT_BASE	desktop	24	wake	180	21 20 19 18
+replay_GINGER_ADULT_BASE	home	24	sit	1200	0
+replay_GINGER_ADULT_BASE	home	24	stalk	190	8 9 10
+replay_GINGER_ADULT_BASE	home	24	pounce	120	11 12
+replay_GINGER_ADULT_BASE	home	24	land	150	13 14
+replay_GINGER_ADULT_BASE	home	24	sit	1200	0
+replay_GINGER_ADULT_BASE	home	24	walk	135	4 5 6 7
+replay_GINGER_ADULT_BASE	home	24	sit	1200	0
+replay_GINGER_ADULT_BASE	home	24	groom	360	0 1 0
+replay_GINGER_ADULT_BASE	home	24	sleep	180	18 19 20 21
+replay_GINGER_ADULT_BASE	home	24	groom	360	0 1 0
+replay_GINGER_ADULT_BASE	home	24	curious	190	0 16 16 16 0
+replay_GINGER_ADULT_BASE	home	24	wake	180	21 20 19 18
+replay_GINGER_ADULT_LOOK	desktop	24	sit	1200	0
+replay_GINGER_ADULT_LOOK	desktop	24	groom	360	0 1 0
+replay_GINGER_ADULT_LOOK	desktop	24	walk	135	4 5 6 7
+replay_GINGER_ADULT_LOOK	desktop	24	stalk	190	8 9 10
+replay_GINGER_ADULT_LOOK	desktop	24	pounce	120	11 12
+replay_GINGER_ADULT_LOOK	desktop	24	land	150	13 14
+replay_GINGER_ADULT_LOOK	desktop	24	touch_drag	240	15
+replay_GINGER_ADULT_LOOK	desktop	24	stand_up	165	0 16 17 18
+replay_GINGER_ADULT_LOOK	desktop	24	sit_down	165	18 17 16 0
+replay_GINGER_ADULT_LOOK	desktop	24	standing	1000	18
+replay_GINGER_ADULT_LOOK	desktop	24	sleep	180	18 19 20 21
+replay_GINGER_ADULT_LOOK	desktop	24	wake	180	21 20 19 18
+replay_GINGER_ADULT_LOOK	home	24	sit	1200	0
+replay_GINGER_ADULT_LOOK	home	24	stalk	190	8 9 10
+replay_GINGER_ADULT_LOOK	home	24	pounce	120	11 12
+replay_GINGER_ADULT_LOOK	home	24	land	150	13 14
+replay_GINGER_ADULT_LOOK	home	24	sit	1200	0
+replay_GINGER_ADULT_LOOK	home	24	walk	135	4 5 6 7
+replay_GINGER_ADULT_LOOK	home	24	sit	1200	0
+replay_GINGER_ADULT_LOOK	home	24	groom	360	0 1 0
+replay_GINGER_ADULT_LOOK	home	24	sleep	180	18 19 20 21
+replay_GINGER_ADULT_LOOK	home	24	groom	360	0 1 0
+replay_GINGER_ADULT_LOOK	home	24	curious	190	0 16 16 16 0
+replay_GINGER_ADULT_LOOK	home	24	wake	180	21 20 19 18
+replay_GINGER_BABY_BASE	desktop	19	sit	1200	0
+replay_GINGER_BABY_BASE	desktop	19	groom	360	0 1 0
+replay_GINGER_BABY_BASE	desktop	19	sleep	1200	2
+replay_GINGER_BABY_BASE	desktop	19	wake	280	2 3 0
+replay_GINGER_BABY_BASE	desktop	19	walk	135	4 5 6 7
+replay_GINGER_BABY_BASE	desktop	19	stalk	190	8 9 10
+replay_GINGER_BABY_BASE	desktop	19	pounce	120	11 12
+replay_GINGER_BABY_BASE	desktop	19	land	150	13 14
+replay_GINGER_BABY_BASE	desktop	19	touch_drag	240	15
+replay_GINGER_BABY_BASE	desktop	19	stand_up	165	0 16 17 18
+replay_GINGER_BABY_BASE	desktop	19	sit_down	165	18 17 16 0
+replay_GINGER_BABY_BASE	desktop	19	standing	1000	18
+replay_GINGER_BABY_BASE	home	19	sit	1200	0
+replay_GINGER_BABY_BASE	home	19	stalk	190	8 9 10
+replay_GINGER_BABY_BASE	home	19	pounce	120	11 12
+replay_GINGER_BABY_BASE	home	19	land	150	13 14
+replay_GINGER_BABY_BASE	home	19	sit	1200	0
+replay_GINGER_BABY_BASE	home	19	walk	135	4 5 6 7
+replay_GINGER_BABY_BASE	home	19	sit	1200	0
+replay_GINGER_BABY_BASE	home	19	groom	360	0 1 0
+replay_GINGER_BABY_BASE	home	19	sleep	1200	2
+replay_GINGER_BABY_BASE	home	19	groom	360	0 1 0
+replay_GINGER_BABY_BASE	home	19	curious	190	0 16 16 16 0
+replay_GINGER_BABY_BASE	home	19	wake	280	2 3 0
+replay_GINGER_BABY_LOOK	desktop	24	sit	1200	0
+replay_GINGER_BABY_LOOK	desktop	24	groom	360	0 1 0
+replay_GINGER_BABY_LOOK	desktop	24	sleep	1200	2
+replay_GINGER_BABY_LOOK	desktop	24	wake	280	2 3 0
+replay_GINGER_BABY_LOOK	desktop	24	walk	135	4 5 6 7
+replay_GINGER_BABY_LOOK	desktop	24	stalk	190	8 9 10
+replay_GINGER_BABY_LOOK	desktop	24	pounce	120	11 12
+replay_GINGER_BABY_LOOK	desktop	24	land	150	13 14
+replay_GINGER_BABY_LOOK	desktop	24	touch_drag	240	15
+replay_GINGER_BABY_LOOK	desktop	24	stand_up	165	0 16 17 18
+replay_GINGER_BABY_LOOK	desktop	24	sit_down	165	18 17 16 0
+replay_GINGER_BABY_LOOK	desktop	24	standing	1000	18
+replay_GINGER_BABY_LOOK	home	24	sit	1200	0
+replay_GINGER_BABY_LOOK	home	24	stalk	190	8 9 10
+replay_GINGER_BABY_LOOK	home	24	pounce	120	11 12
+replay_GINGER_BABY_LOOK	home	24	land	150	13 14
+replay_GINGER_BABY_LOOK	home	24	sit	1200	0
+replay_GINGER_BABY_LOOK	home	24	walk	135	4 5 6 7
+replay_GINGER_BABY_LOOK	home	24	sit	1200	0
+replay_GINGER_BABY_LOOK	home	24	groom	360	0 1 0
+replay_GINGER_BABY_LOOK	home	24	sleep	1200	2
+replay_GINGER_BABY_LOOK	home	24	groom	360	0 1 0
+replay_GINGER_BABY_LOOK	home	24	curious	190	0 16 16 16 0
+replay_GINGER_BABY_LOOK	home	24	wake	280	2 3 0
+replay_LUMI_ADULT_BASE	desktop	40	idle	900	0 1 2 3
+replay_LUMI_ADULT_BASE	desktop	40	walk	170	4 5 6 7 8 9 10 11
+replay_LUMI_ADULT_BASE	desktop	40	turn	420	12 13 14 15
+replay_LUMI_ADULT_BASE	desktop	40	hop_up	260	16 17 18 19
+replay_LUMI_ADULT_BASE	desktop	40	hop_down	260	20 21 22 23
+replay_LUMI_ADULT_BASE	desktop	40	front_social	900	24 25 26 27
+replay_LUMI_ADULT_BASE	desktop	40	pounce	260	28 29 30 31
+replay_LUMI_ADULT_BASE	desktop	40	sleep	1600	32 33 34 35
+replay_LUMI_ADULT_BASE	desktop	40	magic	620	36 37 38 39
+replay_LUMI_ADULT_BASE	home	40	idle	900	0 1 2 3
+replay_LUMI_ADULT_BASE	home	40	idle	900	0 1 2 3
+replay_LUMI_ADULT_BASE	home	40	pounce	260	28 29 30 31
+replay_LUMI_ADULT_BASE	home	40	idle	900	0 1 2 3
+replay_LUMI_ADULT_BASE	home	40	idle	900	0 1 2 3
+replay_LUMI_ADULT_BASE	home	40	walk	170	4 5 6 7 8 9 10 11
+replay_LUMI_ADULT_BASE	home	40	turn	420	12 13 14 15
+replay_LUMI_ADULT_BASE	home	40	magic	620	36 37 38 39
+replay_LUMI_ADULT_BASE	home	40	sleep	1600	32 33 34 35
+replay_LUMI_ADULT_BASE	home	40	magic	620	36 37 38 39
+replay_LUMI_ADULT_BASE	home	40	front_social	900	24 25 26 27
+replay_LUMI_ADULT_BASE	home	40	spark	250	24 25 26 27
+replay_LUMI_ADULT_BASE	home	40	meal_glow	900	24 25 26 27
+replay_LUMI_ADULT_BASE	home	40	wake	1600	35 34 33 32
+replay_LUMI_ADULT_LOOK	desktop	43	idle	900	0 1 2 3
+replay_LUMI_ADULT_LOOK	desktop	43	walk	170	4 5 6 7 8 9 10 11
+replay_LUMI_ADULT_LOOK	desktop	43	turn	336	12 13 14 42 15
+replay_LUMI_ADULT_LOOK	desktop	43	hop_up	260	16 17 18 19
+replay_LUMI_ADULT_LOOK	desktop	43	hop_down	260	20 21 22 23
+replay_LUMI_ADULT_LOOK	desktop	43	front_social	900	24 25 26 27
+replay_LUMI_ADULT_LOOK	desktop	43	pounce	260	28 29 30 31
+replay_LUMI_ADULT_LOOK	desktop	43	sleep	1280	32 40 33 41 34
+replay_LUMI_ADULT_LOOK	desktop	43	magic	620	36 37 38 39
+replay_LUMI_ADULT_LOOK	home	43	idle	900	0 1 2 3
+replay_LUMI_ADULT_LOOK	home	43	idle	900	0 1 2 3
+replay_LUMI_ADULT_LOOK	home	43	pounce	260	28 29 30 31
+replay_LUMI_ADULT_LOOK	home	43	idle	900	0 1 2 3
+replay_LUMI_ADULT_LOOK	home	43	idle	900	0 1 2 3
+replay_LUMI_ADULT_LOOK	home	43	walk	170	4 5 6 7 8 9 10 11
+replay_LUMI_ADULT_LOOK	home	43	turn	336	12 13 14 42 15
+replay_LUMI_ADULT_LOOK	home	43	magic	620	36 37 38 39
+replay_LUMI_ADULT_LOOK	home	43	sleep	1280	32 40 33 41 34
+replay_LUMI_ADULT_LOOK	home	43	magic	620	36 37 38 39
+replay_LUMI_ADULT_LOOK	home	43	front_social	900	24 25 26 27
+replay_LUMI_ADULT_LOOK	home	43	spark	250	24 25 26 27
+replay_LUMI_ADULT_LOOK	home	43	meal_glow	900	24 25 26 27
+replay_LUMI_ADULT_LOOK	home	43	wake	1280	34 41 33 40 32
+replay_LUMI_BABY_BASE	desktop	40	idle	900	0 1 2 3
+replay_LUMI_BABY_BASE	desktop	40	walk	170	4 5 6 7 8 9 10 11
+replay_LUMI_BABY_BASE	desktop	40	turn	420	12 13 14 15
+replay_LUMI_BABY_BASE	desktop	40	hop_up	260	16 17 18 19
+replay_LUMI_BABY_BASE	desktop	40	hop_down	260	20 21 22 23
+replay_LUMI_BABY_BASE	desktop	40	front_social	900	24 25 26 27
+replay_LUMI_BABY_BASE	desktop	40	pounce	260	28 29 30 31
+replay_LUMI_BABY_BASE	desktop	40	sleep	1600	32 33 34 35
+replay_LUMI_BABY_BASE	desktop	40	magic	620	36 37 38 39
+replay_LUMI_BABY_BASE	home	40	idle	900	0 1 2 3
+replay_LUMI_BABY_BASE	home	40	idle	900	0 1 2 3
+replay_LUMI_BABY_BASE	home	40	pounce	260	28 29 30 31
+replay_LUMI_BABY_BASE	home	40	idle	900	0 1 2 3
+replay_LUMI_BABY_BASE	home	40	idle	900	0 1 2 3
+replay_LUMI_BABY_BASE	home	40	walk	170	4 5 6 7 8 9 10 11
+replay_LUMI_BABY_BASE	home	40	turn	420	12 13 14 15
+replay_LUMI_BABY_BASE	home	40	magic	620	36 37 38 39
+replay_LUMI_BABY_BASE	home	40	sleep	1600	32 33 34 35
+replay_LUMI_BABY_BASE	home	40	magic	620	36 37 38 39
+replay_LUMI_BABY_BASE	home	40	front_social	900	24 25 26 27
+replay_LUMI_BABY_BASE	home	40	spark	250	24 25 26 27
+replay_LUMI_BABY_BASE	home	40	meal_glow	900	24 25 26 27
+replay_LUMI_BABY_BASE	home	40	wake	1600	35 34 33 32
+replay_LUMI_BABY_LOOK	desktop	43	idle	900	0 1 2 3
+replay_LUMI_BABY_LOOK	desktop	43	walk	170	4 5 6 7 8 9 10 11
+replay_LUMI_BABY_LOOK	desktop	43	turn	336	12 13 14 42 15
+replay_LUMI_BABY_LOOK	desktop	43	hop_up	260	16 17 18 19
+replay_LUMI_BABY_LOOK	desktop	43	hop_down	260	20 21 22 23
+replay_LUMI_BABY_LOOK	desktop	43	front_social	900	24 25 26 27
+replay_LUMI_BABY_LOOK	desktop	43	pounce	260	28 29 30 31
+replay_LUMI_BABY_LOOK	desktop	43	sleep	1280	32 40 33 41 34
+replay_LUMI_BABY_LOOK	desktop	43	magic	620	36 37 38 39
+replay_LUMI_BABY_LOOK	home	43	idle	900	0 1 2 3
+replay_LUMI_BABY_LOOK	home	43	idle	900	0 1 2 3
+replay_LUMI_BABY_LOOK	home	43	pounce	260	28 29 30 31
+replay_LUMI_BABY_LOOK	home	43	idle	900	0 1 2 3
+replay_LUMI_BABY_LOOK	home	43	idle	900	0 1 2 3
+replay_LUMI_BABY_LOOK	home	43	walk	170	4 5 6 7 8 9 10 11
+replay_LUMI_BABY_LOOK	home	43	turn	336	12 13 14 42 15
+replay_LUMI_BABY_LOOK	home	43	magic	620	36 37 38 39
+replay_LUMI_BABY_LOOK	home	43	sleep	1280	32 40 33 41 34
+replay_LUMI_BABY_LOOK	home	43	magic	620	36 37 38 39
+replay_LUMI_BABY_LOOK	home	43	front_social	900	24 25 26 27
+replay_LUMI_BABY_LOOK	home	43	spark	250	24 25 26 27
+replay_LUMI_BABY_LOOK	home	43	meal_glow	900	24 25 26 27
+replay_LUMI_BABY_LOOK	home	43	wake	1280	34 41 33 40 32
+replay_MENTA_ADULT_BASE	desktop	16	idle	380	0 1 2
+replay_MENTA_ADULT_BASE	desktop	16	blink	220	3
+replay_MENTA_ADULT_BASE	desktop	16	right	180	4 5 6 7
+replay_MENTA_ADULT_BASE	desktop	16	left	180	8 9 10 11
+replay_MENTA_ADULT_BASE	desktop	16	up	220	12 13
+replay_MENTA_ADULT_BASE	desktop	16	down	220	14 15
+replay_MENTA_ADULT_BASE	desktop	16	touch	280	1 2 3
+replay_MENTA_ADULT_BASE	desktop	16	happy	240	1 2 1
+replay_MENTA_ADULT_BASE	desktop	16	sleep	500	0
+replay_MENTA_ADULT_BASE	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_BASE	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_BASE	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_BASE	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_BASE	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_BASE	home	16	right	180	4 5 6 7
+replay_MENTA_ADULT_BASE	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_BASE	home	16	happy	240	1 2 1
+replay_MENTA_ADULT_BASE	home	16	blink	220	3
+replay_MENTA_ADULT_BASE	home	16	wake	220	3
+replay_MENTA_ADULT_LOOK	desktop	16	idle	380	0 1 2
+replay_MENTA_ADULT_LOOK	desktop	16	blink	220	3
+replay_MENTA_ADULT_LOOK	desktop	16	right	180	4 5 6 7
+replay_MENTA_ADULT_LOOK	desktop	16	left	180	8 9 10 11
+replay_MENTA_ADULT_LOOK	desktop	16	up	220	12 13
+replay_MENTA_ADULT_LOOK	desktop	16	down	220	14 15
+replay_MENTA_ADULT_LOOK	desktop	16	touch	280	1 2 3
+replay_MENTA_ADULT_LOOK	desktop	16	happy	240	1 2 1
+replay_MENTA_ADULT_LOOK	desktop	16	sleep	500	0
+replay_MENTA_ADULT_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_LOOK	home	16	right	180	4 5 6 7
+replay_MENTA_ADULT_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_ADULT_LOOK	home	16	happy	240	1 2 1
+replay_MENTA_ADULT_LOOK	home	16	blink	220	3
+replay_MENTA_ADULT_LOOK	home	16	wake	220	3
+replay_MENTA_BABY_BASE	desktop	16	idle	380	0 1 2
+replay_MENTA_BABY_BASE	desktop	16	blink	220	3
+replay_MENTA_BABY_BASE	desktop	16	right	180	4 5 6 7
+replay_MENTA_BABY_BASE	desktop	16	left	180	8 9 10 11
+replay_MENTA_BABY_BASE	desktop	16	up	220	12 13
+replay_MENTA_BABY_BASE	desktop	16	down	220	14 15
+replay_MENTA_BABY_BASE	desktop	16	touch	280	1 2 3
+replay_MENTA_BABY_BASE	desktop	16	happy	240	1 2 1
+replay_MENTA_BABY_BASE	desktop	16	sleep	500	0
+replay_MENTA_BABY_BASE	home	16	idle	380	0 1 2
+replay_MENTA_BABY_BASE	home	16	idle	380	0 1 2
+replay_MENTA_BABY_BASE	home	16	idle	380	0 1 2
+replay_MENTA_BABY_BASE	home	16	idle	380	0 1 2
+replay_MENTA_BABY_BASE	home	16	idle	380	0 1 2
+replay_MENTA_BABY_BASE	home	16	right	180	4 5 6 7
+replay_MENTA_BABY_BASE	home	16	idle	380	0 1 2
+replay_MENTA_BABY_BASE	home	16	happy	240	1 2 1
+replay_MENTA_BABY_BASE	home	16	blink	220	3
+replay_MENTA_BABY_BASE	home	16	wake	220	3
+replay_MENTA_BABY_LOOK	desktop	16	idle	380	0 1 2
+replay_MENTA_BABY_LOOK	desktop	16	blink	220	3
+replay_MENTA_BABY_LOOK	desktop	16	right	180	4 5 6 7
+replay_MENTA_BABY_LOOK	desktop	16	left	180	8 9 10 11
+replay_MENTA_BABY_LOOK	desktop	16	up	220	12 13
+replay_MENTA_BABY_LOOK	desktop	16	down	220	14 15
+replay_MENTA_BABY_LOOK	desktop	16	touch	280	1 2 3
+replay_MENTA_BABY_LOOK	desktop	16	happy	240	1 2 1
+replay_MENTA_BABY_LOOK	desktop	16	sleep	500	0
+replay_MENTA_BABY_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_BABY_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_BABY_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_BABY_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_BABY_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_BABY_LOOK	home	16	right	180	4 5 6 7
+replay_MENTA_BABY_LOOK	home	16	idle	380	0 1 2
+replay_MENTA_BABY_LOOK	home	16	happy	240	1 2 1
+replay_MENTA_BABY_LOOK	home	16	blink	220	3
+replay_MENTA_BABY_LOOK	home	16	wake	220	3
+replay_MOKI_ADULT_BASE	desktop	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_BASE	desktop	20	crawl_loop	150	4 5 6 7
+replay_MOKI_ADULT_BASE	desktop	20	corner_turn	210	8 9 10 11
+replay_MOKI_ADULT_BASE	desktop	20	camouflage	420	0 12 0
+replay_MOKI_ADULT_BASE	desktop	20	tongue_strike	125	13 14 15 16
+replay_MOKI_ADULT_BASE	desktop	20	drag_resist	250	17
+replay_MOKI_ADULT_BASE	desktop	20	fling_land	280	18 19
+replay_MOKI_ADULT_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_BASE	home	20	crawl_loop	150	4 5 6 7
+replay_MOKI_ADULT_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_BASE	home	20	tongue_strike	125	13 14 15 16
+replay_MOKI_ADULT_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_BASE	home	20	wake	260	3 0 1 2 1 0
+replay_MOKI_ADULT_LOOK	desktop	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_LOOK	desktop	20	crawl_loop	150	4 5 6 7
+replay_MOKI_ADULT_LOOK	desktop	20	corner_turn	210	8 9 10 11
+replay_MOKI_ADULT_LOOK	desktop	20	camouflage	420	0 12 0
+replay_MOKI_ADULT_LOOK	desktop	20	tongue_strike	125	13 14 15 16
+replay_MOKI_ADULT_LOOK	desktop	20	drag_resist	250	17
+replay_MOKI_ADULT_LOOK	desktop	20	fling_land	280	18 19
+replay_MOKI_ADULT_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_LOOK	home	23	crawl_loop	150	4 5 6 7
+replay_MOKI_ADULT_LOOK	home	23	turn	72	20 21 22 21 20
+replay_MOKI_ADULT_LOOK	home	23	tongue_strike	125	13 14 15 16
+replay_MOKI_ADULT_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_ADULT_LOOK	home	23	camouflage	420	0 12 0
+replay_MOKI_ADULT_LOOK	home	23	wake	260	3 0 1 2 1 0
+replay_MOKI_BABY_BASE	desktop	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_BASE	desktop	20	crawl_loop	150	4 5 6 7
+replay_MOKI_BABY_BASE	desktop	20	corner_turn	210	8 9 10 11
+replay_MOKI_BABY_BASE	desktop	20	camouflage	420	0 12 0
+replay_MOKI_BABY_BASE	desktop	20	tongue_strike	125	13 14 15 16
+replay_MOKI_BABY_BASE	desktop	20	drag_resist	250	17
+replay_MOKI_BABY_BASE	desktop	20	fling_land	280	18 19
+replay_MOKI_BABY_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_BASE	home	20	crawl_loop	150	4 5 6 7
+replay_MOKI_BABY_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_BASE	home	20	tongue_strike	125	13 14 15 16
+replay_MOKI_BABY_BASE	home	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_BASE	home	20	wake	260	3 0 1 2 1 0
+replay_MOKI_BABY_LOOK	desktop	20	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_LOOK	desktop	20	crawl_loop	150	4 5 6 7
+replay_MOKI_BABY_LOOK	desktop	20	corner_turn	210	8 9 10 11
+replay_MOKI_BABY_LOOK	desktop	20	camouflage	420	0 12 0
+replay_MOKI_BABY_LOOK	desktop	20	tongue_strike	125	13 14 15 16
+replay_MOKI_BABY_LOOK	desktop	20	drag_resist	250	17
+replay_MOKI_BABY_LOOK	desktop	20	fling_land	280	18 19
+replay_MOKI_BABY_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_LOOK	home	23	crawl_loop	150	4 5 6 7
+replay_MOKI_BABY_LOOK	home	23	turn	72	20 21 22 21 20
+replay_MOKI_BABY_LOOK	home	23	tongue_strike	125	13 14 15 16
+replay_MOKI_BABY_LOOK	home	23	perch_loop	260	0 1 2 1 0 3
+replay_MOKI_BABY_LOOK	home	23	camouflage	420	0 12 0
+replay_MOKI_BABY_LOOK	home	23	wake	260	3 0 1 2 1 0
+replay_PATITO_ADULT_BASE	desktop	16	idle	500	8
+replay_PATITO_ADULT_BASE	desktop	16	walk	130	10 11 12 13 14 15
+replay_PATITO_ADULT_BASE	desktop	16	swim	250	0 1 2 3
+replay_PATITO_ADULT_BASE	desktop	16	takeoff	120	8 4 9
+replay_PATITO_ADULT_BASE	desktop	16	flutter	120	4 9
+replay_PATITO_ADULT_BASE	desktop	16	land	140	6 7 8
+replay_PATITO_ADULT_BASE	desktop	16	play	350	8 8 7 8
+replay_PATITO_ADULT_BASE	desktop	16	sleep	500	8
+replay_PATITO_ADULT_BASE	desktop	16	wake	300	8
+replay_PATITO_ADULT_BASE	desktop	16	legacy_wing	120	5
+replay_PATITO_ADULT_BASE	home	16	idle	500	8
+replay_PATITO_ADULT_BASE	home	16	idle	500	8
+replay_PATITO_ADULT_BASE	home	16	idle	500	8
+replay_PATITO_ADULT_BASE	home	16	land	140	6 7 8
+replay_PATITO_ADULT_BASE	home	16	idle	500	8
+replay_PATITO_ADULT_BASE	home	16	walk	130	10 11 12 13 14 15
+replay_PATITO_ADULT_BASE	home	16	idle	500	8
+replay_PATITO_ADULT_BASE	home	16	play	350	8 8 7 8
+replay_PATITO_ADULT_BASE	home	16	sleep	500	8
+replay_PATITO_ADULT_BASE	home	16	wake	300	8
+replay_PATITO_ADULT_LOOK	desktop	16	idle	500	8
+replay_PATITO_ADULT_LOOK	desktop	16	walk	130	10 11 12 13 14 15
+replay_PATITO_ADULT_LOOK	desktop	16	swim	250	0 1 2 3
+replay_PATITO_ADULT_LOOK	desktop	16	takeoff	120	8 4 9
+replay_PATITO_ADULT_LOOK	desktop	16	flutter	120	4 9
+replay_PATITO_ADULT_LOOK	desktop	16	land	140	6 7 8
+replay_PATITO_ADULT_LOOK	desktop	16	play	350	8 8 7 8
+replay_PATITO_ADULT_LOOK	desktop	16	sleep	500	8
+replay_PATITO_ADULT_LOOK	desktop	16	wake	300	8
+replay_PATITO_ADULT_LOOK	desktop	16	legacy_wing	120	5
+replay_PATITO_ADULT_LOOK	home	16	idle	500	8
+replay_PATITO_ADULT_LOOK	home	16	idle	500	8
+replay_PATITO_ADULT_LOOK	home	16	idle	500	8
+replay_PATITO_ADULT_LOOK	home	16	land	140	6 7 8
+replay_PATITO_ADULT_LOOK	home	16	idle	500	8
+replay_PATITO_ADULT_LOOK	home	16	walk	130	10 11 12 13 14 15
+replay_PATITO_ADULT_LOOK	home	16	idle	500	8
+replay_PATITO_ADULT_LOOK	home	16	play	350	8 8 7 8
+replay_PATITO_ADULT_LOOK	home	16	sleep	500	8
+replay_PATITO_ADULT_LOOK	home	16	wake	300	8
+replay_PATITO_BABY_BASE	desktop	16	idle	500	8
+replay_PATITO_BABY_BASE	desktop	16	walk	130	10 11 12 13 14 15
+replay_PATITO_BABY_BASE	desktop	16	swim	250	0 1 2 3
+replay_PATITO_BABY_BASE	desktop	16	takeoff	120	8 4 9
+replay_PATITO_BABY_BASE	desktop	16	flutter	120	4 9
+replay_PATITO_BABY_BASE	desktop	16	land	140	6 7 8
+replay_PATITO_BABY_BASE	desktop	16	play	350	8 8 7 8
+replay_PATITO_BABY_BASE	desktop	16	sleep	500	8
+replay_PATITO_BABY_BASE	desktop	16	wake	300	8
+replay_PATITO_BABY_BASE	desktop	16	legacy_wing	120	5
+replay_PATITO_BABY_BASE	home	16	idle	500	8
+replay_PATITO_BABY_BASE	home	16	idle	500	8
+replay_PATITO_BABY_BASE	home	16	idle	500	8
+replay_PATITO_BABY_BASE	home	16	land	140	6 7 8
+replay_PATITO_BABY_BASE	home	16	idle	500	8
+replay_PATITO_BABY_BASE	home	16	walk	130	10 11 12 13 14 15
+replay_PATITO_BABY_BASE	home	16	idle	500	8
+replay_PATITO_BABY_BASE	home	16	play	350	8 8 7 8
+replay_PATITO_BABY_BASE	home	16	sleep	500	8
+replay_PATITO_BABY_BASE	home	16	wake	300	8
+replay_PATITO_BABY_LOOK	desktop	16	idle	500	8
+replay_PATITO_BABY_LOOK	desktop	16	walk	130	10 11 12 13 14 15
+replay_PATITO_BABY_LOOK	desktop	16	swim	250	0 1 2 3
+replay_PATITO_BABY_LOOK	desktop	16	takeoff	120	8 4 9
+replay_PATITO_BABY_LOOK	desktop	16	flutter	120	4 9
+replay_PATITO_BABY_LOOK	desktop	16	land	140	6 7 8
+replay_PATITO_BABY_LOOK	desktop	16	play	350	8 8 7 8
+replay_PATITO_BABY_LOOK	desktop	16	sleep	500	8
+replay_PATITO_BABY_LOOK	desktop	16	wake	300	8
+replay_PATITO_BABY_LOOK	desktop	16	legacy_wing	120	5
+replay_PATITO_BABY_LOOK	home	16	idle	500	8
+replay_PATITO_BABY_LOOK	home	16	idle	500	8
+replay_PATITO_BABY_LOOK	home	16	idle	500	8
+replay_PATITO_BABY_LOOK	home	16	land	140	6 7 8
+replay_PATITO_BABY_LOOK	home	16	idle	500	8
+replay_PATITO_BABY_LOOK	home	16	walk	130	10 11 12 13 14 15
+replay_PATITO_BABY_LOOK	home	16	idle	500	8
+replay_PATITO_BABY_LOOK	home	16	play	350	8 8 7 8
+replay_PATITO_BABY_LOOK	home	16	sleep	500	8
+replay_PATITO_BABY_LOOK	home	16	wake	300	8
+replay_TARO_ADULT_BASE	desktop	40	idle	900	0 1 2 3
+replay_TARO_ADULT_BASE	desktop	40	idle_front	900	24
+replay_TARO_ADULT_BASE	desktop	40	walk	420	4 5 6 7 8 9 10 11
+replay_TARO_ADULT_BASE	desktop	40	turn	300	12 13 14 15
+replay_TARO_ADULT_BASE	desktop	40	hide	300	16 17 18 19
+replay_TARO_ADULT_BASE	desktop	40	peek	280	20 21 22 23
+replay_TARO_ADULT_BASE	desktop	40	front_social	350	24 25 26 27
+replay_TARO_ADULT_BASE	desktop	40	playful_wave	300	24 25 25 24
+replay_TARO_ADULT_BASE	desktop	40	playful_delight	300	24 26 26 24
+replay_TARO_ADULT_BASE	desktop	40	playful_surprise	300	24 27 27 24
+replay_TARO_ADULT_BASE	desktop	40	touch	220	28 29 30 31
+replay_TARO_ADULT_BASE	desktop	40	sleep	1600	32 33 34 35
+replay_TARO_ADULT_BASE	desktop	40	curiosity	360	36 37 38 39
+replay_TARO_ADULT_BASE	home	40	idle	900	0 1 2 3
+replay_TARO_ADULT_BASE	home	40	idle	900	0 1 2 3
+replay_TARO_ADULT_BASE	home	40	idle	900	0 1 2 3
+replay_TARO_ADULT_BASE	home	40	idle	900	0 1 2 3
+replay_TARO_ADULT_BASE	home	40	idle	900	0 1 2 3
+replay_TARO_ADULT_BASE	home	40	walk	420	4 5 6 7 8 9 10 11
+replay_TARO_ADULT_BASE	home	40	turn	300	12 13 14 15
+replay_TARO_ADULT_BASE	home	40	playful_delight	300	24 26 26 24
+replay_TARO_ADULT_BASE	home	40	sleep	1600	32 33 34 35
+replay_TARO_ADULT_BASE	home	40	wake	1600	35 34 33 32
+replay_TARO_ADULT_LOOK	desktop	40	idle	900	0 1 2 3
+replay_TARO_ADULT_LOOK	desktop	40	idle_front	900	24
+replay_TARO_ADULT_LOOK	desktop	40	walk	420	4 5 6 7 8 9 10 11
+replay_TARO_ADULT_LOOK	desktop	40	turn	300	12 13 14 15
+replay_TARO_ADULT_LOOK	desktop	40	hide	300	16 17 18 19
+replay_TARO_ADULT_LOOK	desktop	40	peek	280	20 21 22 23
+replay_TARO_ADULT_LOOK	desktop	40	front_social	350	24 25 26 27
+replay_TARO_ADULT_LOOK	desktop	40	playful_wave	300	24 25 25 24
+replay_TARO_ADULT_LOOK	desktop	40	playful_delight	300	24 26 26 24
+replay_TARO_ADULT_LOOK	desktop	40	playful_surprise	300	24 27 27 24
+replay_TARO_ADULT_LOOK	desktop	40	touch	220	28 29 30 31
+replay_TARO_ADULT_LOOK	desktop	40	sleep	1600	32 33 34 35
+replay_TARO_ADULT_LOOK	desktop	40	curiosity	360	36 37 38 39
+replay_TARO_ADULT_LOOK	home	42	idle	900	0 1 2 3
+replay_TARO_ADULT_LOOK	home	42	idle_front	900	24
+replay_TARO_ADULT_LOOK	home	42	walk	420	4 5 6 7 8 9 10 11
+replay_TARO_ADULT_LOOK	home	42	turn	72	12 40 13 41 13 40 12
+replay_TARO_ADULT_LOOK	home	42	hide	300	16 17 18 19
+replay_TARO_ADULT_LOOK	home	42	peek	280	20 21 22 23
+replay_TARO_ADULT_LOOK	home	42	front_social	350	24 25 26 27
+replay_TARO_ADULT_LOOK	home	42	playful_wave	300	24 25 25 24
+replay_TARO_ADULT_LOOK	home	42	playful_delight	300	24 26 26 24
+replay_TARO_ADULT_LOOK	home	42	playful_surprise	300	24 27 27 24
+replay_TARO_ADULT_LOOK	home	42	touch	220	28 29 30 31
+replay_TARO_ADULT_LOOK	home	42	sleep	1600	32 33 34 35
+replay_TARO_ADULT_LOOK	home	42	curiosity	360	36 37 38 39
+replay_TARO_ADULT_LOOK	home	42	idle	900	0 1 2 3
+replay_TARO_ADULT_LOOK	home	42	idle	900	0 1 2 3
+replay_TARO_ADULT_LOOK	home	42	idle	900	0 1 2 3
+replay_TARO_ADULT_LOOK	home	42	idle	900	0 1 2 3
+replay_TARO_ADULT_LOOK	home	42	playful_delight	300	24 26 26 24
+replay_TARO_ADULT_LOOK	home	42	wake	1600	35 34 33 32
+replay_TARO_BABY_BASE	desktop	40	idle	900	0 1 2 3
+replay_TARO_BABY_BASE	desktop	40	idle_front	900	24
+replay_TARO_BABY_BASE	desktop	40	walk	420	4 5 6 7 8 9 10 11
+replay_TARO_BABY_BASE	desktop	40	turn	300	12 13 14 15
+replay_TARO_BABY_BASE	desktop	40	hide	300	16 17 18 19
+replay_TARO_BABY_BASE	desktop	40	peek	280	20 21 22 23
+replay_TARO_BABY_BASE	desktop	40	front_social	350	24 25 26 27
+replay_TARO_BABY_BASE	desktop	40	playful_wave	300	24 25 25 24
+replay_TARO_BABY_BASE	desktop	40	playful_delight	300	24 26 26 24
+replay_TARO_BABY_BASE	desktop	40	playful_surprise	300	24 27 27 24
+replay_TARO_BABY_BASE	desktop	40	touch	220	28 29 30 31
+replay_TARO_BABY_BASE	desktop	40	sleep	1600	32 33 34 35
+replay_TARO_BABY_BASE	desktop	40	curiosity	360	36 37 38 39
+replay_TARO_BABY_BASE	home	40	idle	900	0 1 2 3
+replay_TARO_BABY_BASE	home	40	idle	900	0 1 2 3
+replay_TARO_BABY_BASE	home	40	idle	900	0 1 2 3
+replay_TARO_BABY_BASE	home	40	idle	900	0 1 2 3
+replay_TARO_BABY_BASE	home	40	idle	900	0 1 2 3
+replay_TARO_BABY_BASE	home	40	walk	420	4 5 6 7 8 9 10 11
+replay_TARO_BABY_BASE	home	40	turn	300	12 13 14 15
+replay_TARO_BABY_BASE	home	40	playful_delight	300	24 26 26 24
+replay_TARO_BABY_BASE	home	40	sleep	1600	32 33 34 35
+replay_TARO_BABY_BASE	home	40	wake	1600	35 34 33 32
+replay_TARO_BABY_LOOK	desktop	40	idle	900	0 1 2 3
+replay_TARO_BABY_LOOK	desktop	40	idle_front	900	24
+replay_TARO_BABY_LOOK	desktop	40	walk	420	4 5 6 7 8 9 10 11
+replay_TARO_BABY_LOOK	desktop	40	turn	300	12 13 14 15
+replay_TARO_BABY_LOOK	desktop	40	hide	300	16 17 18 19
+replay_TARO_BABY_LOOK	desktop	40	peek	280	20 21 22 23
+replay_TARO_BABY_LOOK	desktop	40	front_social	350	24 25 26 27
+replay_TARO_BABY_LOOK	desktop	40	playful_wave	300	24 25 25 24
+replay_TARO_BABY_LOOK	desktop	40	playful_delight	300	24 26 26 24
+replay_TARO_BABY_LOOK	desktop	40	playful_surprise	300	24 27 27 24
+replay_TARO_BABY_LOOK	desktop	40	touch	220	28 29 30 31
+replay_TARO_BABY_LOOK	desktop	40	sleep	1600	32 33 34 35
+replay_TARO_BABY_LOOK	desktop	40	curiosity	360	36 37 38 39
+replay_TARO_BABY_LOOK	home	42	idle	900	0 1 2 3
+replay_TARO_BABY_LOOK	home	42	idle_front	900	24
+replay_TARO_BABY_LOOK	home	42	walk	420	4 5 6 7 8 9 10 11
+replay_TARO_BABY_LOOK	home	42	turn	72	12 40 13 41 13 40 12
+replay_TARO_BABY_LOOK	home	42	hide	300	16 17 18 19
+replay_TARO_BABY_LOOK	home	42	peek	280	20 21 22 23
+replay_TARO_BABY_LOOK	home	42	front_social	350	24 25 26 27
+replay_TARO_BABY_LOOK	home	42	playful_wave	300	24 25 25 24
+replay_TARO_BABY_LOOK	home	42	playful_delight	300	24 26 26 24
+replay_TARO_BABY_LOOK	home	42	playful_surprise	300	24 27 27 24
+replay_TARO_BABY_LOOK	home	42	touch	220	28 29 30 31
+replay_TARO_BABY_LOOK	home	42	sleep	1600	32 33 34 35
+replay_TARO_BABY_LOOK	home	42	curiosity	360	36 37 38 39
+replay_TARO_BABY_LOOK	home	42	idle	900	0 1 2 3
+replay_TARO_BABY_LOOK	home	42	idle	900	0 1 2 3
+replay_TARO_BABY_LOOK	home	42	idle	900	0 1 2 3
+replay_TARO_BABY_LOOK	home	42	idle	900	0 1 2 3
+replay_TARO_BABY_LOOK	home	42	playful_delight	300	24 26 26 24
+replay_TARO_BABY_LOOK	home	42	wake	1600	35 34 33 32
+replay_TELA_ADULT_BASE	desktop	43	idle	500	0 1 2 3
+replay_TELA_ADULT_BASE	desktop	43	walk	180	4 5 6 7 8 9 10 11
+replay_TELA_ADULT_BASE	desktop	43	climb	220	12 13 14 15
+replay_TELA_ADULT_BASE	desktop	43	ceiling	220	16 17 18 19
+replay_TELA_ADULT_BASE	desktop	43	web_descend	260	20 21 22 23
+replay_TELA_ADULT_BASE	desktop	43	web_hang	420	24 25 26 27
+replay_TELA_ADULT_BASE	desktop	43	web_ascend	260	28 29 30 31
+replay_TELA_ADULT_BASE	desktop	43	land_touch	240	32 33 34 35
+replay_TELA_ADULT_BASE	desktop	43	happy	240	32 33 34 35
+replay_TELA_ADULT_BASE	desktop	43	touch	240	32 33 34 35
+replay_TELA_ADULT_BASE	desktop	43	sleep	240	39 40 41 42
+replay_TELA_ADULT_BASE	desktop	43	wake	240	42 41 40 39
+replay_TELA_ADULT_BASE	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_BASE	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_BASE	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_BASE	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_BASE	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_BASE	home	43	walk	180	4 5 6 7 8 9 10 11
+replay_TELA_ADULT_BASE	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_BASE	home	43	happy	240	32 33 34 35
+replay_TELA_ADULT_BASE	home	43	sleep	240	39 40 41 42
+replay_TELA_ADULT_BASE	home	43	wake	240	42 41 40 39
+replay_TELA_ADULT_LOOK	desktop	43	idle	500	0 1 2 3
+replay_TELA_ADULT_LOOK	desktop	43	walk	180	4 5 6 7 8 9 10 11
+replay_TELA_ADULT_LOOK	desktop	43	climb	220	12 13 14 15
+replay_TELA_ADULT_LOOK	desktop	43	ceiling	220	16 17 18 19
+replay_TELA_ADULT_LOOK	desktop	43	web_descend	260	20 21 22 23
+replay_TELA_ADULT_LOOK	desktop	43	web_hang	420	24 25 26 27
+replay_TELA_ADULT_LOOK	desktop	43	web_ascend	260	28 29 30 31
+replay_TELA_ADULT_LOOK	desktop	43	land_touch	240	32 33 34 35
+replay_TELA_ADULT_LOOK	desktop	43	happy	240	32 33 34 35
+replay_TELA_ADULT_LOOK	desktop	43	touch	240	32 33 34 35
+replay_TELA_ADULT_LOOK	desktop	43	sleep	240	39 40 41 42
+replay_TELA_ADULT_LOOK	desktop	43	wake	240	42 41 40 39
+replay_TELA_ADULT_LOOK	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_LOOK	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_LOOK	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_LOOK	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_LOOK	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_LOOK	home	43	walk	180	4 5 6 7 8 9 10 11
+replay_TELA_ADULT_LOOK	home	43	idle	500	0 1 2 3
+replay_TELA_ADULT_LOOK	home	43	happy	240	32 33 34 35
+replay_TELA_ADULT_LOOK	home	43	sleep	240	39 40 41 42
+replay_TELA_ADULT_LOOK	home	43	wake	240	42 41 40 39
+replay_TELA_BABY_BASE	desktop	40	idle	500	0 1 2 3
+replay_TELA_BABY_BASE	desktop	40	walk	180	4 5 6 7 8 9 10 11
+replay_TELA_BABY_BASE	desktop	40	climb	220	12 13 14 15
+replay_TELA_BABY_BASE	desktop	40	ceiling	220	16 17 18 19
+replay_TELA_BABY_BASE	desktop	40	web_descend	260	20 21 22 23
+replay_TELA_BABY_BASE	desktop	40	web_hang	420	24 25 26 27
+replay_TELA_BABY_BASE	desktop	40	web_ascend	260	28 29 30 31
+replay_TELA_BABY_BASE	desktop	40	land_touch	240	32 33 34 35
+replay_TELA_BABY_BASE	desktop	40	happy	240	32 33 34 35
+replay_TELA_BABY_BASE	desktop	40	touch	240	32 33 34 35
+replay_TELA_BABY_BASE	desktop	40	sleep	1200	36 37 38 39
+replay_TELA_BABY_BASE	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_BASE	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_BASE	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_BASE	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_BASE	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_BASE	home	40	walk	180	4 5 6 7 8 9 10 11
+replay_TELA_BABY_BASE	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_BASE	home	40	happy	240	32 33 34 35
+replay_TELA_BABY_BASE	home	40	sleep	1200	38 39
+replay_TELA_BABY_BASE	home	40	wake	1200	39 38
+replay_TELA_BABY_LOOK	desktop	40	idle	500	0 1 2 3
+replay_TELA_BABY_LOOK	desktop	40	walk	180	4 5 6 7 8 9 10 11
+replay_TELA_BABY_LOOK	desktop	40	climb	220	12 13 14 15
+replay_TELA_BABY_LOOK	desktop	40	ceiling	220	16 17 18 19
+replay_TELA_BABY_LOOK	desktop	40	web_descend	260	20 21 22 23
+replay_TELA_BABY_LOOK	desktop	40	web_hang	420	24 25 26 27
+replay_TELA_BABY_LOOK	desktop	40	web_ascend	260	28 29 30 31
+replay_TELA_BABY_LOOK	desktop	40	land_touch	240	32 33 34 35
+replay_TELA_BABY_LOOK	desktop	40	happy	240	32 33 34 35
+replay_TELA_BABY_LOOK	desktop	40	touch	240	32 33 34 35
+replay_TELA_BABY_LOOK	desktop	40	sleep	1200	36 37 38 39
+replay_TELA_BABY_LOOK	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_LOOK	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_LOOK	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_LOOK	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_LOOK	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_LOOK	home	40	walk	180	4 5 6 7 8 9 10 11
+replay_TELA_BABY_LOOK	home	40	idle	500	0 1 2 3
+replay_TELA_BABY_LOOK	home	40	happy	240	32 33 34 35
+replay_TELA_BABY_LOOK	home	40	sleep	1200	38 39
+replay_TELA_BABY_LOOK	home	40	wake	1200	39 38
+replay_YUKI_ADULT_BASE	desktop	16	idle	380	0 1 2
+replay_YUKI_ADULT_BASE	desktop	16	blink	220	3
+replay_YUKI_ADULT_BASE	desktop	16	walk	220	4 5
+replay_YUKI_ADULT_BASE	desktop	16	jump	180	6 7
+replay_YUKI_ADULT_BASE	desktop	16	happy	230	8 9 10 11
+replay_YUKI_ADULT_BASE	desktop	16	melt	320	14 13 12
+replay_YUKI_ADULT_BASE	desktop	16	touch	300	10 3 10
+replay_YUKI_ADULT_BASE	desktop	16	sleep	500	15
+replay_YUKI_ADULT_BASE	home	16	idle	380	0 1 2
+replay_YUKI_ADULT_BASE	home	16	idle	380	0 1 2
+replay_YUKI_ADULT_BASE	home	16	idle	380	0 1 2
+replay_YUKI_ADULT_BASE	home	16	idle	380	0 1 2
+replay_YUKI_ADULT_BASE	home	16	melt	320	14 13 12
+replay_YUKI_ADULT_BASE	home	16	walk	220	4 5
+replay_YUKI_ADULT_BASE	home	16	idle	380	0 1 2
+replay_YUKI_ADULT_BASE	home	16	happy	230	8 9 10 11
+replay_YUKI_ADULT_BASE	home	16	sleep	500	15
+replay_YUKI_ADULT_BASE	home	16	wake	500	15
+replay_YUKI_ADULT_LOOK	desktop	16	idle	380	0 1 2
+replay_YUKI_ADULT_LOOK	desktop	16	blink	220	3
+replay_YUKI_ADULT_LOOK	desktop	16	walk	220	4 5
+replay_YUKI_ADULT_LOOK	desktop	16	jump	180	6 7
+replay_YUKI_ADULT_LOOK	desktop	16	happy	230	8 9 10 11
+replay_YUKI_ADULT_LOOK	desktop	16	melt	320	14 13 12
+replay_YUKI_ADULT_LOOK	desktop	16	touch	300	10 3 10
+replay_YUKI_ADULT_LOOK	desktop	16	sleep	500	15
+replay_YUKI_ADULT_LOOK	home	16	idle	380	0 1 2
+replay_YUKI_ADULT_LOOK	home	16	idle	380	0 1 2
+replay_YUKI_ADULT_LOOK	home	16	idle	380	0 1 2
+replay_YUKI_ADULT_LOOK	home	16	idle	380	0 1 2
+replay_YUKI_ADULT_LOOK	home	16	melt	320	14 13 12
+replay_YUKI_ADULT_LOOK	home	16	walk	220	4 5
+replay_YUKI_ADULT_LOOK	home	16	idle	380	0 1 2
+replay_YUKI_ADULT_LOOK	home	16	happy	230	8 9 10 11
+replay_YUKI_ADULT_LOOK	home	16	sleep	500	15
+replay_YUKI_ADULT_LOOK	home	16	wake	500	15
+replay_YUKI_BABY_BASE	desktop	16	idle	380	0 1 2
+replay_YUKI_BABY_BASE	desktop	16	blink	220	3
+replay_YUKI_BABY_BASE	desktop	16	walk	220	4 5
+replay_YUKI_BABY_BASE	desktop	16	jump	180	6 7
+replay_YUKI_BABY_BASE	desktop	16	happy	230	8 9 10 11
+replay_YUKI_BABY_BASE	desktop	16	melt	320	14 13 12
+replay_YUKI_BABY_BASE	desktop	16	touch	300	10 3 10
+replay_YUKI_BABY_BASE	desktop	16	sleep	500	15
+replay_YUKI_BABY_BASE	home	16	idle	380	0 1 2
+replay_YUKI_BABY_BASE	home	16	idle	380	0 1 2
+replay_YUKI_BABY_BASE	home	16	idle	380	0 1 2
+replay_YUKI_BABY_BASE	home	16	idle	380	0 1 2
+replay_YUKI_BABY_BASE	home	16	melt	320	14 13 12
+replay_YUKI_BABY_BASE	home	16	walk	220	4 5
+replay_YUKI_BABY_BASE	home	16	idle	380	0 1 2
+replay_YUKI_BABY_BASE	home	16	happy	230	8 9 10 11
+replay_YUKI_BABY_BASE	home	16	sleep	500	15
+replay_YUKI_BABY_BASE	home	16	wake	500	15
+replay_YUKI_BABY_LOOK	desktop	16	idle	380	0 1 2
+replay_YUKI_BABY_LOOK	desktop	16	blink	220	3
+replay_YUKI_BABY_LOOK	desktop	16	walk	220	4 5
+replay_YUKI_BABY_LOOK	desktop	16	jump	180	6 7
+replay_YUKI_BABY_LOOK	desktop	16	happy	230	8 9 10 11
+replay_YUKI_BABY_LOOK	desktop	16	melt	320	14 13 12
+replay_YUKI_BABY_LOOK	desktop	16	touch	300	10 3 10
+replay_YUKI_BABY_LOOK	desktop	16	sleep	500	15
+replay_YUKI_BABY_LOOK	home	16	idle	380	0 1 2
+replay_YUKI_BABY_LOOK	home	16	idle	380	0 1 2
+replay_YUKI_BABY_LOOK	home	16	idle	380	0 1 2
+replay_YUKI_BABY_LOOK	home	16	idle	380	0 1 2
+replay_YUKI_BABY_LOOK	home	16	melt	320	14 13 12
+replay_YUKI_BABY_LOOK	home	16	walk	220	4 5
+replay_YUKI_BABY_LOOK	home	16	idle	380	0 1 2
+replay_YUKI_BABY_LOOK	home	16	happy	230	8 9 10 11
+replay_YUKI_BABY_LOOK	home	16	sleep	500	15
+replay_YUKI_BABY_LOOK	home	16	wake	500	15

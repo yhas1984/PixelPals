@@ -144,6 +144,7 @@ open class LivingHomeFragment : Fragment() {
     private var introductionDialog: AlertDialog? = null
     private var offeredIntroduction: Boolean = false
     private var firstHomeGuide: FirstHomeGuideView? = null
+    private var loadingRoom: android.widget.TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?): Unit {
         super.onCreate(savedInstanceState)
@@ -215,6 +216,10 @@ open class LivingHomeFragment : Fragment() {
             view.elevation = HomeUi.dp(context, 3).toFloat()
             val room = InvitationRoom(view) { action ->
                 if (view.pet == model.pet.value && !isCareOpen) openCare(action, answersSignal = true)
+            }
+            loadingRoom = HomeUi.text(context, getString(R.string.home_loading)).apply {
+                gravity = android.view.Gravity.CENTER
+                room.addView(this, android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.CENTER))
             }
             column.addView(room, LinearLayout.LayoutParams(-1, -2).apply { topMargin = HomeUi.dp(context, 10) })
             view.beginLoad()
@@ -827,14 +832,19 @@ open class LivingHomeFragment : Fragment() {
         // The portrait borrows the current frame. Drop it before loadPet can retire the atlas.
         identity?.identityFrame = null
         scene?.beginLoad()
+        loadingRoom?.visibility = View.VISIBLE
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val room: HomeSceneView = scene ?: return@launch
                 room.loadPet(pet, PetStageRegistry.stageOf(pet))
+                loadingRoom?.visibility = View.GONE
                 identity?.identityFrame = room.identityFrame
                 refreshLook()
             } catch (exception: CancellationException) { throw exception
-            } catch (_: Exception) { model.error.value = true }
+            } catch (_: Exception) {
+                loadingRoom?.visibility = View.GONE
+                model.error.value = true
+            }
         }
     }
 
@@ -1381,6 +1391,7 @@ open class LivingHomeFragment : Fragment() {
         signatureButton = null
         furnitureButton = null
         firstHomeGuide = null
+        loadingRoom = null
         personalityView = null
         scene = null; panel = null; content = null; identity = null; needs = null
         postcardJob?.cancel(); postcardJob = null; postcardButton = null

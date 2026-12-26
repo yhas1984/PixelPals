@@ -22,7 +22,7 @@ internal class BodyLanguage private constructor(
     private var rig: BodyRig? = null
     private var pinPaws: Boolean = false
 
-    fun prepare(index: Int, elapsed: Float, energy: Int, bond: Int, gesture: String? = null): Boolean {
+    fun prepare(index: Int, elapsed: Float, energy: Int, bond: Int, gesture: String? = null, suspension: Float = 1f): Boolean {
         // Even an identity mesh samples differently from drawBitmap on a software canvas.
         // Start on the exact same pixels as the static accessibility pose.
         if (elapsed <= 0f || !elapsed.isFinite() || energy <= 25) return false
@@ -30,7 +30,7 @@ internal class BodyLanguage private constructor(
         val joints: BodyRig = rigs[index] ?: return false
         rig = joints
         pinPaws = pet == PetType.CORGI && index == 0 && gesture != "carry"
-        motion.sample(index, elapsed, energy, bond, gesture)
+        motion.sample(index, elapsed, energy, bond, gesture, suspension)
         joints.pose(motion)
         return true
     }

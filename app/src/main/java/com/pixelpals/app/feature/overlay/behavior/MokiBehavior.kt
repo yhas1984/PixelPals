@@ -69,6 +69,7 @@ class MokiBehavior(
     private var pose: MokiPose = controller.getPose()
     private val insect = MokiInsect(bridge.petStage)
     private var hunt: MokiHunt? = null
+    private var gripping: Boolean = false
     internal override val instinctActive: Boolean get() = hunt != null
 
     internal override val readyForInstinct: Boolean
@@ -134,14 +135,39 @@ class MokiBehavior(
             !((bridge as? com.pixelpals.app.PetView)?.isMotionReduced ?: false) &&
             android.animation.ValueAnimator.areAnimatorsEnabled())
         syncPoseToBridge()
-        bridge.state = if (pose.mode == com.pixelpals.app.core.motion.MokiMode.TONGUE) PetState.INTERACTING else PetState.IDLE
+        bridge.state = when (pose.mode) {
+            MokiMode.TONGUE, MokiMode.LANDING, MokiMode.FLING -> PetState.INTERACTING
+            else -> PetState.IDLE
+        }
     }
 
     override fun updateInteracting(dt: Float) {
+        if (gripping) {
+            bridge.currentFrame = 19
+            return
+        }
         updateIdle(dt)
     }
 
+    private val reachingWall: Boolean
+        get() = controller.mode == MokiMode.LANDING || controller.mode == MokiMode.FLING
+
+    override fun onHold() {
+        if (reachingWall) return
+        cancelInstinct()
+        gripping = true
+        bridge.playHaptic(15)
+    }
+
+    override fun onHoldReleased() {
+        if (!gripping) return
+        gripping = false
+        bridge.state = PetState.IDLE
+    }
+
     override fun onInteract() {
+        if (reachingWall) return
+        gripping = false
         cancelInstinct()
         controller.startTongueStrike()
         bridge.state = PetState.INTERACTING
@@ -150,13 +176,22 @@ class MokiBehavior(
         bridge.showBubble("👅")
     }
 
+    override fun onRelease(velocityX: Float, velocityY: Float) {
+        gripping = false
+        syncControllerToWindow()
+        controller.returnToEdge()
+        bridge.state = PetState.INTERACTING
+    }
+
     override fun onFling(velocityX: Float, velocityY: Float) {
+        gripping = false
         syncControllerToWindow()
         controller.releaseDrag(velocityX, velocityY)
-        bridge.state = PetState.IDLE
+        bridge.state = PetState.INTERACTING
     }
 
     override fun updateDrag(dt: Float) {
+        gripping = false
         syncControllerToWindow()
         bridge.currentFrame = 17
         bridge.animRotation = 0f
@@ -171,10 +206,11 @@ class MokiBehavior(
     }
 
     override fun reset() {
+        gripping = false
         cancelInstinct()
         if (controller.mode == MokiMode.DRAGGING) {
             syncControllerToWindow()
-            controller.releaseDrag(0f, 0f)
+            controller.returnToEdge()
         }
         super.reset()
     }

@@ -48,7 +48,9 @@ internal class FurnitureMemoryPainter {
         }
         val lift: Float = if (offset == 0f) 1.18f else .78f
         val x: Float = visit.objectX + visit.spot.direction * offset
-        draw(canvas, visit.memory, stage, visit.progress, x, visit.spot.floor - visit.spot.width * lift)
+        val y = visit.stone?.let { it.perch - 48f } ?: visit.sled?.let { it.seatY - 44f } ?:
+            (visit.spot.floor - visit.spot.width * lift)
+        draw(canvas, visit.memory, stage, visit.progress, x, y)
     }
 
     fun drawTree(canvas: Canvas, visit: GingerTreeVisit, stage: PetStage): Unit {

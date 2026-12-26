@@ -57,9 +57,9 @@ class CorgiCareCloud(
         view.suggest(suggested)
         try {
             val params: WindowManager.LayoutParams = params(anchorX, anchorY)
+            pointTail(view, params, anchorX, anchorY)
             windowManager.addView(view, params)
             cloud = view
-            view.post { pointTail(view, params, anchorX, anchorY) }
             val accessibility: AccessibilityManager = context.getSystemService(AccessibilityManager::class.java)
             val timeout: Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                 accessibility.getRecommendedTimeoutMillis(12_000, AccessibilityManager.FLAG_CONTENT_CONTROLS) else 12_000
@@ -105,7 +105,7 @@ class CorgiCareCloud(
         CareSceneAction.entries.toSet() - getAvailableActions().toSet()
 
     private fun pointTail(view: CorgiCareCloudView, params: WindowManager.LayoutParams, x: Int, y: Int): Unit {
-        view.pointTo((x - params.x).toFloat(), fromTop = params.y > y)
+        view.pointTo((x - params.x).toFloat(), fromTop = params.y > y, viewportWidth = params.width)
     }
 
     private fun params(x: Int, y: Int): WindowManager.LayoutParams {

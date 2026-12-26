@@ -120,6 +120,7 @@ class CompanionCarouselDialogFragment : DialogFragment() {
         val reducedMotion = CompanionPreferences(requireContext()).reducedMotion ||
             !ValueAnimator.areAnimatorsEnabled()
         adoptButton = view.findViewById(R.id.onboarding_adopt_button)
+        adoptButton?.backgroundTintList = null
         dots = view.findViewById(R.id.onboarding_dots)
 
         val list = view.findViewById<RecyclerView>(R.id.onboarding_carousel)
@@ -131,6 +132,13 @@ class CompanionCarouselDialogFragment : DialogFragment() {
         list.adapter = pageAdapter
         list.setHasFixedSize(true)
         PagerSnapHelper().attachToRecyclerView(list)
+        fun selectPage(offset: Int) {
+            val target: Int = OnboardingCarouselPolicy.clampPage(currentPage + offset)
+            if (target == currentPage || list.scrollState != RecyclerView.SCROLL_STATE_IDLE) return
+            if (reducedMotion) list.scrollToPosition(target) else list.smoothScrollToPosition(target)
+        }
+        view.findViewById<View>(R.id.onboarding_previous).setOnClickListener { selectPage(-1) }
+        view.findViewById<View>(R.id.onboarding_next).setOnClickListener { selectPage(1) }
         val listener = object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 val page = pageFromLayout(recyclerView) ?: return
@@ -142,6 +150,10 @@ class CompanionCarouselDialogFragment : DialogFragment() {
             }
 
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                adoptButton?.apply {
+                    isEnabled = !adoptionDelivered && newState == RecyclerView.SCROLL_STATE_IDLE
+                    alpha = if (isEnabled) 1f else 0.65f
+                }
                 if (newState != RecyclerView.SCROLL_STATE_IDLE) return
                 val page = pageFromLayout(recyclerView) ?: currentPage
                 if (page != currentPage) {
@@ -158,7 +170,7 @@ class CompanionCarouselDialogFragment : DialogFragment() {
         if (currentPage > 0) list.scrollToPosition(currentPage)
 
         adoptButton?.setOnClickListener { button ->
-            if (adoptionDelivered) return@setOnClickListener
+            if (adoptionDelivered || list.scrollState != RecyclerView.SCROLL_STATE_IDLE) return@setOnClickListener
             adoptionDelivered = true
             button.isEnabled = false
             val pet = OnboardingCarouselPolicy.petAt(currentPage)
@@ -207,6 +219,8 @@ class CompanionCarouselDialogFragment : DialogFragment() {
 
     private fun renderChrome() {
         val pet = OnboardingCarouselPolicy.petAt(currentPage)
+        setArrowEnabled(R.id.onboarding_previous, currentPage > 0)
+        setArrowEnabled(R.id.onboarding_next, currentPage < OnboardingCarouselPolicy.pages.lastIndex)
         adoptButton?.text = getString(R.string.onboarding_adopt, getString(pet.displayNameResId))
         val container = dots ?: return
         container.removeAllViews()
@@ -214,7 +228,7 @@ class CompanionCarouselDialogFragment : DialogFragment() {
         val gap = resources.getDimensionPixelSize(R.dimen.onboarding_dot_gap)
         OnboardingCarouselPolicy.pages.indices.forEach { index ->
             val dot = View(requireContext()).apply {
-                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                layoutParams = LinearLayout.LayoutParams(if (index == currentPage) size * 2 else size, size).apply {
                     marginStart = gap
                     marginEnd = gap
                 }
@@ -226,8 +240,13 @@ class CompanionCarouselDialogFragment : DialogFragment() {
             }
             container.addView(dot)
         }
-        // The dots stay visual only: each page already announces
-        // "Companion N of 7", so describing them too would duplicate it.
+    }
+
+    private fun setArrowEnabled(id: Int, available: Boolean): Unit {
+        view?.findViewById<View>(id)?.apply {
+            isEnabled = available
+            alpha = if (available) 1f else .35f
+        }
     }
 
     private inner class PetPageAdapter(

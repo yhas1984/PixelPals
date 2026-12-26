@@ -27,11 +27,13 @@
     <string name="onboarding_carousel_hint">Swipe to choose your pet</string>
     <string name="onboarding_pet_description">%1$s. %2$s Companion %3$d of %4$d. Swipe to see the next companion, or tap Adopt to choose %1$s.</string>
     <string name="onboarding_pet_description_last">%1$s. %2$s Companion %3$d of %4$d. Tap Adopt to choose %1$s.</string>
-    <string name="onboarding_personality_bloop">A mischievous, tender little ghost who hides, pops up and tries to startle you with a soft Boo!</string>
+    <string name="onboarding_personality_bloop">A playful little ghost who hides and surprises you with a soft boo!</string>
     <string name="onboarding_personality_corgi">An energetic explorer corgi, loyal and ready for every adventure.</string>
     <string name="onboarding_personality_ginger">A curious, affectionate kitten who loves a calm, sunny home.</string>
     <string name="onboarding_personality_patito">A curious little duck. Quack quack — everything is worth a look.</string>
     <string name="onboarding_personality_moki">A sticky chameleon who clings on and blends into every corner.</string>
     <string name="onboarding_desktop_title">A pet on your home screen</string>
-    <string name="onboarding_desktop_message">Care for your pet in PixelPals and take them with you while you use other apps.</string>
+    <string name="onboarding_desktop_message">Adopt a baby pet and help it grow. Your pet can join you while you use other apps.</string>
+    <string name="onboarding_previous">Previous pet</string>
+    <string name="onboarding_next">Next pet</string>
 </resources>

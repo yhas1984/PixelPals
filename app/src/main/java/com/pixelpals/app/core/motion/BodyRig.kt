@@ -56,10 +56,11 @@ internal class BodyRig private constructor(
             val tx: Float = (x - tailX).coerceIn(-92f, 92f)
             vertices[2 * i] = x + dx + head[i] * (hx * headCos - hy * headSin) +
                 tail[i] * (tx * tailCos - (y - tailY) * tailSin) +
-                chest[i] * (x - neckX) * motion.breath * .006f
+                chest[i] * (x - neckX) * motion.breath * .006f -
+                kotlin.math.abs(paws[i]) * motion.tuck * (x - SIZE * .5f).coerceIn(-74f, 74f) * .11f
             vertices[2 * i + 1] = y + dy + head[i] * (hx * headSin + hy * headCos + motion.dip - motion.breath) +
                 tail[i] * (tx * tailSin + (y - tailY) * tailCos) - chest[i] * motion.breath -
-                paws[i] * motion.pawLift
+                paws[i] * motion.pawLift - kotlin.math.abs(paws[i]) * motion.tuck * 13f
         }
     }
 

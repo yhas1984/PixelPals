@@ -18,6 +18,8 @@ internal class RoomObjectPlay(
     private val webNode: Int = if (pet == PetType.TELA) TelaHomeWeb.nodeAbove(center, ground - 52f) else -1
     val spinning: Boolean = item.decorationId == "pinwheel" || item.decorationId == "ball" && pet == PetType.TARO
     private val starter: Boolean = item.decorationId == "ball"
+    val pinwheel = if (pet == PetType.TARO && spinning)
+        TaroPinwheelPlay(stage, center, HomeGrid.centerY(item.row), starter, pose) else null
     private val hinged: Boolean = starter && (pet == PetType.MOKI || pet == PetType.TELA)
     private val force: Float = if (baby) .72f else 1f
     private var side: Float = 1f
@@ -27,14 +29,17 @@ internal class RoomObjectPlay(
         if (webNode >= 0) return
         val route: RoomDiscovery = RoomDiscovery.beside(item, placements, motion.x, stage)
         side = if (route.facesLeft) -1f else 1f
-        val gap: Float = 63f + size * when (pet) {
+        val gap: Float = if (pinwheel != null) 80f + size * .42f else 63f + size * when (pet) {
             PetType.PATITO, PetType.BLOOP -> .26f
             PetType.TARO -> .32f
             PetType.MOKI, PetType.DIABLILLO, PetType.ANGEL -> .24f
             else -> .31f
         }
         blocked = placements.any { it.row == item.row && it.column == item.column + side.toInt() }
-        motion.visitPoint((center - side * gap).coerceIn(140f, 860f), route.floorY, route.facesLeft)
+        // Move into the foreground if the only available side is already occupied.
+        val floor = if (pinwheel != null && route.floorY > ground + 2f)
+            (route.floorY + 54f).coerceAtMost(680f) else route.floorY
+        motion.visitPoint((center - side * gap).coerceIn(140f, 860f), floor, route.facesLeft)
     }
 
     /** Returns true only after the object has settled. Web travel never leaves the silk. */
@@ -49,7 +54,7 @@ internal class RoomObjectPlay(
         }
         if (!pose.active) pose.beginContact(if (webNode >= 0) web.x else motion.x,
             if (webNode >= 0) web.y else motion.y, size, side < 0f)
-        pose.advance(seconds)
+        if (pinwheel != null) pinwheel.advance(seconds) else pose.advance(seconds)
         return !pose.active
     }
 
@@ -57,7 +62,7 @@ internal class RoomObjectPlay(
     private val time: Float get() = ((pose.progress - .35f) / .60f).coerceIn(0f, 1f)
     private val pulse: Float get() = if (time >= 1f) 0f else sin(time * 6.283185f) * (1f - time) * force
     private val push: Float get() = if (time >= 1f) 0f else sin(time * 3.141593f) * force
-    val lean: Float get() = if (webNode >= 0) 0f else side * pose.attention * (if (baby) 13f else 18f)
+    val lean: Float get() = pinwheel?.lean ?: if (webNode >= 0) 0f else side * pose.attention * (if (baby) 13f else 18f)
     val dx: Float get() = when {
         spinning || hinged -> 0f
         starter && pet == PetType.PATITO -> side * pulse * 17f
@@ -74,7 +79,7 @@ internal class RoomObjectPlay(
         pet == PetType.PATITO -> -9f * push
         else -> 0f
     }
-    val rotation: Float get() = side * when {
+    val rotation: Float get() = pinwheel?.rotation ?: side * when {
         spinning -> 360f * (if (baby) 1 else 2) * time * time * (3f - 2f * time)
         hinged -> 16f * pulse
         starter && pet == PetType.PATITO -> 24f * pulse

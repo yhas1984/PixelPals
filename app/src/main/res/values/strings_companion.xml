@@ -33,8 +33,8 @@
     <string name="bond_lumi_invite">Stars?</string>
     <string name="bond_meal">Mmm…</string>
     <string name="adventure_unknown">This saved trip cannot be recognised. You can cancel it to continue playing; no rewards will be granted.</string>
-    <string name="home_guide_care">Want to see %1$s on your home screen and over other apps?</string>
-    <string name="home_guide_desktop">Take %1$s to your home screen and keep them close while you use other apps.</string>
+    <string name="home_guide_care">On your home screen, tap %1$s to open the care cloud. Drag to move your pet.</string>
+    <string name="home_guide_desktop">Thanks for the cuddle! Tap %1$s on your home screen to open the care cloud.</string>
     <string name="home_guide_pet">Give some affection</string>
     <string name="home_guide_skip">Stay here</string>
     <string name="home_title">A little world, together</string>
@@ -110,7 +110,7 @@
     <string name="home_sound">Interaction sounds</string>
     <string name="home_haptics">Vibration</string>
     <string name="home_reduced_motion">Reduced movement</string>
-    <string name="home_permission">Android needs your permission to show your pet over other apps.\n\n1. If a list appears, select %1$s.\n2. Turn on “Display over other apps”.\n3. Go back to PixelPals to see your pet on your home screen.</string>
+    <string name="home_permission">This optional permission lets your pet appear over other apps.\n\n1. If you see a list, select %1$s.\n2. Turn on “Display over other apps”.\n3. Return to PixelPals. Your pet will appear on your home screen.</string>
     <string name="home_permission_open">Open settings</string>
     <string name="adventures_title">Little adventures</string>
     <string name="adventures_subtitle">Bring a piece of the world back home.</string>

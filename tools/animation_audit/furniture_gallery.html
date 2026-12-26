@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelPals · Mobiliario en el OnePlus</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1130px;background:#151923;color:#f7f4ed;font:16px/1.5 system-ui,sans-serif;padding:clamp(12px,3vw,38px)}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.2;margin:.24em 0}
+p,small,footer{color:#c3cada}a{color:#ffdc95}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin:24px 0 16px}
+button{color:inherit;font:inherit;cursor:pointer;background:#2c3446;border:1px solid #454e60;border-radius:20px;padding:6px 14px}
+button:hover{border-color:#ffdc95}
+button[aria-pressed=true]{background:#ffdc95;color:#161828;border-color:#ffdc95}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:16px}
+section{padding:10px 12px 14px;background:#202635;border-radius:18px}
+h2{font-size:17px;margin:0 0 9px}
+video{width:100%;display:block;border-radius:13px;background:#151923;aspect-ratio:640/486}
+small{display:block;margin-top:8px;font-variant-numeric:tabular-nums}
+footer{padding-top:18px;font-size:14px}
+</style>
+<strong>PixelPals · Inicio · OnePlus NE2213</strong>
+<h1>Jugar en casa</h1>
+<p>Elige una mascota para ver cómo se mueve en cada etapa y con cada atuendo.</p>
+<nav aria-label="Mascota y objeto"></nav>
+<button id="sync">Reproducir juntas desde el inicio</button>
+<button id="pause">Pausar todas</button>
+<p id="info"></p>
+<main></main>
+<footer>Los vídeos usan muestras de la ventana de Inicio. Los clips de contacto omiten los trayectos de ida y vuelta. Las mediciones sin capturas incluyen el recorrido completo. El intervalo p95 indica cuánto tiempo como máximo transcurrió entre dibujos en el 95 % de los casos. <a href="metrics.csv">Descargar las mediciones</a>.</footer>
+<script>
+const data=/*DATA*/;
+const labels={CORGI:['Corgi','Hueso','Explorador'],GINGER:['Ginger','Trepador','Coquette'],LUMI:['Lumi','Árbol luminoso','Guardián Astral'],MOKI:['Moki','Terrario','Ninja de Bambú'],TARO:['Taro','Molinillo','Jardinero'],TARO_WATER:['Taro','Regadera','Jardinero'],PATITO:['Patito','Estanque','Marinero'],BLOOP:['Bloop','Farol mágico','Ilusionista'],ANGEL:['Ángel','Arpa celestial','Mensajero Celestial'],DIABLILLO:['Diablillo','Caja de sorpresas','Pirata'],YUKI:['Yuki','Trineo','Aviador'],MENTA:['Menta','Piedra','Princesa'],TELA:['Tela','Telaraña','Costurera']};
+const key=r=>r.name.split('_')[0]+(r.name.endsWith('_WATER')?'_WATER':'');
+const main=document.querySelector('main');
+function show(k){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.id===k)));
+  main.replaceChildren();
+  const [pet,item,look]=labels[k];
+  document.getElementById('info').textContent=pet+' · '+item;
+  for(const d of data.filter(r=>key(r)===k)){
+    const card=document.createElement('section'), title=document.createElement('h2'), film=document.createElement('video'), note=document.createElement('small');
+    title.textContent=(d.name.includes('BABY')?'Bebé':'Etapa adulta')+' · '+(d.name.includes('BASE')?'Original':look)+' · '+(d.hour===21?'Noche':'Día');
+    film.src='clips/'+d.name+'.mp4';
+    film.preload='auto'; film.controls=true; film.muted=true; film.playsInline=true;
+    film.setAttribute('aria-label',pet+' '+title.textContent);
+    note.textContent=(d.series==='contact'?'Contacto':'Completo')+' · '+d.draws_sec.toFixed(1)+' dibujos/s · p95 de '+d.gap_p95+' ms · máximo de '+d.gap_max+' ms · '+(d.timing==='contact'?'con capturas':'sin capturas');
+    card.append(title,film,note);main.append(card);
+  }
+}
+for(const k of new Set(data.map(key))){
+  const b=document.createElement('button');b.id=k;
+  b.textContent=labels[k][0]+(k.startsWith('TARO')?' · '+labels[k][1]:'');
+  b.onclick=()=>{location.hash=k;show(k)};
+  document.querySelector('nav').append(b);
+}
+const current=()=>show(data.some(r=>key(r)===location.hash.slice(1))?location.hash.slice(1):key(data[0]));
+onhashchange=current;current();
+document.getElementById('sync').onclick=()=>document.querySelectorAll('video').forEach(v=>{v.currentTime=0;v.play()});
+document.getElementById('pause').onclick=()=>document.querySelectorAll('video').forEach(v=>v.pause());
+</script>
+</html>

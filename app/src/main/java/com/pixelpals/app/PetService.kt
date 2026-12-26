@@ -788,7 +788,7 @@ class PetService : Service() {
             val previous: Pair<Int, Int>? = pendingOverlayPosition
             pendingOverlayPosition = null
             x = previous?.first ?: (metrics.widthPixels / 2 - safeViewSize / 2)
-            y = metrics.heightPixels / 3
+            y = requireNotNull(petView).initialWindowTop(safeViewSize)
         }
         try {
             windowManager?.addView(petView, params)

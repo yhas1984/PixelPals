@@ -3,7 +3,7 @@
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <corners android:radius="30dp" />
-            <solid android:color="@color/onboarding_adopt" />
+            <solid android:color="@color/brand_primary" />
         </shape>
     </item>
     <item>

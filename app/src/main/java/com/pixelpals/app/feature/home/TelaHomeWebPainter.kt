@@ -13,10 +13,23 @@ internal class TelaHomeWebPainter {
     private val threads: Bitmap by lazy {
         Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888).also { drawThreads(Canvas(it)) }
     }
-    fun draw(canvas: Canvas, web: TelaHomeWeb, seconds: Float, reduced: Boolean): Unit {
-        canvas.drawBitmap(threads, 0f, 0f, null)
+    private val mesh: FloatArray by lazy { FloatArray(21 * 21 * 2) }
+    fun draw(canvas: Canvas, web: TelaHomeWeb, seconds: Float, reduced: Boolean, loom: TelaLoomPlay? = null): Unit {
+        if (loom == null || loom.spring == 0f) canvas.drawBitmap(threads, 0f, 0f, null)
+        else drawTension(canvas, loom)
         // A meal is drawn above Tela by the host, so its silk remains visible.
-        if (!web.isEating) drawFlies(canvas, web, seconds, reduced)
+        if (!web.isEating) drawFlies(canvas, web, seconds, reduced, loom)
+    }
+    /** Keep the outer web and the feeding nodes fixed when the centre rebounds. */
+    private fun drawTension(canvas: Canvas, loom: TelaLoomPlay) {
+        val points: FloatArray = mesh
+        for (i: Int in 0..440) {
+            val x: Float = (i % 21) * 50f
+            val y: Float = (i / 21) * 38f
+            points[i * 2] = x
+            points[i * 2 + 1] = y + loom.deflection(x, y)
+        }
+        canvas.drawBitmapMesh(threads, 20, 20, points, 0, null, 0, null)
     }
     private fun drawThreads(canvas: Canvas): Unit {
         paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND
@@ -41,9 +54,13 @@ internal class TelaHomeWebPainter {
             if (index % 3 == 0) canvas.drawCircle(point.x, point.y, 3.4f, paint)
         }
     }
-    fun drawFlies(canvas: Canvas, web: TelaHomeWeb, seconds: Float, reduced: Boolean): Unit {
+    fun drawFlies(canvas: Canvas, web: TelaHomeWeb, seconds: Float, reduced: Boolean, loom: TelaLoomPlay? = null): Unit {
         for (index: Int in web.flies.indices) if (web.isFlyVisible(index)) {
             val point: WebPoint = web.flies[index]
+            val y: Float = loom?.flyY(point) ?: point.y
+            if (y <= -24f) continue
+            canvas.save()
+            canvas.translate(0f, y - point.y)
             val wing: Float = if (reduced || web.isEating) 0f else sin(seconds * 9f + index) * 1.8f
             paint.style = Paint.Style.FILL; paint.color = 0xcfe1eef0.toInt()
             canvas.drawOval(point.x - 18f, point.y - 17f - wing, point.x - 1f, point.y + 1f, paint)
@@ -62,6 +79,7 @@ internal class TelaHomeWebPainter {
                 for (line: Int in 0 until count) canvas.drawLine(point.x - 13f, point.y - 12f + line * 5f,
                     point.x + 13f, point.y - 7f + line * 4f, paint)
             }
+            canvas.restore()
         }
         paint.style = Paint.Style.FILL
     }

@@ -19,8 +19,10 @@ internal class BodyMotion(private val pet: PetType, private val stage: PetStage)
         private set
     var pawLift: Float = 0f
         private set
+    var tuck: Float = 0f
+        private set
 
-    fun sample(frame: Int, elapsed: Float, energy: Int, bond: Int, gesture: String? = null): Unit {
+    fun sample(frame: Int, elapsed: Float, energy: Int, bond: Int, gesture: String? = null, suspension: Float = 1f): Unit {
         val t: Float = elapsed.coerceAtLeast(0f)
         val vigor: Float = (.55f + energy.coerceIn(0, 100) * .004f + bond.coerceIn(0, 100) * .002f)
         val pace: Float = if (stage == PetStage.BABY) 1.18f else 1f
@@ -31,17 +33,29 @@ internal class BodyMotion(private val pet: PetType, private val stage: PetStage)
         nod = 0f
         wag = 0f
         pawLift = 0f
+        tuck = 0f
         when (pet) {
             PetType.CORGI -> corgi(frame, t, cycle, gesture)
             PetType.GINGER -> ginger(frame, t, cycle, gesture)
             PetType.LUMI -> lumi(frame, t, cycle)
             else -> Unit
         }
-        if (gesture == "sniff" || gesture == "shake" || gesture == "drowsy") {
+        if (gesture == "offer" && pet == PetType.CORGI) {
+            dip -= 12f * suspension
+            nod += .12f * suspension
+        } else if (gesture == "sniff" || gesture == "shake" || gesture == "drowsy") {
             signal(gesture, t)
         } else if (gesture == "carry") {
-            val ease: Float = (t / .22f).coerceIn(0f, 1f)
-            pawLift = ease * if (pet == PetType.CORGI) 12f * sin(cycle * 4f * PI.toFloat() / 1.7f) else 12f
+            val ease: Float = (t / .22f).coerceIn(0f, 1f) * suspension
+            pawLift = ease * 12f
+            if (pet == PetType.CORGI) {
+                val beat: Float = t * pace
+                tuck = ease * (if (stage == PetStage.BABY) 1f else .85f)
+                pawLift = 12f * tuck * sin(beat * 10f)
+                wag = .18f * sin(beat * 12f) * ease
+                nod = (-.045f + .045f * sin(beat * 6f)) * ease
+                flick = .12f * sin(beat * 8f) * ease
+            }
             dip = if (pet == PetType.GINGER) ease * 8f else 0f
         } else if (gesture == "launch") {
             dip = 6f * pulse(t, .18f)
@@ -83,6 +97,21 @@ internal class BodyMotion(private val pet: PetType, private val stage: PetStage)
     }
 
     private fun corgi(frame: Int, t: Float, cycle: Float, gesture: String?): Unit {
+        if (gesture == "offer") {
+            val invite = pulse(t, 1.52f)
+            nod = .13f * twitch(t, 1.52f)
+            dip = -11f * invite + 7f * twitch(t, 1.52f, 2)
+            flick = .18f * twitch(t, .62f)
+            return
+        }
+        if (gesture == "brace" || gesture == "land") {
+            val bend: Float = pulse(t, if (gesture == "land") .32f else .52f)
+            dip = 10f * bend
+            nod = .06f * bend
+            wag = .19f * sin(t * 15f)
+            flick = -.18f * bend
+            return
+        }
         if (gesture == "wag") {
             wag = .26f * twitch(t, 1.65f, 4)
             nod = -.085f * pulse(t, 1.4f)

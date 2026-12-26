@@ -226,6 +226,92 @@ class LauncherContinuityTest {
         }
     }
 
+    /** Real launcher windows only. This changes selection and stage in a disposable package. */
+    @Test fun careCloudOnLauncher(): Unit = runBlocking {
+        assumeTrue(context.packageName == "com.pixelpals.app.backupqacloud24")
+        check(Settings.canDrawOverlays(context) && !PetService.isRunning)
+        val audit = LauncherCloudAudit(context)
+        val args = InstrumentationRegistry.getArguments()
+        val first = args.getString("first")?.toInt() ?: 0
+        val last = args.getString("last")?.toInt() ?: 23
+        if (first == 0) audit.reset()
+        CompanionPreferences(context).apply {
+            hasSeenIntroduction = true
+            reducedMotion = false
+            restSchedule = restSchedule.copy(enabled = false, followDoNotDisturb = false)
+        }
+        val cases = PetStage.entries.flatMap { stage -> PetType.entries.map { it to stage } }
+        for (index in first..last) {
+            val (pet, stage) = cases[index]
+            val label = "$pet-$stage"
+            audit.checkLauncher()
+            check(PetGrowthStore(context).debugSetStage(pet, stage))
+            try {
+                ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
+                    scenario.onActivity { PetService.requestPetChange(it, pet) }
+                    withContext(Dispatchers.Main) {
+                        await("$label attached") {
+                            windows().singleOrNull()?.let { it.petType == pet && it.petStage == stage &&
+                                !it.isShown && loaded.getBoolean(it) } == true && PetService.isOwnAppForeground
+                        }
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    val desktop = windows().single()
+                    await("$label visible") { !PetService.isOwnAppForeground && desktop.isShown && animating.getBoolean(desktop) }
+                    delay(800)
+                    audit.checkLauncher()
+                    val healthy = TestPetBridge(context, pet).petStatus
+                    val variant = index + stage.ordinal
+                    fun moveToCorner() {
+                        val pos = checkNotNull(desktop.getWindowParams())
+                        pos.x = if (variant % 2 == 0) desktop.bounds.left else desktop.bounds.right
+                        pos.y = desktop.bounds.top + desktop.petSpriteSize / 3
+                        desktop.updateWindowLayout(pos)
+                    }
+                    for (edge in listOf(false, true)) {
+                        if (edge) {
+                            // Hold a reproducible top corner while the cloud points back up.
+                            desktop.pauseAnimation()
+                            moveToCorner()
+                            delay(120)
+                        }
+                        check(desktop.performClick())
+                        await("$label cloud") { clouds().singleOrNull()?.let { audit.ready(it) } == true }
+                        val cloud = clouds().single()
+                        delay(220)
+                        audit.checkLauncher()
+                        // Grounded actors may snap back to the floor as part of the tap.
+                        if (edge) {
+                            moveToCorner()
+                            desktop.invalidate()
+                            delay(120)
+                        }
+                        // The touch itself refreshes health asynchronously. Apply the test snapshot
+                        // after the reaction, through the same refresh hook as a repository update.
+                        desktop.petStatus = if (!edge) healthy else healthy.copy(
+                            condition = com.pixelpals.app.core.care.PetCondition.SICK, medicineAvailableAt = 0L)
+                        desktop.onCareStatusChanged?.invoke()
+                        val actions = CareSceneAction.entries
+                        if (edge) cloud.suggest(actions[variant % actions.size])
+                        delay(64)
+                        audit.capture(desktop, cloud, edge)
+                        if (!edge) {
+                            touch(cloud, MotionEvent.ACTION_OUTSIDE)
+                            await("$label dismissed") { clouds().isEmpty() && desktop.isCareCloudOpen?.invoke() == false }
+                        }
+                    }
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    PetService.stopPet(context)
+                    await("$label stopped") { !PetService.isRunning && windows().isEmpty() && clouds().isEmpty() }
+                }
+            }
+            audit.completed(label)
+        }
+    }
+
     @Test fun instinctsOnLauncher(): Unit =
         verifyLauncher(listOf(PetType.MOKI, PetType.TARO, PetType.PATITO))
 

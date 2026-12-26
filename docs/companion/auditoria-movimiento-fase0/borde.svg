@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1030" height="674" viewBox="0 0 1030 674" role="img" aria-labelledby="title description">
+<title id="title">El salto al borde de Moki y Tela</title>
+<desc id="description">La posición horizontal cambia entre 361 y 420 píxeles en un intervalo de 54 a 62 milisegundos.</desc>
+<rect width="100%" height="100%" fill="#151925" rx="18"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#f3f5ff" font-size="16">
+<text x="35" y="47" fill="#ffffff" font-size="28" font-weight="700">Al soltar en el centro del escritorio</text>
+<text x="35" y="78" fill="#e2e8f4" font-size="16" font-weight="400">Posición horizontal de la ventana en las dos muestras consecutivas con mayor cambio tras la suelta.</text>
+<text x="35" y="119" fill="#99b6ca" font-size="15" font-weight="400">Especie y etapa</text>
+<text x="298" y="119" fill="#99b6ca" font-size="15" font-weight="400">Borde izquierdo</text>
+<text x="618" y="119" fill="#99b6ca" font-size="15" font-weight="400">Centro</text>
+<text x="735" y="119" fill="#99b6ca" font-size="15" font-weight="400">X inicial y final</text>
+<text x="892" y="119" fill="#99b6ca" font-size="15" font-weight="400">Intervalo</text>
+<text x="35" y="163" fill="#e2e8f4" font-size="16" font-weight="400">Moki · bebé · original</text>
+<path d="M 653.8 157 H 350.32" stroke="#ffc47d" stroke-width="2.5"/>
+<path d="M 341.32 157 l 13 -7 v 14 z" fill="#ffc47d"/>
+<circle cx="653.8" cy="157" r="5" fill="#ffc47d"/>
+<text x="735" y="163" fill="#ffc47d" font-size="17" font-weight="600">420 → 48 px</text>
+<text x="895" y="163" fill="#e2e8f4" font-size="16" font-weight="400">57 ms</text>
+<text x="35" y="217" fill="#e2e8f4" font-size="16" font-weight="400">Moki · bebé · Ninja</text>
+<path d="M 653.8 211 H 359.56" stroke="#ffc47d" stroke-width="2.5"/>
+<path d="M 350.56 211 l 13 -7 v 14 z" fill="#ffc47d"/>
+<circle cx="653.8" cy="211" r="5" fill="#ffc47d"/>
+<text x="735" y="217" fill="#ffc47d" font-size="17" font-weight="600">420 → 59 px</text>
+<text x="895" y="217" fill="#e2e8f4" font-size="16" font-weight="400">61 ms</text>
+<text x="35" y="271" fill="#e2e8f4" font-size="16" font-weight="400">Moki · adulto · original</text>
+<path d="M 653.8 265 H 310.0" stroke="#ffc47d" stroke-width="2.5"/>
+<path d="M 301.0 265 l 13 -7 v 14 z" fill="#ffc47d"/>
+<circle cx="653.8" cy="265" r="5" fill="#ffc47d"/>
+<text x="735" y="271" fill="#ffc47d" font-size="17" font-weight="600">420 → 0 px</text>
+<text x="895" y="271" fill="#e2e8f4" font-size="16" font-weight="400">59 ms</text>
+<text x="35" y="325" fill="#e2e8f4" font-size="16" font-weight="400">Moki · adulto · Ninja</text>
+<path d="M 653.8 319 H 310.0" stroke="#ffc47d" stroke-width="2.5"/>
+<path d="M 301.0 319 l 13 -7 v 14 z" fill="#ffc47d"/>
+<circle cx="653.8" cy="319" r="5" fill="#ffc47d"/>
+<text x="735" y="325" fill="#ffc47d" font-size="17" font-weight="600">420 → 0 px</text>
+<text x="895" y="325" fill="#e2e8f4" font-size="16" font-weight="400">54 ms</text>
+<text x="35" y="397" fill="#e2e8f4" font-size="16" font-weight="400">Tela · bebé · original</text>
+<path d="M 653.8 391 H 310.0" stroke="#91e1cd" stroke-width="2.5"/>
+<path d="M 301.0 391 l 13 -7 v 14 z" fill="#91e1cd"/>
+<circle cx="653.8" cy="391" r="5" fill="#91e1cd"/>
+<text x="735" y="397" fill="#91e1cd" font-size="17" font-weight="600">420 → 0 px</text>
+<text x="895" y="397" fill="#e2e8f4" font-size="16" font-weight="400">62 ms</text>
+<text x="35" y="451" fill="#e2e8f4" font-size="16" font-weight="400">Tela · bebé · Costurera</text>
+<path d="M 653.8 445 H 310.0" stroke="#91e1cd" stroke-width="2.5"/>
+<path d="M 301.0 445 l 13 -7 v 14 z" fill="#91e1cd"/>
+<circle cx="653.8" cy="445" r="5" fill="#91e1cd"/>
+<text x="735" y="451" fill="#91e1cd" font-size="17" font-weight="600">420 → 0 px</text>
+<text x="895" y="451" fill="#e2e8f4" font-size="16" font-weight="400">61 ms</text>
+<text x="35" y="505" fill="#e2e8f4" font-size="16" font-weight="400">Tela · adulta · original</text>
+<path d="M 653.8 499 H 310.0" stroke="#91e1cd" stroke-width="2.5"/>
+<path d="M 301.0 499 l 13 -7 v 14 z" fill="#91e1cd"/>
+<circle cx="653.8" cy="499" r="5" fill="#91e1cd"/>
+<text x="735" y="505" fill="#91e1cd" font-size="17" font-weight="600">420 → 0 px</text>
+<text x="895" y="505" fill="#e2e8f4" font-size="16" font-weight="400">58 ms</text>
+<text x="35" y="559" fill="#e2e8f4" font-size="16" font-weight="400">Tela · adulta · Costurera</text>
+<path d="M 653.8 553 H 310.0" stroke="#91e1cd" stroke-width="2.5"/>
+<path d="M 301.0 553 l 13 -7 v 14 z" fill="#91e1cd"/>
+<circle cx="653.8" cy="553" r="5" fill="#91e1cd"/>
+<text x="735" y="559" fill="#91e1cd" font-size="17" font-weight="600">420 → 0 px</text>
+<text x="895" y="559" fill="#e2e8f4" font-size="16" font-weight="400">54 ms</text>
+<text x="35" y="609" fill="#bdc9dc" font-size="15" font-weight="400">Cada línea une dos posiciones registradas. El recorrido intermedio se desconoce.</text>
+<text x="35" y="641" fill="#99b6ca" font-size="14" font-weight="400">OnePlus NE2213   /   PixelPals   /   Fase 0   /   lateral.csv</text>
+</g></svg>
