@@ -1,0 +1,17 @@
+prueba,tests,fallos,errores,omitidos
+com.pixelpals.app.core.motion.PetArtworkScaleTest,4,0,0,0
+com.pixelpals.app.core.visuals.PetStageVisualsTest,4,0,0,0
+com.pixelpals.app.feature.home.FlightGestureTest,4,0,0,0
+com.pixelpals.app.feature.home.InstinctExpressionTest,5,0,0,0
+com.pixelpals.app.feature.home.SignatureVisitTest,4,0,0,0
+com.pixelpals.app.feature.store.ExtraFiltersTest,4,0,0,0
+AtlasOutfitTest.buyAndGrow.ANGEL,1,0,0,0
+AtlasOutfitTest.reopen.ANGEL,1,0,0,0
+AtlasOutfitTest.buyAndGrow.DIABLILLO,1,0,0,0
+AtlasOutfitTest.reopen.DIABLILLO,1,0,0,0
+AtlasOutfitTest.buyAndGrow.YUKI,1,0,0,0
+AtlasOutfitTest.reopen.YUKI,1,0,0,0
+AtlasOutfitTest.buyAndGrow.MENTA,1,0,0,0
+AtlasOutfitTest.reopen.MENTA,1,0,0,0
+AtlasOutfitTest.buyAndGrow.TELA,1,0,0,0
+AtlasOutfitTest.reopen.TELA,1,0,0,0

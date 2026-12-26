@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
 import com.pixelpals.app.core.motion.SubpixelTravel
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
@@ -65,6 +66,7 @@ class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : Flyin
 
     private fun hasStageFrameAtlas(): Boolean {
         val petType = bridge.petType ?: return false
+        if (AtlasOutfit.PIRATE.selected(petType)) return true
         val context = (bridge as? View)?.context ?: return false
         val path = PetStageVisuals.stageAssetPath(petType, bridge.petStage, "pets/diablillo/diablillo_frames.json")
         return try {

@@ -153,6 +153,7 @@ class CareSceneRenderer {
                 else -> preview.iconFor(scene.action)
             }
             val box = RectF(origin.x - size / 2f, origin.y - size / 2f, origin.x + size / 2f, origin.y + size / 2f)
+            if (scene.action == CareSceneAction.REST) PetCare3dPreview.fitCorgiBed(box, canvas.width, canvas.height)
             PetCare3dPreview.drawFitted(canvas, bitmap, box, paint)
         } else {
             props.draw(canvas, scene.action, origin.x, origin.y, size, amount)

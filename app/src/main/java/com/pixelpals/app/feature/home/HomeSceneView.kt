@@ -193,6 +193,7 @@ class HomeSceneView(context: Context) : View(context) {
     var bond: Int = 0
         set(value) { field = value; refreshTraits() }
     private val cosmetics: SceneCosmeticPainter = SceneCosmeticPainter(context)
+    internal var previewCosmetics: Boolean = false
     private var cosmeticFilter: ColorFilter? = null
     var cosmeticEffect: com.pixelpals.app.data.catalog.CosmeticEffect? = null
         set(value) {
@@ -1033,8 +1034,89 @@ class HomeSceneView(context: Context) : View(context) {
     }
 
     internal val renderedActorSize: Float get() = actor.width()
+    internal val identityFrame get() = locomotion?.identityFrame
     internal val illusionSheet: Bitmap? get() = locomotion?.illusionSheet
     internal val isPetLoaded: Boolean get() = locomotion != null
+    internal val explorerPortrait: Bitmap? get() = locomotion?.explorer?.portrait
+    private var lookRequest: Int = 0
+
+    /** Replace the art between frames. The room clock, pose, orientation and interactions stay live. */
+    internal suspend fun switchExplorer(enabled: Boolean, canApply: () -> Boolean): Boolean {
+        if (pet != PetType.CORGI || loadingPet || !isPetLoaded) return false
+        val request: Int = ++lookRequest
+        val generation: Int = loadGeneration
+        val stage: PetStage = currentStage
+        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, explorerEnabled = enabled)
+        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
+            pet != PetType.CORGI || currentStage != stage || !canApply() || (next.explorer != null) != enabled) return false
+        locomotion = next
+        invalidate()
+        return true
+    }
+
+    internal val coquetteArt: com.pixelpals.app.core.visuals.CoquetteArt? get() = locomotion?.coquette
+
+    internal suspend fun switchCoquette(enabled: Boolean, canApply: () -> Boolean): Boolean {
+        if (pet != PetType.GINGER || loadingPet || !isPetLoaded) return false
+        val request: Int = ++lookRequest
+        val generation: Int = loadGeneration
+        val stage: PetStage = currentStage
+        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, coquetteEnabled = enabled)
+        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
+            pet != PetType.GINGER || currentStage != stage || !canApply() || (next.coquette != null) != enabled) return false
+        motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
+        locomotion = next
+        invalidate()
+        return true
+    }
+
+    internal val astralArt: com.pixelpals.app.core.visuals.AstralArt? get() = locomotion?.astral
+
+    internal suspend fun switchAstral(enabled: Boolean, canApply: () -> Boolean): Boolean {
+        if (pet != PetType.LUMI || loadingPet || !isPetLoaded) return false
+        val request: Int = ++lookRequest
+        val generation: Int = loadGeneration
+        val stage: PetStage = currentStage
+        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, astralEnabled = enabled)
+        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
+            pet != PetType.LUMI || currentStage != stage || !canApply() || (next.astral != null) != enabled) return false
+        motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
+        locomotion = next
+        invalidate()
+        return true
+    }
+
+    internal val ninjaArt: com.pixelpals.app.core.visuals.NinjaArt? get() = locomotion?.ninja
+
+    internal suspend fun switchNinja(enabled: Boolean, canApply: () -> Boolean): Boolean {
+        if (pet != PetType.MOKI || loadingPet || !isPetLoaded) return false
+        val request: Int = ++lookRequest
+        val generation: Int = loadGeneration
+        val stage: PetStage = currentStage
+        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, ninjaEnabled = enabled)
+        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
+            pet != PetType.MOKI || currentStage != stage || !canApply() || (next.ninja != null) != enabled) return false
+        motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
+        locomotion = next
+        invalidate()
+        return true
+    }
+
+    internal val gardenerArt: com.pixelpals.app.core.visuals.GardenerArt? get() = locomotion?.gardener
+
+    internal suspend fun switchGardener(enabled: Boolean, canApply: () -> Boolean): Boolean {
+        if (pet != PetType.TARO || loadingPet || !isPetLoaded) return false
+        val request: Int = ++lookRequest
+        val generation: Int = loadGeneration
+        val stage: PetStage = currentStage
+        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, gardenerEnabled = enabled)
+        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
+            pet != PetType.TARO || currentStage != stage || !canApply() || (next.gardener != null) != enabled) return false
+        motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
+        locomotion = next
+        invalidate()
+        return true
+    }
 
     /** Hides stale vector/old art while a pet scene is loading. */
     internal fun beginLoad(): Unit {
@@ -1533,7 +1615,9 @@ class HomeSceneView(context: Context) : View(context) {
         if (!restPreview && HomeExpressions.supports(type)) {
             if (reactions == null) reactions = ContextReactions.create(type, stage)
             val random = reviewSeed?.let { kotlin.random.Random(it) } ?: kotlin.random.Random.Default
-            expressions = HomeExpressions(type, stage, DefaultPetRandom(random), walk::clipDurationSeconds)
+            expressions = HomeExpressions(type, stage, DefaultPetRandom(random)) { clip ->
+                locomotion?.clipDurationSeconds(clip) ?: 0f
+            }
             if (onInvitation != null) {
                 reactions?.growth = { memory?.growth() }
                 signals = CompanionSignals(type, stage)
@@ -1960,7 +2044,8 @@ class HomeSceneView(context: Context) : View(context) {
             contactShadow.draw(canvas, x, floor, radius * (1f - elevation * .28f), size * .061f, density)
         }
         paint.color = Color.WHITE
-        paint.colorFilter = cosmeticFilter ?: if (night && !restPreview) palette.moonlight else palette.daylight
+        val allowExtras = (sprites.explorer == null && sprites.coquette == null && sprites.astral == null && sprites.ninja == null && sprites.gardener == null) || previewCosmetics
+        paint.colorFilter = cosmeticFilter?.takeIf { allowExtras } ?: if (night && !restPreview) palette.moonlight else palette.daylight
         canvas.save()
         canvas.translate(0f, -lift)
         canvas.rotate(if (reduced) 0f else sin(phase) * gait.sway * amount, x, actorY)
@@ -1984,7 +2069,9 @@ class HomeSceneView(context: Context) : View(context) {
             sprites.drawInstinct(canvas, paint, actor, action, if (onWeb) web.angleDegrees else 0f)
             if (action.watching && action.wheel == null) {
                 travelWheel.toyRotation = toyAngles["pinwheel"] ?: 0f
-                travelWheel.draw(canvas, CareSceneAction.PLAY, x + size * .47f, actorY - size * .14f,
+                if (sprites.gardener != null) travelWheel.draw(canvas, CareSceneAction.PLAY,
+                    x + size * .56f, actorY - size * .58f, size * .30f, pet = PetType.TARO)
+                else travelWheel.draw(canvas, CareSceneAction.PLAY, x + size * .47f, actorY - size * .14f,
                     size * .24f, pet = PetType.TARO)
             }
         }
@@ -2001,7 +2088,8 @@ class HomeSceneView(context: Context) : View(context) {
             chase == null && yarn == null && visit == null && motion.activity != CompanionActivity.REST) {
             reactions?.let { com.pixelpals.app.core.visuals.ContextPainter.draw(canvas, pet, it, x, actor.centerY(), size) }
             if (action != null && need == null) {
-                com.pixelpals.app.core.visuals.SpecialMomentPainter.drawInstinct(canvas, pet, x, actor.centerY() - lift,
+                com.pixelpals.app.core.visuals.SpecialMomentPainter.drawInstinct(canvas, pet,
+                    if (sprites.gardener != null && action.expression?.effect?.emotion == CompanionEmotion.CURIOUS) x + size * .21f else x, actor.centerY() - lift,
                     size, action.expression, action.gesture)
             }
         }
@@ -2011,7 +2099,8 @@ class HomeSceneView(context: Context) : View(context) {
         }
         canvas.save()
         if (onWeb) canvas.rotate(webAngle, x, actorY - size * .4f)
-        cosmetics.draw(canvas, cosmeticEffect, actor, if (reduced) 0f else activeTime / 1000f)
+        if (allowExtras || cosmeticEffect is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect)
+            cosmetics.draw(canvas, cosmeticEffect, actor, if (reduced) 0f else activeTime / 1000f)
         canvas.restore()
         if (visit == null && motion.activity == CompanionActivity.REST && !isEditing && (reduced || motion.elapsed >= 1.4f))
             dreamPainter.draw(canvas, x, actorY, size, motion.elapsed, reduced)

@@ -26,6 +26,11 @@ data class GingerYarnDesktopPlan(
         startWindowY - (GingerYarnPlay.FLOOR_Y - worldY) * scale
     fun ballCenterY(ballLift: Float): Float = ballBaseCenterY - ballLift * scale
 
+    internal fun play(stage: PetStage, random: kotlin.random.Random = kotlin.random.Random.Default) =
+        GingerYarnPlay(startWorldX, GingerYarnPlay.FLOOR_Y, ballStartWorldX, random,
+            ballMinX = GingerYarnPlay.DESKTOP_ROLL_MIN, ballMaxX = GingerYarnPlay.DESKTOP_ROLL_MAX,
+            kitten = stage == PetStage.BABY, clearLanding = true)
+
     companion object {
         fun create(
             start: CarePoint,
@@ -48,8 +53,8 @@ data class GingerYarnDesktopPlan(
             val fieldLeft: Float = (startCenterX - fieldWidth / 2f).coerceIn(minCenter, maxFieldLeft)
             val startWorldX: Float = GingerYarnPlay.WORLD_MIN_X + (startCenterX - fieldLeft) / scale
             val preferredSide: Float = when {
-                startWorldX < 300f -> 1f
-                startWorldX > 700f -> -1f
+                startWorldX - GingerYarnPlay.BALL_SIDE_OFFSET < GingerYarnPlay.DESKTOP_ROLL_MIN -> 1f
+                startWorldX + GingerYarnPlay.BALL_SIDE_OFFSET > GingerYarnPlay.DESKTOP_ROLL_MAX -> -1f
                 facingLeft -> -1f
                 else -> 1f
             }

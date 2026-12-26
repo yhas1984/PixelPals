@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -31,10 +32,12 @@ internal object YukiMeltArtLoader {
 
     fun load(assets: AssetManager, stage: PetStage): YukiMeltArt? {
         return try {
-            val json: String = assets.open(PetStageVisuals.stageAssetPath(PetType.YUKI, stage, SPEC_PATH)).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val outfit = AtlasOutfit.resolve(assets, PetType.YUKI)
+            val path = outfit?.folder(stage)?.plus("/motion.json") ?: PetStageVisuals.stageAssetPath(PetType.YUKI, stage, SPEC_PATH)
+            val json: String = assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(JSONObject(json))
             val clip = spec.clip("melt") ?: return null
-            val bitmap: Bitmap = assets.open(PetStageVisuals.stageAssetPath(PetType.YUKI, stage, spec.atlasPath)).use { input ->
+            val bitmap: Bitmap = outfit?.motion(assets, stage) ?: assets.open(PetStageVisuals.stageAssetPath(PetType.YUKI, stage, spec.atlasPath)).use { input ->
                 BitmapFactory.decodeStream(input) ?: return null
             }
             YukiMeltArt(stage, bitmap, spec.frameWidth, spec.frameHeight, spec.columns, clip.frames)

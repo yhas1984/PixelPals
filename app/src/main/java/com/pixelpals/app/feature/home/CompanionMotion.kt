@@ -9,11 +9,31 @@ enum class CompanionActivity { GREET, APPROACH_TOY, PLAY, APPROACH_BED, REST, WA
 /** Distance-driven gait with anticipation, braking and planted direction changes. */
 class CompanionMotion(
     private val selector: CompanionIntentSelector = CompanionIntentSelector(),
-    val turnDurationSeconds: Float = TURN_SECONDS,
-    private val turnCommitSeconds: Float = turnDurationSeconds / 2f,
+    turnDurationSeconds: Float = TURN_SECONDS,
+    turnCommitSeconds: Float = turnDurationSeconds / 2f,
     private val gingerPostures: Boolean = false,
     private val gingerRestArtwork: Boolean = false,
 ) {
+    var turnDurationSeconds: Float = turnDurationSeconds
+        private set
+    private var turnCommitSeconds: Float = turnCommitSeconds
+
+    /** Preserve progress on each side of the facing change when swapping turn artwork. */
+    internal fun retimeTurn(duration: Float, commit: Float) {
+        if (duration == turnDurationSeconds && commit == turnCommitSeconds) return
+        if (isTurning) {
+            turnElapsed = if (turnElapsed < turnCommitSeconds) {
+                turnElapsed * commit / turnCommitSeconds
+            } else {
+                val span = turnDurationSeconds - turnCommitSeconds
+                val progress = if (span > 0f) (turnElapsed - turnCommitSeconds) / span else 1f
+                commit + progress * (duration - commit)
+            }
+        }
+        turnDurationSeconds = duration
+        turnCommitSeconds = commit
+    }
+
     var context: CompanionIntentContext = CompanionIntentContext()
     private var destinationX: Float = 500f
     private var destinationY: Float = 650f

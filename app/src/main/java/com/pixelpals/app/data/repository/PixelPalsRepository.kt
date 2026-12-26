@@ -189,7 +189,7 @@ class PixelPalsRepository(
             check(isCosmeticOwned(look.product))
             check(prepareLook(look))
         }
-        withContext(Dispatchers.IO) { look.saveSelection(enabled) }
+        withContext(Dispatchers.IO) { look.saveSelection(appContext, enabled) }
     }
 
     private suspend fun purchaseProduct(productId: String, type: String, price: Int): CoinSpendResult {

@@ -1,0 +1,30 @@
+<resources>
+    <string name="gardener_title">Taro Jardinero</string>
+    <string name="gardener_description">Sombrero de paja con flores, peto vaquero y pañuelo amarillo.</string>
+    <string name="gardener_look">Jardinero</string>
+    <string name="gardener_both">Una sola compra para Taro bebé y adulto.</string>
+    <string name="gardener_shell">Caparazón</string>
+    <string name="gardener_pinwheel">Molinillo</string>
+    <string name="ninja_title">Moki Ninja de Bambú</string>
+    <string name="ninja_description">Túnica con bambú bordado, bufanda roja y emblema dorado en la frente.</string>
+    <string name="ninja_look">Ninja de Bambú</string>
+    <string name="ninja_both">Una sola compra para Moki bebé y adulto.</string>
+    <string name="ninja_hunt">Caza</string>
+    <string name="ninja_camouflage">Camuflaje</string>
+    <string name="astral_title">Lumi Guardián Astral</string>
+    <string name="astral_description">Capa de constelaciones, broche turquesa y una luna dorada entre las orejas.</string>
+    <string name="astral_look">Guardián Astral</string>
+    <string name="astral_both">Una sola compra para Lumi bebé y adulto.</string>
+    <string name="astral_magic">Magia</string>
+    <string name="coquette_title">Ginger Coquette</string>
+    <string name="coquette_description">Vestido rosa con margarita bordada, lazo de satén y corazón dorado.</string>
+    <string name="coquette_look">Coquette</string>
+    <string name="coquette_both">Una sola compra para Ginger bebé y adulta.</string>
+    <string name="coquette_sit">Sentada</string>
+    <string name="coquette_adult">Adulta</string>
+    <string name="explorer_title">Corgi Explorador</string>
+    <string name="explorer_description">Gafas redondas y chaleco de aventura para bebé y adulto.</string>
+    <string name="explorer_look">Explorador</string>
+    <string name="explorer_turn">Giro</string>
+    <string name="explorer_both">Una sola compra para Corgi bebé y adulto.</string>
+</resources>

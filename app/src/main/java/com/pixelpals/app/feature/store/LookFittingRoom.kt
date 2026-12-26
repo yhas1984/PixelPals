@@ -1,5 +1,8 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+import com.pixelpals.app.feature.home.HomeLocomotion
+import com.pixelpals.app.feature.home.HomeSpriteFrames
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -40,7 +43,9 @@ internal class LookFittingRoom(
     private val openCoins: () -> Unit,
 ) : ScrollView(context) {
     private val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-    private val stageView = FittingModel(context, look)
+    private val stageView: LookModel = if (look.selection != null) FrameFittingModel(context, look)
+        else FittingModel(context, look)
+    private val frames = mutableMapOf<Boolean, HomeSpriteFrames>()
     private var stage = initialStage
     private var dressed = true
     private var request: Job? = null
@@ -105,11 +110,13 @@ internal class LookFittingRoom(
         column.setBackgroundColor(context.getColor(R.color.surface_elevated))
         label(look.title, 21f).paint.isFakeBoldText = true
         label(look.coverage, 14f, R.color.text_secondary)
-        age = options(R.string.growth_stage_baby, R.string.growth_stage_adult) {
+        val adult = if (look == PetLook.COQUETTE) R.string.coquette_adult else R.string.growth_stage_adult
+        age = options(R.string.growth_stage_baby, adult) {
             if (stage.ordinal == it && !failed) return@options
             if (stage.ordinal != it) {
                 comparison.clear()
-                stageView.show(null, stage)
+                frames.clear()
+                stageView.clear(stage)
             }
             stage = PetStage.entries[it]
             load()
@@ -125,11 +132,25 @@ internal class LookFittingRoom(
                 R.string.sailor_fly, R.string.sailor_swim)
             PetLook.ILLUSIONIST -> intArrayOf(R.string.illusionist_hover, R.string.illusionist_heart,
                 R.string.illusionist_magic, R.string.illusionist_sleep)
+            PetLook.EXPLORER, PetLook.NINJA, PetLook.GARDENER ->
+                intArrayOf(R.string.explorer_stand, R.string.explorer_walk, R.string.explorer_turn)
+            PetLook.COQUETTE -> intArrayOf(R.string.coquette_sit, R.string.explorer_walk, R.string.explorer_turn)
+            PetLook.ASTRAL -> intArrayOf(R.string.explorer_stand, R.string.explorer_walk, R.string.explorer_turn, R.string.astral_magic)
+            else -> OutfitFitting.labels(look)
         }
-        poses = options(*labels) {
+        val basic = options(*labels) {
             stageView.pose = it
             updateOptions()
         }
+        val extra = when (look) {
+            PetLook.GARDENER -> intArrayOf(R.string.gardener_shell, R.string.gardener_pinwheel)
+            PetLook.NINJA -> intArrayOf(R.string.ninja_hunt, R.string.ninja_camouflage)
+            else -> null
+        }
+        poses = if (extra != null) basic + options(*extra) {
+            stageView.pose = basic.size + it
+            updateOptions()
+        } else basic
         label(R.string.explorer_hint, 13f, R.color.text_secondary)
         status = label(0, 14f, R.color.brand_primary)
         price = label(0, 14f, R.color.price_text)
@@ -160,24 +181,34 @@ internal class LookFittingRoom(
         confirming = false
         ready = false
         failed = false
-        stageView.show(null, stage)
+        stageView.clear(stage)
         updateOptions()
         render(state)
         val selected = dressed
         val age = stage
         request = scope.launch {
-            val art = comparison[selected] ?: try {
-                withContext(Dispatchers.IO) {
-                    loadFittingSheet(context, look, age, selected)
-                }?.also { comparison[selected] = it }
+            ready = try {
+                when (val view = stageView) {
+                    is FrameFittingModel -> {
+                        val art = frames[selected] ?: HomeLocomotion.fittingFrames(context, look.pet, age, selected)
+                            ?.also { frames[selected] = it }
+                        view.show(art, age, selected)
+                        art != null
+                    }
+                    is FittingModel -> {
+                        val art = comparison[selected] ?: withContext(Dispatchers.IO) {
+                            loadFittingSheet(context, look, age, selected)
+                        }?.also { comparison[selected] = it }
+                        view.show(art, age, selected)
+                        art != null
+                    }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                null
+                false
             }
-            ready = art != null
             failed = !ready
-            stageView.show(art, age, selected)
             render(state)
         }
     }
@@ -245,7 +276,8 @@ internal class LookFittingRoom(
         confirming = false
         request?.cancel()
         comparison.clear()
-        stageView.show(null, stage)
+        frames.clear()
+        stageView.clear(stage)
     }
 }
 
@@ -259,10 +291,18 @@ internal fun loadFittingSheet(context: Context, look: PetLook, age: PetStage, dr
             val folder: String = PetStageVisuals.assetFolder(look.pet, age)
             PetMotionAtlas.decode(context.assets, folder + "/patito_motion_v2.png")
         }
+        else -> OutfitFitting.load(context, look, age, dressed)
     }
 }
 
-internal class FittingModel(context: Context, look: PetLook = PetLook.SAILOR) : View(context) {
+internal sealed class LookModel(context: Context) : View(context) {
+    abstract var pose: Int
+    abstract fun clear(age: PetStage)
+}
+
+internal class FittingModel(context: Context, look: PetLook = PetLook.SAILOR) : LookModel(context) {
+    override fun clear(age: PetStage): Unit = show(null, age)
+    private val outfit = AtlasOutfit.forPet(look.pet)?.let { OutfitFitting(it) }
     private val bloop: BloopFitting? = if (look == PetLook.ILLUSIONIST) BloopFitting() else null
     private var dressed: Boolean = true
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -278,7 +318,7 @@ internal class FittingModel(context: Context, look: PetLook = PetLook.SAILOR) : 
             last = 0
             invalidate()
         }
-    var pose = 0
+    override var pose = 0
         set(value) {
             field = value
             elapsed = 0
@@ -289,6 +329,8 @@ internal class FittingModel(context: Context, look: PetLook = PetLook.SAILOR) : 
     init {
         background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             if (bloop != null) intArrayOf(0xff7466ab.toInt(), 0xffc7c0eb.toInt())
+            else if (look == PetLook.MESSENGER || look == PetLook.AVIATOR)
+                intArrayOf(0xff99b4dd.toInt(), 0xffe6ebff.toInt())
             else intArrayOf(0xfffcf5dd.toInt(), 0xfff0dfc3.toInt())).apply {
             cornerRadius = 16f * resources.displayMetrics.density
         }
@@ -318,12 +360,17 @@ internal class FittingModel(context: Context, look: PetLook = PetLook.SAILOR) : 
     override fun onDraw(canvas: Canvas): Unit {
         super.onDraw(canvas)
         val model: Bitmap = art ?: return
-        val moving: Boolean = running && animated && (pose != 0 || bloop != null) && isShown && hasWindowFocus()
+        val moving: Boolean = running && animated && (pose != 0 || bloop != null || outfit != null) && isShown && hasWindowFocus()
         val now: Long = SystemClock.uptimeMillis()
         if (moving && last != 0L) elapsed += (now - last).coerceIn(0L, 80L)
         last = if (moving) now else 0
         if (bloop != null) {
             bloop.draw(canvas, model, stage, dressed, pose, if (animated) elapsed else null, width, height)
+            if (moving) postInvalidateDelayed(40)
+            return
+        }
+        if (outfit != null) {
+            outfit.draw(canvas, model, stage, pose, if (animated) elapsed else null, width, height)
             if (moving) postInvalidateDelayed(40)
             return
         }

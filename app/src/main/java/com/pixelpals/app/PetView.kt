@@ -1,6 +1,5 @@
 package com.pixelpals.app
 
-import com.pixelpals.app.core.visuals.BloopIllusionist
 import com.pixelpals.app.core.motion.PetArtworkScale
 import android.annotation.SuppressLint
 import android.content.Context
@@ -160,6 +159,7 @@ class PetView(
         if (routine != null) discovery?.select(home?.takeIf { it.petId == petType.name.lowercase() }?.desktopObject, routine)
         companionTraits = personality.movement(CompanionTraits.derive(petType, home, petStatus.bond))
     }
+    internal val isMotionReduced: Boolean get() = companionPreferences.reducedMotion
     private val companionPreferences = com.pixelpals.app.feature.home.CompanionPreferences(context)
     internal val responses: CompanionResponses? = if (reactions == null) null else companionPreferences.responses(petType)
     internal val routine = if (CompanionBond.supports(petType)) DailyRoutine(petType, petStage) {
@@ -1346,7 +1346,7 @@ class PetView(
         equippedCosmetic = equippedId?.let { id ->
             com.pixelpals.app.data.catalog.CosmeticCatalog.findById(context, id)
         }
-        if ((com.pixelpals.app.core.visuals.PatitoSailor.selected(petType) || BloopIllusionist.selected(petType)) &&
+        if (com.pixelpals.app.core.visuals.PetLook.selected(petType) &&
             equippedCosmetic?.effect !is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect) {
             equippedCosmetic = null
         }

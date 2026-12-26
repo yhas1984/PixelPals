@@ -17,6 +17,31 @@ class ExtraFiltersTest {
     )
     private val state = StoreUiState(cosmetics = catalog, balance = 40, ownedCosmeticIds = setOf("p1"))
 
+    @Test fun eachLookBelongsToBothAgesAndRespectsEachCollection() {
+        assertEquals(12, PetLook.entries.size)
+        assertEquals(PetType.entries.toSet(), PetLook.entries.map { it.pet }.toSet())
+        assertEquals(200, PetLook.EXPLORER.price)
+        assertEquals(200, PetLook.COQUETTE.price)
+        val filter = ExtraFilters(ExtraType.LOOK, ExtraCollection.AFFORDABLE)
+        for (look in PetLook.entries) for (stage in PetStage.entries) {
+            val selected = state.copy(selectedPet = look.pet, isInitialLoading = false, balance = look.price)
+            assertTrue(filter.rows(selected.copy(balance = look.price - 1), stage).isEmpty())
+            val row = filter.rows(selected, stage).last() as CosmeticCatalogRow.Look
+            assertEquals(look.product, row.stableId)
+            assertEquals(stage, row.stage)
+            assertEquals(CosmeticAction.BUY, row.action)
+            val owned = selected.copy(lookOwned = true)
+            assertTrue(filter.rows(owned, stage).isEmpty())
+            val wardrobe = filter.copy(collection = ExtraCollection.OWNED)
+            assertEquals(CosmeticAction.EQUIP, (wardrobe.rows(owned, stage).last() as CosmeticCatalogRow.Look).action)
+            val equipped = owned.copy(lookEquipped = true, equippedCosmeticId = "a")
+            assertEquals(CosmeticAction.EQUIPPED, (wardrobe.rows(equipped, stage).last() as CosmeticCatalogRow.Look).action)
+            val items = ExtraFilters().rows(equipped, stage).filterIsInstance<CosmeticCatalogRow.Item>()
+            assertTrue(items.single { it.cosmetic.id == "a" }.pausedByLook)
+            assertFalse(items.single { it.cosmetic.id == "c" }.pausedByLook)
+        }
+    }
+
     @Test fun illusionistHasOneProductForBothAgesAndItsOwnWardrobe() {
         val filter = ExtraFilters(ExtraType.LOOK, ExtraCollection.AFFORDABLE)
         val bloop = state.copy(selectedPet = PetType.BLOOP, balance = 250, isInitialLoading = false)
@@ -55,5 +80,29 @@ class ExtraFiltersTest {
         assertEquals(CosmeticAction.EQUIPPED, item.action)
         assertEquals(PetStage.BABY, item.stage)
         assertEquals(listOf("header_TINT", "a"), rows.map { it.stableId })
+    }
+
+    @Test fun remainingOutfitsHaveIndependentEntitlementsAndOnePriceAcrossStages() {
+        val filter = ExtraFilters(ExtraType.LOOK, ExtraCollection.AFFORDABLE)
+        val products = mapOf(
+            PetType.ANGEL to "look_angel_mensajero",
+            PetType.DIABLILLO to "look_diablillo_pirata",
+            PetType.YUKI to "look_yuki_aviador",
+            PetType.MENTA to "look_menta_princesa",
+            PetType.TELA to "look_tela_costurera",
+        )
+        assertEquals(PetLook.entries.size, PetLook.entries.distinctBy { it.product }.size)
+        for ((pet, product) in products) for (stage in PetStage.entries) {
+            val selected = state.copy(selectedPet = pet, balance = 250, isInitialLoading = false)
+            assertEquals(250, PetLook.forPet(pet)?.price)
+            assertTrue(filter.rows(selected.copy(balance = 249), stage).isEmpty())
+            val item = filter.rows(selected, stage).filterIsInstance<CosmeticCatalogRow.Look>().single()
+            assertEquals(product, item.stableId)
+            assertEquals(stage, item.stage)
+            val wardrobe = filter.copy(collection = ExtraCollection.OWNED)
+            val owned = selected.copy(balance = 0, lookOwned = true)
+            assertEquals(CosmeticAction.EQUIP, (wardrobe.rows(owned, stage).last() as CosmeticCatalogRow.Look).action)
+            assertTrue(filter.rows(owned, stage).isEmpty())
+        }
     }
 }

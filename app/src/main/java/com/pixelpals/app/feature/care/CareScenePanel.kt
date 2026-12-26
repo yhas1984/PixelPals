@@ -1,6 +1,6 @@
 package com.pixelpals.app.feature.care
 
-import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.core.visuals.PetLook
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
@@ -18,7 +18,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.pixelpals.app.R
-import com.pixelpals.app.core.visuals.PatitoSailor
 import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.feature.home.CompanionGreetings
 import com.pixelpals.app.feature.home.CompanionBond
@@ -170,7 +169,7 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
 
     private fun connect(): Unit {
         // Home binds while GONE. resumePresentation connects after the panel becomes visible.
-        if (visibility != VISIBLE && (PatitoSailor.selected(model?.pet) || BloopIllusionist.selected(model?.pet))) return
+        if (visibility != VISIBLE && PetLook.selected(model?.pet)) return
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         loadPack()

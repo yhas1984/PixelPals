@@ -154,7 +154,7 @@ class CorgiDesktopCare(
         fetchPlan = null
         fetchPose = null
         onFetchFrame(null)
-        pack?.bitmap?.recycle()
+        pack?.takeUnless { it.shared }?.bitmap?.recycle()
         pack = null
         renderer.preview3d = null
         requestId = null

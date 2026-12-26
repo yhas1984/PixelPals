@@ -1,0 +1,37 @@
+<resources>
+    <string name="messenger_title">Ángel Mensajero Celestial</string>
+    <string name="messenger_look">Mensajero</string>
+    <string name="messenger_description">Chaqueta azul con bordados dorados y cartera de correo celestial.</string>
+    <string name="messenger_both">Una sola compra para Ángel bebé y adulto.</string>
+    <string name="pirate_title">Diablillo Pirata de Brasas</string>
+    <string name="pirate_look">Pirata</string>
+    <string name="pirate_description">Traje de capitán con detalles dorados y botas de cuero.</string>
+    <string name="pirate_both">Una sola compra para Diablillo bebé y adulto.</string>
+    <string name="aviator_title">Yuki Aviador Polar</string>
+    <string name="aviator_look">Aviador</string>
+    <string name="aviator_description">Gorro de aviador con gafas de latón y bufanda turquesa.</string>
+    <string name="aviator_both">Una sola compra para Yuki bebé y adulto.</string>
+    <string name="princess_title">Menta Princesa del Rocío</string>
+    <string name="princess_look">Princesa</string>
+    <string name="princess_description">Corona de flores rosadas y un colgante de rocío.</string>
+    <string name="princess_both">Una sola compra para Menta bebé y adulta.</string>
+    <string name="seamstress_title">Tela Costurera</string>
+    <string name="seamstress_look">Costurera</string>
+    <string name="seamstress_description">Lazo turquesa con un botón dorado y cuello de encaje.</string>
+    <string name="seamstress_both">Una sola compra para Tela bebé y adulta.</string>
+    <string name="outfit_hover">Flotar</string>
+    <string name="outfit_grace">Carta</string>
+    <string name="outfit_fire">Fuego</string>
+    <string name="outfit_leap">Saltar</string>
+    <string name="outfit_melt">Derretir</string>
+    <string name="outfit_glide">Deslizar</string>
+    <string name="outfit_climb">Trepar</string>
+    <string name="outfit_hang">Colgar</string>
+    <string name="outfit_smile">Alegría</string>
+    <string name="outfit_rest">Dormir</string>
+    <string name="outfit_prayer">Rezar</string>
+    <string name="outfit_idle">Calma</string>
+    <string name="outfit_flap">Volar</string>
+    <string name="outfit_right">Derecha</string>
+    <string name="outfit_left">Izquierda</string>
+</resources>

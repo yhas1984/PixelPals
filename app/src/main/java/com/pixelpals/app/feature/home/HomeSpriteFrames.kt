@@ -10,7 +10,9 @@ import android.graphics.RectF
 internal class HomeSpriteFrames(frames: List<Pair<Bitmap, Rect>>, private val anchor: android.graphics.PointF? = null,
     private val cellScale: Float? = null, private val frameScales: List<Float>? = null,
     private val frameMirrors: List<Boolean>? = null, referenceBounds: List<Rect>? = null,
-    private val frameGroundY: List<Float>? = null) {
+    private val frameGroundY: List<Float>? = null,
+    val mokiStrikeOffset: Float = 0f,
+    val magicOrbs: List<com.pixelpals.app.core.visuals.LumiOrb>? = null) {
     private data class Frame(val bitmap: Bitmap, val visible: Rect, val cell: Rect)
     private val frames: List<Frame> = frames.mapIndexed { index, (bitmap, cell) ->
         frameGroundY?.get(index)?.let { ground ->

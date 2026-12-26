@@ -41,7 +41,7 @@ class GingerBehavior(
     override val resourceIds: List<Int> = emptyList()
 
     private val hasPostureArtwork: Boolean get() = spriteFrameRects.size == POSTURE_FRAME_COUNT || spriteFrameRects.size == REST_FRAME_COUNT || spriteFrameRects.size == TURN_FRAME_COUNT
-    private val hasRestArtwork: Boolean get() = spriteFrameRects.size == REST_FRAME_COUNT || spriteFrameRects.size == TURN_FRAME_COUNT
+    private val hasRestArtwork: Boolean get() = bridge.petStage == PetStage.ADULT && (spriteFrameRects.size == REST_FRAME_COUNT || spriteFrameRects.size == TURN_FRAME_COUNT)
     private val hasTurnArtwork: Boolean get() = spriteFrameRects.size == TURN_FRAME_COUNT
     override fun getFrameCameraScale(index: Int): Float = if (hasPostureArtwork) GingerArtworkScale.frame(index) else 1f
     override val frameGround: Float get() = if (hasPostureArtwork) GingerArtworkScale.GROUND else .5f
@@ -93,13 +93,6 @@ class GingerBehavior(
 
     init {
         val context = (bridge as? android.view.View)?.context
-        if (context != null) {
-            val stage: PetStage = bridge.petStage
-            val folder: String = PetStageVisuals.assetFolder(com.pixelpals.app.core.domain.PetType.GINGER, stage)
-            scope.launch {
-                idle = withContext(Dispatchers.IO) { GingerIdle.load(context, folder, stage) }
-            }
-        }
         val restAtlasAvailable: Boolean = try {
             context?.assets?.open(stagePath(REST_ATLAS_SPEC_PATH))?.use { true } ?: false
         } catch (_: Exception) {
@@ -111,7 +104,16 @@ class GingerBehavior(
         val motionAtlasAvailable: Boolean = try {
             context?.assets?.open(stagePath(MOTION_ATLAS_SPEC_PATH))?.use { true } ?: false
         } catch (_: Exception) { false }
-        loadSpriteSheetAssetAsync(when { turnAtlasAvailable -> TURN_ATLAS_SPEC_PATH; restAtlasAvailable -> REST_ATLAS_SPEC_PATH; motionAtlasAvailable -> MOTION_ATLAS_SPEC_PATH; else -> ATLAS_SPEC_PATH })
+        loadSpriteSheetAssetAsync(when { turnAtlasAvailable -> TURN_ATLAS_SPEC_PATH; restAtlasAvailable -> REST_ATLAS_SPEC_PATH; motionAtlasAvailable -> MOTION_ATLAS_SPEC_PATH; else -> ATLAS_SPEC_PATH }) {
+            val stage = bridge.petStage
+            idle = coquetteArt?.createIdle(stage)
+            if (idle == null && context != null) {
+                val folder = PetStageVisuals.assetFolder(com.pixelpals.app.core.domain.PetType.GINGER, stage)
+                scope.launch {
+                    idle = withContext(Dispatchers.IO) { GingerIdle.load(context, folder, stage) }
+                }
+            }
+        }
     }
 
     private fun stagePath(path: String): String {
@@ -618,7 +620,7 @@ class GingerBehavior(
         val frame = if (hasTurnArtwork) pose.frame else FRAME_STAND
         val effectiveFacing = if (pose.mirrored) -postureInitialFacing else postureInitialFacing
         bridge.currentFrame = frame
-        bridge.animScaleX = facingScaleFor(effectiveFacing)
+        bridge.animScaleX = if (coquetteArt != null && frame == 23) 1f else facingScaleFor(effectiveFacing)
         bridge.animScaleY = 1f
         bridge.animOffsetX = 0f
         bridge.animOffsetY = 0f
