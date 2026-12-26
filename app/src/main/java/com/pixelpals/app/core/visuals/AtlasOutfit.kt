@@ -9,7 +9,6 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.feature.care.CarePoseSpec
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
-import java.lang.ref.WeakReference
 import org.json.JSONObject
 
 /** Full replacements keep the species' clip indices, camera, care contacts and timing. */
@@ -22,7 +21,7 @@ internal enum class AtlasOutfit(val pet: PetType, private val key: String, priva
 
     private val root: String = "looks/$key/"
     @Volatile private var valid: Boolean? = null
-    private val sheets: MutableMap<PetStage, WeakReference<Bitmap>> = mutableMapOf()
+    private val sheets = MotionSheetCache()
 
     override fun equipped(): Boolean = preferences?.getBoolean(key, false) == true
 
@@ -76,14 +75,11 @@ internal enum class AtlasOutfit(val pet: PetType, private val key: String, priva
         require(opts.outWidth == width && opts.outHeight == height)
     }
 
-    // The fitting room, home and overlay can overlap. No host may recycle the shared sheet.
-    @Synchronized
-    fun motion(assets: AssetManager, stage: PetStage): Bitmap {
-        sheets[stage]?.get()?.takeUnless { it.isRecycled }?.let { return it }
-        val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(assets, folder(stage) + "/motion.webp"))
-        check(bitmap.hasAlpha())
-        sheets[stage] = WeakReference(bitmap)
-        return bitmap
+    fun motion(assets: AssetManager, stage: PetStage, owner: MotionSheetCache.Use? = null): Bitmap {
+        val path = folder(stage) + "/motion.webp"
+        return sheets.obtain(path, owner) {
+            requireNotNull(PetMotionAtlas.decode(assets, path)).also { check(it.hasAlpha()) }
+        }
     }
 
     override fun portrait(assets: AssetManager, stage: PetStage): Bitmap =

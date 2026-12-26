@@ -824,6 +824,8 @@ open class LivingHomeFragment : Fragment() {
 
     private fun loadScene(pet: PetType): Unit {
         loadJob?.cancel()
+        // The portrait borrows the current frame. Drop it before loadPet can retire the atlas.
+        identity?.identityFrame = null
         scene?.beginLoad()
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
             try {

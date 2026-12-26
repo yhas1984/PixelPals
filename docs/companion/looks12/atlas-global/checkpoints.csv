@@ -1,0 +1,9 @@
+session,round,pss_kib,native_kib,graphics_kib,java_used_kib,old_home,old_desktop,previous_motion_kib
+before,1,149947,42241,2012,5794,0,0,0
+before,2,150699,41835,1880,5822,0,0,0
+before,3,153021,43896,1868,5854,0,0,0
+before,4,156001,47212,1992,5826,0,0,0
+after,1,149991,41589,1460,5802,0,0,0
+after,2,155674,46623,2024,5826,0,0,0
+after,3,153693,44564,1548,5870,0,0,0
+after,4,153424,43980,1592,5858,0,0,0

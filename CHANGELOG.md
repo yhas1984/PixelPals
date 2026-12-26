@@ -2,6 +2,22 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.28] — 2026-12-26
+
+Estabilidad, memoria y cadencia de las animaciones.
+
+### Added
+- **Recuperación del escritorio:** `DesktopRecovery` comprueba el historial de salidas de Android (Android 11+) y solo restaura la mascota tras un cierre por falta de memoria si el PID, la sesión, el permiso y la activación coinciden. Ocultar manualmente o desactivar cancela la recuperación; no hay arranque automático ni bucles de reinicio.
+- **Gestión de memoria:** `PixelPalsApplication` libera cachés gráficas prescindibles ante avisos de memoria baja; `MotionSheetCache` comparte las hojas de movimiento entre Inicio, escritorio y probador; se optimizó el uso de imágenes en Ginger y Lumi.
+- **Cadencia de dibujo:** `DisplayFrameClock` y `FrameCadence` coordinan las actualizaciones con el refresco de Android (hasta 60 fps en interacción, 30 en movimiento suave, 12 en pausas y 10 en sueño programado), sin dobles dibujos en pantallas rápidas y con respuesta inmediata a toques y cuidados. `PetFramePacingPolicy` incluye el ajuste específico de Tela.
+- **Ajustes de ventana del escritorio:** los desplazamientos autónomos pequeños se dibujan dentro del margen transparente, evitando mover la ventana de Android en cada paso; los toques, cuidados y efectos incompatibles recobran la alineación normal.
+
+### Fixed
+- **Lint:** el retrato de `HomeIdentity` ahora extiende `AppCompatImageView`, corrigiendo el único error de `lintDebug`/`lintRelease` que dejaba el CI en rojo.
+
+### Verificación
+- 751 tests JVM debug y 740 release, sin fallos. `lintDebug` y `lintRelease` en verde; `assembleDebug` y `assembleDebugAndroidTest` correctos. La documentación registra 37 métodos instrumentados aprobados en el OnePlus y 13 en un emulador Android 13 (pruebas dirigidas), 214 métodos en la ronda de estabilidad, además de las mediciones de CPU (hasta −19,4 % en Inicio y −7,5 % en escritorio) y memoria. No se ejecutó la batería instrumentada completa.
+
 ## [2.7.27] — 2026-12-26
 
 Los doce conjuntos de las mascotas ya están disponibles.

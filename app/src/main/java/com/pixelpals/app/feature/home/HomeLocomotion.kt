@@ -4,6 +4,7 @@ import com.pixelpals.app.core.visuals.AtlasOutfit
 import com.pixelpals.app.core.visuals.BloopIllusionist
 import com.pixelpals.app.core.visuals.BloopSheet
 
+import com.pixelpals.app.core.visuals.MotionSheetCache
 import com.pixelpals.app.core.visuals.PatitoSailor
 import com.pixelpals.app.core.visuals.TaroGardener
 import com.pixelpals.app.core.visuals.GardenerArt
@@ -81,6 +82,8 @@ class HomeLocomotion private constructor(
     referenceBounds: List<Rect>? = null,
 ) {
     internal val identityFrame: Pair<Bitmap, Rect>? = if (illusionist || outfitSheet != null) frames.first() else null
+
+    internal fun releasePrivateRest() { restArtwork?.releasePrivateImage() }
     internal val illusionSheet: Bitmap? = if (illusionist) frames.first().first else null
     private val sprites: HomeSpriteFrames = HomeSpriteFrames(frames, anchor, cellScale, frameScales, frameMirrors, referenceBounds)
     internal val desktopSizeAdjustment: Float get() = desktopCellScale?.let(sprites::targetSizeAdjustment) ?: 1f
@@ -638,12 +641,13 @@ class HomeLocomotion private constructor(
             }
         }
 
-        suspend fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet),
+        internal suspend fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet),
                          explorerEnabled: Boolean = CorgiExplorer.equipped(pet),
                          coquetteEnabled: Boolean = GingerCoquette.equipped(pet),
                          astralEnabled: Boolean = LumiAstral.equipped(pet),
                          ninjaEnabled: Boolean = MokiNinja.equipped(pet),
-                         gardenerEnabled: Boolean = TaroGardener.equipped(pet)): HomeLocomotion = withContext(Dispatchers.IO) {
+                         gardenerEnabled: Boolean = TaroGardener.equipped(pet),
+                         motionUse: MotionSheetCache.Use? = null): HomeLocomotion = withContext(Dispatchers.IO) {
             val sailor: Boolean = PatitoSailor.use(context.assets, pet)
             val outfit = AtlasOutfit.resolve(context.assets, pet)
             val folder: String = when {
@@ -672,7 +676,7 @@ class HomeLocomotion private constructor(
             val path: String = "$folder/$filename"
             val json: JSONObject = context.assets.open(path).bufferedReader().use { JSONObject(it.readText()) }
             val base = PetAtlasSpec.fromJson(json)
-            val astral = if (pet == PetType.LUMI && astralEnabled) LumiAstral.load(context.assets, stage) else null
+            val astral = if (pet == PetType.LUMI && astralEnabled) LumiAstral.load(context.assets, stage, motionUse) else null
             val spec = astral?.runtimeSpec(base) ?: base
             val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
             // Avoid enlarging 128px decodes of small cells on the adult home camera.
@@ -680,16 +684,16 @@ class HomeLocomotion private constructor(
                 PetType.CORGI, PetType.PATITO, PetType.YUKI, PetType.MENTA -> 1
                 else -> 2
             }
-            val look: ExplorerArt? = PetStageVisuals.explorer(context.assets, pet, stage, explorerEnabled)
-            val dress: CoquetteArt? = if (pet == PetType.GINGER && coquetteEnabled) GingerCoquette.load(context.assets, stage) else null
-            val ninja = if (pet == PetType.MOKI && ninjaEnabled) MokiNinja.load(context.assets, stage) else null
-            val extra = ninja?.let { MokiNinja.home(context.assets, stage) }
-            val gardener = if (pet == PetType.TARO && gardenerEnabled) TaroGardener.load(context.assets, stage) else null
-            val turns = gardener?.let { TaroGardener.home(context.assets, stage) }
+            val look: ExplorerArt? = PetStageVisuals.explorer(context.assets, pet, stage, explorerEnabled, motionUse)
+            val dress: CoquetteArt? = if (pet == PetType.GINGER && coquetteEnabled) GingerCoquette.load(context.assets, stage, motionUse) else null
+            val ninja = if (pet == PetType.MOKI && ninjaEnabled) MokiNinja.load(context.assets, stage, motionUse) else null
+            val extra = ninja?.let { MokiNinja.home(context.assets, stage, motionUse) }
+            val gardener = if (pet == PetType.TARO && gardenerEnabled) TaroGardener.load(context.assets, stage, motionUse) else null
+            val turns = gardener?.let { TaroGardener.home(context.assets, stage, motionUse) }
             val bitmap: Bitmap = (if (turns != null) gardener.motion.first() else null) ?: (if (extra != null) ninja.motion.first() else null) ?: astral?.motion?.first() ?: dress?.motion?.first() ?: look?.motion?.first() ?:
-                if (outfit != null) outfit.motion(context.assets, stage)
-                else if (BloopSheet.owns(atlasPath)) BloopSheet.motion(context.assets, atlasPath)
-                else if (sailor) PatitoSailor.motion(context.assets, atlasPath)
+                if (outfit != null) outfit.motion(context.assets, stage, motionUse)
+                else if (BloopSheet.owns(atlasPath)) BloopSheet.motion(context.assets, atlasPath, motionUse)
+                else if (sailor) PatitoSailor.motion(context.assets, atlasPath, motionUse)
                 else requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath, sample))
             val width: Int = if (look == null) bitmap.width / spec.columns else spec.frameWidth
             val height: Int = if (look == null) bitmap.height / spec.rows else spec.frameHeight

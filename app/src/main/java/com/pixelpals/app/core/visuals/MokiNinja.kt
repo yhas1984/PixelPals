@@ -44,6 +44,7 @@ internal data class NinjaCare(val sheet: Bitmap, val frames: List<Int>, val anch
 
 /** Wardrobe state is independent of the retired debug-only fitting switch. */
 internal object MokiNinja {
+    private val frames = MotionSheetCache.Cells()
     private const val PREFS = "pixelpals_wardrobe"
     private const val KEY = "moki_ninja_bambu"
     private val selected = MutableStateFlow(false)
@@ -89,16 +90,22 @@ internal object MokiNinja {
     fun strikeOffset(assets: AssetManager, stage: PetStage): Float? = read(assets) { it.strikeOffset(stage) }
 
     fun preview(assets: AssetManager, stage: PetStage): List<Bitmap>? = read(assets) { pack ->
-        previewFrames.map { pack.image(stage, "M$it") } + (1..3).map { pack.image(stage, "G$it") }
+        frames.read(stage, null, { it }) {
+            previewFrames.map { pack.image(stage, "M$it") } + (1..3).map { pack.image(stage, "G$it") }
+        }
     }
 
-    fun load(assets: AssetManager, stage: PetStage): NinjaArt? = read(assets) { pack ->
-        cache[stage]?.get() ?: pack.motion(stage).also { cache[stage] = WeakReference(it) }
+    fun load(assets: AssetManager, stage: PetStage, owner: MotionSheetCache.Use? = null): NinjaArt? = read(assets) { pack ->
+        frames.read(stage, owner, { it.motion }) {
+            cache[stage]?.get()?.takeUnless { it.motion.any(Bitmap::isRecycled) } ?: pack.motion(stage).also { cache[stage] = WeakReference(it) }
+        }
     }
 
-    fun home(assets: AssetManager, stage: PetStage): List<Bitmap>? = read(assets) { pack ->
-        homeCache[stage]?.get() ?: ((1..3).map { pack.image(stage, "G$it") } +
-            (16..19).map { pack.image(stage, "C$it") }).also { homeCache[stage] = WeakReference(it) }
+    fun home(assets: AssetManager, stage: PetStage, owner: MotionSheetCache.Use? = null): List<Bitmap>? = read(assets) { pack ->
+        frames.read(stage, owner, { it }) {
+            homeCache[stage]?.get()?.takeUnless { it.any(Bitmap::isRecycled) } ?: ((1..3).map { pack.image(stage, "G$it") } +
+                (16..19).map { pack.image(stage, "C$it") }).also { homeCache[stage] = WeakReference(it) }
+        }
     }
 
     fun care(assets: AssetManager, stage: PetStage, action: CareSceneAction?, anchors: List<CarePoseAnchors>): NinjaCare? =
@@ -172,7 +179,7 @@ private class NinjaReader(private val assets: AssetManager) {
 
     fun image(stage: PetStage, key: String, side: Int = NinjaArt.SIDE): Bitmap {
         val path = file(stage, key)
-        cells[path]?.get()?.let { return it }
+        cells[path]?.get()?.takeUnless(Bitmap::isRecycled)?.let { return it }
         return square(side).also {
             draw(Canvas(it), stage, key, 0f, 0f, side)
             cells[path] = WeakReference(it)

@@ -1,10 +1,7 @@
 package com.pixelpals.app
 
-import android.app.ActivityManager
-import android.app.ApplicationExitInfo
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
@@ -19,7 +16,6 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.pixelpals.app.core.ads.AppOpenAdController
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.review.ReviewCoordinator
-import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.databinding.ActivityRootBinding
 import com.pixelpals.app.feature.home.AdventuresFragment
 import com.pixelpals.app.feature.store.StoreFragment
@@ -76,10 +72,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         binding = ActivityRootBinding.inflate(layoutInflater)
         setContentView(binding.root)
         bottomNavigation = findViewById(R.id.bottomNavigation)
-        clearPetAfterTaskManagerStop()
-        // El proceso pudo arrancar de nuevo tras una muerte del servicio (LMK, OEM,
-        // reinicio): si el overlay no está corriendo, no dejamos `pet_enabled` huérfano.
-        PetService.reconcileEnabledState(this)
+        DesktopRecovery.onLaunch(this)
         applySystemBarInsets()
         navigationController = RootNavigationController(supportFragmentManager, R.id.rootContent)
         configureBottomNavigation()
@@ -209,17 +202,6 @@ class MainActivity : AppCompatActivity(), RootNavigator {
 
     private fun parseStoreSection(value: String?): StoreSection? {
         return StoreSection.entries.firstOrNull { it.name == value }
-    }
-
-    private fun clearPetAfterTaskManagerStop() {
-        val store = SelectedPetStore(this)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !store.isPetEnabled()) return
-        val enabledAt: Long = store.getPetEnabledAt() ?: return
-        val manager: ActivityManager = getSystemService(ActivityManager::class.java) ?: return
-        val lastExit = manager.getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull()
-        if (lastExit?.reason == ApplicationExitInfo.REASON_USER_REQUESTED && lastExit.timestamp >= enabledAt) {
-            store.setPetEnabled(false)
-        }
     }
 
     private fun configureEdgeToEdge() {

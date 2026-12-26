@@ -45,3 +45,25 @@ Pasaron las 59 pruebas JVM seleccionadas y los 17 recorridos instrumentados. La 
 Los máximos de cada columna pueden proceder de muestras diferentes. En las 20 comparaciones de la segunda pasada el tamaño de las imágenes de movimiento coincidió con la primera para la misma mascota, etapa y superficie.
 
 Se actualizó la instalación habitual de `com.pixelpals.app.debug` a `2.7.26-debug` (61) conservando la fecha de primera instalación y el permiso de superposición. Se comprobó que ya no quedaban los paquetes temporales. El APK instalado y el local tienen el mismo SHA-256 `c89e21fab183f1aa71dfcf0ca7848f6f34c4f9858eb3c996ef3cec65523b6e37`.
+
+## Seguimiento de memoria en Inicio y escritorio
+
+La [validación prolongada en el OnePlus](soak/README.md) cubrió las 48 combinaciones en siete vueltas completas repartidas entre tres procesos. El máximo consecutivo fue de tres vueltas. Los resultados incluyen las interrupciones del lanzador y los controles tras retirar las vistas.
+
+## Optimización de Ginger y Lumi
+
+La [comparativa de memoria y dibujo de la versión 2.7.27](peak/README.md) distingue entre los recursos de la escena, los máximos gráficos de Android y la memoria proporcional de todo el proceso. Se observaron máximos gráficos inferiores en las ocho combinaciones. En aquella medición subió el máximo de PSS de Lumi al empezar por Ginger.
+
+El [seguimiento empezando por Lumi](handoff/README.md) mide las herramientas de cuidados y las señales compartidas entre Inicio y la mascota de escritorio. Incluye ambos órdenes en el OnePlus, con y sin superposición. La corrección redujo los picos de PSS frente a la versión anterior en las dos etapas de ambas mascotas, tanto en Inicio como sobre el lanzador real. El contador gráfico mostró resultados mixtos.
+
+## Validación prolongada tras optimizar la memoria
+
+El [nuevo recorrido en el OnePlus](soak-optimized/README.md) completó las cuatro vueltas en un mismo proceso y reunió 768 muestras activas en las 48 combinaciones. El informe compara las tres primeras vueltas con la sesión histórica de igual duración y detalla la cuarta vuelta por separado.
+
+## CPU y cadencia de las animaciones
+
+La [validación en el OnePlus](pacing/README.md) compara los 12 looks en las dos etapas y superficies. Incluye dos recorridos de referencia y dos pruebas prolongadas, antes y después de ajustar las pausas de Tela.
+
+## Ajuste de los siete casos de escritorio
+
+La [comparación de movimiento controlado](desktop-seven/README.md) incluye las cuatro semillas por combinación, las pruebas de encuadre y arrastre y una vuelta final con los doce looks sin semillas.

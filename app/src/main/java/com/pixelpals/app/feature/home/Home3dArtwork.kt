@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
  */
 internal class Home3dArtwork(
     val backdrop: Bitmap?,
-    private val decor: Map<String, Bitmap>,
+    private var decor: Map<String, Bitmap>,
     private val starters: Map<String, Bitmap>,
     val signature: Bitmap?,
     val catTree: Bitmap? = null,
@@ -63,11 +63,23 @@ internal class Home3dArtwork(
         canvas.drawRect(roomBounds, twilight)
     }
 
-    suspend fun nightLayer(): Bitmap = withContext(Dispatchers.Default) {
-        val layer = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
-        drawRoom(Canvas(layer), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG), true)
-        layer.setHasAlpha(false)
-        layer
+    // Register on the scene thread before dispatch. Cancellation waits for the draw to finish.
+    private var nightReaders = 0
+    private var retired = false
+
+    suspend fun nightLayer(): Bitmap {
+        check(!retired)
+        nightReaders++
+        try {
+            return withContext(Dispatchers.Default) {
+                val layer = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
+                drawRoom(Canvas(layer), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG), true)
+                layer.setHasAlpha(false)
+                layer
+            }
+        } finally {
+            if (--nightReaders == 0 && retired) releaseBackground()
+        }
     }
 
     fun drawNightLayer(canvas: Canvas, layer: Bitmap, paint: Paint) {
@@ -82,6 +94,34 @@ internal class Home3dArtwork(
     }
     internal val decorSpriteCount: Int get() = decor.size
     internal val starterSpriteCount: Int get() = starters.size
+
+    private fun releaseBackground() {
+        backdrop?.recycle()
+        catTree?.recycle()
+    }
+
+    /** These decodes belong to this scene. The night compositor uses only the background and tree. */
+    internal fun releaseRoomImages() {
+        if (retired) return
+        retired = true
+        if (nightReaders == 0) releaseBackground()
+        signature?.recycle()
+        starters.values.forEach(Bitmap::recycle)
+        decor.values.forEach(Bitmap::recycle)
+    }
+
+    // Called on the scene thread. Publish once, only if the caller's job is still active.
+    suspend fun updateDecor(context: Context, ids: Set<String>) {
+        val previous = decor
+        val wanted = activeDecor(ids, starters)
+        if (previous.keys == wanted) return
+        val assets = context.applicationContext.assets
+        decor = withContext(Dispatchers.IO) {
+            wanted.mapNotNull { id ->
+                (previous[id] ?: decode(assets, "$ROOT/decor/$id.webp"))?.let { id to it }
+            }.toMap()
+        }
+    }
 
     companion object {
         // Cached with the room. Keep the warm centre readable under cooler edges.
@@ -98,29 +138,40 @@ internal class Home3dArtwork(
             "ceramic_bowl" to "bowl",
         )
 
-        private fun decode(assets: android.content.res.AssetManager, path: String, opaque: Boolean = false): Bitmap? = try {
+        // A newly placed toy must be playable immediately, before the next IO pass.
+        private fun activeDecor(ids: Set<String>, starters: Map<String, Bitmap>): Set<String> =
+            DecorationCatalog.all.filter { item ->
+                (item.id in ids || item.kind == DecorationKind.TOY || item.id in STARTER_FILES) &&
+                    STARTER_FILES[item.id]?.let { it in starters } != true
+            }.mapTo(mutableSetOf()) { it.id }
+
+        private fun decode(assets: android.content.res.AssetManager, path: String, opaque: Boolean = false,
+                           sample: Int = 1): Bitmap? = try {
             assets.open(path).use { stream ->
                 val options = BitmapFactory.Options().apply {
                     inScaled = false
+                    inSampleSize = sample
                     if (opaque) inPreferredConfig = Bitmap.Config.RGB_565
                 }
                 BitmapFactory.decodeStream(stream, null, options)
             }
         } catch (_: Exception) { null }
 
-        suspend fun load(context: Context, pet: PetType): Home3dArtwork = withContext(Dispatchers.IO) {
+        suspend fun load(context: Context, pet: PetType, ids: Set<String>? = null): Home3dArtwork = withContext(Dispatchers.IO) {
             val assets = context.applicationContext.assets
             val petId: String = pet.name.lowercase()
             val backdrop = decode(assets, ROOT + "/backdrops/" + petId + "_cozy.webp", opaque = true)
-            val decor = DecorationCatalog.all.mapNotNull { item ->
-                decode(assets, ROOT + "/decor/" + item.id + ".webp")?.let { item.id to it }
-            }.toMap()
             val starters = STARTER_LABELS.mapNotNull { label ->
                 decode(assets, ROOT + "/starters/" + petId + "_" + label + ".webp")?.let { label to it }
             }.toMap()
+            val wanted = ids?.let { activeDecor(it, starters) } ?: DecorationCatalog.all.map { it.id }
+            val decor = wanted.mapNotNull { id ->
+                decode(assets, "$ROOT/decor/$id.webp")?.let { id to it }
+            }.toMap()
             val signature = decode(assets, ROOT + "/starters/" + petId + "_signature.webp")
             val catTree = if (pet == PetType.GINGER) {
-                decode(assets, ROOT + "/objects/ginger_cat_tree.webp")
+                // 372 × 634 still exceeds the logical 267 × 455 drawing bounds.
+                decode(assets, ROOT + "/objects/ginger_cat_tree.webp", sample = 2)
             } else {
                 null
             }

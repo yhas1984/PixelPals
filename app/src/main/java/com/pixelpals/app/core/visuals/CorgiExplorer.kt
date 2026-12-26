@@ -21,6 +21,7 @@ internal class ExplorerArt(val motion: List<Bitmap>, val rest: Bitmap, val portr
 
 /** The fitting room uses explicit artwork and never writes an equipped selection. */
 internal object CorgiExplorer {
+    private val frames = MotionSheetCache.Cells()
     const val PRODUCT = "look_corgi_explorer"
     const val PRICE = 200
     private const val PREFS = "pixelpals_wardrobe"
@@ -59,14 +60,18 @@ internal object CorgiExplorer {
     }
 
     // Home only needs the four sleep/wake poses, never a permanent full care bank.
-    fun load(assets: AssetManager, stage: PetStage): ExplorerArt? = read(assets, stage) { reader, cached ->
-        cached ?: reader.load(stage).also { stages[stage] = WeakReference(it) }
-    }
+    fun load(assets: AssetManager, stage: PetStage, owner: MotionSheetCache.Use? = null): ExplorerArt? =
+        frames.read(stage, owner, { art -> if (art == null) emptyList() else art.motion + art.rest }) {
+            read(assets, stage) { reader, cached ->
+                cached ?: reader.load(stage).also { stages[stage] = WeakReference(it) }
+            }
+        }
 
-    // The launcher shares the same bitmap with Home without pinning rest or care.
-    fun motion(assets: AssetManager, stage: PetStage): List<Bitmap>? = read(assets, stage) { reader, cached ->
-        cached?.motion ?: reader.motion(stage)
-    }
+    // The launcher shares motion with Home without pinning rest or care.
+    fun motion(assets: AssetManager, stage: PetStage, owner: MotionSheetCache.Use? = null): List<Bitmap>? =
+        frames.read(stage, owner, { it.orEmpty() }) {
+            read(assets, stage) { reader, cached -> cached?.motion ?: reader.motion(stage) }
+        }
 
     fun care(assets: AssetManager, stage: PetStage): Bitmap? = read(assets, stage) { reader, _ ->
         reader.care(stage)

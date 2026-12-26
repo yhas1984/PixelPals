@@ -5,7 +5,7 @@ export ANDROID_USER_HOME="$PWD/.audit-android-home"
 w=build/looks12/qa
 grep -q 'applicationIdSuffix = ".backupqaall12"' "$w/app/build.gradle.kts"
 mkdir -p "$w/app/src/test/java"
-find app/src/test -type f -name "*Test.kt" | grep -E "(PetStageVisuals|FlightGesture|InstinctExpression|SignatureVisit|ExtraFilters|MokiRest|LumiMotionController|GingerYarnPlay|GingerYarnDesktopPlan|GingerHomePosture|PetArtworkScale)Test.kt$" | while read -r file; do cp "$file" "$w/app/src/test/java/"; done
+find app/src/test -type f -name "*Test.kt" | grep -E "(QuietFrame|MotionEngine|PetFramePacingPolicy|FrameCadence|PetStageVisuals|FlightGesture|InstinctExpression|SignatureVisit|ExtraFilters|MokiRest|LumiMotionController|GingerYarnPlay|GingerYarnDesktopPlan|GingerHomePosture|PetArtworkScale)Test.kt$" | while read -r file; do cp "$file" "$w/app/src/test/java/"; done
 cd "$w"
 sed -i '/testImplementation.*\(room-testing\|work-testing\|coroutines-test\)/d' app/build.gradle.kts
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"

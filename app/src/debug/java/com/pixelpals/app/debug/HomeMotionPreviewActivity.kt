@@ -58,5 +58,9 @@ class HomeMotionPreviewActivity : Activity() {
     }
     override fun onResume(): Unit { super.onResume(); scene.resume() }
     override fun onPause(): Unit { scene.pause(); super.onPause() }
-    override fun onDestroy(): Unit { scope.cancel(); super.onDestroy() }
+    override fun onDestroy() {
+        scope.cancel()
+        scene.releasePet()
+        super.onDestroy()
+    }
 }

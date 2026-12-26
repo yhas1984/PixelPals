@@ -3,9 +3,9 @@ package com.pixelpals.app.feature.home
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import com.pixelpals.app.core.domain.PetType
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 
 /**
@@ -20,9 +20,26 @@ internal object Other3dArtwork {
         "dreams/dream_ball.webp",
     )
     private val executor = Executors.newFixedThreadPool(2)
-    private val cache = ConcurrentHashMap<String, Bitmap>()
-    private val waiters = ConcurrentHashMap<String, CopyOnWriteArrayList<(Bitmap?) -> Unit>>()
-    private val queued = ConcurrentHashMap.newKeySet<String>()
+    // Dream clouds must remain available to the overlay even after Home is hidden.
+    private val dreams = ConcurrentHashMap<String, Bitmap>()
+    private const val CACHE_BYTES = 3 * 1024 * 1024
+    private val cache = object : LruCache<String, Bitmap>(CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
+    }
+    private val waiters = mutableMapOf<String, MutableList<(Bitmap?) -> Unit>>()
+    private var generation = 0
+
+    fun trimMemory() = synchronized(waiters) {
+        generation++
+        cache.evictAll()
+    }
+
+    private fun cached(path: String): Bitmap? = dreams[path] ?: cache.get(path)
+
+    private fun remember(path: String, bitmap: Bitmap, ticket: Int) {
+        if (path in DREAM_FILES) dreams[path] = bitmap
+        else if (ticket == generation) cache.put(path, bitmap)
+    }
 
     fun enabled(): Boolean = true
 
@@ -46,20 +63,30 @@ internal object Other3dArtwork {
             onLoaded?.invoke(null)
             return
         }
-        cache[path]?.let { bitmap ->
-            onLoaded?.invoke(bitmap)
+        val ticket: Int
+        val ready: Bitmap?
+        synchronized(waiters) {
+            ready = cached(path)
+            if (ready == null) {
+                val pending = waiters[path]
+                val callbacks = pending ?: mutableListOf<(Bitmap?) -> Unit>().also { waiters[path] = it }
+                if (onLoaded != null) callbacks.add(onLoaded)
+                if (pending != null) return
+            }
+            ticket = generation
+        }
+        if (ready != null) {
+            onLoaded?.invoke(ready)
             return
         }
-        if (onLoaded != null) {
-            waiters.computeIfAbsent(path) { CopyOnWriteArrayList() }.add(onLoaded)
-        }
-        if (!queued.add(path)) return
         val appContext: Context = context.applicationContext
         executor.execute {
-            val bitmap: Bitmap? = decode(appContext, path)
-            if (bitmap != null) cache[path] = bitmap
-            queued.remove(path)
-            waiters.remove(path)?.forEach { listener -> listener(bitmap) }
+            val bitmap = cached(path) ?: decode(appContext, path)
+            val callbacks = synchronized(waiters) {
+                if (bitmap != null) remember(path, bitmap, ticket)
+                waiters.remove(path)
+            }
+            callbacks?.forEach { listener -> listener(bitmap) }
         }
     }
 
@@ -70,24 +97,27 @@ internal object Other3dArtwork {
 
     fun dreamCloud(index: Int): Bitmap? {
         if (!enabled()) return null
-        return cache[dreamPath(index)]
+        return dreams[dreamPath(index)]
     }
 
     /** Small synchronous cache hit for card binds; the first decode warms the cache. */
     fun portrait(context: Context, pet: PetType?): Bitmap? {
         if (!enabled() || pet == null) return null
         val path: String = portraitPath(pet) ?: return null
-        cache[path]?.let { return it }
-        val bitmap: Bitmap = decode(context.applicationContext, path) ?: return null
-        cache[path] = bitmap
-        return bitmap
+        return loadNow(context, path)
     }
 
     /** Synchronous loader for deterministic tests and explicit preloads. */
     fun loadNow(context: Context, path: String): Bitmap? {
         if (!enabled()) return null
-        cache[path]?.let { return it }
-        return decode(context.applicationContext, path)?.also { cache[path] = it }
+        val ticket = synchronized(waiters) {
+            cached(path)?.let { return it }
+            generation
+        }
+        val bitmap = decode(context.applicationContext, path) ?: return null
+        return synchronized(waiters) {
+            cached(path) ?: bitmap.also { remember(path, it, ticket) }
+        }
     }
 
     private fun decode(context: Context, path: String): Bitmap? = try {

@@ -1,0 +1,16 @@
+name,tests,failures,skipped,errors
+com.pixelpals.app.core.motion.FrameCadenceTest,3,0,0,0
+com.pixelpals.app.core.motion.LumiMotionControllerTest,13,0,0,0
+com.pixelpals.app.core.motion.MotionEngineTest,6,0,0,0
+com.pixelpals.app.core.motion.PetArtworkScaleTest,4,0,0,0
+com.pixelpals.app.core.rest.MokiRestTest,4,0,0,0
+com.pixelpals.app.core.visuals.PetStageVisualsTest,4,0,0,0
+com.pixelpals.app.feature.care.GingerYarnDesktopPlanTest,6,0,0,0
+com.pixelpals.app.feature.home.FlightGestureTest,4,0,0,0
+com.pixelpals.app.feature.home.GingerHomePostureTest,4,0,0,0
+com.pixelpals.app.feature.home.GingerYarnPlayTest,6,0,0,0
+com.pixelpals.app.feature.home.InstinctExpressionTest,5,0,0,0
+com.pixelpals.app.feature.home.QuietFrameTest,4,0,0,0
+com.pixelpals.app.feature.home.SignatureVisitTest,4,0,0,0
+com.pixelpals.app.feature.overlay.behavior.PetFramePacingPolicyTest,9,0,0,0
+com.pixelpals.app.feature.store.ExtraFiltersTest,5,0,0,0

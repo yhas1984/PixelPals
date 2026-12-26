@@ -1,0 +1,41 @@
+
+com.pixelpals.app.feature.store.LooksSoakTest:
+Error in cycle(com.pixelpals.app.feature.store.LooksSoakTest):
+java.lang.IllegalStateException: CORGI BABY changed pixel at 171 175
+	at com.pixelpals.app.feature.store.DesktopMotionProbe.verifyTranslation(DesktopMotionProbe.kt:66)
+	at com.pixelpals.app.feature.store.DesktopMotionProbe.verify(DesktopMotionProbe.kt:42)
+	at com.pixelpals.app.feature.store.LooksSoakTest$visit$3.invokeSuspend(LooksSoakTest.kt:218)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at android.os.Handler.handleCallback(Handler.java:1027)
+	at android.os.Handler.dispatchMessage(Handler.java:108)
+	at android.os.Looper.loopOnce(Looper.java:298)
+	at android.os.Looper.loop(Looper.java:408)
+	at android.app.ActivityThread.main(ActivityThread.java:9964)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:613)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1074)
+
+
+Time: 6,873
+There was 1 failure:
+1) cycle(com.pixelpals.app.feature.store.LooksSoakTest)
+java.lang.IllegalStateException: CORGI BABY changed pixel at 171 175
+	at com.pixelpals.app.feature.store.DesktopMotionProbe.verifyTranslation(DesktopMotionProbe.kt:66)
+	at com.pixelpals.app.feature.store.DesktopMotionProbe.verify(DesktopMotionProbe.kt:42)
+	at com.pixelpals.app.feature.store.LooksSoakTest$visit$3.invokeSuspend(LooksSoakTest.kt:218)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at android.os.Handler.handleCallback(Handler.java:1027)
+	at android.os.Handler.dispatchMessage(Handler.java:108)
+	at android.os.Looper.loopOnce(Looper.java:298)
+	at android.os.Looper.loop(Looper.java:408)
+	at android.app.ActivityThread.main(ActivityThread.java:9964)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:613)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1074)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+

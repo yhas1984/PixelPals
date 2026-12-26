@@ -12,6 +12,7 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import com.pixelpals.app.R
@@ -72,7 +73,7 @@ internal class CompanionStyle(context: Context, private val pet: PetType, privat
 }
 
 internal class HomeIdentity(context: Context) : LinearLayout(context) {
-    private val portrait: ImageView = object : ImageView(context) {
+    private val portrait: ImageView = object : AppCompatImageView(context) {
         private val paint: Paint = Paint(Paint.FILTER_BITMAP_FLAG)
         private val destination: Rect = Rect()
         override fun onDraw(canvas: Canvas): Unit {

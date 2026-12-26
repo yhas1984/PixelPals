@@ -568,8 +568,10 @@ class PetService : Service() {
             ACTION_RELOAD_PET -> selectedPetStore.isPetEnabled()
             else -> selectedPetStore.isPetEnabled()
         }
-        if (shouldStartForeground) {
-            ensureForeground()
+        if (shouldStartForeground && !ensureForeground()) {
+            selectedPetStore.setPetEnabled(false)
+            stopSelf()
+            return START_NOT_STICKY
         }
 
         when (intent?.action) {
@@ -580,6 +582,7 @@ class PetService : Service() {
                     return START_NOT_STICKY
                 }
                 userManuallyHidden = true
+                selectedPetStore.recordAttachment(false)
                 applyPetOverlayVisible(false)
                 updateNotification(true)
                 requestOverlayPolicyRefresh()
@@ -588,6 +591,7 @@ class PetService : Service() {
             ACTION_SHOW -> {
                 userManuallyHidden = false
                 ensureOverlayReady()
+                if (isViewAttached) selectedPetStore.recordAttachment(true)
                 applyPetOverlayVisible(shouldShowPetForPolicy())
                 updateNotification(false)
                 return START_NOT_STICKY
@@ -789,6 +793,7 @@ class PetService : Service() {
         try {
             windowManager?.addView(petView, params)
             isViewAttached = true
+            selectedPetStore.recordAttachment(!userManuallyHidden)
             lastAppliedPetVisible = null
             applyPetOverlayVisible(shouldShowPetForPolicy())
             startHomeForegroundPolling()
@@ -1091,11 +1096,18 @@ class PetService : Service() {
         }
     }
 
-    private fun ensureForeground() {
-        if (!isForegroundStarted) {
+    private fun ensureForeground(): Boolean {
+        if (isForegroundStarted) return true
+        try {
             startForeground(NOTIFICATION_ID, buildNotification(userManuallyHidden))
             isForegroundStarted = true
+            return true
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Foreground permission unavailable", e)
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Foreground start denied", e)
         }
+        return false
     }
 
     private fun updateNotification(isHidden: Boolean) {

@@ -26,20 +26,21 @@ internal class CoquetteArt(
 ) {
     fun createIdle(stage: PetStage): GingerIdle = GingerIdle.dressed(stage, face)
 
-    // The logical 384px grid and the 240px runtime grid have identical normalized pivots.
+    // Keep the 368/384 ground contact when decoding at half the design resolution.
     fun runtimeSpec(base: PetAtlasSpec): PetAtlasSpec = base.copy(
         frameWidth = SIDE, frameHeight = SIDE, pivot = PetAtlasPivot(SIDE / 2, FLOOR),
         frameCount = motion.size, columns = 4, rows = 6, renderHints = base.renderHints.copy(recommendedBleedInsetPx = 0),
     )
 
     companion object {
-        const val SIDE: Int = 240
-        const val FLOOR: Int = 230
+        const val SIDE: Int = 192
+        const val FLOOR: Int = SIDE * 23 / 24
     }
 }
 
 /** Deliberately separate from the old debug switch. Only an owned look may be equipped. */
 internal object GingerCoquette {
+    private val frames = MotionSheetCache.Cells()
     private const val PREFS = "pixelpals_wardrobe"
     private const val KEY = "ginger_coquette"
     private val selected = MutableStateFlow(false)
@@ -81,8 +82,10 @@ internal object GingerCoquette {
     fun previewIndex(frame: Int): Int = previewFrames.indexOf(frame).also { require(it >= 0) }
 
     fun preview(assets: AssetManager, stage: PetStage): List<Bitmap>? = read(assets) { pack ->
-        val active = cache[stage]?.get()
-        previewFrames.map { frame -> active?.motion?.get(frame) ?: pack.motionCell(stage, frame) }
+        frames.read(stage, null, { it }) {
+            val active = cache[stage]?.get()?.takeUnless { it.motion.any(Bitmap::isRecycled) }
+            previewFrames.map { frame -> active?.motion?.get(frame) ?: pack.motionCell(stage, frame) }
+        }
     }
 
     fun portrait(assets: AssetManager, stage: PetStage): Bitmap? = read(assets) {
@@ -103,8 +106,10 @@ internal object GingerCoquette {
     }
 
     /** IO only. Both surfaces use CPU-readable cells for the body mesh and alpha hit test. */
-    fun load(assets: AssetManager, stage: PetStage): CoquetteArt? = read(assets) { pack ->
-        cache[stage]?.get() ?: pack.loadMotion(stage).also { cache[stage] = WeakReference(it) }
+    fun load(assets: AssetManager, stage: PetStage, owner: MotionSheetCache.Use? = null): CoquetteArt? = read(assets) { pack ->
+        frames.read(stage, owner, { it.motion + it.face }) {
+            cache[stage]?.get()?.takeUnless { it.motion.any(Bitmap::isRecycled) } ?: pack.loadMotion(stage).also { cache[stage] = WeakReference(it) }
+        }
     }
 
     fun care(assets: AssetManager, stage: PetStage, row: Int?): Bitmap? =
@@ -174,7 +179,7 @@ private class CoquetteReader(private val assets: AssetManager) {
 
     fun motionCell(stage: PetStage, frame: Int): Bitmap {
         val key = stage to frame
-        previews[key]?.get()?.let { return it }
+        previews[key]?.get()?.takeUnless(Bitmap::isRecycled)?.let { return it }
         val bank = if (stage == PetStage.BABY && frame in 22..23) "T" else "M"
         return cell(stage, "$bank$frame", CoquetteArt.SIDE).also {
             if (frame in GingerCoquette.previewFrames) previews[key] = WeakReference(it)

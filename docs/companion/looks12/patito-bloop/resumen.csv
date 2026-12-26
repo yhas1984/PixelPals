@@ -1,0 +1,13 @@
+run,look,host,samples,pss_median_mib,pss_peak_mib,native_median_mib,native_peak_mib,graphics_peak_mib,samples_with_previous_motion,samples_with_retired_room
+duck-before,SAILOR,home,36,144.07,154.56,37.54,44.50,3.18,8,8
+duck-before,SAILOR,desktop,36,138.75,145.16,34.18,38.78,2.96,0,36
+duck-before,ILLUSIONIST,home,36,143.11,156.91,35.30,47.03,3.26,14,14
+duck-before,ILLUSIONIST,desktop,36,138.88,142.01,34.13,34.60,2.66,0,35
+duck-after,SAILOR,home,36,141.87,145.92,37.01,39.67,3.17,4,0
+duck-after,SAILOR,desktop,36,132.95,140.57,30.10,34.96,2.80,4,0
+duck-after,ILLUSIONIST,home,36,142.92,152.90,37.99,43.32,3.24,24,0
+duck-after,ILLUSIONIST,desktop,36,135.05,140.45,31.20,34.79,2.76,8,0
+duck-final,SAILOR,home,36,139.55,146.97,37.22,41.33,3.17,3,0
+duck-final,SAILOR,desktop,36,130.55,137.59,30.21,34.80,2.77,0,0
+duck-final,ILLUSIONIST,home,36,138.39,140.39,34.76,36.44,3.18,0,0
+duck-final,ILLUSIONIST,desktop,36,131.97,137.26,31.15,32.83,2.71,0,0
