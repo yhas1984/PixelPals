@@ -5,7 +5,7 @@ import com.pixelpals.app.core.stage.PetStage
 import kotlin.math.sin
 
 /** A short pause to notice one real detail in the room. No reward, care action or saved event. */
-internal class HabitatEncounter(private val pet: PetType, private val stage: PetStage, disc: Boolean = false, private val pond: Boolean = false) {
+internal class HabitatEncounter(private val pet: PetType, private val stage: PetStage, private val pond: Boolean = false) {
     private val baby = stage == PetStage.BABY
     private var wait = if (baby) 8f else 11f
     private var sequence = 0
@@ -79,9 +79,9 @@ internal class HabitatEncounter(private val pet: PetType, private val stage: Pet
 
     }
 
-    fun advance(seconds: Float) {
+    fun advance(seconds: Float, durationSeconds: Float = duration) {
         if (!active) return
-        progress = (progress + seconds.coerceIn(0f, .1f) / duration).coerceAtMost(1f)
+        progress = (progress + seconds.coerceIn(0f, .1f) / durationSeconds).coerceAtMost(1f)
         if (progress >= 1f) cancel()
     }
 
@@ -129,8 +129,6 @@ internal class HabitatEncounter(private val pet: PetType, private val stage: Pet
     }
 
     private val poses = when (pet) {
-        // Spring forward with the ball-chase pose, then follow the disc with the head up.
-        PetType.CORGI -> if (disc) intArrayOf(0, 2, 2, 0, 0, 0, 0) else null
         PetType.MOKI -> intArrayOf(0, 1, 2, 3, 2, 1, 0)
         PetType.TARO -> intArrayOf(0, 36, 37, 38, 39, 0)
         PetType.PATITO -> if (pond) intArrayOf(0, 2, 1, 3, 1, 2, 0) else intArrayOf(8, 11, 12, 11, 8)

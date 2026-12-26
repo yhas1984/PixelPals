@@ -13,7 +13,7 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.home.DecorationCatalog
 import com.pixelpals.app.feature.home.DecorationKind
 
-/** Tools in the tray use exactly the same illustrations as the scene. */
+/** The tray and the desktop cloud share compact control art. */
 class CareToolDrawable(
     private val action: CareSceneAction,
     size: Int,
@@ -38,7 +38,7 @@ class CareToolDrawable(
 
     /** The panel cancels this load when its presentation ends. */
     internal suspend fun loadPreviewIcon(context: Context) {
-        icon = PetCare3dPreview.loadIcon(context, pet, action)
+        icon = PetCare3dPreview.loadControlIcon(context, pet, action)
         invalidateSelf()
     }
 

@@ -126,7 +126,7 @@ class HomeIntroductionFlowTest {
                     val preview = holder.itemView.findViewById<OnboardingPetAnimationView>(
                         R.id.onboarding_pet_animation,
                     )
-                    ready = preview.isRestPreviewShown
+                    ready = preview.isRestPreviewShown && list.scrollState == RecyclerView.SCROLL_STATE_IDLE
                 }
             }
             if (!ready) SystemClock.sleep(50)
@@ -261,6 +261,30 @@ class HomeIntroductionFlowTest {
         }
     }
 
+    @Test fun arrowsSelectWithoutSwipingAndRespectBothEnds() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val carousel = awaitCarousel(scenario)
+            val pages = com.pixelpals.app.core.onboarding.OnboardingCarouselPolicy.pages
+            for (index in pages.indices) {
+                assertTrue("Preview $index", awaitRestPreviewReady(scenario, index))
+                scenario.onActivity {
+                    val root = carousel.requireDialog()
+                    val previous = root.findViewById<View>(R.id.onboarding_previous)
+                    val next = root.findViewById<View>(R.id.onboarding_next)
+                    assertEquals(index > 0, previous.isEnabled)
+                    assertEquals(index < pages.lastIndex, next.isEnabled)
+                    assertEquals(context.getString(R.string.onboarding_adopt,
+                        context.getString(pages[index].displayNameResId)), carouselButton(carousel).text.toString())
+                    if (index < pages.lastIndex) next.performClick() else previous.performClick()
+                }
+            }
+            assertTrue(awaitRestPreviewReady(scenario, pages.lastIndex - 1))
+            scenario.onActivity { carouselButton(carousel).performClick() }
+            cancelNameDialog(scenario)
+            assertEquals(pages[pages.lastIndex - 1].name.lowercase(), CompanionPreferences(context).firstHomePet)
+        }
+    }
+
     @Test fun carouselAdoptsThePageTheUserSwipedTo() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val carousel = awaitCarousel(scenario)
@@ -300,6 +324,7 @@ class HomeIntroductionFlowTest {
                 SystemClock.sleep(50)
             }
             assertEquals("Adopt must follow the settled carousel page", bloopLabel, label)
+            assertTrue(awaitRestPreviewReady(scenario, 1))
             scenario.onActivity { carouselButton(carousel).performClick() }
             instrumentation.waitForIdleSync()
             assertTrue(CompanionPreferences(context).hasSeenIntroduction)

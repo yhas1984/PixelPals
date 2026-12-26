@@ -58,22 +58,44 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center"
+                android:layout_marginTop="@dimen/onboarding_dots_margin_top"
                 android:text="@string/onboarding_carousel_hint"
-                android:textColor="@color/text_secondary"
-                android:textSize="@dimen/onboarding_hint_text_size" />
+                android:textColor="@color/brand_primary"
+                android:textStyle="bold"
+                android:textSize="14sp" />
         </LinearLayout>
     </ScrollView>
 
-    <!-- Visual only. Each page announces its own position and total. -->
     <LinearLayout
-        android:id="@+id/onboarding_dots"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/onboarding_dots_margin_top"
-        android:focusable="false"
         android:gravity="center"
-        android:importantForAccessibility="noHideDescendants"
-        android:orientation="horizontal" />
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/onboarding_previous"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/onboarding_previous"
+            android:rotation="180"
+            android:src="@drawable/ic_onboarding_arrow" />
+
+        <LinearLayout
+            android:id="@+id/onboarding_dots"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="noHideDescendants"
+            android:orientation="horizontal" />
+
+        <ImageButton
+            android:id="@+id/onboarding_next"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/onboarding_next"
+            android:src="@drawable/ic_onboarding_arrow" />
+    </LinearLayout>
 
     <Button
         android:id="@+id/onboarding_adopt_button"

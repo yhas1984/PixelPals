@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.motion.GroundGait
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -27,7 +28,8 @@ internal class SignaturePainter {
         val scale: Float = spot.width / bounds.width()
         canvas.save()
         canvas.translate(visit?.objectX ?: spot.x, spot.floor)
-        canvas.scale(scale * spot.direction, scale)
+        val width = if (pet == PetType.PATITO) PatitoPondPlay.widthFor(spot) else spot.width
+        canvas.scale(width / bounds.width() * spot.direction, scale)
         canvas.translate(-96f, -192f)
         if (!front) {
             paint.alpha = 255
@@ -35,9 +37,6 @@ internal class SignaturePainter {
             transform(canvas, pet, visit)
             canvas.drawBitmap(bitmap, null, bounds, paint)
             canvas.restore()
-            // Keep the pond ripple behind the face. The costume art supplies the near wave.
-            if (pet == PetType.PATITO && visit?.sailor == true && visit.contact > 0f)
-                ripple(canvas, 96f, 118f, visit.pulse * visit.accent, visit.progress * visit.accent)
         } else if (visit != null) {
             drawContact(canvas, bitmap, visit)
         }
@@ -45,29 +44,14 @@ internal class SignaturePainter {
     }
 
     private fun transform(canvas: Canvas, pet: PetType, v: SignatureVisit?) {
-        val beat: Float = if (v == null) 0f else v.pose.beat * v.accent
         val focus: Float = v?.pose?.attention ?: 0f
         when (pet) {
-            PetType.CORGI -> {
-                canvas.translate(32f * focus - 36f * beat, -90f * beat)
-                canvas.scale(.84f, .62f, 96f, 189f)
-                canvas.rotate(-46f * beat + 21f * focus, 96f, 135f)
-            }
-            PetType.YUKI -> canvas.scale(-1f, 1f, 96f, 96f)
-            PetType.TARO -> canvas.rotate(-22f * focus, 74f, 164f)
-            PetType.LUMI -> canvas.rotate(5f * beat - 3f * focus, 96f, 165f)
-            PetType.DIABLILLO -> {
-                canvas.translate(0f, -21f * beat)
-                canvas.rotate(9f * focus - 18f * beat, 96f, 170f)
-            }
-            PetType.ANGEL -> canvas.rotate(-5f * focus + 8f * beat, 96f, 170f)
+            PetType.TARO -> canvas.rotate(POUR_ANGLE * focus, PIVOT_X, PIVOT_Y)
             else -> Unit
         }
     }
 
     private fun drawContact(c: Canvas, bitmap: Bitmap, v: SignatureVisit) {
-        val t: Float = v.progress
-        val strength: Float = v.pulse * v.accent
         when (v.pet) {
             PetType.PATITO -> {
                 if (v.contact > .65f) {
@@ -77,28 +61,15 @@ internal class SignaturePainter {
                     c.drawBitmap(bitmap, null, bounds, paint)
                     c.restore()
                 }
-                if (!v.sailor) ripple(c, 96f, 118f, strength, t * v.accent)
-                spray(c, 96f, 115f, v, 0xffc2fcff.toInt())
             }
-            PetType.CORGI -> spray(c, 139f, 157f, v, 0xffffe0a1.toInt())
-            PetType.YUKI -> spray(c, 43f, 155f, v, 0xffedfcff.toInt())
-            PetType.DIABLILLO -> {
-                glow(c, 72f, 32f, 0xffffa438.toInt(), v.pose.beat)
-                spray(c, 74f, 35f, v, 0xffffdb62.toInt())
-            }
-            PetType.MOKI -> {
-                ripple(c, 97f, 42f, strength, t * v.accent)
-                leaves(c, t * v.accent, strength, 0xffa4ed75.toInt(), 84f)
-            }
-            PetType.MENTA -> leaves(c, t * v.accent, strength, 0xff63e0b0.toInt(), 128f)
-            PetType.LUMI -> {
-                glow(c, 97f, 70f, 0xffffd641.toInt(), strength)
-                leaves(c, t * v.accent, strength, 0xffffde74.toInt(), 42f)
-            }
+            PetType.CORGI, PetType.LUMI, PetType.MOKI -> Unit
+            PetType.YUKI -> Unit
+            PetType.DIABLILLO -> Unit
+            PetType.MENTA -> Unit
             PetType.TARO -> water(c, v)
-            PetType.ANGEL -> harp(c, t, strength)
-            PetType.BLOOP -> wisp(c, t, strength, v.illusionist)
-            PetType.TELA -> weave(c, v)
+            PetType.ANGEL -> Unit
+            PetType.BLOOP -> Unit
+            PetType.TELA -> Unit
             PetType.GINGER -> Unit
         }
     }
@@ -108,119 +79,67 @@ internal class SignaturePainter {
         paint.alpha = (amount * 255f).toInt().coerceIn(0, 255)
     }
 
-    private fun ripple(c: Canvas, x: Float, y: Float, strength: Float, t: Float) {
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 2.4f
-        repeat(2) { i ->
-            val wave: Float = (t * 2f + i * .5f) % 1f
-            val radius: Float = 28f + 58f * wave
-            tint(0xffe6ffff.toInt(), strength * (1f - wave))
-            c.drawOval(x - radius, y - radius * .18f, x + radius, y + radius * .18f, paint)
-        }
-        paint.style = Paint.Style.FILL
-    }
-
-    private fun spray(c: Canvas, x: Float, y: Float, v: SignatureVisit, color: Int) {
-        val flight: Float = ((v.progress - .35f) / .54f).coerceIn(0f, 1f)
-        val height: Float = 4f * flight * (1f - flight) * (v.rhythm?.amplitude ?: 1f) * v.accent
-        tint(color, height)
-        repeat(if (v.baby) 6 else 10) { i ->
-            val side: Int = if (i % 2 == 0) 1 else -1
-            val px: Float = x + side * (28f + 9f * i) * flight
-            val py: Float = y - height * (30f + 15f * (i % 4))
-            c.drawCircle(px, py, 2.5f + i % 3, paint)
-        }
-    }
-
-    private fun leaves(c: Canvas, t: Float, strength: Float, color: Int, y: Float) {
-        paint.strokeWidth = 1.4f
-        repeat(6) { i ->
-            val angle: Float = t * 5f + i * (PI.toFloat() / 3f)
-            val x: Float = 101f + 78f * cos(angle) + 52f * t
-            val top: Float = y + 32f * sin(angle) - 48f * strength
-            tint(color, strength * .95f)
-            c.save()
-            c.rotate(angle * 78f, x, top)
-            c.drawOval(x - 9f, top - 4f, x + 9f, top + 4f, paint)
-            tint(0xfffffcdc.toInt(), strength)
-            c.drawLine(x - 6f, top, x + 7f, top, paint)
-            c.restore()
-        }
-    }
-
     private fun water(c: Canvas, v: SignatureVisit) {
         val pouring: Float = v.pose.attention
-        tint(0xff8ceaff.toInt(), pouring)
-        repeat(7) { i ->
-            val fall: Float = (v.progress * 3f + i / 7f) % 1f
-            c.drawCircle(2f - fall * (14f + i * 2f), 107f + 74f * fall * fall, 3.3f, paint)
+        val t = v.progress
+        val soil = v.pose.approach
+        if (soil <= 0f) return
+        // The rose on the 192-unit can is centred on (28, 85). Start on its lower lip.
+        val angle = POUR_ANGLE * pouring * PI.toFloat() / 180f
+        val dx = 22f - PIVOT_X
+        val dy = 93f - PIVOT_Y
+        val x = PIVOT_X + dx * cos(angle) - dy * sin(angle)
+        val y = PIVOT_Y + dx * sin(angle) + dy * cos(angle)
+        val root = -23f
+        tint(0xff663e32.toInt(), .84f * soil)
+        c.drawOval(root - 21f, 177f, root + 21f, 188f, paint)
+        tint(0xffb87442.toInt(), soil)
+        c.drawOval(root - 17f, 175f, root + 17f, 183f, paint)
+        val flow = GroundGait.progress(pouring - .2f, .5f)
+        if (flow > 0f) repeat(8) { i ->
+            val fall = (t * 6f + i / 8f) % 1f
+            val dropX = x + (root - x + (i % 3 - 1) * 9f) * fall
+            val dropY = y + (178f - y) * fall * fall
+            tint(0xff298ba9.toInt(), flow)
+            c.drawOval(dropX - 3.6f, dropY - 5f, dropX + 3.6f, dropY + 5f, paint)
+            tint(0xffbdfaff.toInt(), flow)
+            c.drawCircle(dropX, dropY - 1f, 2.7f, paint)
         }
-        val growth: Float = v.pose.approach
-        tint(0xff78d359.toInt(), growth)
-        c.drawOval(-40f, 181f - growth * 17f, -20f, 182f, paint)
-        c.drawOval(-20f, 181f - growth * 21f, -3f, 182f, paint)
-        tint(0xffffd66b.toInt(), v.pose.beat)
-        if (v.memory.favorite) {
-            tint(0xffffacd1.toInt(), v.pose.beat)
-            repeat(5) { index ->
-                val angle = index * 2f * PI.toFloat() / 5f
-                c.drawCircle(-21f + cos(angle) * 12f, 159f + sin(angle) * 12f, 8f, paint)
-            }
-            tint(0xffffd66b.toInt(), v.pose.beat)
+        val growth = GroundGait.progress(t - .32f, .32f)
+        if (growth <= 0f) return
+        val fade = 1f - GroundGait.progress(t - .81f, .17f)
+        c.save()
+        c.translate(root, 180f)
+        c.scale(growth, growth)
+        tint(0xff35764c.toInt(), fade)
+        c.drawRoundRect(-2.6f, -32f, 2.6f, 0f, 2f, 2f, paint)
+        for (side in -1..1 step 2) {
+            c.save()
+            c.rotate(side * 48f, 0f, -4f)
+            tint(0xff387447.toInt(), fade)
+            c.drawOval(-7f, -24f, 7f, -2f, paint)
+            tint(0xffa6e05c.toInt(), fade)
+            c.drawOval(-5f, -22f, 5f, -4f, paint)
+            c.restore()
         }
-        c.drawCircle(-21f, 159f, 9f, paint)
+        val bloom = GroundGait.progress(t - .52f, .18f)
+        c.translate(0f, -32f)
+        c.scale(bloom, bloom)
+        tint(if (v.memory.favorite) 0xffff99bc.toInt() else 0xfffff8dd.toInt(), fade)
+        repeat(5) { index ->
+            val a = index * 2f * PI.toFloat() / 5f
+            c.drawCircle(cos(a) * 10f, sin(a) * 10f, 7f, paint)
+        }
+        tint(0xfff29b22.toInt(), fade)
+        c.drawCircle(0f, 0f, 7.5f, paint)
+        tint(0xffffdf54.toInt(), fade)
+        c.drawCircle(0f, -1f, 5.5f, paint)
+        c.restore()
     }
 
-    private fun harp(c: Canvas, t: Float, strength: Float) {
-        paint.strokeWidth = 2.6f
-        repeat(7) { i ->
-            val x: Float = 82f + i * 8f
-            val wave: Float = sin(17f * t - i)
-            tint(0xfffff2bc.toInt(), strength * (.62f + .38f * wave))
-            c.drawLine(x, 58f, x + wave * 4f, 78f, paint)
-            c.drawLine(x + wave * 4f, 78f, x, 132f - i * 9f, paint)
-            c.drawCircle(x, 46f - strength * (18f + i * 7f), 4f, paint)
-        }
-    }
-
-    private fun glow(c: Canvas, x: Float, y: Float, color: Int, strength: Float) {
-        for (i in 6 downTo 1) {
-            tint(color, strength * .115f)
-            c.drawCircle(x, y, 13f * i, paint)
-        }
-    }
-
-    private fun wisp(c: Canvas, t: Float, strength: Float, illusionist: Boolean) {
-        val x: Float = 96f + (if (illusionist) -43f else 58f) * strength
-        val y: Float = 115f - 143f * strength
-        glow(c, 96f, 115f, 0xffb1fbff.toInt(), strength)
-        tint(0xffdcffff.toInt(), strength)
-        c.drawCircle(x, y, 13f, paint)
-        c.drawCircle(x - 19f, y + 19f + sin(15f * t) * 8f, 5f, paint)
-        if (!illusionist) return
-        tint(0xffffd66b.toInt(), strength)
-        repeat(3) { i ->
-            val a: Float = 7f * t + i * 2f * PI.toFloat() / 3f
-            val sx: Float = x + 26f * cos(a)
-            val sy: Float = y + 22f * sin(a)
-            val r: Float = 6f * strength
-            c.drawOval(sx - r, sy - r * .27f, sx + r, sy + r * .27f, paint)
-            c.drawOval(sx - r * .27f, sy - r, sx + r * .27f, sy + r, paint)
-        }
-    }
-
-    private fun weave(c: Canvas, v: SignatureVisit) {
-        val t: Float = v.progress
-        paint.strokeWidth = 3.2f
-        tint(0xffffeffb.toInt(), v.pulse)
-        val shuttle: Float = 95f + 40f * sin(t * PI.toFloat() * 6f)
-        c.drawLine(shuttle, 94f, 96f + (v.threadX - v.spot.x) * v.spot.direction * 192f / v.spot.width,
-            70f, paint)
-        c.drawCircle(shuttle, 94f, 6f, paint)
-        repeat(if (v.memory.favorite) 10 else 8) { i ->
-            tint(if (v.memory.favorite && i % 3 == 0) 0xff89ffff.toInt() else if (i % 2 == 0) 0xfff9d37d.toInt() else 0xfff8d2ff.toInt(),
-                ((t * 12f - i).coerceIn(0f, 1f)) * (1f - t * t))
-            c.drawLine(58f, 96f - 4f * i, 133f, 96f - 4f * i, paint)
-        }
+    private companion object {
+        const val POUR_ANGLE = -22f
+        const val PIVOT_X = 74f
+        const val PIVOT_Y = 164f
     }
 }

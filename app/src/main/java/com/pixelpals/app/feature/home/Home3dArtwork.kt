@@ -168,7 +168,8 @@ internal class Home3dArtwork(
             val decor = wanted.mapNotNull { id ->
                 decode(assets, "$ROOT/decor/$id.webp")?.let { id to it }
             }.toMap()
-            val signature = decode(assets, ROOT + "/starters/" + petId + "_signature.webp")
+            val signature = if (pet == PetType.CORGI) CorgiBonePainter.create()
+                else decode(assets, ROOT + "/starters/" + petId + "_signature.webp")
             val catTree = if (pet == PetType.GINGER) {
                 // 372 × 634 still exceeds the logical 267 × 455 drawing bounds.
                 decode(assets, ROOT + "/objects/ginger_cat_tree.webp", sample = 2)

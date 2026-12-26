@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.29] — 2026-12-27
+
+Muebles exclusivos animados, gestos táctiles y pulido de bienvenida y cuidados.
+
+### Added
+- **Muebles exclusivos en pantalla:** las 12 mascotas interactúan en Inicio con su mueble propio (hueso de Corgi, trepador de Ginger, árbol de Lumi, terrario de Moki, molinillo y regadera de Taro, estanque de Patito, farol de Bloop, arpa de Ángel, caja de Diablillo, trineo de Yuki, piedra de Menta y telar de Tela) con animaciones propias en ambas etapas y con o sin look equipado. Se corrigieron piezas recortadas, contactos, posiciones de retorno y detección de toques; las posiciones guardadas permanecen intactas.
+- **Gestos de cuerpo:** en el escritorio se puede tocar para abrir la nube de cuidados, mantener y arrastrar con reacciones propias por especie. En Inicio, un toque acaricia y mantener pulsado permite levantar, mover y soltar; el levantamiento se desactiva con movimiento reducido y se cancela al salir de la habitación o iniciar un cuidado. `CarryMotion` mide inversiones y distancia sin añadir imágenes nuevas.
+- **Bienvenida y guía de Inicio:** carrusel con flechas y puntos, textos que explican el crecimiento y el escritorio, bloqueo de adopción durante el desplazamiento, guía de permiso opcional y aviso de carga mientras se prepara la habitación.
+- **Nube de cuidados:** mayor contraste y legibilidad de los seis controles en temas claro y oscuro, iconos propios y estados de caricia sugerida y medicina atenuada con umbral de alfa.
+
+### Verificación
+- 786 tests JVM debug y 775 release, sin fallos. `lintDebug`, `lintRelease`, `assembleDebug` y `assembleDebugAndroidTest` correctos. La documentación registra 52 recorridos de muebles en pantalla (4 instrumentadas específicas), 60 secuencias de gestos con 10.492 muestras y 22 pruebas instrumentadas de bienvenida/cuidados en OnePlus y emulador. Release 2.7.29/64 verificada. No se ejecutó la batería instrumentada completa.
+
 ## [2.7.28] — 2026-12-26
 
 Estabilidad, memoria y cadencia de las animaciones.

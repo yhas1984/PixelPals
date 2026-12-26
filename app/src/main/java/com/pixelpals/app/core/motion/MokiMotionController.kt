@@ -150,8 +150,15 @@ internal class MokiMotionController(
 
     fun moveDrag(x: Float, y: Float): Unit {
         if (mode != MokiMode.DRAGGING) return
-        positionX = x.coerceIn(trackLeft, trackRight)
-        positionY = y.coerceIn(trackTop, trackBottom)
+        // The finger can reach the system margins beyond the walking track.
+        // Start the approach at that exact point, even when released beside a wall.
+        positionX = x.coerceIn(0f, viewportWidth)
+        positionY = y.coerceIn(0f, viewportHeight)
+    }
+
+    /** An unthrown pet reaches for support without the minimum fling impulse. */
+    fun returnToEdge(): Unit {
+        if (mode == MokiMode.DRAGGING) startLanding()
     }
 
     fun releaseDrag(releaseVelocityX: Float, releaseVelocityY: Float): Unit {

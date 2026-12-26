@@ -60,6 +60,7 @@ abstract class BaseBehavior(
     protected open val random: PetRandom
 ) : PetBehavior {
 
+    internal val carry = com.pixelpals.app.core.motion.CarryMotion(bridge.petType, bridge.petStage)
     internal var routine: DailyRoutine? = null
     internal var reactions: com.pixelpals.app.feature.home.ContextReactions? = null
     internal var signals: com.pixelpals.app.feature.home.CompanionSignals? = null
@@ -768,7 +769,7 @@ abstract class BaseBehavior(
                     val previousFilter = paint.isFilterBitmap
                     paint.isFilterBitmap = spriteFilterBitmap
                     val carried: Float = reactions?.dragSeconds ?: 0f
-                    if (bridge.state == PetState.DRAGGING && carried > 0f && !bridge.needsQuiet &&
+                    if (this !is CorgiBehavior && bridge.state == PetState.DRAGGING && carried > 0f && !bridge.needsQuiet &&
                         bodyLanguage?.prepare(drawnFrame, carried, bridge.petStatus.energy, bridge.petStatus.bond, "carry") == true) {
                         requireNotNull(bodyLanguage).draw(canvas, spriteDestinationRect, paint)
                     } else drawAtlasCell(canvas, spriteSheet, spriteInsetSourceRect, spriteDestinationRect, drawnFrame)

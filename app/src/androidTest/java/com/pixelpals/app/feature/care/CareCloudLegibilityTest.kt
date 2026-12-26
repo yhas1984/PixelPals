@@ -25,7 +25,7 @@ class CareCloudLegibilityTest {
     private val height: Int = (136 * density).toInt()
 
     @Test fun inspectLoadedClouds(): Unit {
-        assumeTrue(context.packageName == "com.pixelpals.app.backupqafirstdesk")
+        assumeTrue(context.packageName in setOf("com.pixelpals.app.backupqafirstdesk", "com.pixelpals.app.backupqacloud24"))
         val sheet: Bitmap = Bitmap.createBitmap(width * 3, height * 4, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)
         ActivityScenario.launch(HomeMotionPreviewActivity::class.java).use { screen ->
@@ -52,15 +52,25 @@ class CareCloudLegibilityTest {
                 }
                 screen.onActivity {
                     cloud.pointTo(width / 2f, false)
+                    for (action in listOf(CareSceneAction.PET, CareSceneAction.CLEAN, CareSceneAction.MEDICINE)) {
+                        assertVisibleArt(cloud.getChildAt(action.ordinal), action)
+                    }
                     val preview: Bitmap = cloud.drawToBitmap()
                     canvas.drawBitmap(preview, (index % 3 * width).toFloat(), (index / 3 * height).toFloat(), null)
                     if (pet == PetType.CORGI) {
                         save(preview, "cloud")
                         cloud.updateActions(CareSceneAction.entries, setOf(CareSceneAction.MEDICINE))
                         cloud.suggest(CareSceneAction.PET)
-                        save(cloud.drawToBitmap(), "cloud-dim")
+                        val dimmed = cloud.drawToBitmap()
+                        save(dimmed, "cloud-dim")
+                        dimmed.recycle()
                     }
                     preview.recycle()
+                    cloud.updateActions(CareSceneAction.entries)
+                    for (action in CareSceneAction.entries) {
+                        cloud.suggest(action)
+                        assertRingGap(cloud.getChildAt(action.ordinal), pet, action)
+                    }
                 }
             }
         }
@@ -70,6 +80,39 @@ class CareCloudLegibilityTest {
 
     private fun hasArt(control: View): Boolean =
         control.javaClass.getDeclaredField("icon").apply { isAccessible = true }.get(control) != null
+
+    private fun assertRingGap(control: View, pet: PetType, action: CareSceneAction) {
+        check(control.isActivated)
+        val image = control.drawToBitmap()
+        try {
+            val pixels = IntArray(image.width * image.height)
+            image.getPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
+            val radius = minOf(image.width, image.height) / 2f
+            // The ring occupies radii 21..23 dp. Leave a transparent band inside it.
+            val inner = radius - 4.2f * density
+            val outer = radius - 3.4f * density
+            for (index in pixels.indices) {
+                if (android.graphics.Color.alpha(pixels[index]) < 128) continue
+                val x = index % image.width + .5f - radius
+                val y = index / image.width + .5f - radius
+                val r2 = x * x + y * y
+                check(r2 < inner * inner || r2 > outer * outer) { "$pet $action touches the suggestion ring" }
+            }
+        } finally { image.recycle() }
+    }
+
+    private fun assertVisibleArt(control: View, action: CareSceneAction): Unit {
+        val image: Bitmap = control.drawToBitmap()
+        try {
+            val pixels = IntArray(image.width * image.height)
+            image.getPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
+            // The original padded props occupied less than 5% of the touch target.
+            val painted: Int = pixels.count { android.graphics.Color.alpha(it) >= 128 }
+            check(painted * 5 >= pixels.size) { "$action too small ($painted of ${pixels.size})" }
+        } finally {
+            image.recycle()
+        }
+    }
 
     private fun save(bitmap: Bitmap, name: String): Unit {
         context.openFileOutput("$name.png", 0).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

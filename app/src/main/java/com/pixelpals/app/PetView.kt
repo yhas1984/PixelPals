@@ -325,8 +325,12 @@ class PetView(
     // Compensate for rotating around the cell centre instead of the coil's base.
     override val renderOffsetX: Float get() = animOffsetX + treasureEffectOffsetX +
         if (pauseTilt == 0f) 0f else sin(pauseTilt * PI.toFloat() / 180f) * petSpriteSize * spriteScale * .4f
-    override val renderOffsetY: Float get() = animOffsetY + treasureEffectOffsetY
-    override val renderRotation: Float get() = animRotation + treasureEffectRotation + pauseTilt
+    private var fingerLift: Float = 0f
+    private var fingerTilt: Float = 0f
+    override val renderOffsetY: Float get() = animOffsetY + treasureEffectOffsetY -
+        (if (state == PetState.DRAGGING) fingerLift else 0f)
+    override val renderRotation: Float get() = animRotation + treasureEffectRotation + pauseTilt +
+        (if (state == PetState.DRAGGING) fingerTilt else 0f)
     override var velocityX = 0f
     override var velocityY = 0f
     override var windowX: Int = 0
@@ -346,13 +350,20 @@ class PetView(
     private val reactionPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val palette = com.pixelpals.app.core.visuals.CompanionPalette.forPet(petType, petStage)
 
+    // The logical sprite stays on screen, but the transparent part of its window can
+    // extend past the edge. Keep reactions on the inside, away from the cloud's tail.
+    private fun reactionCenterX(halfWidth: Float, margin: Float): Float {
+        val inset = halfWidth + margin
+        return if (windowX + petSpriteSize + cosmeticInset > screenWidth) inset else width - inset
+    }
+
     /** Give transparent emoji a consistent light surface, even over photographs or white wallpaper. */
     private fun drawReactionBacking(canvas: Canvas, diameter: Float) {
         val radius = diameter * .5f
         // Keep the entire reaction disc inside the window at either end of a local move.
         val margin = maxOf(2f, diameter * .055f) +
             if (useLocalMotion) PetFramePacingPolicy.localMoveLimit(cosmeticInset, petSpriteSize) else 0
-        val x = width - radius - margin
+        val x = reactionCenterX(radius, margin)
         val y = radius + margin
         fun disc(dx: Float, dy: Float, scale: Float, color: Int) {
             reactionPaint.color = color
@@ -392,6 +403,13 @@ class PetView(
 
     override val groundY: Int
         get() = bounds.floor
+
+    /** Corgi starts with planted paws. Use the same insets as the very first walking tick. */
+    internal fun initialWindowTop(viewSize: Int): Int {
+        if (petType != PetType.CORGI) return screenHeight / 3
+        refreshScreenMetrics()
+        return groundY - (viewSize - petSpriteSize).coerceAtLeast(0) / 2
+    }
 
     override val bounds: PetBounds
         get() = PetBounds.compute(
@@ -1556,7 +1574,7 @@ class PetView(
                         } else instinctStory?.finish()?.let(::showInstinctEffect)
                     }
                 }
-                PetState.DRAGGING -> behavior?.updateDrag(dt)
+                PetState.DRAGGING -> updateCarriedPet(dt, reducedMotion)
                 PetState.FALLING -> updatePhysicsFalling(dt)
                 PetState.JUMPING -> behavior?.updateJumping(dt)
                 PetState.INTERACTING -> behavior?.updateInteracting(dt)
@@ -1707,7 +1725,10 @@ class PetView(
                 canvas.drawText(fittedText, bubbleSymbolBounds.centerX(), centerY, bubblePaint)
                 return
             }
-            val cx = width / 2f
+            // Short sounds and paired emoji used to collide with the two thought
+            // dots (and Angel's halo). Leave long care confirmations centred.
+            val cx = if (isCareCloudOpen?.invoke() == true && textWidth <= width * .42f)
+                reactionCenterX(textWidth / 2f, bubblePaint.textSize * .2f) else width / 2f
             val cy = bubblePaint.textSize * 1.2f
             canvas.drawText(fittedText, cx, cy, bubbleStrokePaint)
             canvas.drawText(fittedText, cx, cy, bubblePaint)
@@ -1742,6 +1763,20 @@ class PetView(
         bubbleShadowPaint.textSize = size
     }
 
+    private fun updateCarriedPet(dt: Float, reduced: Boolean) {
+        val actor = behavior ?: return
+        actor.updateDrag(dt)
+        fingerTilt = 0f
+        fingerLift = 0f
+        if (actor !is BaseBehavior || actor is CorgiBehavior || state != PetState.DRAGGING ||
+            reduced || needsQuiet || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        val carry = actor.carry
+        carry.advance(dt)
+        if (carry.frame >= 0) currentFrame = carry.frame
+        fingerTilt = carry.tilt
+        fingerLift = carry.lift * petSpriteSize * spriteScale
+    }
+
     private fun launchPhysics(velocityX: Float, velocityY: Float) {
         physicsBody = PhysicsBody(
             x = windowX.toFloat(),
@@ -1765,16 +1800,23 @@ class PetView(
         params.x = result.body.x.roundToInt()
         params.y = result.body.y.roundToInt()
         updateWindowLayout(params)
+        if (behavior is TelaBehavior && result.event == PhysicsEvent.MOVING)
+            (behavior as? TelaBehavior)?.followSilk(result.body, dt, isMotionReduced)
         val facing: Float = if (animScaleX < 0f) -1f else 1f
         animScaleY = com.pixelpals.app.core.motion.PetFallDeformation.heightScale(petType,
             result.body.velocityY, petSpriteSize, animScaleY, dt,
             companionPreferences.reducedMotion || !android.animation.ValueAnimator.areAnimatorsEnabled())
         // Reciprocal width preserves apparent area instead of inflating the pet.
         animScaleX = facing / animScaleY
+        val dog: CorgiBehavior? = behavior as? CorgiBehavior
+        if (dog != null) {
+            val clearance: Float = (bounds.floor - result.body.y) / petSpriteSize
+            dog.updateSuspension(dt, (clearance / .8f).coerceIn(0f, 1f))
+        }
         if (result.event == PhysicsEvent.SETTLED) {
             physicsBody = null
             state = PetState.IDLE
-            behavior?.reset()
+            if (dog != null) dog.finishLanding() else behavior?.reset()
         }
     }
 
@@ -2108,6 +2150,9 @@ class PetView(
                     }
                     physicsBody = null
                     state = PetState.DRAGGING
+                    fingerTilt = 0f
+                    fingerLift = 0f
+                    (behavior as? BaseBehavior)?.carry?.begin(initialTouchX, initialTouchY, event.eventTime)
                     behavior?.onDragStart(
                         pointerX = event.rawX,
                         pointerY = event.rawY,
@@ -2116,8 +2161,14 @@ class PetView(
                     )
                 }
                 if (state == PetState.DRAGGING && gesture.type != PetGestureType.NONE) {
+                    (behavior as? BaseBehavior)?.carry?.move(event.rawX, event.rawY, event.eventTime, petSpriteSize * spriteScale)
                     if (behavior?.usesRuntimeInput == true) {
                         behavior?.onDragMove(event.rawX, event.rawY)
+                        // Runtime movement publishes a frame between ticks. Preserve the active peek or blink.
+                        val carry = (behavior as? BaseBehavior)?.carry
+                        if (state == PetState.DRAGGING && carry != null && carry.frame >= 0 &&
+                            !isMotionReduced && !needsQuiet && android.animation.ValueAnimator.areAnimatorsEnabled())
+                            currentFrame = carry.frame
                     } else {
                         params.x = (initialX + (event.rawX - initialTouchX).toInt())
                             .coerceIn(bounds.left, bounds.right)
@@ -2146,8 +2197,10 @@ class PetView(
                     return true
                 }
                 velocityTracker?.computeCurrentVelocity(1000, maximumFlingVelocity)
-                val flingVX = velocityTracker?.xVelocity ?: 0f
-                val flingVY = velocityTracker?.yVelocity ?: 0f
+                val shaken: Boolean = state == PetState.DRAGGING &&
+                    (behavior as? BaseBehavior)?.carry?.shouldDampen(event.eventTime) == true
+                val flingVX = if (shaken) 0f else velocityTracker?.xVelocity ?: 0f
+                val flingVY = if (shaken) 0f else velocityTracker?.yVelocity ?: 0f
                 val gesture = gestureRecognizer.onUp(flingVX, flingVY, event.eventTime)
                 when (gesture.type) {
                     PetGestureType.TAP -> if (storyId != null && !pressedStar) {

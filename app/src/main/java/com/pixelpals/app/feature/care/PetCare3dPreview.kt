@@ -5,7 +5,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
+import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.toBitmap
+import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.home.DecorationCatalog
@@ -71,6 +76,51 @@ internal object PetCare3dPreview {
             backdrop = decode(ROOT + "/backdrops/" + petId + "_cozy.webp"),
             bed = bed, toy = toy, bowl = bowl, hand = hand, sponge = sponge, spoon = spoon, decor = decor,
         )
+    }
+
+    /** Scene props include gesture padding. Compact controls need their own readable silhouettes. */
+    suspend fun loadControlIcon(context: Context, pet: PetType, action: CareSceneAction): Bitmap? {
+        val resource: Int = when (action) {
+            CareSceneAction.PET -> R.drawable.ic_care_affection
+            CareSceneAction.CLEAN -> R.drawable.ic_care_wash
+            CareSceneAction.MEDICINE -> R.drawable.ic_care_medicine
+            else -> {
+                val prop = loadIcon(context, pet, action) ?: return null
+                val light = ColorUtils.calculateLuminance(context.getColor(R.color.surface_base)) > .5
+                val outline = when {
+                    light && pet == PetType.BLOOP -> 0xA454427E.toInt()
+                    light && (pet == PetType.ANGEL || pet == PetType.YUKI) -> 0x80504B62.toInt()
+                    !light && pet == PetType.DIABLILLO -> 0x9AFFDCB2.toInt()
+                    else -> return prop
+                }
+                return withContext(Dispatchers.Default) { outlinedProp(prop, outline) }
+            }
+        }
+        return withContext(Dispatchers.Default) { context.getDrawable(resource)?.toBitmap() }
+    }
+
+    /** Give low-contrast props a narrow rim once at load time. Keep their interior and
+     * the original artwork used for the animated scene untouched. */
+    private fun outlinedProp(source: Bitmap, color: Int): Bitmap {
+        val target = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(target)
+        val offset = min(source.width, source.height) * .018f
+        val bounds = RectF(offset, offset, source.width - offset, source.height - offset)
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
+        }
+        fun rim(dx: Float, dy: Float) {
+            bounds.offset(dx, dy)
+            canvas.drawBitmap(source, null, bounds, paint)
+            bounds.offset(-dx, -dy)
+        }
+        rim(-offset, 0f)
+        rim(offset, 0f)
+        rim(0f, offset)
+        rim(0f, -offset)
+        paint.colorFilter = null
+        canvas.drawBitmap(source, null, bounds, paint)
+        return target
     }
 
     suspend fun loadIcon(context: Context, pet: PetType, action: CareSceneAction): Bitmap? = withContext(Dispatchers.IO) {

@@ -74,12 +74,14 @@ class HomeLocomotion private constructor(
     internal val astral: AstralArt? = null,
     internal val coquette: CoquetteArt? = null,
     private val corgiIdle: CorgiIdle? = null,
+    private val boneNose: CorgiBoneNose? = null,
     private val gingerIdle: GingerIdle? = null,
     private val body: BodyLanguage? = null,
     private val frameMirrors: List<Boolean>? = null,
     private val desktopCellScale: Float? = null,
     private val flightScale: Float = 1f,
     referenceBounds: List<Rect>? = null,
+    private val mentaBaby: Boolean = false,
 ) {
     internal val identityFrame: Pair<Bitmap, Rect>? = if (illusionist || outfitSheet != null) frames.first() else null
 
@@ -107,6 +109,36 @@ class HomeLocomotion private constructor(
         sprites.draw(canvas, paint, target, play.frame(target.width()))
     }
 
+    private val jawPoint = PointF()
+
+    internal fun drawBonePlay(canvas: Canvas, paint: Paint, target: RectF, play: CorgiBonePlay, energy: Int, bond: Int) {
+        val pose = play.frame
+        val frame = if (!usesCorgiTurns && pose >= 20) 0 else pose
+        val jaw = play.jaw(frame)
+        jawPoint.set(jaw.x / 256f, jaw.y / 256f)
+        if (frame == CorgiBonePlay.NOSE && boneNose != null) {
+            sprites.cellBounds(target, frame, standingCell)
+            boneNose.draw(canvas, standingCell, paint, play.headLift)
+            boneNose.mapJaw(jaw, jawPoint)
+        } else if (body?.prepare(frame, play.gestureSeconds, energy, bond, play.gesture, play.tug) == true) {
+            drawArticulated(canvas, paint, target, frame)
+            body.mapPoint(jawPoint.x, jawPoint.y, jawPoint)
+        } else sprites.draw(canvas, paint, target, frame)
+        sprites.mapPoint(target, frame, jawPoint.x, jawPoint.y, jawPoint)
+        val x = if (play.facingLeft) 2f * target.centerX() - jawPoint.x else jawPoint.x
+        play.locateMouth(x, jawPoint.y)
+    }
+
+    internal fun drawPickup(canvas: Canvas, paint: Paint, target: RectF, pickup: CorgiPickup, energy: Int, bond: Int) {
+        val pose = pickup.carry
+        val landing: Boolean = pickup.landing > 0f
+        val seconds: Float = if (landing) pickup.landing else pose.seconds
+        val gesture: String = if (landing) "land" else "carry"
+        if (body?.prepare(pose.frame, seconds, energy, bond, gesture, pose.suspension) == true)
+            drawArticulated(canvas, paint, target, pose.frame)
+        else sprites.draw(canvas, paint, target, pose.frame)
+    }
+
     private val orbPoint = PointF()
     private var orbMirrored = false
 
@@ -124,6 +156,281 @@ class HomeLocomotion private constructor(
     }
     private val sourceOrb: PointF = PointF()
     private val standingCell = RectF()
+
+    internal fun mokiReach(stage: PetStage): MokiReach? {
+        if (pet != PetType.MOKI) return null
+        val baby = stage == PetStage.BABY
+        val size = CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(pet, stage)
+        val target = RectF(0f, 0f, size, size)
+        // Front pads in corner_turn, followed by the extended and curled tip. Coordinates
+        // use the 192 px cells after the Ninja loader's floor correction on strike frames.
+        val landmarks = when {
+            ninja != null && baby -> intArrayOf(171,107, 161,77, 149,57, 145,56, 182,113, 160,110)
+            ninja != null -> intArrayOf(171,128, 163,90, 150,63, 145,63, 168,119, 165,117)
+            baby -> intArrayOf(151,111, 157,81, 148,60, 124,54, 182,121, 160,117)
+            else -> intArrayOf(160,109, 160,87, 139,71, 116,65, 168,133, 165,131)
+        }
+        fun point(frame: Int, index: Int): MokiLandmark {
+            sprites.mapPoint(target, frame, landmarks[index] / 192f, landmarks[index + 1] / 192f, jawPoint)
+            return MokiLandmark(jawPoint.x - size * .5f, size * .96f - jawPoint.y)
+        }
+        fun snout(frame: Int, x: Float): Float {
+            sprites.mapPoint(target, frame, x / 192f, .5f, jawPoint)
+            val side = jawPoint.x - size * .5f
+            return if (frame == MOKI_TONGUE_AIM && ninja == null) -side else side
+        }
+        val nose = if (ninja == null) (if (baby) 17f else 7f) else (if (baby) 156f else 150f)
+        val correction = snout(MOKI_TONGUE_AIM, nose) - snout(14, if (baby) 128f else 112f)
+        return MokiReach(List(4) { point(8 + it, it * 2) }, point(14, 8), point(15, 10), correction)
+    }
+
+    // Tint one silhouette. The two painted camouflage and perch poses have different eyes and mouths.
+    private val leafTint by lazy { ColorMatrixColorFilter(floatArrayOf(
+        .56f, .90f, -.46f, 0f, 0f,
+        .04f, .96f, 0f, 0f, 0f,
+        .43f, -.15f, .72f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    )) }
+
+    internal fun drawPinwheelPlay(canvas: Canvas, paint: Paint, target: RectF, play: TaroPinwheelPlay,
+                                  effects: RoomContactPainter) {
+        val frame = play.frame
+        sprites.draw(canvas, paint, target, frame)
+        if (play.puff <= 0f || play.puff >= 1f || frame != 16) return
+        // M16 has a different mouth and padding in each of the four cameras.
+        when {
+            gardener != null && play.baby -> sprites.mapPoint(target, frame, .825f, .612f, jawPoint)
+            gardener != null -> sprites.mapPoint(target, frame, .904f, .596f, jawPoint)
+            play.baby -> sprites.mapPoint(target, frame, .886f, .725f, jawPoint)
+            else -> sprites.mapPoint(target, frame, .876f, .754f, jawPoint)
+        }
+        // The canvas already faces the wheel. Convert only the room coordinate back to actor space.
+        val axle = target.centerX() + play.side * (play.hubX - target.centerX())
+        effects.drawPuff(canvas, jawPoint.x, jawPoint.y, axle, play)
+    }
+
+    internal fun drawLoom(canvas: Canvas, paint: Paint, target: RectF, play: TelaLoomPlay) {
+        val frame: Int = play.frame
+        val pivot: Float = if (play.lift > 0f) play.feet - target.height() * .30f else play.feet
+        canvas.save()
+        canvas.rotate(play.roll, play.x, pivot)
+        if (play.spot.direction < 0f) canvas.scale(-1f, 1f, play.x, pivot)
+        // The outfit bank preserves its full cells. The tucked legs sit above the walk pivot.
+        if (play.seamstress && (frame == 20 || frame == 22)) {
+            sprites.cellBounds(target, frame, standingCell)
+            val support: Float = if (play.baby) .94f else if (frame == 20) .82f else .79f
+            canvas.translate(0f, play.feet - standingCell.top - support * standingCell.height())
+        }
+        sprites.draw(canvas, paint, target, frame)
+        canvas.restore()
+    }
+
+    private val coil by lazy { MentaCoil(frames[0], mentaBaby, outfitSheet != null) }
+
+    internal fun mentaFit(stage: PetStage): MentaFit? {
+        if (pet != PetType.MENTA) return null
+        val size = CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(pet, stage)
+        val target = RectF(0f, 0f, size, size)
+        sprites.cellBounds(target, 0, standingCell)
+        return coil.fit(target, standingCell)
+    }
+
+    internal fun drawStone(canvas: Canvas, paint: Paint, target: RectF, play: MentaStonePlay, mirrored: Boolean) {
+        canvas.save()
+        // The bank has authored left and right slides. Only mirror the whole visit on the right.
+        if (mirrored != (play.spot.direction < 0f)) canvas.scale(-1f, 1f, target.centerX(), target.centerY())
+        if (play.active) {
+            sprites.cellBounds(target, 0, standingCell)
+            coil.draw(canvas, standingCell, paint, play)
+        } else sprites.draw(canvas, paint, target, play.frame)
+        canvas.restore()
+    }
+
+    internal fun drawSled(canvas: Canvas, paint: Paint, target: RectF, sled: YukiSledPlay) {
+        canvas.save()
+        canvas.rotate(sled.lean, target.centerX(), target.bottom - target.height() * .04f)
+        sprites.draw(canvas, paint, target, sled.frame)
+        canvas.restore()
+    }
+
+    private val crankArm by lazy { ImpCrankArm(frames[2]) }
+
+    private fun impEyes(baby: Boolean) = when {
+        baby && outfitSheet != null -> BABY_PIRATE_EYES
+        baby -> BABY_IMP_EYES
+        outfitSheet != null -> ADULT_PIRATE_EYES
+        else -> ADULT_IMP_EYES
+    }
+
+    internal fun impReach(stage: PetStage): ImpReach? {
+        if (pet != PetType.DIABLILLO) return null
+        val baby = stage == PetStage.BABY
+        val pirate = outfitSheet != null
+        val eyes = impEyes(baby)
+        val size = CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(pet, stage)
+        val target = RectF(0f, 0f, size, size)
+        sprites.cellBounds(target, 2, standingCell)
+        val grip = standingCell.width() / 192f
+        val palmX = if (baby) 145 else if (pirate) 149 else 155
+        val palmY = if (baby || pirate) 114 else 111
+        // The baby bats the star with its raised fist. The adult faces the
+        // opposite way in the flame cell, including the cleaned original tips.
+        val hit = if (baby) 5 else 8
+        sprites.cellBounds(target, hit, standingCell)
+        val strike = standingCell.width() / 192f
+        val tipX = if (baby) (if (pirate) 170 else 174) else if (pirate) 18 else 10
+        val tipY = if (baby) 89 else 85
+        return ImpReach((palmX - eyes[4]) * grip, (palmY - eyes[5]) * grip,
+            kotlin.math.abs(tipX - eyes[2 * hit]) * strike, (tipY - eyes[2 * hit + 1]) * strike, pirate)
+    }
+
+    internal fun drawBoxPlay(canvas: Canvas, paint: Paint, target: RectF, play: ImpBoxPlay) {
+        val frame = play.frame
+        val eyes = impEyes(play.baby)
+        sprites.mapPoint(target, frame, eyes[2 * frame] / 192f, eyes[2 * frame + 1] / 192f, jawPoint)
+        canvas.save()
+        canvas.translate((target.centerX() - jawPoint.x) * play.contact,
+            (target.bottom - play.eyeHeight - jawPoint.y) * play.contact)
+        canvas.rotate(play.tilt, jawPoint.x, jawPoint.y)
+        if (FlightGesture.facesLeft(pet, frame)) canvas.scale(-1f, 1f, jawPoint.x, jawPoint.y)
+        if (frame == 2) {
+            sprites.cellBounds(target, frame, standingCell)
+            crankArm.draw(canvas, standingCell, paint, play.arm)
+        } else sprites.draw(canvas, paint, target, frame)
+        canvas.restore()
+    }
+
+    private val harpArm by lazy { AngelHarpArm(frames[7]) }
+
+    internal fun angelReach(stage: PetStage): AngelReach? {
+        if (pet != PetType.ANGEL) return null
+        val baby = stage == PetStage.BABY
+        val size = CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(pet, stage)
+        val messenger = outfitSheet != null
+        val eyes = if (baby) BABY_ANGEL_EYES else ADULT_ANGEL_EYES
+        val fingerX = if (baby) 175f else 181f
+        val fingerY = if (baby) 78f else if (messenger) 71f else 69f
+        sprites.cellBounds(RectF(0f, 0f, size, size), 7, standingCell)
+        return AngelReach((fingerX - eyes[14]) * standingCell.width() / 192f,
+            (fingerY - eyes[15]) * standingCell.height() / 192f, messenger)
+    }
+
+    internal fun drawHarp(canvas: Canvas, paint: Paint, target: RectF, play: AngelHarpPlay) {
+        val eyes = if (play.baby) BABY_ANGEL_EYES else ADULT_ANGEL_EYES
+        val frame = play.frame
+        sprites.mapPoint(target, frame, eyes[2 * frame] / 192f, eyes[2 * frame + 1] / 192f, jawPoint)
+        canvas.save()
+        canvas.translate((target.centerX() - jawPoint.x) * play.contact,
+            (target.bottom - play.eyeHeight - jawPoint.y) * play.contact)
+        canvas.rotate(play.tilt, jawPoint.x, jawPoint.y)
+        if (frame == 7) {
+            sprites.cellBounds(target, frame, standingCell)
+            harpArm.draw(canvas, standingCell, paint, play.baby, play.bend)
+        } else sprites.draw(canvas, paint, target, frame)
+        canvas.restore()
+    }
+
+    internal fun drawLantern(canvas: Canvas, paint: Paint, target: RectF, play: BloopLanternPlay) {
+        val eyes = when {
+            illusionist && play.baby -> BABY_MAGIC_EYES
+            illusionist -> ADULT_MAGIC_EYES
+            play.baby -> BABY_GHOST_EYES
+            else -> ADULT_GHOST_EYES
+        }
+        val i = play.frame * 2
+        sprites.mapPoint(target, play.frame, eyes[i] / 192f, eyes[i + 1] / 192f, jawPoint)
+        // Blend from the actual idle camera. In the lamp, a change of expression
+        // (even the detached hat) must never recenter the spirit on its new bounds.
+        canvas.save()
+        canvas.translate((target.centerX() - jawPoint.x) * play.contact,
+            (target.bottom - play.eyeHeight - jawPoint.y) * play.contact)
+        canvas.rotate(play.tilt, jawPoint.x, jawPoint.y)
+        canvas.scale(play.scale, play.scale, jawPoint.x, jawPoint.y)
+        sprites.draw(canvas, paint, target, play.frame)
+        canvas.restore()
+    }
+
+    internal fun drawPond(canvas: Canvas, paint: Paint, target: RectF, pond: PatitoPondPlay) {
+        val frame = pond.frame
+        if (frame >= 4) {
+            sprites.draw(canvas, paint, target, frame)
+            return
+        }
+        // The swim cells include their own wave and feet beneath it. Anchor on the wave.
+        val wake = when {
+            sailor && pond.baby -> BABY_SAILOR_WAKE
+            sailor -> ADULT_SAILOR_WAKE
+            pond.baby -> BABY_WAKE
+            else -> ADULT_WAKE
+        }
+        sprites.mapPoint(target, frame, .5f, wake[frame], jawPoint)
+        canvas.save()
+        canvas.translate(0f, target.bottom - target.height() * .04f - jawPoint.y)
+        if (!sailor && !pond.baby && frame >= 2) {
+            // These two original cells were drawn with a smaller head than the paddling poses.
+            canvas.scale(1.13f, 1.13f, jawPoint.x, jawPoint.y)
+        }
+        sprites.draw(canvas, paint, target, frame)
+        canvas.restore()
+    }
+
+    internal fun drawTerrarium(canvas: Canvas, paint: Paint, target: RectF, play: MokiTerrariumPlay) {
+        val frame = play.frame
+        if (play.camouflage > 0f) {
+            val alpha = paint.alpha
+            val filter = paint.colorFilter
+            sprites.draw(canvas, paint, target, frame)
+            paint.colorFilter = leafTint
+            paint.alpha = (alpha * play.camouflage * .86f).toInt()
+            sprites.draw(canvas, paint, target, frame)
+            paint.alpha = alpha
+            paint.colorFilter = filter
+        } else if (frame == 18) {
+            // Roll around the tucked body, not the bottom of the transparent cell.
+            canvas.save()
+            sprites.bounds(target, frame, standingCell)
+            canvas.rotate(play.roll, standingCell.centerX(), standingCell.centerY())
+            sprites.draw(canvas, paint, target, frame)
+            canvas.restore()
+        } else sprites.draw(canvas, paint, target, frame)
+    }
+
+    internal fun lumiReach(): LumiReach? {
+        val stage = lumiStage ?: return null
+        val size = CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(PetType.LUMI, stage)
+        val frame = LumiTreePlay.CONTACT_FRAME
+        val orb = astral?.orbs?.get(frame) ?: LumiOrb.at(stage, frame)
+        val point = PointF()
+        sprites.mapPoint(RectF(0f, 0f, size, size), frame, orb.u, orb.v, point)
+        return LumiReach(point.x - size * .5f, size - point.y)
+    }
+
+    internal fun drawTreePlay(canvas: Canvas, paint: Paint, target: RectF, play: LumiTreePlay, energy: Int, bond: Int) {
+        val frame = play.frame
+        val articulated = body?.prepare(frame, play.seconds, energy, bond) == true
+        // The tree is drawn outside the actor's translated and mirrored canvas.
+        fun worldX(x: Float) = if (play.mirrored) 2f * target.centerX() - x else x
+        if (astral == null || frame != 14) {
+            val orb = astral?.orbs?.get(frame) ?: LumiOrb.at(requireNotNull(lumiStage), frame)
+            if (articulated) requireNotNull(body).mapPoint(orb.u, orb.v, sourceOrb)
+            else sourceOrb.set(orb.u, orb.v)
+            sprites.mapPoint(target, frame, sourceOrb.x, sourceOrb.y, orbPoint)
+            play.locateOrb(worldX(orbPoint.x), orbPoint.y - play.lift)
+            LumiMagicPainter.drawAura(canvas, target.centerX(), target.centerY(), target.width(), play.seconds,
+                if (play.touching) 1f else .53f, false, (orbPoint.x - target.left) / target.width(),
+                (orbPoint.y - target.top) / target.height())
+        }
+        if (frame == 26) {
+            // Raised paw in the four native cells, before the breathing/nodding mesh.
+            if (astral != null) sourceOrb.set(if (play.baby) .52f else .50f, if (play.baby) .60f else .52f)
+            else sourceOrb.set(if (play.baby) .528f else .52f, if (play.baby) .54f else .55f)
+            if (articulated) requireNotNull(body).mapPoint(sourceOrb.x, sourceOrb.y, sourceOrb)
+            sprites.mapPoint(target, frame, sourceOrb.x, sourceOrb.y, jawPoint)
+            play.locatePaw(worldX(jawPoint.x), jawPoint.y - play.lift)
+        }
+        if (articulated) drawArticulated(canvas, paint, target, frame)
+        else sprites.draw(canvas, paint, target, frame)
+    }
 
     internal fun drawEncounter(canvas: Canvas, paint: Paint, target: RectF, motion: CompanionMotion,
                                cue: HabitatEncounter, seconds: Float, bond: Int) {
@@ -534,6 +841,29 @@ class HomeLocomotion private constructor(
         return kotlin.math.sin(response * Math.PI.toFloat()).coerceAtLeast(0f)
     }
     companion object {
+        // Eye positions in the four normalized Diablillo sheets (192 units per cell).
+        private val BABY_IMP_EYES = intArrayOf(96,69, 97,69, 129,67, 136,67, 138,67,
+            142,65, 108,64, 62,62, 70,63, 62,64)
+        private val BABY_PIRATE_EYES = intArrayOf(99,68, 99,67, 125,65, 133,65, 139,65,
+            139,67, 110,65, 61,63, 69,64, 61,65)
+        private val ADULT_IMP_EYES = intArrayOf(90,64, 96,64, 146,62, 154,63, 146,63,
+            143,63, 131,62, 62,60, 68,62, 62,60)
+        private val ADULT_PIRATE_EYES = intArrayOf(88,64, 95,69, 141,69, 155,70, 146,69,
+            140,66, 125,65, 60,64, 68,66, 60,65)
+        // Midpoints of the eyes in the Angel flight cells, in the same 192-unit space as the arm.
+        private val BABY_ANGEL_EYES = intArrayOf(98,64, 98,64, 96,64, 96,64, 125,65, 135,68, 96,64, 132,69,
+            97,62, 105,62, 98,63, 99,68, 99,64)
+        private val ADULT_ANGEL_EYES = intArrayOf(98,58, 100,57, 96,58, 96,58, 134,64, 145,63, 96,58, 139,63,
+            97,62, 106,59, 100,59, 99,63, 101,59)
+        // Eye midpoints in 192-unit source cells, poses float through poof.
+        private val BABY_GHOST_EYES = intArrayOf(96,81, 103,81, 96,70, 99,77, 94,94, 107,87, 87,80)
+        private val ADULT_GHOST_EYES = intArrayOf(96,62, 104,63, 95,58, 103,61)
+        private val BABY_MAGIC_EYES = intArrayOf(96,81, 107,80, 99,76, 101,77, 92,86, 106,80, 104,81)
+        private val ADULT_MAGIC_EYES = intArrayOf(104,60, 110,62, 105,57, 110,61, 99,65, 110,62, 106,63)
+        private val BABY_WAKE = floatArrayOf(.754f, .770f, .844f, .816f)
+        private val ADULT_WAKE = floatArrayOf(.727f, .750f, .824f, .789f)
+        private val BABY_SAILOR_WAKE = floatArrayOf(.807f, .760f, .786f, .740f)
+        private val ADULT_SAILOR_WAKE = floatArrayOf(.768f, .768f, .772f, .786f)
         /** Decode with the same matte as Home. Retain only the cells used in the dialog. */
         private fun originalPreview(context: Context, pet: PetType, stage: PetStage, frames: List<Int>): List<Bitmap> {
             val folder = PetStageVisuals.assetFolder(pet, stage)
@@ -792,12 +1122,14 @@ class HomeLocomotion private constructor(
             }
             if (pet == PetType.CORGI) {
                 require(spec.frameCount == 20 || spec.frameCount == 23) { "Unsupported Corgi posture pack" }
-                return@withContext HomeLocomotion(pet, corgiCells(bitmap, spec, look?.motion), withWake, false,
+                val cells = corgiCells(bitmap, spec, look?.motion)
+                return@withContext HomeLocomotion(pet, cells, withWake, false,
                     anchor = PointF(width / 2f, height * CorgiArtworkScale.ORIGINAL_GROUND),
                     explorer = look, restArtwork = HomeRestArtwork.load(context, pet, stage, look),
                     cellScale = CorgiArtworkScale.ORIGINAL_CELL,
                     frameScales = List(spec.frameCount) { CorgiArtworkScale.originalFrame(it) },
                     usesCorgiPostures = true, usesCorgiTurns = spec.frameCount == 23,
+                    boneNose = CorgiBoneNose(cells[CorgiBonePlay.NOSE], stage == PetStage.BABY),
                     corgiIdle = CorgiIdle(stage), body = BodyLanguage.load(pet, stage, spec, bitmap, cells = look?.motion))
             }
             if (pet == PetType.GINGER && spec.frameCount in setOf(19, 22, 24)) {
@@ -826,6 +1158,7 @@ class HomeLocomotion private constructor(
                     List(spec.frameCount) { com.pixelpals.app.core.motion.TelaArtworkScale.frame(it) } else null,
                 usesTelaGait = pet == PetType.TELA,
                 outfitSheet = if (outfit != null) bitmap else null,
+                mentaBaby = pet == PetType.MENTA && stage == PetStage.BABY,
                 lumiStage = if (pet == PetType.LUMI) stage else null,
                 body = if (pet == PetType.LUMI) BodyLanguage.load(pet, stage, spec, bitmap) else null,
                 // Preserve the original home camera (174 px visible in a decoded 192 px cell).

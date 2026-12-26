@@ -9,6 +9,19 @@ import org.junit.Test
 class SignatureVisitTest {
     private val guests = PetType.entries.filterNot { it == PetType.GINGER }
 
+    @Test fun taroLeavesSpaceUnderTheSpoutWithoutDisplacingOtherFurniture() {
+        val left = SignatureSpot.find(emptyList(), PetType.TARO)
+        val occupied = listOf(HomeDecorationEntity("taro", "shelf", 0, 0))
+        val right = SignatureSpot.find(occupied, PetType.TARO)
+        assertEquals(1000f - left.x, right.x, .01f)
+        assertTrue(left.x - left.width * .71f > 175f)
+        assertTrue(left.contains(left.x, left.floor - .4f * left.width))
+        val crowded = occupied + HomeDecorationEntity("taro", "ball", 3, 0)
+        assertEquals(SignatureSpot.find(crowded), SignatureSpot.find(crowded, PetType.TARO))
+        val centre = listOf(HomeDecorationEntity("taro", "ball", 2, 1))
+        assertEquals(SignatureSpot.find(centre), SignatureSpot.find(centre, PetType.TARO))
+    }
+
     @Test fun roomsHaveDistinctActionsAndReserveExistingPlacements() {
         assertEquals(12, PetType.entries.map(SignatureSpot::action).distinct().size)
         val items = mutableListOf<HomeDecorationEntity>()
@@ -54,35 +67,30 @@ class SignatureVisitTest {
         }
     }
 
-    @Test fun corgiUsesTheCleanChaseFramesForTheDiscAtBothAges() {
-        for (stage in PetStage.entries) {
-            val cue = SignatureVisit(PetType.CORGI, stage, SignatureSpot.find(emptyList())).pose
-            cue.beginContact(300f, 450f, 200f, true)
-            val frames = mutableSetOf<Int>()
-            while (cue.active) {
-                frames += requireNotNull(cue.frame)
-                cue.advance(.03f)
-            }
-            assertEquals(setOf(0, 2), frames)
-        }
-    }
-
-    @Test fun theSledAndRiderShareOneDisplacementAtEveryStep() {
+    @Test fun theRiderStaysOnTheRotatingSeatUntilDismountAndTheEmptySledReturns() {
         for (stage in PetStage.entries) {
             val spot = SignatureSpot.find(emptyList())
             val visit = SignatureVisit(PetType.YUKI, stage, spot)
             val motion = CompanionMotion()
             val web = TelaHomeWeb()
+            val sled = requireNotNull(visit.sled)
             var peak = 0f
+            var riderOff = false
             visit.start(motion, web)
             repeat(450) {
                 visit.advance(.05f, motion, web, 1f, 200f)
-                if (visit.phase == SignatureVisit.Phase.ACTION) {
-                    assertEquals(visit.objectX, motion.x + visit.offsetX, .1f)
-                    peak = maxOf(peak, visit.ride)
+                if (sled.passenger) {
+                    assertEquals(sled.seatX, motion.x + visit.offsetX, .1f)
+                    peak = maxOf(peak, visit.objectX)
+                }
+                if (sled.active && sled.slide > .5f) {
+                    assertTrue(motion.x + visit.offsetX - visit.objectX > 300f)
+                    riderOff = true
                 }
             }
-            assertEquals(if (stage == PetStage.BABY) 189f else 285f, peak, .3f)
+            assertTrue(riderOff)
+            assertEquals(if (stage == PetStage.BABY) 682f else 715f, peak, .3f)
+            assertEquals(spot.x, visit.objectX, .01f)
         }
     }
 }

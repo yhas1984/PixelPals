@@ -7,7 +7,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.RectF
-import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -161,13 +160,8 @@ class TelaWebOverlayController(
     ).apply {
         gravity = Gravity.TOP or Gravity.START
         softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            setFitInsetsTypes(0)
-            setFitInsetsSides(0)
-        }
+        // Match PetService's pet window. Opting out of system insets only here
+        // displaces the silk from the spider by the status bar's height.
         x = 0
         y = 0
     }

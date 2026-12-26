@@ -141,16 +141,30 @@ object PetPhysics {
         }
         val movingBody: PhysicsBody = PhysicsBody(positionX, positionY, velocityX, velocityY)
         if (!isSettled) return PhysicsStepResult(movingBody, PhysicsEvent.MOVING)
+        if (config.snapToEdge) return approachEdge(body, bounds, dt)
         val settledBody: PhysicsBody = when {
-            config.snapToEdge -> snapToNearestEdge(movingBody, bounds)
             config.requireFloorToRest -> movingBody.copy(y = bounds.floor.toFloat(), velocityX = 0f, velocityY = 0f)
             else -> movingBody.copy(velocityX = 0f, velocityY = 0f)
         }
         return PhysicsStepResult(settledBody, PhysicsEvent.SETTLED)
     }
 
+    /** Stay interruptible during the return. Using the last position avoids gravity
+     * pulling a nearly stationary climber away from the ceiling on every tick. */
+    private fun approachEdge(body: PhysicsBody, bounds: PetBounds, dt: Float): PhysicsStepResult {
+        val target: PhysicsBody = snapToNearestEdge(body, bounds)
+        val dx: Float = target.x - body.x
+        val dy: Float = target.y - body.y
+        val distance: Float = hypot(dx, dy)
+        if (distance <= 1f) return PhysicsStepResult(target, PhysicsEvent.SETTLED)
+        val speed: Float = minOf(bounds.width, bounds.height).coerceAtLeast(1) * 1.15f
+        val fraction: Float = minOf(1f, 9f * dt, speed * dt / distance)
+        val next: PhysicsBody = PhysicsBody(body.x + dx * fraction, body.y + dy * fraction, 0f, 0f)
+        return PhysicsStepResult(next, PhysicsEvent.MOVING)
+    }
+
     /** Reacopla el cuerpo al lado del perímetro más cercano (trepadoras). */
-    private fun snapToNearestEdge(body: PhysicsBody, bounds: PetBounds): PhysicsBody {
+    internal fun snapToNearestEdge(body: PhysicsBody, bounds: PetBounds): PhysicsBody {
         val left = body.x - bounds.left
         val right = bounds.right - body.x
         val top = body.y - bounds.top

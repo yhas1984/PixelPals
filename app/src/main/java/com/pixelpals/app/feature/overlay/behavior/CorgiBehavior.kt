@@ -75,7 +75,9 @@ class CorgiBehavior(
     private var remainingWalk: Float = 0f
     private var greetAfterWalk: CorgiExpression? = null
     private var reducedMotionEnabled: Boolean = false
-    private var lookOnTouch: Boolean = false
+    private var lookOnTouch: Boolean = true
+    private var bracing: Boolean = false
+    private var landing: Boolean = false
     private var showingLook: Boolean = false
     private var walkDirection = 1f
     private var currentSpeed = 0f
@@ -276,6 +278,24 @@ class CorgiBehavior(
     }
 
     override fun drawAtlasCell(canvas: Canvas, atlas: Bitmap, source: Rect, cell: RectF, index: Int) {
+        val handling: String? = when {
+            bridge.state == PetState.DRAGGING || bridge.state == PetState.FALLING -> "carry"
+            bracing && bridge.state == PetState.INTERACTING -> "brace"
+            landing && mode == Mode.ALERT && bridge.state == PetState.IDLE -> "land"
+            else -> null
+        }
+        if (handling != null && !reducedMotionEnabled && canPlay()) {
+            val elapsed: Float = when (handling) {
+                "carry" -> carry.seconds
+                "brace" -> interactionTimer
+                else -> modeTimer
+            }
+            val joints = bodyLanguage
+            if (joints?.prepare(index, elapsed, bridge.petStatus.energy, bridge.petStatus.bond, handling, carry.suspension) == true) {
+                joints.draw(canvas, cell, paint)
+                return
+            }
+        }
         needPose?.let { signal ->
             val actor = bodyLanguage
             if (actor?.prepare(index, signal.jointTime, bridge.petStatus.energy, bridge.petStatus.bond, signal.gesture) == true)
@@ -560,6 +580,7 @@ class CorgiBehavior(
     }
 
     private fun changeMode(nextMode: Mode, duration: Float) {
+        landing = false
         if (nextMode == Mode.REST && hasPostureArtwork) {
             startSitDown(duration)
             return
@@ -591,7 +612,27 @@ class CorgiBehavior(
         bridge.animOffsetY = 0f
     }
 
+    override fun onHold() {
+        cancelTurn()
+        cancelZoomie()
+        cancelPostureTransition()
+        pendingAction = null
+        pendingActionDuration = 0f
+        bracing = true
+        changeMode(Mode.ALERT, .5f)
+        interactionTimer = 0f
+        bridge.currentFrame = FRAME_ALERT
+        bridge.playHaptic(18)
+    }
+
+    override fun onHoldReleased() {
+        if (!bracing) return
+        bracing = false
+        if (bridge.state == PetState.INTERACTING) bridge.state = PetState.IDLE
+    }
+
     override fun onInteract() {
+        bracing = false
         greetAfterWalk = null
         cancelTurn()
         cancelZoomie()
@@ -609,6 +650,10 @@ class CorgiBehavior(
     }
 
     override fun updateInteracting(dt: Float) {
+        if (bracing) {
+            interactionTimer += dt
+            return
+        }
         if (isZooming) {
             updateZoomie(dt)
             return
@@ -683,6 +728,7 @@ class CorgiBehavior(
     }
 
     override fun onFling(velocityX: Float, velocityY: Float) {
+        bracing = false
         greetAfterWalk = null
         cancelTurn()
         cancelZoomie()
@@ -726,14 +772,30 @@ class CorgiBehavior(
     }
 
     override fun updateDrag(dt: Float) {
+        bracing = false
         greetAfterWalk = null
         super.updateDrag(dt)
         if (mode == Mode.LOOK || pendingAction != null) startWalk()
         cancelTurn()
         cancelZoomie()
         cancelPostureTransition()
-        bridge.currentFrame = FRAME_DRAG
         bridge.animScaleX = if (walkDirection >= 0f) 1f else -1f
+        updateSuspension(dt, 1f)
+    }
+
+    internal fun updateSuspension(dt: Float, weight: Float) {
+        val expressive: Boolean = !reducedMotionEnabled && canPlay() && hasTurnArtwork
+        carry.advance(dt, if (expressive) weight else 0f)
+        bridge.currentFrame = carry.frame
+        bridge.animRotation = carry.tilt
+        bridge.animOffsetY = -carry.lift * gaitSize
+    }
+
+    internal fun finishLanding() {
+        reset()
+        changeMode(Mode.ALERT, .42f)
+        bridge.currentFrame = FRAME_ALERT
+        landing = true
     }
 
     override fun updateFalling(dt: Float) {
@@ -747,6 +809,7 @@ class CorgiBehavior(
     }
 
     override fun reset() {
+        bracing = false
         cancelZoomie()
         cancelTurn()
         cancelPostureTransition()
