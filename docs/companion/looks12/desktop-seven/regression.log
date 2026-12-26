@@ -1,0 +1,17 @@
+
+com.pixelpals.app.core.motion.DisplayFrameClockTest:..
+com.pixelpals.app.feature.home.HomeScenePauseLifecycleTest:..
+com.pixelpals.app.feature.home.QuietRenderingTest:....
+com.pixelpals.app.feature.home.LookHandoffTest:......
+com.pixelpals.app.feature.home.HomeArtworkMemoryTest:....
+com.pixelpals.app.feature.home.Home3dArtworkTest:.....
+com.pixelpals.app.feature.home.Phase4ArtworkTest:..
+com.pixelpals.app.feature.home.GingerYarnPlaySceneTest:..
+com.pixelpals.app.feature.home.RoomToySceneTest:..
+com.pixelpals.app.feature.home.HomeDecorationEditTest:....
+
+Time: 40,014
+
+OK (33 tests)
+
+

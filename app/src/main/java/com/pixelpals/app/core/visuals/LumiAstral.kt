@@ -42,8 +42,8 @@ internal class AstralArt(
     )
 
     companion object {
-        const val SIDE = 216
-        const val FLOOR = 207
+        const val SIDE: Int = 192
+        const val FLOOR: Int = SIDE * 23 / 24
     }
 }
 
@@ -51,6 +51,7 @@ internal data class AstralCare(val sheet: Bitmap, val frames: List<Int>, val sid
 
 /** The phase 5 debug switch never grants a purchase or an equipped look. */
 internal object LumiAstral {
+    private val frames = MotionSheetCache.Cells()
     private const val PREFS = "pixelpals_wardrobe"
     private const val KEY = "lumi_guardian_astral"
     private val selected = MutableStateFlow(false)
@@ -92,8 +93,10 @@ internal object LumiAstral {
     }
 
     fun preview(assets: AssetManager, stage: PetStage): List<Bitmap>? = read(assets) { pack ->
-        val active = cache[stage]?.get()
-        previewFrames.map { frame -> active?.motion?.get(frame) ?: pack.cell(stage, frame) }
+        frames.read(stage, null, { it }) {
+            val active = cache[stage]?.get()?.takeUnless { it.motion.any(Bitmap::isRecycled) }
+            previewFrames.map { frame -> active?.motion?.get(frame) ?: pack.cell(stage, frame) }
+        }
     }
 
     fun magicOrbs(assets: AssetManager, stage: PetStage): List<LumiOrb>? = read(assets) { pack ->
@@ -112,8 +115,10 @@ internal object LumiAstral {
         }
     }
 
-    fun load(assets: AssetManager, stage: PetStage): AstralArt? = read(assets) { pack ->
-        cache[stage]?.get() ?: pack.motion(stage).also { cache[stage] = WeakReference(it) }
+    fun load(assets: AssetManager, stage: PetStage, owner: MotionSheetCache.Use? = null): AstralArt? = read(assets) { pack ->
+        frames.read(stage, owner, { it.motion }) {
+            cache[stage]?.get()?.takeUnless { it.motion.any(Bitmap::isRecycled) } ?: pack.motion(stage).also { cache[stage] = WeakReference(it) }
+        }
     }
 
     fun care(assets: AssetManager, stage: PetStage, row: Int?): AstralCare? =
@@ -175,7 +180,7 @@ private class AstralReader(private val assets: AssetManager) {
 
     private fun image(stage: PetStage, key: String, side: Int): Bitmap {
         val path = file(stage, key)
-        cells[path]?.get()?.let { return it }
+        cells[path]?.get()?.takeUnless(Bitmap::isRecycled)?.let { return it }
         return square(side).also {
             draw(Canvas(it), stage, key, 0f, 0f, side)
             cells[path] = WeakReference(it)

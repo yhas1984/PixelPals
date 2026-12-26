@@ -5,16 +5,20 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Rect
 import android.graphics.RectF
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.care.CarePropPainter
 import com.pixelpals.app.feature.care.PetCare3dPreview
+import java.lang.ref.WeakReference
 import java.util.EnumMap
 import kotlin.math.abs
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 internal fun CareSceneAction.signalLabel(): Int = when (this) {
     CareSceneAction.FEED -> R.string.action_feed
@@ -32,12 +36,11 @@ internal class SignalPainter(private val pet: PetType) {
     private val fallback: CarePropPainter = CarePropPainter()
     private val box: RectF = RectF()
     private val hit: RectF = RectF()
-    private val source: Rect = Rect()
 
     suspend fun load(context: Context): Unit {
         for (action: CareSceneAction in CareSceneAction.entries) {
             if (action == CareSceneAction.MEDICINE) continue
-            PetCare3dPreview.loadIcon(context, pet, action)?.let { art[action] = it }
+            SignalIcons.load(context, pet, action)?.let { art[action] = it }
         }
     }
 
@@ -85,11 +88,7 @@ internal class SignalPainter(private val pet: PetType) {
                 val h: Float = icon.height * k
                 box.set(-w, -h, w, h)
                 paint.color = Color.WHITE
-                // The hand and sponge are centred in 512px animation cells with ~140px of artwork.
-                source.set(0, 0, icon.width, icon.height)
-                if (action == CareSceneAction.CLEAN || action == CareSceneAction.PET)
-                    source.inset(icon.width / 3, icon.height / 3)
-                canvas.drawBitmap(icon, source, box, paint)
+                canvas.drawBitmap(icon, null, box, paint)
             }
         }
         canvas.restore()
@@ -105,5 +104,30 @@ internal class SignalPainter(private val pet: PetType) {
         canvas.drawCircle(x, y, radius * .95f, paint)
         paint.color = Color.WHITE
         canvas.drawCircle(x, y - .05f * radius, radius * .88f, paint)
+    }
+}
+
+/** Only painters own the pixels. Care scenes and tools still get their private full cells. */
+internal object SignalIcons {
+    private val lock = Mutex()
+    private val icons = mutableMapOf<Pair<PetType?, CareSceneAction>, WeakReference<Bitmap>>()
+
+    suspend fun load(context: Context, pet: PetType, action: CareSceneAction): Bitmap? {
+        val centered = action == CareSceneAction.CLEAN || action == CareSceneAction.PET
+        val key = (if (centered) null else pet) to action
+        return lock.withLock {
+            icons[key]?.get()?.let { return@withLock it }
+            val icon = if (centered) withContext(Dispatchers.IO) {
+                val cell = PetCare3dPreview.loadIcon(context, pet, action) ?: return@withContext null
+                // Preserve the exact source rectangle previously selected at draw time.
+                val dx = cell.width / 3
+                val dy = cell.height / 3
+                Bitmap.createBitmap(cell, dx, dy, cell.width - 2 * dx, cell.height - 2 * dy).also {
+                    if (it !== cell) cell.recycle()
+                }
+            } else PetCare3dPreview.loadIcon(context, pet, action)
+            if (icon != null) icons[key] = WeakReference(icon)
+            icon
+        }
     }
 }

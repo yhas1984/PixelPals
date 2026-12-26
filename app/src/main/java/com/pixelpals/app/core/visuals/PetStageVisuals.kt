@@ -18,8 +18,8 @@ object PetStageVisuals {
     /** IO only. A null result keeps the entire stage on its original artwork. */
     internal fun explorer(
         assets: android.content.res.AssetManager, pet: PetType?, stage: PetStage,
-        equipped: Boolean = CorgiExplorer.equipped(pet),
-    ): ExplorerArt? = if (pet == PetType.CORGI && equipped) CorgiExplorer.load(assets, stage) else null
+        equipped: Boolean = CorgiExplorer.equipped(pet), owner: MotionSheetCache.Use? = null,
+    ): ExplorerArt? = if (pet == PetType.CORGI && equipped) CorgiExplorer.load(assets, stage, owner) else null
 
     fun assetFolder(pet: PetType, stage: PetStage): String {
         val base: String = "pets/" + pet.name.lowercase()

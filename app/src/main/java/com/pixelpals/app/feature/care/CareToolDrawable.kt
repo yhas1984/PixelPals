@@ -8,13 +8,10 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
-import android.os.Handler
-import android.os.Looper
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.home.DecorationCatalog
 import com.pixelpals.app.feature.home.DecorationKind
-import kotlinx.coroutines.runBlocking
 
 /** Tools in the tray use exactly the same illustrations as the scene. */
 class CareToolDrawable(
@@ -39,13 +36,15 @@ class CareToolDrawable(
         setBounds(0, 0, size, size)
     }
 
-    /** Loads the DEBUG Bloop A icon; harmless for other pets or release. */
-    fun loadPreviewIcon(context: Context): Unit {
-        if (!PetCare3dPreview.enabled(pet)) return
-        Thread {
-            val loaded: Bitmap? = runBlocking { PetCare3dPreview.loadIcon(context, pet, action) }
-            Handler(Looper.getMainLooper()).post { icon = loaded; invalidateSelf() }
-        }.start()
+    /** The panel cancels this load when its presentation ends. */
+    internal suspend fun loadPreviewIcon(context: Context) {
+        icon = PetCare3dPreview.loadIcon(context, pet, action)
+        invalidateSelf()
+    }
+
+    internal fun clearPreviewIcon() {
+        icon = null
+        invalidateSelf()
     }
     override fun draw(canvas: Canvas): Unit {
         val size = minOf(bounds.width(), bounds.height()).toFloat()

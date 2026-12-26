@@ -16,6 +16,7 @@ import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
+import com.pixelpals.app.feature.home.Other3dArtwork
 import com.pixelpals.app.notifications.PetCareNotificationManager
 import com.pixelpals.app.notifications.PetCareReminderPreferences
 
@@ -85,10 +86,19 @@ class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbac
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        // Background/cached: drop unused overlay caches; active bitmaps stay valid.
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
-            BaseBehavior.trimMemoryCaches()
-        }
+        // Older devices may request memory while both surfaces are still active.
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) releaseUnusedArtwork()
+    }
+
+    @Deprecated("Legacy low-memory callback")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        releaseUnusedArtwork()
+    }
+
+    private fun releaseUnusedArtwork() {
+        BaseBehavior.trimMemoryCaches()
+        Other3dArtwork.trimMemory()
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit

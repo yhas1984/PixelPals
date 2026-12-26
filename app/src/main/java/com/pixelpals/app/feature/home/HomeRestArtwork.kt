@@ -15,7 +15,14 @@ import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import org.json.JSONObject
 
 /** Uses reviewed care poses only in builds that package the opt-in care artwork. */
-internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private val sequence: List<Int>, private val wingWrap: Boolean) {
+internal class HomeRestArtwork(
+    private val sprites: HomeSpriteFrames,
+    private val sequence: List<Int>,
+    private val wingWrap: Boolean,
+    private val privateImage: Bitmap? = null,
+) {
+    // Recycle only our own decodes. A rest pose may also borrow the shared motion bank.
+    fun releasePrivateImage() { privateImage?.recycle() }
     private val body: RectF = RectF()
     private val wings = com.pixelpals.app.feature.care.ImpWingPainter()
     fun draw(canvas: Canvas, paint: Paint, target: RectF, seconds: Float, waking: Boolean, reduced: Boolean,
@@ -71,7 +78,8 @@ internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private va
                         strip to Rect(index * spec.frameWidth, 0, (index + 1) * spec.frameWidth, spec.frameHeight)
                     }
                     val scale: Float? = if (sailor) .94f * com.pixelpals.app.core.motion.PetArtworkScale.stageArtworkScale(pet, stage) else null
-                    return HomeRestArtwork(HomeSpriteFrames(frames, cellScale = scale), sequence.indices.toList(), false)
+                    return HomeRestArtwork(HomeSpriteFrames(frames, cellScale = scale), sequence.indices.toList(), false,
+                        privateImage = strip)
                 }
             }
             val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath))
@@ -89,7 +97,7 @@ internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private va
                     else -> null
                 },
                 referenceBounds = null, frameGroundY = null),
-                sequence, pet == PetType.DIABLILLO)
+                sequence, pet == PetType.DIABLILLO, privateImage = bitmap)
         }
     }
 }

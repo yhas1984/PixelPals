@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.motion.DisplayFrameClock
+import com.pixelpals.app.core.motion.FrameCadence
 import com.pixelpals.app.core.motion.GroundGait
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.feature.care.PetDreamPainter
@@ -21,6 +23,7 @@ import com.pixelpals.app.core.care.scene.CareSceneOrigin
 import com.pixelpals.app.core.motion.BondMoment
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.LumiMagicPainter
+import com.pixelpals.app.core.visuals.MotionSheetCache
 import com.pixelpals.app.core.visuals.CompanionPalette
 import com.pixelpals.app.core.motion.DefaultPetRandom
 import com.pixelpals.app.core.motion.InstinctClock
@@ -36,13 +39,28 @@ import com.pixelpals.app.feature.treasure.TreasureSymbol
 import java.time.LocalTime
 import kotlin.math.*
 
-private const val TELA_HOME_FRAME_DELAY_MS: Long = 33L
 private const val STAR_CATCH_MS: Long = 850L
 
 class HomeSceneView(context: Context) : View(context) {
     private val dreamPainter: PetDreamPainter = PetDreamPainter(use3d = true)
     private val painter: HomeScenePainter = HomeScenePainter()
     private var art3d: Home3dArtwork? = null
+    private var decorJob: Job? = null
+
+    private fun decorIds(): Set<String> = buildSet {
+        placements.forEach { add(it.decorationId) }
+        pendingPlacement?.let { add(it) }
+    }
+
+    private fun refreshDecor() {
+        val art = art3d ?: return
+        val ids = decorIds()
+        decorJob?.cancel()
+        decorJob = CoroutineScope(Dispatchers.Main.immediate).launch {
+            art.updateDecor(context, ids)
+            if (art === art3d) invalidate()
+        }
+    }
     private var loadingPet: Boolean = false
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val bitmapPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -78,6 +96,7 @@ class HomeSceneView(context: Context) : View(context) {
     private var lastMinute: Long = 0L
     private val preferences: CompanionPreferences = CompanionPreferences(context)
     private var locomotion: HomeLocomotion? = null
+    private var motionUse: MotionSheetCache.Use? = null
     internal var instinct: HomeInstinct? = null
         private set
     private val travelWheel by lazy { com.pixelpals.app.feature.care.CarePropPainter() }
@@ -119,6 +138,7 @@ class HomeSceneView(context: Context) : View(context) {
         set(value) {
             if (field == value) return
             field = value.sortedBy { it.row }
+            refreshDecor()
             val spot: SignatureSpot = SignatureSpot.find(field)
             if (spot != signatureSpot) cancelSignature()
             signatureSpot = spot
@@ -207,6 +227,11 @@ class HomeSceneView(context: Context) : View(context) {
     var onPet: (() -> Unit)? = null
     var onPlace: ((String, Int, Int) -> Unit)? = null
     private var pendingPlacement: String? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            refreshDecor()
+        }
     private var selectedPlacement: HomeDecorationEntity? = null
     var onEditSelectionChanged: ((String?) -> Unit)? = null
     fun beginPlacement(id: String): Unit {
@@ -923,8 +948,6 @@ class HomeSceneView(context: Context) : View(context) {
     private val isMotionReduced: Boolean get() = previewReducedMotion || preferences.reducedMotion || !ValueAnimator.areAnimatorsEnabled()
     private var describedDream: Boolean? = null
     private var lastFrame: Long = 0L
-    private var running: Boolean = false
-    private var quietFramePending: Boolean = false
     private var isPaused: Boolean = false
     private var roomTouchActive: Boolean = false
 
@@ -939,31 +962,32 @@ class HomeSceneView(context: Context) : View(context) {
         parent?.requestDisallowInterceptTouchEvent(false)
     }
 
-    private val tick: Runnable = object : Runnable {
-        override fun run(): Unit {
-            running = false
-            quietFramePending = false
-            if (isPaused || !isAttachedToWindow || windowVisibility != VISIBLE || !isShown) { lastFrame = 0; return }
-            val now: Long = SystemClock.uptimeMillis()
-            if (lastFrame > 0 && now - lastFrame < 16) { schedule(); return }
-            val minute: Long = System.currentTimeMillis() / 60_000
-            if (minute != lastMinute) {
-                roomClock = LocalTime.now()
-                lastMinute = minute
-                updateLight()
-            }
-            val delta: Long = if (lastFrame > 0) (now - lastFrame).coerceAtMost(100) else 0
-            if (showPet && !isEditing && !isTravelling) advanceScene((delta * previewTimeScale.coerceIn(.1f, 1f)).toLong())
-            lastFrame = now
-            val dreaming: Boolean = treeVisit == null && motion.activity == CompanionActivity.REST && !isTravelling && !isEditing && showPet &&
-                (isMotionReduced || motion.elapsed >= 1.4f)
-            if (isClickable && describedDream != dreaming) {
-                describedDream = dreaming
-                contentDescription = context.getString(if (dreaming) R.string.home_scene_dreaming else R.string.home_scene_description,
-                    context.getString(pet.displayNameResId))
-            }
-            invalidate(); schedule()
+    private val frameClock = DisplayFrameClock(::onDisplayFrame)
+    internal val frameScheduled get() = frameClock.queued
+
+    private fun onDisplayFrame(frameNanos: Long) {
+        if (isPaused || !isAttachedToWindow || windowVisibility != VISIBLE || !isShown) {
+            lastFrame = 0
+            return
         }
+        val now = frameNanos / 1_000_000L
+        val minute: Long = System.currentTimeMillis() / 60_000
+        if (minute != lastMinute) {
+            roomClock = LocalTime.now()
+            lastMinute = minute
+            updateLight()
+        }
+        val delta: Long = if (lastFrame > 0) (now - lastFrame).coerceAtMost(100) else 0
+        if (showPet && !isEditing && !isTravelling) advanceScene((delta * previewTimeScale.coerceIn(.1f, 1f)).toLong())
+        lastFrame = now
+        val dreaming: Boolean = treeVisit == null && motion.activity == CompanionActivity.REST && !isTravelling && !isEditing && showPet &&
+            (isMotionReduced || motion.elapsed >= 1.4f)
+        if (isClickable && describedDream != dreaming) {
+            describedDream = dreaming
+            contentDescription = context.getString(if (dreaming) R.string.home_scene_dreaming else R.string.home_scene_description,
+                context.getString(pet.displayNameResId))
+        }
+        invalidate(); schedule()
     }
 
     init {
@@ -999,6 +1023,20 @@ class HomeSceneView(context: Context) : View(context) {
         invalidate()
     }
 
+    private fun releaseSceneArt() {
+        decorJob?.cancel()
+        decorJob = null
+        val oldRoom = art3d
+        val oldWalk = locomotion
+        art3d = null
+        locomotion = null
+        motionUse?.close()
+        motionUse = null
+        clearNightLayer()
+        oldRoom?.releaseRoomImages()
+        oldWalk?.releasePrivateRest()
+    }
+
     /** Drops the loaded locomotion bitmaps when the onboarding page is recycled. */
     fun releaseRestPreview() {
         if (!restPreview) return
@@ -1018,9 +1056,7 @@ class HomeSceneView(context: Context) : View(context) {
         stopToyPlay()
         instinct = null
         loadGeneration++
-        locomotion = null
-        art3d = null
-        clearNightLayer()
+        releaseSceneArt()
         treeVisit = null
         web = TelaHomeWeb()
         yukiHeat = YukiHomeHeat()
@@ -1040,83 +1076,63 @@ class HomeSceneView(context: Context) : View(context) {
     internal val explorerPortrait: Bitmap? get() = locomotion?.explorer?.portrait
     private var lookRequest: Int = 0
 
-    /** Replace the art between frames. The room clock, pose, orientation and interactions stay live. */
-    internal suspend fun switchExplorer(enabled: Boolean, canApply: () -> Boolean): Boolean {
-        if (pet != PetType.CORGI || loadingPet || !isPetLoaded) return false
-        val request: Int = ++lookRequest
-        val generation: Int = loadGeneration
-        val stage: PetStage = currentStage
-        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, explorerEnabled = enabled)
-        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
-            pet != PetType.CORGI || currentStage != stage || !canApply() || (next.explorer != null) != enabled) return false
-        locomotion = next
-        invalidate()
-        return true
-    }
-
     internal val coquetteArt: com.pixelpals.app.core.visuals.CoquetteArt? get() = locomotion?.coquette
-
-    internal suspend fun switchCoquette(enabled: Boolean, canApply: () -> Boolean): Boolean {
-        if (pet != PetType.GINGER || loadingPet || !isPetLoaded) return false
-        val request: Int = ++lookRequest
-        val generation: Int = loadGeneration
-        val stage: PetStage = currentStage
-        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, coquetteEnabled = enabled)
-        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
-            pet != PetType.GINGER || currentStage != stage || !canApply() || (next.coquette != null) != enabled) return false
-        motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
-        locomotion = next
-        invalidate()
-        return true
-    }
-
     internal val astralArt: com.pixelpals.app.core.visuals.AstralArt? get() = locomotion?.astral
-
-    internal suspend fun switchAstral(enabled: Boolean, canApply: () -> Boolean): Boolean {
-        if (pet != PetType.LUMI || loadingPet || !isPetLoaded) return false
-        val request: Int = ++lookRequest
-        val generation: Int = loadGeneration
-        val stage: PetStage = currentStage
-        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, astralEnabled = enabled)
-        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
-            pet != PetType.LUMI || currentStage != stage || !canApply() || (next.astral != null) != enabled) return false
-        motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
-        locomotion = next
-        invalidate()
-        return true
-    }
-
     internal val ninjaArt: com.pixelpals.app.core.visuals.NinjaArt? get() = locomotion?.ninja
-
-    internal suspend fun switchNinja(enabled: Boolean, canApply: () -> Boolean): Boolean {
-        if (pet != PetType.MOKI || loadingPet || !isPetLoaded) return false
-        val request: Int = ++lookRequest
-        val generation: Int = loadGeneration
-        val stage: PetStage = currentStage
-        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, ninjaEnabled = enabled)
-        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
-            pet != PetType.MOKI || currentStage != stage || !canApply() || (next.ninja != null) != enabled) return false
-        motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
-        locomotion = next
-        invalidate()
-        return true
-    }
-
     internal val gardenerArt: com.pixelpals.app.core.visuals.GardenerArt? get() = locomotion?.gardener
 
-    internal suspend fun switchGardener(enabled: Boolean, canApply: () -> Boolean): Boolean {
-        if (pet != PetType.TARO || loadingPet || !isPetLoaded) return false
-        val request: Int = ++lookRequest
-        val generation: Int = loadGeneration
-        val stage: PetStage = currentStage
-        val next: HomeLocomotion = HomeLocomotion.load(context, pet, stage, gardenerEnabled = enabled)
-        if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
-            pet != PetType.TARO || currentStage != stage || !canApply() || (next.gardener != null) != enabled) return false
-        motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
-        locomotion = next
-        invalidate()
-        return true
+    /** Publish the new bank between frames, leaving the old one live until the replacement is ready. */
+    private suspend fun switchArt(
+        species: PetType, enabled: Boolean, canApply: () -> Boolean,
+        equipped: (HomeLocomotion) -> Boolean,
+        load: suspend (PetStage, MotionSheetCache.Use) -> HomeLocomotion,
+    ): Boolean {
+        if (pet != species || loadingPet || !isPetLoaded) return false
+        val request = ++lookRequest
+        val generation = loadGeneration
+        val stage = currentStage
+        val use = MotionSheetCache.Use()
+        try {
+            val next = load(stage, use)
+            if (generation != loadGeneration || request != lookRequest || loadingPet || !isPetLoaded ||
+                pet != species || currentStage != stage || !canApply() || equipped(next) != enabled) return false
+            if (species != PetType.CORGI) motion.retimeTurn(next.turnDurationSeconds, next.turnCommitSeconds)
+            val previous = motionUse
+            locomotion?.releasePrivateRest()
+            locomotion = next
+            motionUse = use
+            previous?.close()
+            invalidate()
+            return true
+        } finally {
+            if (motionUse !== use) use.close()
+        }
     }
+
+    internal suspend fun switchExplorer(enabled: Boolean, canApply: () -> Boolean): Boolean =
+        switchArt(PetType.CORGI, enabled, canApply, { it.explorer != null }) { stage, use ->
+            HomeLocomotion.load(context, pet, stage, explorerEnabled = enabled, motionUse = use)
+        }
+
+    internal suspend fun switchCoquette(enabled: Boolean, canApply: () -> Boolean): Boolean =
+        switchArt(PetType.GINGER, enabled, canApply, { it.coquette != null }) { stage, use ->
+            HomeLocomotion.load(context, pet, stage, coquetteEnabled = enabled, motionUse = use)
+        }
+
+    internal suspend fun switchAstral(enabled: Boolean, canApply: () -> Boolean): Boolean =
+        switchArt(PetType.LUMI, enabled, canApply, { it.astral != null }) { stage, use ->
+            HomeLocomotion.load(context, pet, stage, astralEnabled = enabled, motionUse = use)
+        }
+
+    internal suspend fun switchNinja(enabled: Boolean, canApply: () -> Boolean): Boolean =
+        switchArt(PetType.MOKI, enabled, canApply, { it.ninja != null }) { stage, use ->
+            HomeLocomotion.load(context, pet, stage, ninjaEnabled = enabled, motionUse = use)
+        }
+
+    internal suspend fun switchGardener(enabled: Boolean, canApply: () -> Boolean): Boolean =
+        switchArt(PetType.TARO, enabled, canApply, { it.gardener != null }) { stage, use ->
+            HomeLocomotion.load(context, pet, stage, gardenerEnabled = enabled, motionUse = use)
+        }
 
     /** Hides stale vector/old art while a pet scene is loading. */
     internal fun beginLoad(): Unit {
@@ -1544,6 +1560,7 @@ class HomeSceneView(context: Context) : View(context) {
             returningPet = null
             absence.clear()
         }
+        releaseSceneArt()
         pet = type
         currentStage = stage
         encounter = HabitatEncounter(type, stage)
@@ -1561,17 +1578,26 @@ class HomeSceneView(context: Context) : View(context) {
         expressions = null
         profile = CompanionProfiles.forPet(type)
         refreshTraits()
-        locomotion = null
-        art3d = null
-        clearNightLayer()
-        val walk: HomeLocomotion = HomeLocomotion.load(context, type, stage)
-        val sceneArt: Home3dArtwork? = if (restPreview) null else Home3dArtwork.load(context, type)
-        val preparedNight = if (fullNight && environment == HomeEnvironment.COZY && sceneArt?.backdrop != null &&
-            CompanionBond.supports(type)) sceneArt.nightLayer() else null
-        val painter: SignalPainter? = if (!restPreview && HomeExpressions.supports(type) && onInvitation != null)
-            SignalPainter(type).also { it.load(context) } else null
-        // A release or a newer load while the atlas was decoding owns the scene now.
-        if (pet != type || generation != loadGeneration) return
+        val use = MotionSheetCache.Use()
+        val walk: HomeLocomotion
+        val initialDecor = decorIds()
+        val sceneArt: Home3dArtwork?
+        val preparedNight: Bitmap?
+        val painter: SignalPainter?
+        try {
+            walk = HomeLocomotion.load(context, type, stage, motionUse = use)
+            if (generation != loadGeneration) return
+            sceneArt = if (restPreview) null else Home3dArtwork.load(context, type, initialDecor)
+            if (generation != loadGeneration) return
+            preparedNight = if (fullNight && environment == HomeEnvironment.COZY && sceneArt?.backdrop != null &&
+                CompanionBond.supports(type)) sceneArt.nightLayer() else null
+            painter = if (!restPreview && HomeExpressions.supports(type) && onInvitation != null)
+                SignalPainter(type).also { it.load(context) } else null
+            if (pet != type || generation != loadGeneration) return
+            motionUse = use
+        } finally {
+            if (motionUse !== use) use.close()
+        }
         motion = CompanionMotion(
             CompanionIntentSelector(reviewSeed?.let { kotlin.random.Random(it) } ?: kotlin.random.Random.Default),
             walk.turnDurationSeconds,
@@ -1636,6 +1662,7 @@ class HomeSceneView(context: Context) : View(context) {
         }
         locomotion = walk
         art3d = sceneArt
+        if (initialDecor != decorIds()) refreshDecor()
         nightLayer = preparedNight
         refreshNightLayer()
         loadingPet = false
@@ -1871,6 +1898,7 @@ class HomeSceneView(context: Context) : View(context) {
     private fun clearNightLayer() {
         nightJob?.cancel()
         nightJob = null
+        nightLayer?.recycle()
         nightLayer = null
     }
 
@@ -2370,20 +2398,12 @@ class HomeSceneView(context: Context) : View(context) {
         }
         return true
     }
-    private fun cancelTick(): Unit {
-        removeCallbacks(tick)
-        running = false
-        quietFramePending = false
+    private fun cancelTick() {
+        frameClock.cancel()
         lastFrame = 0
     }
 
-    // Keep the previous timestamp so a touch doesn't discard elapsed scene time.
-    private fun expediteQuietFrame() {
-        if (!quietFramePending) return
-        removeCallbacks(tick)
-        quietFramePending = false
-        postOnAnimation(tick)
-    }
+    private fun expediteQuietFrame() = frameClock.expedite()
 
     internal fun quietFrameDelayMs(): Long {
         if (yukiHeat.active) return 0L
@@ -2419,20 +2439,29 @@ class HomeSceneView(context: Context) : View(context) {
         nextTemperatureRead = 0L
         schedule()
     }
-    private fun schedule(): Unit {
-        if (isPaused || running || !isAttachedToWindow || windowVisibility != VISIBLE || !isShown) return
-        running = true
-        if (!showPet) postDelayed(tick, 60_000)
-        else if (isMotionReduced || isTravelling || isEditing) postDelayed(tick, 1000)
-        else {
-            val delay = quietFrameDelayMs()
-            quietFramePending = delay > 0L
-            when {
-                quietFramePending -> postOnAnimationDelayed(tick, delay)
-                pet == PetType.TELA -> postDelayed(tick, TELA_HOME_FRAME_DELAY_MS)
-                else -> postOnAnimation(tick)
+    private fun schedule() {
+        if (isPaused || !isAttachedToWindow || windowVisibility != VISIBLE || !isShown) return
+        val interval = when {
+            !showPet -> 60_000L
+            isMotionReduced || isTravelling || isEditing -> 1000L
+            else -> {
+                val interacting = roomTouchActive || stroking || requestedToy != null || ballPlay != null ||
+                    yarnPlay != null || objectPlay != null || treeVisit != null || furniture != null ||
+                    signatureVisit != null || encounter.active || starCaughtAt != null || yukiHeat.active ||
+                    web.isHunting || motion.isTurning || motion.isPreparing ||
+                    motion.activity == CompanionActivity.PLAY || motion.activity == CompanionActivity.WAKE ||
+                    expressionClip != null || instinct?.active == true
+                // Keep the start of the greeting, turns and rapid movement at full cadence.
+                val calm = pet == PetType.TELA || (motion.speed <= 160f &&
+                    (motion.activity != CompanionActivity.GREET || motion.elapsed >= .55f))
+                // Between edges only the wings and the idle pose change. Never slow a turn or a hunt.
+                val restingOnWeb = pet == PetType.TELA && web.atRestingNode && !restPreview &&
+                    !loadingPet && isPetLoaded && !web.isEating && initiative?.presenting != true &&
+                    signals?.action == null && memory?.active == null && returningPet == null
+                FrameCadence.homeInterval(quietFrameDelayMs(), interacting, calm, restingOnWeb)
             }
         }
+        frameClock.schedule(interval)
     }
     override fun onAttachedToWindow(): Unit { super.onAttachedToWindow(); schedule() }
     // A parent can hide the room without changing the window or the Activity lifecycle.

@@ -10,6 +10,14 @@ import org.junit.Test
  */
 class PetFramePacingPolicyTest {
 
+    @Test fun smallTranslationsStayInsideTheExistingMarginOnBothAxes() {
+        assertEquals(true, PetFramePacingPolicy.fitsLocalMove(-8, 8, 30, 240))
+        assertEquals(false, PetFramePacingPolicy.fitsLocalMove(8, -9, 30, 240))
+        assertEquals(false, PetFramePacingPolicy.fitsLocalMove(9, 0, 60, 240))
+        assertEquals(false, PetFramePacingPolicy.fitsLocalMove(1, 0, 0, 240))
+        assertEquals(false, PetFramePacingPolicy.fitsLocalMove(-4, 2, 9, 240))
+    }
+
     private fun input(): PetFramePacingPolicy.Input = PetFramePacingPolicy.Input(
         isReducedMotion = false,
         isScheduledSleeping = false,
@@ -20,6 +28,39 @@ class PetFramePacingPolicyTest {
         hasWindowMoved = false,
         hasAnimatedCosmetic = false,
     )
+
+    @Test
+    fun calmMotionAndBubbleFadeYieldImmediatelyToTouchOrCare() {
+        val calm = input().copy(ambient = true, hasBubble = true)
+        val walk = input().copy(ambient = true, hasWindowMoved = true)
+        for (state in listOf(calm, walk)) {
+            assertEquals(33L, PetFramePacingPolicy.nextFrameDelayMs(state))
+            assertEquals(16L, PetFramePacingPolicy.nextFrameDelayMs(state.copy(hasUserTouch = true)))
+            assertEquals(16L, PetFramePacingPolicy.nextFrameDelayMs(state.copy(isDesktopCareActive = true)))
+            assertEquals(16L, PetFramePacingPolicy.nextFrameDelayMs(state.copy(hasTreasureReaction = true)))
+            assertEquals(16L, PetFramePacingPolicy.nextFrameDelayMs(state.copy(isIdle = false)))
+        }
+    }
+
+    @Test
+    fun stationaryFadeYieldsToTouchAndDoesNotSlowMotionOrBubbleEntry() {
+        val fade = input().copy(stationaryFade = true, ambient = true, hasBubble = true)
+        assertEquals(50L, PetFramePacingPolicy.nextFrameDelayMs(fade))
+        assertEquals(33L, PetFramePacingPolicy.nextFrameDelayMs(fade.copy(hasWindowMoved = true)))
+        assertEquals(16L, PetFramePacingPolicy.nextFrameDelayMs(fade.copy(hasUserTouch = true)))
+        assertEquals(16L, PetFramePacingPolicy.nextFrameDelayMs(fade.copy(ambient = false)))
+        assertEquals(16L, PetFramePacingPolicy.nextFrameDelayMs(fade.copy(isDesktopCareActive = true)))
+    }
+
+    @Test
+    fun telaOnlySlowsWhileHangingWithoutEffectOrInput() {
+        val hang = input().copy(isCalmTela = true, ambient = true, gentlyHanging = true)
+        assertEquals(83L, PetFramePacingPolicy.nextFrameDelayMs(hang))
+        assertEquals(33L, PetFramePacingPolicy.nextFrameDelayMs(hang.copy(hasWindowMoved = true)))
+        assertEquals(33L, PetFramePacingPolicy.nextFrameDelayMs(hang.copy(hasAnimatedCosmetic = true)))
+        assertEquals(16L, PetFramePacingPolicy.nextFrameDelayMs(hang.copy(hasUserTouch = true)))
+        assertEquals(16L, PetFramePacingPolicy.nextFrameDelayMs(hang.copy(isDesktopCareActive = true)))
+    }
 
     @Test
     fun deepIdleAndCosmeticOnlyUseSlowPacing() {

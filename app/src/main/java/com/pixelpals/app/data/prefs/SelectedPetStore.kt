@@ -20,7 +20,10 @@ class SelectedPetStore(context: Context) {
         val previous: String? = prefs.getString(KEY_SELECTED_PET, null)
         prefs.edit().apply {
             putString(KEY_SELECTED_PET, type.name)
-            if (previous != type.name) putLong(KEY_SELECTED_AT, System.currentTimeMillis())
+            if (previous != type.name) {
+                remove(KEY_ATTACHED_PID)
+                putLong(KEY_SELECTED_AT, System.currentTimeMillis())
+            }
         }.apply()
     }
 
@@ -28,6 +31,7 @@ class SelectedPetStore(context: Context) {
         val wasEnabled: Boolean = isPetEnabled()
         prefs.edit().apply {
             putBoolean(KEY_PET_ENABLED, enabled)
+            remove(KEY_ATTACHED_PID)
             if (enabled) {
                 val now: Long = System.currentTimeMillis()
                 putLong(KEY_PET_ENABLED_AT, now)
@@ -40,6 +44,17 @@ class SelectedPetStore(context: Context) {
 
     /** Estado explícito de activación del overlay; nunca se infiere de `selected_pet`. */
     fun isPetEnabled(): Boolean = prefs.getBoolean(KEY_PET_ENABLED, false)
+
+    internal fun attachedPid(): Int? = prefs.getInt(KEY_ATTACHED_PID, 0).takeIf { it > 0 }
+
+    /** A manual hide cancels recovery without disabling the existing service. */
+    internal fun recordAttachment(visibleByChoice: Boolean) {
+        val pid = if (visibleByChoice && isPetEnabled()) android.os.Process.myPid() else null
+        if (pid == attachedPid()) return
+        prefs.edit().apply {
+            if (pid == null) remove(KEY_ATTACHED_PID) else putInt(KEY_ATTACHED_PID, pid)
+        }.commit()
+    }
 
     fun getPetEnabledAt(): Long? {
         if (!prefs.contains(KEY_PET_ENABLED_AT)) return null
@@ -64,6 +79,7 @@ class SelectedPetStore(context: Context) {
         private const val PREFS_NAME = "pixelpals_selection"
         private const val KEY_SELECTED_PET = "selected_pet"
         private const val KEY_PET_ENABLED = "pet_enabled"
+        private const val KEY_ATTACHED_PID = "desktop_attached_pid"
         private const val KEY_PET_ENABLED_AT = "pet_enabled_at"
         private const val KEY_SELECTED_AT = "selected_at"
         private const val KEY_LEGACY_ENABLED_MIGRATED = "legacy_enabled_migrated"

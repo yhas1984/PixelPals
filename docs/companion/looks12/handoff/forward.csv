@@ -1,0 +1,9 @@
+run,look,stage,host,median_pss_kib,max_pss_kib,max_native_kib,max_graphics_kib,max_hidden_tools_kib,max_signals_kib,max_previous_motion_kib
+prior-forward-home,COQUETTE,BABY,home,148077.0,152759,42989,3492,3504,2480,0
+prior-forward-home,COQUETTE,ADULT,home,163368.0,166509,59017,3712,3504,2480,0
+prior-forward-home,ASTRAL,BABY,home,171429.0,173674,66097,3608,3504,2480,0
+prior-forward-home,ASTRAL,ADULT,home,170923.0,171998,65858,3832,3504,2480,0
+fixed-forward-home,COQUETTE,BABY,home,140468.0,148164,35029,3500,0,663,0
+fixed-forward-home,COQUETTE,ADULT,home,149273.0,149814,44679,3780,0,663,0
+fixed-forward-home,ASTRAL,BABY,home,154244.0,154968,49297,3728,0,663,0
+fixed-forward-home,ASTRAL,ADULT,home,153918.0,154581,47949,3924,0,663,0

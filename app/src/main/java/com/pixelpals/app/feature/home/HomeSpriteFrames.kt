@@ -14,16 +14,25 @@ internal class HomeSpriteFrames(frames: List<Pair<Bitmap, Rect>>, private val an
     val mokiStrikeOffset: Float = 0f,
     val magicOrbs: List<com.pixelpals.app.core.visuals.LumiOrb>? = null) {
     private data class Frame(val bitmap: Bitmap, val visible: Rect, val cell: Rect)
-    private val frames: List<Frame> = frames.mapIndexed { index, (bitmap, cell) ->
+    private val frames: List<Frame> = measure(frames, referenceBounds)
+
+    private fun measure(cells: List<Pair<Bitmap, Rect>>, references: List<Rect>?): List<Frame> {
+        // Scratch belongs to a single load, not to the sprite bank or a global pool.
+        val pixels = if (references == null) IntArray(cells.maxOf { (_, cell) -> cell.width() * cell.height() }) else null
+        return cells.mapIndexed { index, (bitmap, cell) ->
+            measureFrame(index, bitmap, cell, references?.get(index), pixels)
+        }
+    }
+
+    private fun measureFrame(index: Int, bitmap: Bitmap, cell: Rect, reference: Rect?, pixels: IntArray?): Frame {
         frameGroundY?.get(index)?.let { ground ->
             require(anchor == null && ground.isFinite() && ground in 0f..cell.height().toFloat())
         }
-        val reference: Rect? = referenceBounds?.get(index)
         if (reference != null) {
             require(reference.left >= 0 && reference.top >= 0 && reference.right <= cell.width() && reference.bottom <= cell.height() && !reference.isEmpty)
-            return@mapIndexed Frame(bitmap, Rect(reference).apply { offset(cell.left, cell.top) }, Rect(cell))
+            return Frame(bitmap, Rect(reference).apply { offset(cell.left, cell.top) }, Rect(cell))
         }
-        val pixels = IntArray(cell.width() * cell.height())
+        requireNotNull(pixels)
         bitmap.getPixels(pixels, 0, cell.width(), cell.left, cell.top, cell.width(), cell.height())
         var left = cell.width(); var top = cell.height(); var right = -1; var bottom = -1
         for (y in 0 until cell.height()) for (x in 0 until cell.width()) {
@@ -33,7 +42,7 @@ internal class HomeSpriteFrames(frames: List<Pair<Bitmap, Rect>>, private val an
             }
         }
         require(right >= left && bottom >= top) { "Home frame is transparent" }
-        Frame(bitmap, Rect(cell.left + left, cell.top + top, cell.left + right + 1, cell.top + bottom + 1), Rect(cell))
+        return Frame(bitmap, Rect(cell.left + left, cell.top + top, cell.left + right + 1, cell.top + bottom + 1), Rect(cell))
     }
     private val extent = this.frames.maxOf { maxOf(it.visible.width(), it.visible.height()) }.toFloat()
     private val destination = RectF()

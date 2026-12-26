@@ -1,5 +1,6 @@
 package com.pixelpals.app
 
+import com.pixelpals.app.core.motion.DisplayFrameClock
 import com.pixelpals.app.core.motion.PetArtworkScale
 import android.annotation.SuppressLint
 import android.content.Context
@@ -61,6 +62,7 @@ import com.pixelpals.app.feature.home.ContextPose
 import com.pixelpals.app.feature.home.ContextCue
 import com.pixelpals.app.feature.home.Reunion
 import com.pixelpals.app.core.visuals.PetStageVisuals
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.core.visuals.ContextPainter
 import com.pixelpals.app.feature.home.CompanionGreetings
 import com.pixelpals.app.feature.home.CompanionInitiative
@@ -347,7 +349,9 @@ class PetView(
     /** Give transparent emoji a consistent light surface, even over photographs or white wallpaper. */
     private fun drawReactionBacking(canvas: Canvas, diameter: Float) {
         val radius = diameter * .5f
-        val margin = maxOf(2f, diameter * .055f)
+        // Keep the entire reaction disc inside the window at either end of a local move.
+        val margin = maxOf(2f, diameter * .055f) +
+            if (useLocalMotion) PetFramePacingPolicy.localMoveLimit(cosmeticInset, petSpriteSize) else 0
         val x = width - radius - margin
         val y = radius + margin
         fun disc(dx: Float, dy: Float, scale: Float, color: Int) {
@@ -551,22 +555,25 @@ class PetView(
 
     private var isAnimating = false
     private val frameHandler = Handler(Looper.getMainLooper())
-    private val frameRunnable = object : Runnable {
-        override fun run() {
-            if (!isAnimating) return
-            val now = System.nanoTime()
-            if (lastFrameTimeNanos != 0L && now > lastFrameTimeNanos) {
-                val rawDt = (now - lastFrameTimeNanos) / 1_000_000_000f
-                val step = motionEngine.splitDelta(rawDt)
-                advanceFrame(step.steps, step.stepDt)
-            }
-            lastFrameTimeNanos = now
-            val moved = windowX != lastWindowX || windowY != lastWindowY
-            lastWindowX = windowX
-            lastWindowY = windowY
-            invalidate()
-            frameHandler.postDelayed(this, nextFrameDelayMs(moved))
+    private val frameClock = DisplayFrameClock(::onDisplayFrame)
+
+    private fun onDisplayFrame(now: Long) {
+        if (!isAnimating) return
+        val elapsed = if (lastFrameTimeNanos == 0L) 0L else now - lastFrameTimeNanos
+        if (elapsed > 0L) {
+            val step = motionEngine.splitDelta(elapsed / 1_000_000_000f)
+            advanceFrame(step.steps, step.stepDt)
         }
+        if (!isAnimating) return
+        lastFrameTimeNanos = now
+        val dx = windowX - lastWindowX
+        val dy = windowY - lastWindowY
+        lastWindowX = windowX
+        lastWindowY = windowY
+        val limit = petSpriteSize * 1.5f * (elapsed / 1_000_000_000f)
+        val quick = dx.toFloat() * dx + dy.toFloat() * dy > limit * limit
+        invalidate()
+        frameClock.schedule(nextFrameDelayMs(dx != 0 || dy != 0, quick))
     }
 
     private var lastWindowX = 0
@@ -603,18 +610,19 @@ class PetView(
         } finally {
             frameRestRequest = null
             steppingFrame = false
-            if (pendingMove) applyWindowPosition()
+            if (pendingMove) applyWindowPosition(allowLocalMove = true)
+            else if (hasLocalMove) applyWindowPosition()
         }
     }
 
     /**
      * Frame pacing adaptativo para minimizar batería (ver [PetFramePacingPolicy]):
-     *   - 60 FPS si hay actividad visible (movimiento, estados, burbuja, tesoro),
+     *   - 60 FPS en interacciones, movimientos rápidos y al mostrar una burbuja,
      *   - 10 FPS durante el descanso programado o con movimiento reducido,
-     *   - 30 FPS si solo anima un cosmético envolvente (aura/float),
+     *   - 30 FPS para desplazamientos suaves, fundidos y cosméticos,
      *   - 12 FPS en idle profundo (la mascota está quieta y sin efectos).
      */
-    private fun nextFrameDelayMs(wasMoving: Boolean): Long = PetFramePacingPolicy.nextFrameDelayMs(
+    private fun nextFrameDelayMs(wasMoving: Boolean, quick: Boolean): Long = PetFramePacingPolicy.nextFrameDelayMs(
         PetFramePacingPolicy.Input(
             isReducedMotion = companionPreferences.reducedMotion,
             isScheduledSleeping = scheduledSleepDelegate.isInitialized() && scheduledSleep.active,
@@ -625,7 +633,12 @@ class PetView(
             hasWindowMoved = wasMoving,
             hasAnimatedCosmetic = hasAnimatedCosmetic(),
             isCalmTela = petType == PetType.TELA,
-            hasUserTouch = isTouchPending,
+            gentlyHanging = (behaviorLazy as? TelaBehavior)?.gentlyHanging == true,
+            stationaryFade = bubbleTimer > 0f && petType == PetType.YUKI && useLocalMotion &&
+                (behaviorLazy as? YukiRuntimeBehavior)?.readyForInstinct == true,
+            hasUserTouch = isTouchPending || behaviorOwnsTouch,
+            ambient = !quick && bubbleTimer <= bubbleDurationMs - 350f &&
+                !fallbackCareActive && instinctExpression == null && lumiStar?.active != true,
             hasPauseGesture = pauseRoutine?.gesture != null,
         )
     )
@@ -644,6 +657,28 @@ class PetView(
     private val cosmeticInset: Int
         get() = ((width - petSpriteSize) / 2).coerceAtLeast(0)
 
+    // Keep the exact logical trajectory, but move the transparent window less often.
+    // Only these stage/atlas pairs have been checked for spare space on the device.
+    private val useLocalMotion: Boolean by lazy {
+        when (petType) {
+            PetType.CORGI, PetType.ANGEL -> true
+            PetType.GINGER, PetType.MENTA -> petStage == PetStage.BABY
+            PetType.YUKI -> petStage == PetStage.ADULT
+            else -> false
+        } && PetLook.selected(petType)
+    }
+    private var localMoveX: Int = 0
+    private var localMoveY: Int = 0
+    private val hasLocalMove: Boolean get() = localMoveX != 0 || localMoveY != 0
+
+    private fun canMoveLocally(): Boolean =
+        useLocalMotion && isAnimating && isAttachedToWindow && layoutDirection == LAYOUT_DIRECTION_LTR &&
+            state == PetState.IDLE && !isTouchPending && !behaviorOwnsTouch &&
+            desktopCare?.isActive != true && !fallbackCareActive && isCareCloudOpen?.invoke() != true &&
+            !scheduledSleep.active && treasureReactionTimer <= 0f &&
+            invitationText == null && signals?.action == null && equippedCosmetic == null &&
+            routine?.busy != true && initiative?.presenting != true && instinctExpression == null
+
     /** Copia los params con coordenadas LÓGICAS (esquina del sprite en pantalla). */
     override fun getWindowParams(): WindowManager.LayoutParams? {
         val real = layoutParams as? WindowManager.LayoutParams ?: return null
@@ -652,8 +687,8 @@ class PetView(
         ).apply {
             gravity = real.gravity
             softInputMode = real.softInputMode
-            x = if (pendingMove) windowX else real.x + cosmeticInset
-            y = if (pendingMove) windowY else real.y + cosmeticInset
+            x = if (pendingMove || hasLocalMove) windowX else real.x + cosmeticInset
+            y = if (pendingMove || hasLocalMove) windowY else real.y + cosmeticInset
         }
         return copy
     }
@@ -666,10 +701,21 @@ class PetView(
         if (!steppingFrame) applyWindowPosition()
     }
 
-    private fun applyWindowPosition() {
+    private fun applyWindowPosition(allowLocalMove: Boolean = false) {
         pendingMove = false
+        localMoveX = 0
+        localMoveY = 0
         val real = layoutParams as? WindowManager.LayoutParams ?: return
         val inset = cosmeticInset
+        val dx = windowX - inset - real.x
+        val dy = windowY - inset - real.y
+        if (dx == 0 && dy == 0) return
+        if (allowLocalMove && canMoveLocally() &&
+            PetFramePacingPolicy.fitsLocalMove(dx, dy, inset, petSpriteSize)) {
+            localMoveX = dx
+            localMoveY = dy
+            return
+        }
         // Keep the installed token, flags and input mode. Only the position changes.
         real.x = windowX - inset
         real.y = windowY - inset
@@ -685,6 +731,7 @@ class PetView(
     }
 
     override fun showBubble(text: String) {
+        frameClock.expedite()
         bubbleText = text
         bubbleTimer = bubbleDurationMs
         bubbleAlpha = 1f
@@ -973,7 +1020,7 @@ class PetView(
             isAnimating = true
             lastFrameTimeNanos = 0L
             motionEngine.resetAccumulator()
-            frameHandler.post(frameRunnable)
+            frameClock.schedule()
             behavior?.resume()
             val returning = absence.consumeReturn(android.os.SystemClock.elapsedRealtime())
             val welcome: Boolean = reactions?.hasWelcome(android.os.SystemClock.elapsedRealtime()) == true
@@ -1018,7 +1065,7 @@ class PetView(
         isAnimating = false
         lastFrameTimeNanos = 0L
         motionEngine.resetAccumulator()
-        frameHandler.removeCallbacks(frameRunnable)
+        frameClock.cancel()
         behavior?.pause()
     }
 
@@ -1136,6 +1183,7 @@ class PetView(
         // Keep the current pose and position until care assets are ready. Resetting
         // here can teleport a ground pet and flash an unrelated drag frame.
         val active: DesktopCarePlayback? = desktopCare
+        frameClock.expedite()
         if (active is GingerDesktopCare) {
             active.startGinger(action, facingLeft, yarnPlan, answersSignal)
         } else {
@@ -1346,7 +1394,7 @@ class PetView(
         equippedCosmetic = equippedId?.let { id ->
             com.pixelpals.app.data.catalog.CosmeticCatalog.findById(context, id)
         }
-        if (com.pixelpals.app.core.visuals.PetLook.selected(petType) &&
+        if (PetLook.selected(petType) &&
             equippedCosmetic?.effect !is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect) {
             equippedCosmetic = null
         }
@@ -1553,6 +1601,17 @@ class PetView(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        if (!hasLocalMove) return drawPet(canvas)
+        val checkpoint = canvas.save()
+        try {
+            canvas.translate(localMoveX.toFloat(), localMoveY.toFloat())
+            drawPet(canvas)
+        } finally {
+            canvas.restoreToCount(checkpoint)
+        }
+    }
+
+    private fun drawPet(canvas: Canvas) {
         routineToy?.clearTarget()
         // Run frames and care frames share this same pet window; never draw both.
         if (desktopCare?.isActive == true) {
@@ -1985,8 +2044,10 @@ class PetView(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked != MotionEvent.ACTION_DOWN && !behaviorOwnsTouch && velocityTracker == null &&
             event.actionMasked != MotionEvent.ACTION_CANCEL) return false
-        if (event.actionMasked == MotionEvent.ACTION_DOWN)
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            frameClock.expedite()
             scheduledSleep.wakeForInteraction()?.let { behavior?.onScheduledSleepInterrupted(it) }
+        }
         val params = getWindowParams() ?: return false
 
         when (event.action) {
@@ -1996,11 +2057,17 @@ class PetView(
                 // La ventana táctil envuelve al sprite: cualquier toque dentro
                 // de ella es un toque a la mascota (fuera, pasa a la app de abajo).
                 if (desktopCare?.isMovingPet == true) cancelDesktopCare()
-                pressedObject = visibleDiscovery()?.takeIf { discovery?.contains(event.x, event.y) == true }
+                val localX = event.x - localMoveX
+                val localY = event.y - localMoveY
+                pressedObject = visibleDiscovery()?.takeIf { discovery?.contains(localX, localY) == true }
                 reactions?.interrupt()
                 routine?.interrupt()
-                pressedStar = lumiStar?.hits(event.x, event.y) == true && canCatchStar()
-                pressedStory = if (pressedStar) initiative?.story?.ticket?.id else routineToy?.hits(event.x, event.y)
+                pressedStar = lumiStar?.hits(localX, localY) == true && canCatchStar()
+                pressedStory = if (pressedStar) initiative?.story?.ticket?.id else routineToy?.hits(localX, localY)
+                if (hasLocalMove) {
+                    applyWindowPosition()
+                    invalidate()
+                }
                 behaviorOwnsTouch = pressedStory == null && behavior?.onTouchDown(event.rawX, event.rawY) == true
                 if (behaviorOwnsTouch) return true
                 gestureRecognizer.onDown(event.rawX, event.rawY, event.eventTime)

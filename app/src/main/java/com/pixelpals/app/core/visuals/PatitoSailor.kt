@@ -10,7 +10,6 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import com.pixelpals.app.feature.care.CarePoseSpec
-import java.lang.ref.WeakReference
 import org.json.JSONObject
 
 /** A single wardrobe choice covers both ages. Debug fitting never grants ownership. */
@@ -20,7 +19,7 @@ internal object PatitoSailor : LookWardrobe {
     @Volatile private var previewEnabled: Boolean = false
     @Volatile private var wardrobe: SharedPreferences? = null
     @Volatile private var available: Boolean? = null
-    private val shared = mutableMapOf<String, WeakReference<Bitmap>>()
+    private val shared = MotionSheetCache()
 
     fun restore(context: Context) {
         wardrobe = context.getSharedPreferences("pixelpals_wardrobe", Context.MODE_PRIVATE)
@@ -84,14 +83,11 @@ internal object PatitoSailor : LookWardrobe {
         require(options.outWidth == width && options.outHeight == height)
     }
 
-    /** Home, scheduled sleep and the desktop can draw the same immutable motion sheet. */
-    @Synchronized
-    fun motion(assets: AssetManager, path: String): Bitmap {
+    fun motion(assets: AssetManager, path: String, owner: MotionSheetCache.Use? = null): Bitmap {
         require(owns(path))
-        shared[path]?.get()?.takeUnless { it.isRecycled }?.let { return it }
-        val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(assets, path))
-        shared[path] = WeakReference(bitmap)
-        return bitmap
+        return shared.obtain(path, if (BuildConfig.DEBUG && previewEnabled) null else owner) {
+            requireNotNull(PetMotionAtlas.decode(assets, path))
+        }
     }
 
     override fun portrait(assets: AssetManager, stage: PetStage): Bitmap =

@@ -1,0 +1,4 @@
+event,pid,elapsed_ms,interactive,locked,shown,animating
+ready,7122,115669,true,false,true,true
+paused,7122,126173,false,false,false,false
+resumed,7122,155830,true,false,true,true

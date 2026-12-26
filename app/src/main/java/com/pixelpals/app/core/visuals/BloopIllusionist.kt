@@ -21,6 +21,8 @@ internal object BloopIllusionist : LookWardrobe {
     @Volatile private var previewEnabled: Boolean = false
     @Volatile private var available: Boolean? = null
 
+    internal val previewing: Boolean get() = BuildConfig.DEBUG && previewEnabled
+
     fun restore(context: Context): Unit {
         wardrobe = context.getSharedPreferences("pixelpals_wardrobe", Context.MODE_PRIVATE)
     }
@@ -44,7 +46,7 @@ internal object BloopIllusionist : LookWardrobe {
     }
 
     override fun selected(pet: PetType?): Boolean = pet == PetType.BLOOP && available != false &&
-        ((BuildConfig.DEBUG && previewEnabled) || equipped())
+        (previewing || equipped())
 
     fun folder(stage: PetStage): String = ROOT + stage.id
     fun owns(path: String?): Boolean = path?.startsWith(ROOT) == true

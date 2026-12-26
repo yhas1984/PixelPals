@@ -57,8 +57,9 @@ class HomeScenePauseLifecycleTest {
     }
 
     @Test fun pausedSceneDoesNotAdvanceUntilExplicitResume(): Unit {
-        assumeTrue(Build.FINGERPRINT.contains("generic") || Build.MODEL.contains("Emulator") || Build.HARDWARE == "ranchu")
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assumeTrue(context.packageName == "com.pixelpals.app.backupqaall12" ||
+            Build.FINGERPRINT.contains("generic") || Build.MODEL.contains("Emulator") || Build.HARDWARE == "ranchu")
         lateinit var scenario: ActivityScenario<HomeMotionPreviewActivity>
         lateinit var scene: HomeSceneView
         scenario = ActivityScenario.launch(HomeMotionPreviewActivity::class.java)
@@ -67,9 +68,11 @@ class HomeScenePauseLifecycleTest {
                 val content = activity.findViewById<ViewGroup>(android.R.id.content)
                 scene = HomeSceneView(activity)
                 content.addView(scene, FrameLayout.LayoutParams(320, 240))
-                runBlocking { scene.loadPet(PetType.GINGER) }
-                scene.pause()
             }
+            runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                scene.loadPet(PetType.GINGER)
+                scene.pause()
+            } }
             val pausedAt = activeTime(scenario, scene)
 
             scenario.onActivity { activity ->
@@ -80,8 +83,10 @@ class HomeScenePauseLifecycleTest {
                 scene.visibility = android.view.View.VISIBLE
                 scene.isEditing = true
                 scene.isEditing = false
-                runBlocking { scene.loadPet(PetType.GINGER) }
             }
+            runBlocking { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                scene.loadPet(PetType.GINGER)
+            } }
             Thread.sleep(300L)
             assertEquals("Paused scene advanced after lifecycle/loading changes", pausedAt, activeTime(scenario, scene))
             assertTrue("Paused scene scheduled a tick", !running(scenario, scene))
@@ -92,7 +97,7 @@ class HomeScenePauseLifecycleTest {
         } finally {
             scenario.onActivity { activity ->
                 (scene.parent as? ViewGroup)?.removeView(scene)
-                scene.pause()
+                scene.releasePet()
             }
             scenario.close()
         }
@@ -109,7 +114,7 @@ class HomeScenePauseLifecycleTest {
     private fun running(scenario: ActivityScenario<HomeMotionPreviewActivity>, scene: HomeSceneView): Boolean {
         var value = false
         scenario.onActivity {
-            value = HomeSceneView::class.java.getDeclaredField("running").apply { isAccessible = true }.getBoolean(scene)
+            value = scene.frameScheduled
         }
         return value
     }

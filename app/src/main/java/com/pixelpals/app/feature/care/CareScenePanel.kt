@@ -1,6 +1,5 @@
 package com.pixelpals.app.feature.care
 
-import com.pixelpals.app.core.visuals.PetLook
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
@@ -122,16 +121,16 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
             refreshToolDescriptions()
         }
         model = viewModel
-        refreshToolIcons(viewModel.pet)
         stage.contentDescription = context.getString(R.string.care_scene_pet_description, context.getString(viewModel.pet.displayNameResId))
         if (isAttachedToWindow) connect()
     }
 
     private fun refreshToolIcons(pet: com.pixelpals.app.core.domain.PetType) {
         buttons.forEach { (action, button) ->
-            button.setCompoundDrawables(null, CareToolDrawable(action, dp(22), pet,
+            val drawable = CareToolDrawable(action, dp(22), pet,
                 bedDecorationId = stage.bedDecorationId, toyDecorationId = stage.toyDecorationId)
-                .apply { loadPreviewIcon(context) }, null, null)
+            button.setCompoundDrawables(null, drawable, null, null)
+            scope?.launch { drawable.loadPreviewIcon(context) }
         }
     }
 
@@ -159,6 +158,9 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
         loadJob = null
         presentation = null
         stage.pack = null
+        buttons.values.forEach { button ->
+            (button.compoundDrawables[1] as? CareToolDrawable)?.clearPreviewIcon()
+        }
         stage.visibility = VISIBLE
     }
 
@@ -169,7 +171,7 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
 
     private fun connect(): Unit {
         // Home binds while GONE. resumePresentation connects after the panel becomes visible.
-        if (visibility != VISIBLE && PetLook.selected(model?.pet)) return
+        if (visibility != VISIBLE) return
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         loadPack()
@@ -190,9 +192,9 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
                     current.pet, placements, decorationDao.getHome(current.pet.name.lowercase())?.favoriteObject)
                 stage.bedDecorationId = com.pixelpals.app.feature.home.CareDecorationSelection.bed(
                     placements)
-                refreshToolIcons(current.pet)
             } catch (exception: CancellationException) { throw exception
             } catch (_: Exception) { /* Care continues without decoration dressing. */ }
+            refreshToolIcons(current.pet)
             // Ordinary release builds do not bundle the care poses. That is a
             // supported presentation, not an error: fall back to functional
             // automatic care instead of disabling every action.

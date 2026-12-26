@@ -4,6 +4,7 @@ import com.pixelpals.app.core.visuals.AtlasOutfit
 import com.pixelpals.app.core.visuals.BloopIllusionist
 import com.pixelpals.app.core.visuals.BloopSheet
 
+import com.pixelpals.app.core.visuals.MotionSheetCache
 import com.pixelpals.app.core.visuals.PatitoSailor
 import com.pixelpals.app.core.visuals.TaroGardener
 import com.pixelpals.app.core.visuals.GardenerArt
@@ -131,6 +132,7 @@ abstract class BaseBehavior(
         private set
     private var lookCells: List<Bitmap>? = null
     protected var spriteSheetBitmap: Bitmap? = null
+    private var motionUse: MotionSheetCache.Use? = null
     protected var spriteSheetSpec: PetAtlasSpec? = null
     private var spriteHitMask: PetAlphaHitMask? = null
     internal var bodyLanguage: BodyLanguage? = null
@@ -320,6 +322,7 @@ abstract class BaseBehavior(
         val sailor: Boolean = PatitoSailor.selected(petType)
         val targetSprite: Int = bridge.petSpriteSize
         val illusionist: Boolean = BloopIllusionist.owns(specAssetPath)
+        val use = MotionSheetCache.Use()
         val baseSpecPath: String = if (petType == null) specAssetPath else PetStageVisuals.stageAssetPath(petType, stage, specAssetPath)
         val startedAt = System.currentTimeMillis()
         isLoading = true
@@ -335,14 +338,14 @@ abstract class BaseBehavior(
                         PatitoSailor.folder(stage) + "/patito_motion_v2.json" else baseSpecPath
                     val specJson = context.assets.open(resolvedSpecPath).bufferedReader().use { it.readText() }
                     val base = PetAtlasSpec.fromJson(JSONObject(specJson))
-                    val dress = if (GingerCoquette.equipped(petType)) GingerCoquette.load(context.assets, stage) else null
-                    val astral = if (LumiAstral.equipped(petType)) LumiAstral.load(context.assets, stage) else null
-                    val ninja = if (MokiNinja.equipped(petType)) MokiNinja.load(context.assets, stage) else null
-                    val gardener = if (TaroGardener.equipped(petType)) TaroGardener.load(context.assets, stage) else null
+                    val dress = if (GingerCoquette.equipped(petType)) GingerCoquette.load(context.assets, stage, use) else null
+                    val astral = if (LumiAstral.equipped(petType)) LumiAstral.load(context.assets, stage, use) else null
+                    val ninja = if (MokiNinja.equipped(petType)) MokiNinja.load(context.assets, stage, use) else null
+                    val gardener = if (TaroGardener.equipped(petType)) TaroGardener.load(context.assets, stage, use) else null
                     var spec = gardener?.runtimeSpec(base) ?: ninja?.runtimeSpec(base) ?: astral?.runtimeSpec(base) ?: dress?.runtimeSpec(base) ?: base
                     val resolvedAtlasPath: String = if (petType == null) spec.atlasPath else PetStageVisuals.stageAssetPath(petType, stage, spec.atlasPath)
                     val look: List<Bitmap>? = if (CorgiExplorer.equipped(petType))
-                        CorgiExplorer.motion(context.assets, stage) else gardener?.motion ?: ninja?.motion ?: astral?.motion ?: dress?.motion
+                        CorgiExplorer.motion(context.assets, stage, use) else gardener?.motion ?: ninja?.motion ?: astral?.motion ?: dress?.motion
                     val key: String = when {
                         gardener != null -> "gardener-v1/$resolvedAtlasPath"
                         ninja != null -> "ninja-v1/$resolvedAtlasPath"
@@ -353,9 +356,9 @@ abstract class BaseBehavior(
                     }
                     // The equipped atlas is shared with Home and is never placed in the original LRU.
                     if (look != null) ATLAS_CACHE.remove(resolvedAtlasPath)
-                    var atlasBitmap = look?.first() ?: if (active != null) active.motion(context.assets, stage)
-                        else if (BloopSheet.owns(resolvedAtlasPath)) BloopSheet.desktop(context.assets, resolvedAtlasPath, spec.frameWidth, targetSprite)
-                        else if (PatitoSailor.owns(resolvedAtlasPath)) PatitoSailor.motion(context.assets, resolvedAtlasPath)
+                    var atlasBitmap = look?.first() ?: if (active != null) active.motion(context.assets, stage, use)
+                        else if (BloopSheet.owns(resolvedAtlasPath)) BloopSheet.desktop(context.assets, resolvedAtlasPath, spec.frameWidth, targetSprite, use)
+                        else if (PatitoSailor.owns(resolvedAtlasPath)) PatitoSailor.motion(context.assets, resolvedAtlasPath, use)
                         else ATLAS_CACHE.get(resolvedAtlasPath)
                     if (atlasBitmap == null) {
                         atlasBitmap = PetMotionAtlas.decode(context.assets, resolvedAtlasPath)
@@ -396,6 +399,10 @@ abstract class BaseBehavior(
             lookCells = result.lookCells
             bodyLanguage = result.body
             spriteSheetBitmap = loadedSheet
+            if (loadedSheet != null) {
+                motionUse?.close()
+                motionUse = use
+            }
             spriteHitMask = result.hitMask
             spriteFrameRects.clear()
             if (spec != null) {
@@ -410,6 +417,9 @@ abstract class BaseBehavior(
                 onLoaded?.invoke(spec)
             }
             bridge.invalidate()
+        }.invokeOnCompletion {
+            // A cancelled IO decode must finish reading before we can release its handle.
+            if (motionUse !== use) use.close()
         }
     }
 
@@ -844,6 +854,8 @@ abstract class BaseBehavior(
         // Only a resource sheet decoded privately by loadSpriteSheetAsync can be recycled here.
         if (spriteSheetSpec == null) spriteSheetBitmap?.recycle()
         spriteSheetBitmap = null
+        motionUse?.close()
+        motionUse = null
         coquetteArt = null
         gardenerArt = null
         ninjaArt = null

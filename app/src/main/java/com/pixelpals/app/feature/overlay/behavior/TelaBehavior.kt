@@ -113,6 +113,8 @@ class TelaBehavior(
     }
 
     private var mode = Mode.HANG
+    internal val gentlyHanging: Boolean
+        get() = mode == Mode.HANG && !isLoading && !scheduledRestRequested && !instinctActive
     private var modeTimer = 0f
     private var modeDuration = 2.5f
     private var fromX = 0f
