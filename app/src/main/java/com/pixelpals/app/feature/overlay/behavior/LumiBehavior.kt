@@ -79,6 +79,7 @@ class LumiBehavior(
                             frames = clip.frames,
                             loop = clip.loop,
                             frameDurationSeconds = clip.frameDurationMs / 1000f,
+                            astralRest = astralArt != null && clip.id == "sleep",
                         )
                     }
                 )
@@ -217,7 +218,12 @@ class LumiBehavior(
 
     override fun drawAtlasUnderlay(canvas: Canvas, halfSize: Float, frameIndex: Int) {
         orbMirrored = isFrameMirrored(frameIndex)
-        val orb = LumiOrb.at(bridge.petStage, frameIndex)
+        val art = astralArt
+        val orb = if (art == null) LumiOrb.at(bridge.petStage, frameIndex) else art.orbs[frameIndex]
+        if (orb == null) {
+            articulated = false
+            return
+        }
         val body = bodyLanguage
         val signal = needPose
         articulated = !reducedMotionEnabled && !bridge.needsQuiet && !scheduledRestRequested &&
@@ -239,6 +245,7 @@ class LumiBehavior(
     }
 
     override fun drawAtlasOverlay(canvas: Canvas, halfSize: Float, frameIndex: Int) {
+        if (astralArt != null && frameIndex == 14) return
         val carried: Boolean = bridge.state == PetState.DRAGGING || bridge.state == PetState.FALLING
         if (!carried && !reducedMotionEnabled && controller.mode == LumiMode.WALK && routine?.current == RoutineStep.WALK) {
             LumiMagicPainter.drawTrail(canvas, 0f, 0f, halfSize * 2f, false, magicSeconds)

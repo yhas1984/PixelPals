@@ -1,0 +1,13 @@
+stage,pass,host,bitmap_kib,pss_kib,native_kib,graphics_kib
+baby,1,original,4096,180121,36506,1888
+baby,1,sailor,2304,182644,36470,1940
+adult,1,original,4096,185863,38832,2000
+adult,1,sailor,3136,188392,38267,1944
+baby,2,sailor,2304,187352,37865,1892
+baby,2,original,4096,189672,39555,1920
+adult,2,sailor,3136,188518,39372,2120
+adult,2,original,4096,188530,39829,1972
+baby,3,original,4096,188920,40050,1464
+baby,3,sailor,2304,188332,38661,1772
+adult,3,original,4096,190061,40445,2260
+adult,3,sailor,3136,189735,40394,1972

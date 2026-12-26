@@ -6,9 +6,19 @@ internal data class LumiMotionClip(
     val frames: List<Int>,
     val loop: Boolean,
     val frameDurationSeconds: Float,
+    val astralRest: Boolean = false,
 ) {
     val durationSeconds: Float
         get() = frames.size * frameDurationSeconds
+}
+
+/** Keep the original 1.6 s contacts. The cub and adult both ease into the next pose. */
+internal fun astralRestIndex(ms: Long): Int = when {
+    ms < 1360 -> 0
+    ms < 1600 -> 1
+    ms < 2980 -> 2
+    ms < 3200 -> 3
+    else -> 4
 }
 
 internal data class LumiMotionSpec(
@@ -371,6 +381,7 @@ internal class LumiMotionController(
         val clip = spec.clip(activeClipId) ?: return 0
         if (clip.frames.isEmpty()) return 0
         if (mode == LumiMode.WAKE) return clip.frames[wakeFrameCursor.coerceIn(0, clip.frames.lastIndex)]
+        if (clip.astralRest) return clip.frames[astralRestIndex((stateTime * 1000f).toLong())]
         if (clip.frames.size == 4 && clip.frameDurationSeconds == .9f) {
             if (mode == LumiMode.IDLE) return clip.frames[BodyMotion.lumiIdleFrame(stateTime)]
             if (mode == LumiMode.SOCIAL) return clip.frames[BodyMotion.lumiGreetingFrame(stateTime)]

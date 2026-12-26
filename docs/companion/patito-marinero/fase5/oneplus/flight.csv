@@ -1,0 +1,5 @@
+stage,host,frames,maxLift,sharedBytes
+BABY,home,8-4-9-6-7,52.060043,2359296
+BABY,desktop,8-4-9-6-7,43,2359296
+ADULT,home,8-4-9-6-7,91.772514,3211264
+ADULT,desktop,8-4-9-6-7,76,3211264

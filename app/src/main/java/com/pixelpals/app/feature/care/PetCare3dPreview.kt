@@ -89,6 +89,13 @@ internal object PetCare3dPreview {
         } catch (_: Exception) { null }
     }
 
+    /** The sleeping Corgi rests inside the padded rim, below the centre of the bed icon. */
+    fun fitCorgiBed(box: RectF, width: Int, height: Int) {
+        val x = box.left.coerceIn(0f, (width - box.width()).coerceAtLeast(0f))
+        val y = (box.top - box.height() * .30f).coerceIn(0f, (height - box.height()).coerceAtLeast(0f))
+        box.offsetTo(x, y)
+    }
+
     /** Draws a preview sprite inside [box], bottom-aligned by default. */
     fun drawFitted(canvas: Canvas, bitmap: Bitmap, box: RectF, paint: Paint, bottomAligned: Boolean = true): RectF {
         val scale = min(box.width() / bitmap.width, box.height() / bitmap.height)

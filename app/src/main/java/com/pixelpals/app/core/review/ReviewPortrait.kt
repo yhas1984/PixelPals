@@ -1,5 +1,8 @@
 package com.pixelpals.app.core.review
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.core.visuals.PatitoSailor
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -46,7 +49,8 @@ internal data class ReviewPortrait(
             val effect = AppServices.repository(context).getEquippedCosmetic(id)?.let {
                 CosmeticCatalog.findById(context, it)?.effect
             }
-            ReviewPortrait(pet, stage, name, bitmap, visibleBounds(bitmap), look != null, effect)
+            ReviewPortrait(pet, stage, name, bitmap, visibleBounds(bitmap), look != null,
+                effect?.takeIf { look == null || it is CosmeticEffect.AuraEffect })
         }
 
         private fun plain(context: Context, pet: PetType, stage: PetStage): Bitmap {
@@ -59,6 +63,9 @@ internal data class ReviewPortrait(
         }
 
         private fun equipped(context: Context, pet: PetType, stage: PetStage): Bitmap? {
+            AtlasOutfit.resolve(context.assets, pet)?.let { return it.portrait(context.assets, stage) }
+            if (BloopIllusionist.use(context.assets, pet)) return BloopIllusionist.portrait(context.assets, stage)
+            if (PatitoSailor.use(context.assets, pet)) return PatitoSailor.portrait(context.assets, stage)
             val key = wardrobe[pet] ?: return null
             if (!context.getSharedPreferences("pixelpals_wardrobe", Context.MODE_PRIVATE).getBoolean(key, false)) return null
             val age = when {

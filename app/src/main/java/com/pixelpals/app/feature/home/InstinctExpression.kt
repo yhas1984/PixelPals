@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.BloopIllusionist
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.FlightGesture
@@ -40,7 +41,7 @@ internal class InstinctExpression(
         }
         PetType.BLOOP -> when (cue) {
             // Baby frame 4 is the downcast peek. Keep it for exploration, away from thanks.
-            CompanionEmotion.SERENE -> if (baby) intArrayOf(0, 1, 0) else intArrayOf(0, 5, 0)
+            CompanionEmotion.SERENE -> if (baby || BloopIllusionist.selected(pet)) intArrayOf(0, 1, 0) else intArrayOf(0, 5, 0)
             CompanionEmotion.CLOSE -> if (baby) intArrayOf(0, 5, 5, 0) else intArrayOf(0, 5, 5, 3, 0)
             CompanionEmotion.CURIOUS -> if (baby) intArrayOf(0, 1, 4, 1, 0) else intArrayOf(1, 0, 1, 2, 0)
             CompanionEmotion.EXCITED -> if (baby) intArrayOf(1, 3, 1) else intArrayOf(1, 2, 3)

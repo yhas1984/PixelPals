@@ -1,0 +1,80 @@
+build.log:BUILD SUCCESSFUL in 5s
+jvm.log:BUILD SUCCESSFUL in 3s
+com.pixelpals.app.core.motion.PetArtworkScaleTest tests=4 skipped=0 failures=0 errors=0
+com.pixelpals.app.core.visuals.PetStageVisualsTest tests=4 skipped=0 failures=0 errors=0
+com.pixelpals.app.feature.home.FlightGestureTest tests=4 skipped=0 failures=0 errors=0
+com.pixelpals.app.feature.home.InstinctExpressionTest tests=5 skipped=0 failures=0 errors=0
+com.pixelpals.app.feature.home.SignatureVisitTest tests=4 skipped=0 failures=0 errors=0
+com.pixelpals.app.feature.store.ExtraFiltersTest tests=3 skipped=0 failures=0 errors=0
+home.BloopHostTest.log
+
+com.pixelpals.app.feature.home.BloopHostTest:.
+
+Time: 14,469
+
+OK (1 test)
+
+
+store.BloopWardrobeTest#buyAndGrow.log
+
+com.pixelpals.app.feature.store.BloopWardrobeTest:.
+
+Time: 12,867
+
+OK (1 test)
+
+
+store.BloopWardrobeTest#fittingMemory.log
+
+com.pixelpals.app.feature.store.BloopWardrobeTest:.
+
+Time: 54,377
+
+OK (1 test)
+
+
+store.BloopWardrobeTest#previewBounds.log
+
+com.pixelpals.app.feature.store.BloopWardrobeTest:.
+
+Time: 0,88
+
+OK (1 test)
+
+
+store.BloopWardrobeTest#reducedMotionKeepsChosenPose.log
+
+com.pixelpals.app.feature.store.BloopWardrobeTest:.
+
+Time: 0,283
+
+OK (1 test)
+
+
+store.BloopWardrobeTest#reopenAdultWardrobe.log
+
+com.pixelpals.app.feature.store.BloopWardrobeTest:.
+
+Time: 3,909
+
+OK (1 test)
+
+
+store.BloopWardrobeTest#rollbackAndConcurrentAdultPurchase.log
+
+com.pixelpals.app.feature.store.BloopWardrobeTest:.
+
+Time: 0,098
+
+OK (1 test)
+
+
+store.SailorWardrobeTest#previewBounds.log
+
+com.pixelpals.app.feature.store.SailorWardrobeTest:.
+
+Time: 0,324
+
+OK (1 test)
+
+

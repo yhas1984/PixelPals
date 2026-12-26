@@ -1,0 +1,11 @@
+host,age,mode,n,median_bitmap_mib,median_pss_mib,median_native_mib,median_graphics_mib
+shop,baby,illusionist,12,1.42,131.49,26.10,6.51
+shop,baby,comparison,12,2.54,132.88,27.01,6.88
+shop,baby,catalog,12,0.00,129.71,23.89,6.54
+shop,adult,illusionist,12,1.69,132.06,26.12,6.53
+shop,adult,comparison,12,2.81,133.00,27.20,6.84
+shop,adult,catalog,12,0.00,129.58,23.86,6.43
+desktop,baby,illusionist,6,1.42,131.37,32.13,1.71
+desktop,baby,original,6,1.76,130.30,30.81,1.85
+desktop,adult,illusionist,6,1.69,131.84,32.28,1.83
+desktop,adult,original,6,1.54,130.31,30.54,1.73

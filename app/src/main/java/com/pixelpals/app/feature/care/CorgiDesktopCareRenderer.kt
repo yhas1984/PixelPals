@@ -120,8 +120,9 @@ class CorgiDesktopCareRenderer {
             (pose.propAlpha * 255).toInt().coerceIn(0, 255))
         val preview: PetCare3dPreview.Art? = preview3d
         if (preview != null) {
-            val bitmap: Bitmap = preview.iconFor(action)
+            val bitmap = if (action == CareSceneAction.REST) preview.bedFor(bedDecorationId) else preview.iconFor(action)
             val box = RectF(x - size / 2f, y - size / 2f, x + size / 2f, y + size / 2f)
+            if (action == CareSceneAction.REST) PetCare3dPreview.fitCorgiBed(box, canvas.width, canvas.height)
             PetCare3dPreview.drawFitted(canvas, bitmap, box, previewPaint)
         } else {
             props.draw(canvas, action, x, y, size, pose.contentAmount)

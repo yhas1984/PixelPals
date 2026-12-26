@@ -181,7 +181,28 @@ class LumiMotionControllerTest {
         }
     }
 
-    private fun controller(scale: Float = 1f): LumiMotionController {
+    @Test fun astralSleepReversesOnlyThePosesReachedAtEveryRefreshRate() {
+        val frames = listOf(32, 40, 33, 41, 34)
+        for (rate in listOf(30, 60, 120)) for ((last, seconds) in listOf(.6f, 1.48f, 2f, 3.08f, 4f).withIndex()) {
+            val actor = controller(astral = true)
+            actor.holdIdle(0f)
+            actor.update(0f, true)
+            val reached = mutableListOf<Int>()
+            repeat((seconds * rate).toInt()) {
+                val frame = actor.update(1f / rate, true).frameIndex
+                if (reached.lastOrNull() != frame) reached.add(frame)
+            }
+            assertEquals(frames.take(last + 1), reached)
+            val wake = mutableListOf<Int>()
+            repeat(rate * 2) {
+                val pose = actor.update(1f / rate, false)
+                if (pose.mode == LumiMode.WAKE && wake.lastOrNull() != pose.frameIndex) wake.add(pose.frameIndex)
+            }
+            assertEquals(reached.reversed(), wake)
+        }
+    }
+
+    private fun controller(scale: Float = 1f, astral: Boolean = false): LumiMotionController {
         val controller = LumiMotionController(FixedRandom(0.7f), scale)
         controller.setSpec(
             LumiMotionSpec(
@@ -193,7 +214,8 @@ class LumiMotionControllerTest {
                     LumiMotionClip("hop_down", listOf(7), loop = false, frameDurationSeconds = 0.1f),
                     LumiMotionClip("pounce", listOf(8), loop = false, frameDurationSeconds = 0.1f),
                     LumiMotionClip("front_social", listOf(24, 25, 26, 27), loop = false, frameDurationSeconds = 0.1f),
-                    LumiMotionClip("sleep", listOf(32, 33, 34, 35), loop = false, frameDurationSeconds = 0.2f),
+                    if (astral) LumiMotionClip("sleep", listOf(32, 40, 33, 41, 34), false, 1.28f, astralRest = true)
+                    else LumiMotionClip("sleep", listOf(32, 33, 34, 35), loop = false, frameDurationSeconds = 0.2f),
                     LumiMotionClip("magic", listOf(36, 37, 38, 39), loop = false, frameDurationSeconds = 0.1f),
                 ).associateBy { it.id },
             )

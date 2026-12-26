@@ -1,12 +1,16 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+import com.pixelpals.app.core.visuals.PatitoSailor
 import android.content.Context
 import android.graphics.*
+import com.pixelpals.app.core.visuals.ExplorerArt
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.core.visuals.PetMotionAtlas
+import com.pixelpals.app.core.visuals.SailorRegion
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import org.json.JSONObject
 
@@ -32,20 +36,44 @@ internal class HomeRestArtwork(private val sprites: HomeSpriteFrames, private va
         wings.draw(canvas, center, body.height(), fold, true)
     }
     companion object {
-        fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet)): HomeRestArtwork? {
+        fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet),
+                 explorer: ExplorerArt? = PetStageVisuals.explorer(context.assets, pet, stage),
+                 sailor: Boolean = PatitoSailor.use(context.assets, pet)): HomeRestArtwork? {
             val sequence: List<Int> = when (pet) {
                 PetType.CORGI -> listOf(16, 17, 18, 19)
                 PetType.PATITO, PetType.BLOOP, PetType.MOKI, PetType.MENTA -> listOf(16, 17, 18)
                 PetType.DIABLILLO -> listOf(3, 17, 9)
                 else -> return null
             }
-            val folder: String = PetStageVisuals.assetFolder(pet, stage)
+            val folder: String = AtlasOutfit.resolve(context.assets, pet)?.folder(stage)
+                ?: if (sailor) PatitoSailor.folder(stage) else PetStageVisuals.assetFolder(pet, stage)
             if ("care_v1.json" !in context.assets.list(folder).orEmpty()) return null
-            val metadata: JSONObject = context.assets.open(PetStageVisuals.careSpecPath(pet, stage)).bufferedReader().use {
+            val metadata: JSONObject = context.assets.open("$folder/care_v1.json").bufferedReader().use {
                 JSONObject(it.readText())
             }
             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(metadata)
             val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
+            if (explorer != null) {
+                val row: Bitmap = explorer.rest
+                require(spec.columns == sequence.size && row.width == spec.frameWidth * spec.columns &&
+                    row.height == spec.frameHeight && sequence == (16..19).toList())
+                val cells = sequence.indices.map { index ->
+                    row to Rect(index * spec.frameWidth, 0, (index + 1) * spec.frameWidth, row.height)
+                }
+                val frames = HomeSpriteFrames(cells, PointF(spec.frameWidth / 2f, row.height * .93f),
+                    com.pixelpals.app.core.motion.CorgiArtworkScale.SEATED_CARE_CELL)
+                return HomeRestArtwork(frames, sequence.indices.toList(), false)
+            }
+            if ((SailorRegion.supports(spec) || SailorRegion.isOutfit(spec)) && sequence == listOf(16, 17, 18)) {
+                val strip: Bitmap? = SailorRegion.read(context.assets, spec, sequence.first(), sequence.size)
+                if (strip != null) {
+                    val frames = sequence.indices.map { index ->
+                        strip to Rect(index * spec.frameWidth, 0, (index + 1) * spec.frameWidth, spec.frameHeight)
+                    }
+                    val scale: Float? = if (sailor) .94f * com.pixelpals.app.core.motion.PetArtworkScale.stageArtworkScale(pet, stage) else null
+                    return HomeRestArtwork(HomeSpriteFrames(frames, cellScale = scale), sequence.indices.toList(), false)
+                }
+            }
             val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(context.assets, atlasPath))
             val width: Int = bitmap.width / spec.columns
             val height: Int = bitmap.height / spec.rows

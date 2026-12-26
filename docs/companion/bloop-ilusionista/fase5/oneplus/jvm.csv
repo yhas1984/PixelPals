@@ -1,0 +1,6 @@
+suite,tests,skipped,failures,errors
+com.pixelpals.app.core.motion.PetArtworkScaleTest,4,0,0,0
+com.pixelpals.app.core.visuals.PetStageVisualsTest,4,0,0,0
+com.pixelpals.app.feature.home.FlightGestureTest,4,0,0,0
+com.pixelpals.app.feature.home.InstinctExpressionTest,5,0,0,0
+com.pixelpals.app.feature.home.SignatureVisitTest,4,0,0,0

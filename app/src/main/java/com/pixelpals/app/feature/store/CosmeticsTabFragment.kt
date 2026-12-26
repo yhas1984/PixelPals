@@ -1,5 +1,10 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.stage.PetStage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -30,10 +35,12 @@ class CosmeticsTabFragment : Fragment() {
     private lateinit var storeFragment: StoreFragment
     private lateinit var adapter: CosmeticCatalogAdapter
     private var previewDialog: AlertDialog? = null
+    private var fitting: LookFittingRoom? = null
+    private var lookIcon: android.graphics.Bitmap? = null
     private var filters = ExtraFilters()
     private var resetScroll = false
     private var portrait: android.graphics.Bitmap? = null
-    private var portraitKey: Pair<com.pixelpals.app.core.domain.PetType, com.pixelpals.app.core.stage.PetStage>? = null
+    private var portraitKey: Triple<com.pixelpals.app.core.domain.PetType, com.pixelpals.app.core.stage.PetStage, Boolean>? = null
     private var portraitJob: kotlinx.coroutines.Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,13 +74,15 @@ class CosmeticsTabFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         storeFragment = requireParentFragment() as StoreFragment
-        adapter = CosmeticCatalogAdapter(::handleCosmeticAction, ::previewCosmetic)
+        adapter = CosmeticCatalogAdapter(::handleCosmeticAction, ::previewCosmetic, ::openLook)
         binding.storeList.layoutManager = LinearLayoutManager(requireContext())
         binding.storeList.adapter = adapter
         adapter.stateRestorationPolicy = androidx.recyclerview.widget.RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         binding.extraCategory.setOnClickListener {
-            choose(binding.extraCategory, ExtraType.entries.map { it.label }, filters.type.ordinal) {
-                updateFilters(filters.copy(type = ExtraType.entries[it]))
+            val hasLook = PetLook.forPet(storeFragment.getStoreViewModel().uiState.value.selectedPet) != null
+            val types = ExtraType.entries.filter { hasLook || it != ExtraType.LOOK }
+            choose(binding.extraCategory, types.map { it.label }, types.indexOf(filters.type).coerceAtLeast(0)) {
+                updateFilters(filters.copy(type = types[it]))
             }
         }
         binding.extraCollection.setOnClickListener {
@@ -89,6 +98,7 @@ class CosmeticsTabFragment : Fragment() {
         previewDialog = null
         portraitJob?.cancel()
         portraitJob = null
+        lookIcon = null
         portrait = null
         portraitKey = null
         binding.storeList.adapter = null
@@ -120,17 +130,28 @@ class CosmeticsTabFragment : Fragment() {
     }
 
     private fun render(state: StoreUiState) {
+        val look = PetLook.forPet(state.selectedPet)
+        if (fitting != null && fitting?.look != look) previewDialog?.dismiss()
+        if (look == null) {
+            if (filters.type == ExtraType.LOOK) filters = filters.copy(type = ExtraType.ALL)
+        }
+        fitting?.render(state)
         binding.extraCategory.text = getString(filters.type.label) + " ▾"
         binding.extraCollection.text = getString(filters.collection.label) + " ▾"
         val stage = PetStageRegistry.stageOf(state.selectedPet)
-        val key = state.selectedPet to stage
-        if (state.cosmetics.isNotEmpty() && portraitKey != key) {
+        val key = Triple(state.selectedPet, stage, look?.equipped() == true)
+        if (!state.isInitialLoading && portraitKey != key) {
             portraitKey = key
             portrait = null
+            lookIcon = null
             portraitJob?.cancel()
             val context = requireContext().applicationContext
             portraitJob = viewLifecycleOwner.lifecycleScope.launch {
-                val pose = try {
+                if (look != null) {
+                    lookIcon = withContext(Dispatchers.IO) { look.portrait(context.assets, stage) }
+                    if (portraitKey == key && bindingReference != null) render(storeFragment.getStoreViewModel().uiState.value)
+                }
+                val pose = if (key.third && lookIcon != null) lookIcon else try {
                     renderExtraPose(context, state.selectedPet, stage)
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
@@ -143,7 +164,7 @@ class CosmeticsTabFragment : Fragment() {
                 }
             }
         }
-        val rows = filters.rows(state, stage, portrait)
+        val rows = filters.rows(state, stage, portrait, lookIcon)
         val empty = rows.isEmpty() && !state.isInitialLoading
         binding.storeEmptyState.visibility = if (empty) View.VISIBLE else View.GONE
         binding.storeList.visibility = if (empty) View.GONE else View.VISIBLE
@@ -160,6 +181,31 @@ class CosmeticsTabFragment : Fragment() {
                 resetScroll = false
             }
         }
+    }
+
+    private fun openLook(look: PetLook, stage: PetStage) {
+        val model = storeFragment.getStoreViewModel()
+        if (model.uiState.value.selectedPet != look.pet) return
+        previewDialog?.dismiss()
+        val room = LookFittingRoom(requireContext(), viewLifecycleOwner.lifecycleScope, stage, look, { model.changeLook(look, it) }) {
+            previewDialog?.dismiss()
+            storeFragment.openCoinsTab()
+        }
+        val dialog = AlertDialog.Builder(requireContext())
+            .setView(room)
+            .setNegativeButton(R.string.explorer_close, null)
+            .create()
+        fitting = room
+        previewDialog = dialog
+        dialog.setOnDismissListener {
+            room.release()
+            if (fitting === room) fitting = null
+            if (previewDialog === dialog) previewDialog = null
+        }
+        dialog.show()
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(requireContext().getColor(R.color.brand_primary))
+        room.render(model.uiState.value)
+        room.load()
     }
 
     private fun previewCosmetic(cosmetic: Cosmetic) {

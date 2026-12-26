@@ -139,6 +139,9 @@ internal class GingerIdle private constructor(
     }
 
     companion object {
+        fun dressed(stage: PetStage, face: List<Bitmap>): GingerIdle =
+            GingerIdle(stage == PetStage.BABY, face[0], face[1], face[2])
+
         // Rows below the first one can sample opaque toes from the preceding row.
         // Frames 4..18 have at least 40 px above the silhouette in the kitten bank.
         fun clipKittenPadding(canvas: Canvas, cell: RectF) {

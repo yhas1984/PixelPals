@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 object CompanionPreview {
     fun create(fragment: Fragment, pet: PetType, effect: CosmeticEffect? = null): HomeSceneView {
         val scene: HomeSceneView = HomeSceneView(fragment.requireContext())
+        scene.previewCosmetics = true
         applyEffect(scene, effect)
         scene.isClickable = false
         scene.minimumHeight = HomeUi.dp(fragment.requireContext(), 180)

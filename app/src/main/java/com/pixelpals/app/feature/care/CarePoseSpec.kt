@@ -1,9 +1,16 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.core.visuals.PatitoSailor
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.pixelpals.app.core.visuals.PetMotionAtlas
+import com.pixelpals.app.core.visuals.CorgiExplorer
+import com.pixelpals.app.core.visuals.LumiAstral
+import com.pixelpals.app.core.visuals.GingerCoquette
+import com.pixelpals.app.core.visuals.SailorRegion
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.care.scene.CareSceneTiming
@@ -56,8 +63,10 @@ data class CarePoseSpec(
     }
 }
 
-/** Owned by one visible stage; never retained in the locomotion/global bitmap caches. */
-data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage)
+/** Look sheets may also be in use by the room and the desktop. */
+data class CarePosePack(val spec: CarePoseSpec, val bitmap: Bitmap, val stage: PetStage, val shared: Boolean = false,
+                        val firstRow: Int = 0, val cellSize: Int? = null,
+                        val sourceFrames: List<Int>? = null, val firstFrame: Int = firstRow * spec.atlas.columns)
 
 object CarePoseLoader {
     fun isAvailable(assets: AssetManager, pet: PetType): Boolean =
@@ -72,18 +81,64 @@ object CarePoseLoader {
     suspend fun load(assets: AssetManager, pet: PetType): CarePosePack =
         load(assets, pet, PetStageRegistry.stageOf(pet))
 
-    suspend fun load(assets: AssetManager, pet: PetType, stage: PetStage): CarePosePack = withContext(Dispatchers.IO) {
-        val specPath: String = PetStageVisuals.careSpecPath(pet, stage)
+    suspend fun load(assets: AssetManager, pet: PetType, stage: PetStage, action: CareSceneAction? = null): CarePosePack = withContext(Dispatchers.IO) {
+        val outfit = AtlasOutfit.resolve(assets, pet)
+        val specPath: String = when {
+            outfit != null -> outfit.folder(stage) + "/care_v1.json"
+            PatitoSailor.use(assets, pet) -> PatitoSailor.folder(stage) + "/care_v1.json"
+            BloopIllusionist.use(assets, pet) -> BloopIllusionist.folder(stage) + "/care_v1.json"
+            else -> PetStageVisuals.careSpecPath(pet, stage)
+        }
         val spec: CarePoseSpec = assets.open(specPath)
             .bufferedReader().use { CarePoseSpec.parse(JSONObject(it.readText())) }
         require(spec.atlas.petId == pet.name.lowercase())
+        if (action != null && (SailorRegion.supports(spec.atlas) || SailorRegion.isBloop(spec.atlas) ||
+                SailorRegion.isOutfit(spec.atlas))) {
+            val cells = requireNotNull(spec.atlas.clip(action.name.lowercase())).frames
+            // Recovery also needs the clean row. The imp reaches back to frames 9 and 11.
+            val firstRow: Int = cells.min() / 4 * 4
+            val start: Int = if (action == CareSceneAction.REST) minOf(12, firstRow) else firstRow
+            val count: Int = cells.max() / 4 * 4 + 4 - start
+            val strip: Bitmap? = SailorRegion.read(assets, spec.atlas, start, count)
+            if (strip != null) return@withContext CarePosePack(spec, strip, stage, firstRow = start / spec.atlas.columns)
+        }
         val options: BitmapFactory.Options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         assets.open(spec.atlas.atlasPath).use { BitmapFactory.decodeStream(it, null, options) }
         require(options.outWidth == spec.atlas.frameWidth * spec.atlas.columns)
         require(options.outHeight == spec.atlas.frameHeight * spec.atlas.rows)
-        val bitmap: Bitmap = requireNotNull(PetMotionAtlas.decode(assets, spec.atlas.atlasPath))
+        if (com.pixelpals.app.core.visuals.TaroGardener.equipped(pet)) {
+            com.pixelpals.app.core.visuals.TaroGardener.care(assets, stage, action, spec.anchors)?.let { art ->
+                return@withContext CarePosePack(spec.copy(anchors = art.anchors), art.sheet, stage,
+                    sourceFrames = art.frames, cellSize = com.pixelpals.app.core.visuals.GardenerArt.SIDE)
+            }
+        }
+        if (com.pixelpals.app.core.visuals.MokiNinja.equipped(pet)) {
+            com.pixelpals.app.core.visuals.MokiNinja.care(assets, stage, action, spec.anchors)?.let { art ->
+                return@withContext CarePosePack(spec.copy(anchors = art.anchors), art.sheet, stage,
+                    sourceFrames = art.frames, cellSize = com.pixelpals.app.core.visuals.NinjaArt.SIDE)
+            }
+        }
+        if (LumiAstral.equipped(pet)) {
+            val row = action?.let { spec.getFrame(it, 0L) / spec.atlas.columns }
+            LumiAstral.care(assets, stage, row)?.let { art ->
+                val anchors = spec.anchors.mapIndexed { i, point ->
+                    point.copy(mouth = art.mouth[i], head = art.head[i])
+                }
+                return@withContext CarePosePack(spec.copy(anchors = anchors), art.sheet, stage,
+                    sourceFrames = art.frames, cellSize = art.side)
+            }
+        }
+        if (GingerCoquette.equipped(pet)) {
+            val row = action?.let { spec.getFrame(it, 0L) / spec.atlas.columns }
+            GingerCoquette.care(assets, stage, row)?.let { sheet ->
+                return@withContext CarePosePack(spec, sheet, stage, firstRow = if (row == 4) 3 else row ?: 0,
+                    cellSize = sheet.width / spec.atlas.columns)
+            }
+        }
+        val look = if (CorgiExplorer.equipped(pet)) CorgiExplorer.care(assets, stage) else null
+        val bitmap: Bitmap = look ?: requireNotNull(PetMotionAtlas.decode(assets, spec.atlas.atlasPath))
         require(bitmap.hasAlpha()) { "Care atlas must contain real transparency" }
         require(bitmap.allocationByteCount <= CarePoseSpec.MAX_BYTES)
-        CarePosePack(spec, bitmap, stage)
+        CarePosePack(spec, bitmap, stage, shared = look != null)
     }
 }

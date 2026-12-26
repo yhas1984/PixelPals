@@ -38,13 +38,15 @@ class GingerYarnBallOverlay(context: Context, windowManager: WindowManager, spri
         override fun onDraw(canvas: Canvas): Unit {
             super.onDraw(canvas)
             val image: Bitmap = bitmap ?: return
-            val scale: Float = min(width.toFloat() / image.width, height.toFloat() / image.height)
+            // Keep the full touch target. Roll at paw level with room for the rotating loose end.
+            val scale = .72f * min(width.toFloat() / image.width, height.toFloat() / image.height)
             val drawnWidth: Float = image.width * scale
             val drawnHeight: Float = image.height * scale
             val left: Float = width / 2f - drawnWidth / 2f
-            val top: Float = height / 2f - drawnHeight / 2f
+            val centerY = height * .60f
+            val top = centerY - drawnHeight / 2f
             canvas.save()
-            canvas.rotate(ballRotation, width / 2f, height / 2f)
+            canvas.rotate(ballRotation, width / 2f, centerY)
             canvas.drawBitmap(image, null, android.graphics.RectF(left, top, left + drawnWidth, top + drawnHeight), paint)
             canvas.restore()
         }

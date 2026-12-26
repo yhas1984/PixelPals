@@ -10,6 +10,8 @@ import com.pixelpals.app.core.runtime.pets.TaroRuntimeMode
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.feature.care.CarePropPainter
+import com.pixelpals.app.core.visuals.GardenerArt
+import com.pixelpals.app.feature.home.HomeScenePainter
 
 /** Production behavior for Taro's approved quadruped Runtime V2. */
 class TaroRuntimeBehavior(
@@ -23,6 +25,7 @@ class TaroRuntimeBehavior(
     brain = taro,
     simulationSpeedMultiplier = TaroRuntimeDefinition.MOTION_SPEED_MULTIPLIER,
 ) {
+    private val garden by lazy { HomeScenePainter() }
     private val wheel by lazy { CarePropPainter() }
     private var visitChapter: InstinctChapter? = null
     private var ritualVisit: Boolean = false
@@ -51,10 +54,17 @@ class TaroRuntimeBehavior(
     override fun drawAtlasOverlay(canvas: android.graphics.Canvas, halfSize: Float, frameIndex: Int) {
         val state = runtimeSnapshot()?.brainState ?: return
         if (state.pinwheelOrigin == null || state.mode != TaroRuntimeMode.CURIOSITY) return
-        wheel.toyRotation = TaroPinwheel.angle(
+        val rotation: Float = TaroPinwheel.angle(
             state.elapsedSeconds / TaroRuntimeDefinition.MOTION_SPEED_MULTIPLIER, visitChapter,
             if (ritualVisit) bridge.petStage else null)
-        wheel.draw(canvas, CareSceneAction.PLAY, halfSize * .99f, halfSize * .68f, halfSize * .52f,
-            pet = PetType.TARO)
+        // Origin is the cell centre. Keep the whole rotor inside the touch window.
+        if (gardenerArt != null) {
+            val floor: Float = halfSize * (2f * GardenerArt.FLOOR / GardenerArt.SIDE - 1f)
+            garden.drawStandingPinwheel(canvas, halfSize * 1.09f, -halfSize * .12f, floor, halfSize * .46f, rotation)
+        } else {
+            wheel.toyRotation = rotation
+            wheel.draw(canvas, CareSceneAction.PLAY, halfSize * .99f, halfSize * .68f, halfSize * .52f,
+                pet = PetType.TARO)
+        }
     }
 }

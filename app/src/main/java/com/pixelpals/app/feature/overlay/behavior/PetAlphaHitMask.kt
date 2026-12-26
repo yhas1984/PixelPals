@@ -27,16 +27,16 @@ class PetAlphaHitMask private constructor(
     companion object {
         private const val TOUCH_ALPHA_THRESHOLD: Int = 32
 
-        fun fromBitmap(bitmap: Bitmap, spec: PetAtlasSpec): PetAlphaHitMask {
+        fun fromBitmap(bitmap: Bitmap, spec: PetAtlasSpec, cells: List<Bitmap>? = null): PetAlphaHitMask {
             val pixelsPerFrame = spec.frameWidth * spec.frameHeight
             val longsPerFrame = (pixelsPerFrame + Long.SIZE_BITS - 1) / Long.SIZE_BITS
             val bits = LongArray(longsPerFrame * spec.frameCount)
             val bottoms = IntArray(spec.frameCount)
             val pixels = IntArray(pixelsPerFrame)
             repeat(spec.frameCount) { frame ->
-                val column = frame % spec.columns
-                val row = frame / spec.columns
-                bitmap.getPixels(
+                val column = if (cells == null) frame % spec.columns else 0
+                val row = if (cells == null) frame / spec.columns else 0
+                (cells?.get(frame) ?: bitmap).getPixels(
                     pixels,
                     0,
                     spec.frameWidth,

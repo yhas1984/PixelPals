@@ -50,10 +50,12 @@ internal class SignatureVisit(
     val spot: SignatureSpot,
     val rhythm: SignatureRhythm? = null,
     val memory: FurnitureMemory = FurnitureMemory(),
+    val sailor: Boolean = false,
+    val illusionist: Boolean = false,
 ) {
     enum class Phase { APPROACH, BOARD, ACTION, DISMOUNT, RETURN, DONE }
 
-    val pose: HabitatEncounter = HabitatEncounter(pet, stage, disc = pet == PetType.CORGI)
+    val pose: HabitatEncounter = HabitatEncounter(pet, stage, disc = pet == PetType.CORGI, pond = sailor && pet == PetType.PATITO)
     val baby: Boolean = stage == PetStage.BABY
     private val silk: Boolean = pet == PetType.TELA
     private val destination: Int = if (silk) TelaHomeWeb.nodeAbove(spot.x, spot.floor - 60f) else -1
@@ -97,7 +99,7 @@ internal class SignatureVisit(
         val support: Float = when (pet) {
             PetType.MOKI -> .725f
             PetType.MENTA -> .45f
-            PetType.PATITO -> .24f
+            PetType.PATITO -> if (sailor && !baby) .21f else .24f
             PetType.YUKI -> .50f
             PetType.BLOOP -> .21f + .38f * pose.beat
             else -> 0f

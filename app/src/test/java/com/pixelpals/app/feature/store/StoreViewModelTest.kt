@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.store
 import android.app.Activity
 import android.app.Application
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.Cosmetic
 import com.pixelpals.app.data.catalog.PetCatalogItem
@@ -22,6 +23,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -380,6 +382,41 @@ class StoreViewModelTest {
         assertNull(viewModel.uiState.value.activeOperation)
     }
 
+    @Test fun sailorIgnoresDoubleTapStaleConfirmationAndWrongSpecies() = runTest(dispatcher) {
+        assertEquals(250, PetLook.SAILOR.price)
+        val source = FakeStoreDataSource(balance = 287)
+        var pet = PetType.PATITO
+        val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { pet })
+        advanceUntilIdle()
+        model.changeLook(PetLook.SAILOR, CosmeticAction.EQUIP)
+        pet = PetType.GINGER
+        model.changeLook(PetLook.SAILOR, CosmeticAction.BUY)
+        assertNull(model.uiState.value.activeOperation)
+        pet = PetType.PATITO
+        repeat(2) { model.changeLook(PetLook.SAILOR, CosmeticAction.BUY) }
+        assertEquals("look_patito_marinero", model.uiState.value.activeOperation?.id)
+        advanceUntilIdle()
+        assertTrue(model.uiState.value.lookOwned)
+        assertFalse(model.uiState.value.lookEquipped)
+        assertEquals(37, model.uiState.value.balance)
+        model.changeLook(PetLook.SAILOR, CosmeticAction.BUY)
+        pet = PetType.CORGI
+        model.refreshIfPetChanged()
+        advanceUntilIdle()
+        assertFalse(model.uiState.value.lookOwned)
+        assertEquals(1, source.lookRequests)
+    }
+
+    @Test fun sailorRejectsInsufficientBalance() = runTest(dispatcher) {
+        val source = FakeStoreDataSource(balance = 249)
+        val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { PetType.PATITO })
+        advanceUntilIdle()
+        model.changeLook(PetLook.SAILOR, CosmeticAction.BUY)
+        advanceUntilIdle()
+        assertEquals(0, source.lookRequests)
+        assertEquals(249, model.uiState.value.balance)
+    }
+
     private fun createViewModel(
         dataSource: StoreDataSource,
         billing: BillingRepository,
@@ -462,12 +499,23 @@ class StoreViewModelTest {
 
         override fun getCosmetics(): List<Cosmetic> = emptyList()
 
-        override suspend fun isCosmeticOwned(productId: String): Boolean = false
+        private val ownedLooks = mutableSetOf<String>()
+        var lookRequests = 0
+        override suspend fun isCosmeticOwned(productId: String): Boolean =
+            productId in ownedLooks
 
         override fun getEquippedCosmetic(petId: String): String? = null
 
         override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?) = Unit
 
+        override suspend fun changeLook(pet: PetType, action: CosmeticAction): CoinSpendResult {
+            lookRequests++
+            delay(100)
+            val look = requireNotNull(PetLook.forPet(pet))
+            ownedLooks.add(look.product)
+            balance -= look.price
+            return CoinSpendResult.Purchased
+        }
         override suspend fun purchasePet(petType: PetType): CoinSpendResult {
             petPurchaseCalls += 1
             delay(100)
@@ -501,6 +549,7 @@ class StoreViewModelTest {
             if (failEquip) { failEquip = false; error("equip failed") }
             equipped = cosmeticId
         }
+        override suspend fun changeLook(pet: PetType, action: CosmeticAction) = CoinSpendResult.Failure("unused")
         override suspend fun purchasePet(petType: PetType) = CoinSpendResult.Failure("unused")
         override suspend fun purchaseCosmetic(petId: String, cosmeticId: String): CoinSpendResult {
             purchaseCalls++

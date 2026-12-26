@@ -3,6 +3,8 @@ package com.pixelpals.app.core.visuals
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
+import android.graphics.Rect
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -40,9 +42,32 @@ internal object FlightFrames {
             )
         }
 
+    // The old loose PNG cuts through the adult's side and cloud. Read only the
+    // complete rest pose (18) used by Home. Keep the same camera as the fitting room.
+    @Suppress("DEPRECATION")
+    private fun adultRest(resources: Resources, sample: Int): Bitmap {
+        val pose = resources.assets.open("pets/bloop/care_v1.png").use {
+            val decoder = requireNotNull(BitmapRegionDecoder.newInstance(it, false))
+            try {
+                val side = decoder.width / 4
+                check(side * 6 == decoder.height)
+                requireNotNull(decoder.decodeRegion(Rect(2 * side, 4 * side, 3 * side, 5 * side), null))
+            } finally {
+                decoder.recycle()
+            }
+        }
+        val side = (768 / sample.coerceAtLeast(1)).coerceIn(1, 320)
+        val output = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val bounds = Rect(0, 0, side, side).apply { inset(side / 10, side / 10) }
+        Canvas(output).drawBitmap(pose, null, bounds, Paint(Paint.FILTER_BITMAP_FLAG))
+        pose.recycle()
+        return output
+    }
+
     /** Apply the sprite boundaries once, before the room measures the opaque area or the
      * desktop scales and caches the frame. Coordinates are in the original 768 px cells. */
     fun decode(resources: Resources, id: Int, options: BitmapFactory.Options? = null): Bitmap? {
+        if (id == R.drawable.bloop_adult_2d_sleep) return adultRest(resources, options?.inSampleSize ?: 1)
         val masked = id == R.drawable.bloop_baby_2d_poof || id == R.drawable.bloop_adult_2d_tender ||
             id == R.drawable.bloop_adult_2d_peek || id == R.drawable.diablillo_8
         if (!masked) return BitmapFactory.decodeResource(resources, id, options)

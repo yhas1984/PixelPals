@@ -86,11 +86,13 @@ class PetGrowthStore(context: Context) : PetStageSource {
     fun completeEvolution(pet: PetType, now: Long = System.currentTimeMillis(),
                           memory: ChildhoodActivity? = null): Boolean {
         if (!GrowthFeature.enabled || !GrowthRules.supports(pet) || stageOf(pet) != PetStage.BABY) return false
-        prefs.edit()
+        // One-time transition. The caller waits on IO before showing the adult or reloading the service.
+        val persisted: Boolean = prefs.edit()
             .putString(stageKey(pet), PetStage.ADULT.id)
             .putString(childhoodKey(pet), memory?.name)
             .putLong(evolvedKey(pet), now.coerceAtLeast(0L))
-            .apply()
+            .commit()
+        check(persisted) { "Could not persist evolution" }
         return true
     }
 

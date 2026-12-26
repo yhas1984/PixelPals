@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.PetLook
 import android.content.Intent
 import android.app.Activity
 import android.os.Bundle
@@ -87,7 +88,9 @@ open class LivingHomeFragment : Fragment() {
     private var treasureJob: Job? = null
     private var postcardJob: Job? = null
     private var postcardButton: Button? = null
+    private var lookJob: Job? = null
     private var debugStageSwitch: SwitchCompat? = null
+    private var loadedLook: Boolean = false
     private var pendingCareObject: String? = null
     private var isCareOpen: Boolean = false
     internal val readyForReview: Boolean
@@ -512,6 +515,10 @@ open class LivingHomeFragment : Fragment() {
                         renderGrowth()
                     }
                 } }
+                PetLook.entries.forEach { look ->
+                    val selection = look.selection ?: return@forEach
+                    launch { selection.collect { if (currentPet == look.pet) refreshLook() } }
+                }
                 launch { model.error.collect { errorText?.visibility = if (it) View.VISIBLE else View.GONE; if (it) autoAdoptPet = null } }
                 launch { while (isActive) { model.refresh(); syncStageIfNeeded(); renderGrowth(); delay(30_000) } }
             }
@@ -645,10 +652,14 @@ open class LivingHomeFragment : Fragment() {
         }
     }
 
+    private fun hasLook(pet: PetType?): Boolean = PetLook.selected(pet)
+
     private fun bindPet(pet: PetType): Unit {
         val stage: PetStage = PetStageRegistry.stageOf(pet)
         val petChanged: Boolean = currentPet != pet
-        if (!petChanged && loadedStage == stage) return
+        val look: Boolean = hasLook(pet)
+        if (!petChanged && loadedStage == stage && loadedLook == look) return
+        lookJob?.cancel()
         dismissVisitNotice()
         if (petChanged) {
             webFeeding?.cancel()
@@ -665,7 +676,7 @@ open class LivingHomeFragment : Fragment() {
             identity?.description?.text = getString(CompanionProfiles.forPet(pet).description)
             if (model.status.value?.petId != pet.name.lowercase()) needs?.visibility = View.GONE
         } else {
-            // bind() also preloads a hidden panel. Discard its old pack and any in-flight load.
+            // Discard any previous stage pack or in-flight load.
             personalityView?.render(pet, scene?.personality ?: LearnedPersonality.initial)
             panel?.pausePresentation()
             if (isCareOpen) panel?.resumePresentation()
@@ -673,6 +684,7 @@ open class LivingHomeFragment : Fragment() {
         // Same pet + new stage (first adoption or evolution cutscene): reload the room art.
         val changingIdentity = loadedStage != null
         loadedStage = stage
+        loadedLook = look
         val style = CompanionStyle(requireContext(), pet, stage)
         identity?.bind(style)
         if (changingIdentity) UiMotion.enter(identity, 5)
@@ -695,6 +707,53 @@ open class LivingHomeFragment : Fragment() {
         )
         stageSwitch.text = getString(R.string.debug_stage_switch_format, stageName)
         stageSwitch.isEnabled = GrowthFeature.enabled && GrowthRules.supports(pet)
+    }
+
+    private fun refreshLook() {
+        val look = PetLook.forPet(currentPet)?.takeIf { it.selection != null } ?: return
+        val room = scene ?: return
+        val stage = loadedStage ?: return
+        if (!room.isPetLoaded || isCareOpen) return
+        val enabled = look.equipped()
+        fun portrait() = when (look) {
+            PetLook.EXPLORER -> room.explorerPortrait
+            PetLook.COQUETTE -> room.coquetteArt?.portrait
+            PetLook.ASTRAL -> room.astralArt?.portrait
+            PetLook.NINJA -> room.ninjaArt?.portrait
+            PetLook.GARDENER -> room.gardenerArt?.portrait
+            else -> null
+        }
+        fun bind() = identity?.bind(CompanionStyle(requireContext(), look.pet, stage), portrait())
+        lookJob?.cancel()
+        if ((portrait() != null) == enabled) {
+            bind()
+            return
+        }
+        lookJob = viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val current = {
+                    scene === room && currentPet == look.pet && loadedStage == stage && !isCareOpen &&
+                        enabled == look.equipped()
+                }
+                val applied = when (look) {
+                    PetLook.EXPLORER -> room.switchExplorer(enabled, current)
+                    PetLook.COQUETTE -> room.switchCoquette(enabled, current)
+                    PetLook.ASTRAL -> room.switchAstral(enabled, current)
+                    PetLook.NINJA -> room.switchNinja(enabled, current)
+                    PetLook.GARDENER -> room.switchGardener(enabled, current)
+                    else -> false
+                }
+                if (applied) {
+                    loadedLook = enabled
+                    panel?.pausePresentation()
+                    bind()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                model.error.value = true
+            }
+        }
     }
 
     private fun toggleDebugStage(): Unit {
@@ -767,7 +826,11 @@ open class LivingHomeFragment : Fragment() {
         loadJob?.cancel()
         scene?.beginLoad()
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
-            try { scene?.loadPet(pet, PetStageRegistry.stageOf(pet))
+            try {
+                val room: HomeSceneView = scene ?: return@launch
+                room.loadPet(pet, PetStageRegistry.stageOf(pet))
+                identity?.identityFrame = room.identityFrame
+                refreshLook()
             } catch (exception: CancellationException) { throw exception
             } catch (_: Exception) { model.error.value = true }
         }
@@ -816,7 +879,10 @@ open class LivingHomeFragment : Fragment() {
         }
         val economy = AppServices.repository(requireContext())
         val cosmetic = economy.getEquippedCosmetic(home.petId)?.let { com.pixelpals.app.data.catalog.CosmeticCatalog.findById(requireContext(), it) }
-        scene?.let { CompanionPreview.applyEffect(it, cosmetic?.effect) }
+        val effect = cosmetic?.effect?.takeIf {
+            !hasLook(model.pet.value) || it is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect
+        }
+        scene?.let { CompanionPreview.applyEffect(it, effect) }
         treasureJob?.cancel()
         val pet = model.pet.value
         scene?.treasure = null
@@ -950,7 +1016,7 @@ open class LivingHomeFragment : Fragment() {
     private fun syncStageIfNeeded(): Unit {
         if (scene == null || !isAdded) return
         val pet: PetType = model.pet.value
-        if (currentPet != pet || loadedStage != PetStageRegistry.stageOf(pet)) bindPet(pet)
+        if (currentPet != pet || loadedStage != PetStageRegistry.stageOf(pet) || loadedLook != hasLook(pet)) bindPet(pet)
     }
 
     private fun confirmEvolution(): Unit {
@@ -988,6 +1054,8 @@ open class LivingHomeFragment : Fragment() {
             renderFirstHomeGuide(lastWorld.home, lastWorld.expedition?.petId == model.pet.value.name.lowercase())
         }
         if (returning) (activity as? com.pixelpals.app.MainActivity)?.scheduleReview()
+        renderDebugStage()
+        if (returning) refreshLook()
         UiMotion.finish(panel)
         panel?.pausePresentation()
         panel?.visibility = View.GONE
@@ -1268,19 +1336,21 @@ open class LivingHomeFragment : Fragment() {
         val restoreScene: Boolean = petSceneReleased
         petSceneReleased = false
         scene?.resume()
-        if (restoreScene) currentPet?.let(::loadScene)
+        if (restoreScene) currentPet?.let(::loadScene) else refreshLook()
     }
     override fun onStop(): Unit {
         // Do not retain the pet atlas while Home is not visible (background/cached).
         if (scene != null && currentPet != null) {
             loadJob?.cancel()
             loadJob = null
+            identity?.identityFrame = null
             scene?.releasePet()
             petSceneReleased = true
         }
         super.onStop()
     }
     override fun onPause() {
+        lookJob?.cancel()
         dismissVisitNotice()
         // Other tabs keep Home STARTED. They must handle Back themselves.
         finishDecorating.isEnabled = false
@@ -1318,7 +1388,9 @@ open class LivingHomeFragment : Fragment() {
         desktopObjectButton = null
         decorationTrayScroll = null; decorationTrayEmpty = null
         editingDecorationId = null; decorationTrayKey = null
+        lookJob = null
         growthCard = null; loadedStage = null; debugStageSwitch = null
+        loadedLook = false
         petSceneReleased = false
         super.onDestroyView()
     }

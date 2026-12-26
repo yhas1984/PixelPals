@@ -10,6 +10,7 @@ import com.pixelpals.app.core.motion.MOKI_TONGUE_AIM
 import com.pixelpals.app.core.motion.MokiMode
 import com.pixelpals.app.core.motion.MokiHunt
 import com.pixelpals.app.core.visuals.MokiInsect
+import com.pixelpals.app.core.visuals.NinjaArt
 import com.pixelpals.app.core.motion.MokiMotionController
 import com.pixelpals.app.core.motion.MokiPose
 import com.pixelpals.app.core.motion.PetRandom
@@ -54,8 +55,13 @@ class MokiBehavior(
     override fun canStartScheduledSleep(reducedMotion: Boolean): Boolean =
         !restFade.active && (controller.readyForRest || (reducedMotion && controller.surface == com.pixelpals.app.core.motion.MokiSurface.BOTTOM && controller.mode == MokiMode.CRAWL))
 
+    // Care scenes are always upright, even when entered from a wall or the ceiling.
+    private val cellSize: Float get() = bridge.petSpriteSize * bridge.spriteScale * spriteAtlasDrawScale
+    override val careBaselineOffsetY: Float?
+        get() = if (ninjaArt != null) cellSize * (NinjaArt.GROUND - .5f) else super.careBaselineOffsetY
+
     override val resourceIds: List<Int> = emptyList()
-    override fun isFrameMirrored(index: Int): Boolean = index == MOKI_TONGUE_AIM
+    override fun isFrameMirrored(index: Int): Boolean = ninjaArt == null && index == MOKI_TONGUE_AIM
     private val controller: MokiMotionController = MokiMotionController(
         density = (bridge as View).resources.displayMetrics.density,
         growth = PetArtworkScale.growthScale(PetType.MOKI, bridge.petStage),
@@ -89,7 +95,11 @@ class MokiBehavior(
         canvas.scale(sign, 1f)
         // The right wall has no margin above the source cell. Approach above the
         // eye there instead of putting the insect beyond the top of the window.
-        if (bridge.animRotation == -90f) {
+        val ninja = ninjaArt
+        if (ninja != null) {
+            insect.draw(canvas, chase, (insect.tipU - .5f) * side,
+                (insect.tipV + ninja.strikeOffset - .5f) * side, side, (ninja.approach - .5f) * side)
+        } else if (bridge.animRotation == -90f) {
             insect.draw(canvas, chase, side * .418f, -side * .19f, side, side * .418f)
         } else {
             insect.draw(canvas, chase, (insect.tipU - .5f) * side, (insect.tipV - .5f) * side,
@@ -110,6 +120,8 @@ class MokiBehavior(
             bridge.petSpriteSize.toFloat(),
             topSystemInset = bridge.topSystemInsetPx,
             bottomSystemInset = bridge.bottomSystemInsetPx,
+            cornerEntryPx = -(ninjaArt?.corners?.first()?.x ?: 0f) * cellSize,
+            cornerExitPx = -(ninjaArt?.corners?.last()?.y ?: 0f) * cellSize,
         )
         hunt?.let {
             if (it.advance(dt)) {
@@ -118,7 +130,9 @@ class MokiBehavior(
             }
             hunt = null
         }
-        pose = controller.update(dt)
+        pose = controller.update(dt, allowCamouflage = ninjaArt != null && !restRequested &&
+            !((bridge as? com.pixelpals.app.PetView)?.isMotionReduced ?: false) &&
+            android.animation.ValueAnimator.areAnimatorsEnabled())
         syncPoseToBridge()
         bridge.state = if (pose.mode == com.pixelpals.app.core.motion.MokiMode.TONGUE) PetState.INTERACTING else PetState.IDLE
     }

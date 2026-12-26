@@ -1,0 +1,37 @@
+<resources>
+    <string name="messenger_title">Celestial Messenger Angel</string>
+    <string name="messenger_look">Messenger</string>
+    <string name="messenger_description">A blue jacket with golden embroidery and a heavenly mailbag.</string>
+    <string name="messenger_both">One purchase covers baby and adult Angel.</string>
+    <string name="pirate_title">Ember Pirate Imp</string>
+    <string name="pirate_look">Pirate</string>
+    <string name="pirate_description">A pirate captain’s outfit with gold trim and leather boots.</string>
+    <string name="pirate_both">One purchase covers baby and adult Imp.</string>
+    <string name="aviator_title">Polar Aviator Yuki</string>
+    <string name="aviator_look">Aviator</string>
+    <string name="aviator_description">A shearling flight cap, brass goggles and a turquoise scarf.</string>
+    <string name="aviator_both">One purchase covers baby and adult Yuki.</string>
+    <string name="princess_title">Dewdrop Princess Menta</string>
+    <string name="princess_look">Princess</string>
+    <string name="princess_description">A pink blossom crown and a dewdrop pendant.</string>
+    <string name="princess_both">One purchase covers baby and adult Menta.</string>
+    <string name="seamstress_title">Seamstress Tela</string>
+    <string name="seamstress_look">Seamstress</string>
+    <string name="seamstress_description">A turquoise bow with a golden button and a lace collar.</string>
+    <string name="seamstress_both">One purchase covers baby and adult Tela.</string>
+    <string name="outfit_hover">Hover</string>
+    <string name="outfit_grace">Letter</string>
+    <string name="outfit_fire">Fire</string>
+    <string name="outfit_leap">Jump</string>
+    <string name="outfit_melt">Melt</string>
+    <string name="outfit_glide">Glide</string>
+    <string name="outfit_climb">Climb</string>
+    <string name="outfit_hang">Hang</string>
+    <string name="outfit_smile">Joy</string>
+    <string name="outfit_rest">Rest</string>
+    <string name="outfit_prayer">Pray</string>
+    <string name="outfit_idle">Idle</string>
+    <string name="outfit_flap">Fly</string>
+    <string name="outfit_right">Right</string>
+    <string name="outfit_left">Left</string>
+</resources>

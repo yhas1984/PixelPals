@@ -16,6 +16,27 @@ class GingerYarnDesktopPlanTest {
     private val bounds = PetBounds(left = 0, right = 840, top = 150, floor = 1900)
     private val baselineInWindow = 235f
 
+    @Test fun rollsKeepSpaceForBothAgesToLandAndReverseAtTheEdges() {
+        for (stage in PetStage.entries) for (x in 0..840 step 60) for (seed in 0..19) {
+            val plan = GingerYarnDesktopPlan.create(CarePoint(x.toFloat(), 1600f), bounds, 240,
+                seed % 2 == 0, baselineInWindow, stage)
+            val play = plan.play(stage, kotlin.random.Random(seed))
+            var ticks = 0
+            while (play.phase != GingerYarnPlay.Phase.DONE) {
+                assertTrue(++ticks < 1200)
+                play.advance(1f / 60)
+                if (!play.isAirborne) {
+                    val gap = abs(play.x - play.ballX)
+                    val minimum = when (play.phase) {
+                        GingerYarnPlay.Phase.LAND_HIT, GingerYarnPlay.Phase.CHASE -> 126f
+                        else -> GingerYarnPlay.BALL_SIDE_OFFSET
+                    }
+                    assertTrue("$stage x=$x seed=$seed phase=${play.phase} gap=$gap", gap >= minimum - .01f)
+                }
+            }
+        }
+    }
+
     @Test fun kittenKeepsHerWindowWhileTheYarnMovesCloser() {
         val plan = GingerYarnDesktopPlan.create(CarePoint(400f, 1600f), bounds, 240, false, 135f, PetStage.BABY)
         val body = 240 * PetArtworkScale.growthScale(PetType.GINGER, PetStage.BABY)

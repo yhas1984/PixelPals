@@ -68,6 +68,8 @@ internal class MokiMotionController(
     private var frameIndex: Int = 0
     private var stateTime: Float = 0f
     private var crawlDistance = 0f
+    private var cornerEntryPx: Float = 0f
+    private var cornerExitPx: Float = 0f
     private var edgeProgress: Float = 0.16f
     private var completedEdges: Int = 0
     private var hasRestedOnCurrentEdge: Boolean = false
@@ -96,7 +98,11 @@ internal class MokiMotionController(
         drawSize: Float,
         topSystemInset: Int = 0,
         bottomSystemInset: Int = 0,
+        cornerEntryPx: Float = 0f,
+        cornerExitPx: Float = 0f,
     ): Unit {
+        this.cornerEntryPx = cornerEntryPx
+        this.cornerExitPx = cornerExitPx
         viewportWidth = width.coerceAtLeast(1).toFloat()
         viewportHeight = height.coerceAtLeast(1).toFloat()
         val contactOffset: Float = drawSize * 0.43f
@@ -110,14 +116,14 @@ internal class MokiMotionController(
         }
     }
 
-    fun update(deltaSeconds: Float): MokiPose {
+    fun update(deltaSeconds: Float, allowCamouflage: Boolean = false): MokiPose {
         val dt: Float = deltaSeconds.coerceIn(0f, MAX_STEP_SECONDS)
         stateTime += dt
         when (mode) {
-            MokiMode.PERCH -> updatePerch()
+            MokiMode.PERCH -> updatePerch(allowCamouflage)
             MokiMode.CRAWL -> updateCrawl(dt)
             MokiMode.CORNER -> updateCorner()
-            MokiMode.CAMOUFLAGE -> updateCamouflage()
+            MokiMode.CAMOUFLAGE -> updateCamouflage(allowCamouflage)
             MokiMode.TONGUE -> updateTongue()
             MokiMode.DRAGGING -> frameIndex = 17
             MokiMode.FLING -> updateFling(dt)
@@ -161,7 +167,7 @@ internal class MokiMotionController(
         }
     }
 
-    private fun updatePerch(): Unit {
+    private fun updatePerch(allowCamouflage: Boolean): Unit {
         setAnchoredPosition()
         frameIndex = when {
             stateTime < 0.45f -> 0
@@ -170,7 +176,9 @@ internal class MokiMotionController(
             stateTime < 1.65f -> 0
             else -> 3
         }
-        if (!(restRequested && surface == MokiSurface.BOTTOM) && stateTime >= PERCH_DURATION_SECONDS) changeMode(MokiMode.CRAWL)
+        if (!(restRequested && surface == MokiSurface.BOTTOM) && stateTime >= PERCH_DURATION_SECONDS) {
+            changeMode(if (allowCamouflage && surface == MokiSurface.BOTTOM) MokiMode.CAMOUFLAGE else MokiMode.CRAWL)
+        }
     }
 
     private fun updateCrawl(dt: Float): Unit {
@@ -178,10 +186,12 @@ internal class MokiMotionController(
         val braking: Boolean = restRequested && surface == MokiSurface.BOTTOM
         restBrakingTime = if (braking) restBrakingTime + dt else 0f
         val speed: Float = CRAWL_SPEED_DP * density * kotlin.math.exp(-6f * restBrakingTime)
+        // A corner pose already spans the last part of this edge and the start of the next.
+        val end: Float = 1f - cornerFraction(cornerEntryPx)
         val previous = edgeProgress
-        edgeProgress += speed * dt / edgeLength.coerceAtLeast(1f)
-        crawlDistance += (edgeProgress.coerceAtMost(1f) - previous) * edgeLength
-        if (braking && speed <= density && edgeProgress < 1f) {
+        edgeProgress = (previous + speed * dt / edgeLength.coerceAtLeast(1f)).coerceAtMost(end)
+        crawlDistance += (edgeProgress - previous).coerceAtLeast(0f) * edgeLength
+        if (braking && speed <= density && edgeProgress < end) {
             setAnchoredPosition()
             changeMode(MokiMode.PERCH)
             return
@@ -195,8 +205,7 @@ internal class MokiMotionController(
             changeMode(MokiMode.PERCH)
             return
         }
-        if (edgeProgress >= 1f) {
-            edgeProgress = 1f
+        if (edgeProgress >= end) {
             changeMode(MokiMode.CORNER)
         }
         setAnchoredPosition()
@@ -216,10 +225,11 @@ internal class MokiMotionController(
         if (progress >= 1f) finishCorner()
     }
 
-    private fun updateCamouflage(): Unit {
+    private fun updateCamouflage(allowed: Boolean): Unit {
         setAnchoredPosition()
-        frameIndex = if (stateTime in 0.5f..1.55f) 12 else 0
-        if (stateTime >= CAMOUFLAGE_DURATION_SECONDS) changeMode(MokiMode.PERCH)
+        frameIndex = if (allowed && !restRequested && stateTime in .42f..<.84f) 12 else 0
+        if (!allowed || restRequested) changeMode(MokiMode.PERCH)
+        else if (stateTime >= CAMOUFLAGE_DURATION_SECONDS) changeMode(MokiMode.CRAWL)
     }
 
     private fun updateTongue(): Unit {
@@ -254,9 +264,12 @@ internal class MokiMotionController(
         }
     }
 
+    private fun cornerFraction(distance: Float): Float =
+        (distance / getEdgeLength(surface).coerceAtLeast(1f)).coerceIn(0f, .25f)
+
     private fun finishCorner(): Unit {
         surface = surface.next()
-        edgeProgress = 0f
+        edgeProgress = cornerFraction(cornerExitPx)
         completedEdges += 1
         hasRestedOnCurrentEdge = false
         changeMode(MokiMode.CRAWL)
@@ -342,7 +355,7 @@ internal class MokiMotionController(
         const val PERCH_DURATION_SECONDS: Float = 2.0f
         const val CRAWL_FRAME_SECONDS: Float = 0.15f
         const val CORNER_DURATION_SECONDS: Float = 0.84f
-        const val CAMOUFLAGE_DURATION_SECONDS: Float = 2.0f
+        const val CAMOUFLAGE_DURATION_SECONDS: Float = 1.26f
         const val TONGUE_DURATION_SECONDS: Float = 0.72f
         const val LANDING_DURATION_SECONDS: Float = 0.38f
         const val FLING_DURATION_SECONDS: Float = 0.72f

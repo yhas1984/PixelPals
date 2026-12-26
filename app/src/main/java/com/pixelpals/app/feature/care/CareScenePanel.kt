@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.visuals.PetLook
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
@@ -167,6 +168,8 @@ class CareScenePanel @JvmOverloads constructor(context: Context, attrs: Attribut
     }
 
     private fun connect(): Unit {
+        // Home binds while GONE. resumePresentation connects after the panel becomes visible.
+        if (visibility != VISIBLE && PetLook.selected(model?.pet)) return
         scope?.cancel()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         loadPack()

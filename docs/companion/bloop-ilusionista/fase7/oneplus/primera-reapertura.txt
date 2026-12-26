@@ -1,0 +1,8 @@
+
+com.pixelpals.app.feature.store.BloopWardrobeTest:
+Error in reopenAdultWardrobe(com.pixelpals.app.feature.store.BloopWardrobeTest):
+java.lang.IllegalStateException: Timeout waiting for equipped-adult
+	at com.pixelpals.app.feature.store.WardrobeTest.await(SailorWardrobeTest.kt:321)
+	at com.pixelpals.app.feature.store.WardrobeTest.capture(SailorWardrobeTest.kt:365)
+	at com.pixelpals.app.feature.store.WardrobeTest.access$capture(SailorWardrobeTest.kt:53)
+	at com.pixelpals.app.feature.store.WardrobeTest$reopenAdultWardrobe$1$3.invokeSuspend(SailorWardrobeTest.kt:175)

@@ -83,7 +83,7 @@ class SpeciesDesktopCare(
                     finish(initial.result)
                     return@launch
                 }
-                val loaded: CarePosePack = CarePoseLoader.load(context.assets, pet, stage)
+                val loaded: CarePosePack = CarePoseLoader.load(context.assets, pet, stage, action)
                 if (PetCare3dPreview.enabled(pet)) {
                     renderer.bloop3d = PetCare3dPreview.load(context, pet)
                 }

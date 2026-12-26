@@ -1,5 +1,8 @@
 package com.pixelpals.app
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.core.visuals.PatitoSailor
 import android.app.Activity
 import android.app.Application
 import android.content.ComponentCallbacks2
@@ -29,6 +32,14 @@ class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbac
         super<Application>.onCreate()
         // The stage must be readable synchronously from the first frame.
         PetStageRegistry.source = growthStore
+        PatitoSailor.restore(this)
+        BloopIllusionist.restore(this)
+        AtlasOutfit.restore(this)
+        com.pixelpals.app.core.visuals.CorgiExplorer.restore(this)
+        com.pixelpals.app.core.visuals.GingerCoquette.restore(this)
+        com.pixelpals.app.core.visuals.LumiAstral.restore(this)
+        com.pixelpals.app.core.visuals.TaroGardener.restore(this)
+        com.pixelpals.app.core.visuals.MokiNinja.restore(this)
         // One-time compatibility migrations: explicit opt-in/enabled flags replace
         // the old implicit fallbacks without auto-enabling overlay or reminders on new installs.
         SelectedPetStore.migrateLegacyEnabledIfNeeded(this)
