@@ -2,6 +2,21 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.31] — 2026-12-29
+
+Rediseño de la tienda: más clara, rápida y accesible.
+
+### Changed
+- **Entrada fija y navegación:** cabecera con «Tienda», saldo y menú de opciones (ayuda y restaurar compras); se conservan Extras · Monedas · Hogar. Al tocar el saldo se abre Monedas y al entrar desde un producto se mantiene la referencia al artículo.
+- **Extras:** escaparate con la mascota y el look ofertado, precio y acción visibles en la lista, filtros agrupados y acciones coherentes («Probar look», «Ver en casa», «Equipar», «Quitar», «Conseguir monedas»). El probador conserva etapa y vista previa; el saldo y la propiedad se actualizan sin comprar automáticamente.
+- **Monedas:** separación entre Ganar y Comprar; tarjeta diaria («Hasta 58 por mascota en tareas diarias»), meta de ahorro por artículo, panel de recompensas renovado, packs con cantidad e importe localizado de Play y Pack Giga acreditando 2.625 monedas (bono del 5 %).
+- **Hogar:** catálogo de mobiliario con miniatura real y precio en la lista, vista previa de la decoración en la habitación, ficha y compra desde la tienda, con caché de miniaturas acotada (3,375 MiB) y carga anticipada.
+- **Rendimiento y accesibilidad:** selección directa de pestañas, reutilización de hasta dos páginas, preparación escalonada de tarjetas y primera entrada a Hogar casi cinco veces más rápida (de 425 a 96 ms en la documentación; cambios de pestaña de 246,5 a 30 ms). Se revisaron 36 configuraciones de saldo/packs, letra hasta 200 %, pantallas de 320 dp, temas claro/oscuro y TalkBack en emulador.
+- **Invitación:** bono único de 10 monedas al invitar a un amigo desde la tienda o una postal, con el texto y enlace visibles antes de compartir.
+
+### Verificación
+- 801 tests JVM debug y 790 release, sin fallos; `lintDebug`, `lintRelease`, `assembleDebug` y `assembleDebugAndroidTest` correctos. La documentación recoge 44 pruebas instrumentadas dirigidas en OnePlus NE2213 para la tienda; incluye notas de rendimiento, memoria y validación de la tienda. Release 2.7.31/66 verificada. Las ofertas con anuncio en release siguen requiriendo configurar `PIXELPALS_ADMOB_REWARDS_ENABLED=true` y las unidades de AdMob; la revisión de declaraciones de publicidad/privacidad en Play sigue pendiente.
+
 ## [2.7.30] — 2026-12-29
 
 Recompensas voluntarias, pases temporales e invitaciones.
