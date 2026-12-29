@@ -2,6 +2,20 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.32] — 2026-12-29
+
+Personalización independiente, objetos de escritorio y vídeo de monedas.
+
+### Added
+- **Tinte y aura independientes:** en Tienda → Extras → Mis extras cada mascota guarda una selección de tinte y otra de aura; se cambian o retiran por separado y se conservan al evolucionar. Con look, el aura sigue activa y el tinte queda en pausa; «Original» recupera el último tinte y el aura actual. Los flotantes retirados comparten casilla con el aura. Se leen las preferencias antiguas de un solo efecto y las copias de seguridad restauran ambos con comprobación de propiedad.
+- **Objetos de escritorio para las 12 mascotas:** cualquiera puede llevar un objeto propio entre 20 compatibles (camas, juguetes, cuencos, plantas y lámparas) desde Inicio → Decorar o desde un artículo adquirido en Tienda → Hogar. La selección es independiente de la colocación en casa y del favorito de cuidados, no gasta monedas ni retira inventario; los cuatro expositores siguen siendo solo del hogar.
+- **Vídeo voluntario de 6 monedas:** acceso «Vídeo publicitario · +6 monedas» en Inicio (bajo los botones de la mascota), Extras y Hogar cuando la oferta está disponible; abre Monedas → Ganar. «Preparar vídeo» solicita el anuncio y «Ver anuncio» lo reproduce tras la protección contra toques dobles. Un premio diario de 6 monedas, pausa de 10 minutos y sin iniciar anuncios al entrar en la tienda o consultar el saldo; se oculta durante guía, cuidados y edición. Sigue siendo opcional.
+- **Objetos de escritorio en tienda y casa:** ficha con uso independiente para escritorio y hogar, y retirada o cambio sin coste.
+- **Configuración de distribución:** tareas `checkMonetizationRelease`, `checkPlayBillingRelease` y `checkCoinVideoRelease`; validación de la clave pública RSA de Play antes de generar `BuildConfig`; documentación actualizada en README, `tools/release/README.md` y `release.local.properties.example`.
+
+### Verificación
+- 805 tests JVM debug y 794 release, sin fallos; `lintDebug`, `lintRelease`, `assembleDebug` y `assembleDebugAndroidTest` correctos; `checkMonetizationRelease` superado en el entorno de distribución. La documentación recoge 96 vistas de tintes/auras y 34 pruebas instrumentadas de objetos, tienda y vídeo en OnePlus. Release 2.7.32/67 verificada. Las recompensas de look y aurora siguen desactivadas en release; el vídeo de monedas usa la unidad local configurada.
+
 ## [2.7.31] — 2026-12-29
 
 Rediseño de la tienda: más clara, rápida y accesible.
