@@ -101,6 +101,16 @@ class PetService : Service() {
             isBillingFlowActive = active
             billingFlowListener?.invoke()
         }
+        @Volatile
+        var isRewardAdActive: Boolean = false
+            private set
+
+        internal fun setRewardAdActive(active: Boolean) {
+            if (isRewardAdActive == active) return
+            isRewardAdActive = active
+            billingFlowListener?.invoke()
+        }
+
         const val CHANNEL_ID = "pixelpals_channel"
         const val NOTIFICATION_ID = 1001
         const val ACTION_HIDE = "com.pixelpals.app.ACTION_HIDE"
@@ -368,7 +378,7 @@ class PetService : Service() {
         isManuallyHidden = userManuallyHidden,
         isCareRoomVisible = isCareRoomVisible,
         isOnExpedition = isOnExpedition,
-        isBillingFlowActive = isBillingFlowActive,
+        isBillingFlowActive = isBillingFlowActive || isRewardAdActive,
     )
 
     /**
@@ -512,7 +522,7 @@ class PetService : Service() {
      * hay acceso de uso.
      */
     private fun onBillingFlowActiveChanged() {
-        val delayMs: Long = if (isBillingFlowActive) 0L else BILLING_RETURN_SETTLE_MS
+        val delayMs: Long = if (isBillingFlowActive || isRewardAdActive) 0L else BILLING_RETURN_SETTLE_MS
         homeCheckHandler.postDelayed({ requestOverlayPolicyRefresh() }, delayMs)
     }
 
@@ -876,7 +886,7 @@ class PetService : Service() {
         keyguardLocked = isKeyguardLocked,
         careRoomVisible = isCareRoomVisible,
         ownAppForeground = isOwnAppForeground,
-        billingFlowActive = isBillingFlowActive,
+        billingFlowActive = isBillingFlowActive || isRewardAdActive,
         hasUsageAccess = hasUsageAccess,
         launcherForeground = isLauncherForeground,
     )
@@ -1048,6 +1058,9 @@ class PetService : Service() {
             screenStateGeneration += 1
             isScreenOn = on
             if (on) {
+                if (com.pixelpals.app.core.visuals.TrialAppearance.pet.value != null) {
+                    com.pixelpals.app.feature.rewards.RewardCenter.resume()
+                }
                 // Hasta confirmar con KeyguardManager, tratar la pantalla como bloqueada
                 // para no mostrar la mascota sobre el keyguard.
                 isKeyguardLocked = true

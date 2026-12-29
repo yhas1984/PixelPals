@@ -27,7 +27,7 @@ internal object PatitoSailor : LookWardrobe {
 
     override fun selected(pet: PetType?): Boolean {
         if (pet != PetType.PATITO) return false
-        return (BuildConfig.DEBUG && previewEnabled) || equipped()
+        return (BuildConfig.DEBUG && previewEnabled) || equipped() || TrialAppearance.wears(pet)
     }
 
     override fun equipped(): Boolean = wardrobe?.getBoolean(KEY, false) == true

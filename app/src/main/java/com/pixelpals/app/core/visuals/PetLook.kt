@@ -74,7 +74,7 @@ enum class PetLook(
         ASTRAL -> LumiAstral.equipped(pet)
         NINJA -> MokiNinja.equipped(pet)
         GARDENER -> TaroGardener.equipped(pet)
-        else -> wardrobe.equipped()
+        else -> wardrobe.equipped() || TrialAppearance.wears(pet)
     }
 
     internal fun prepare(assets: AssetManager, stage: PetStage = PetStageRegistry.stageOf(pet)): Boolean = when (this) {

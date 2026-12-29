@@ -14,6 +14,8 @@ import com.pixelpals.app.BuildConfig
 class GoogleMobileAdsConsentManager private constructor(context: Context) {
     private val consentInformation = UserMessagingPlatform.getConsentInformation(context)
     private val listeners: ConsentStateListeners = ConsentStateListeners()
+    internal var isShowingPrivacyOptions: Boolean = false
+        private set
     internal var isGatheringConsent: Boolean = false
         private set
     private var hasCompletedConsentUpdate: Boolean = false
@@ -118,7 +120,10 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
 
     @MainThread
     fun showPrivacyOptionsForm(activity: Activity, onComplete: (FormError?) -> Unit) {
+        isShowingPrivacyOptions = true
+        listeners.notifyListeners(false)
         UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
+            isShowingPrivacyOptions = false
             // Al cerrar el formulario la decisión pudo cambiar (retirada o
             // personalización); notificamos para retirar/recrear anuncios.
             notifyConsentListeners()

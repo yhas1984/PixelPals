@@ -9,6 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
+        RewardRecord::class,
         TreasureItem::class,
         PetStatusEntity::class,
         PetBondEntity::class,
@@ -23,10 +24,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CompanionJournalEntity::class,
         CompanionExpeditionEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
+    abstract fun rewardDao(): RewardDao
     abstract fun companionDao(): CompanionDao
     abstract fun treasureDao(): TreasureDao
     abstract fun petStatusDao(): PetStatusDao
@@ -236,6 +238,7 @@ abstract class AppDatabase : RoomDatabase() {
                     COMPANION_MIGRATION_8_9,
                     COMPANION_MIGRATION_9_10,
                     COMPANION_MIGRATION_10_11,
+                    REWARD_MIGRATION_11_12,
                 )
                 .build()
                 INSTANCE = instance

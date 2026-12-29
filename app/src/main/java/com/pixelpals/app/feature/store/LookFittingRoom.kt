@@ -46,7 +46,16 @@ internal class LookFittingRoom(
     private val stageView: LookModel = if (look.selection != null) FrameFittingModel(context, look)
         else FittingModel(context, look)
     private val frames = mutableMapOf<Boolean, HomeSpriteFrames>()
+    internal val previewStage get() = stage
     private var stage = initialStage
+    private var rewards: View? = null
+
+    fun attachRewards(panel: RewardPanel) {
+        rewards = android.widget.FrameLayout(context).apply {
+            addView(panel, -1, -2)
+            column.addView(this, -1, -2)
+        }
+    }
     private var dressed = true
     private var request: Job? = null
     // At most the two comparison sheets for the current age, only while this dialog is open.
@@ -233,6 +242,7 @@ internal class LookFittingRoom(
         }
         price.visibility = if (buy && gap > 0) VISIBLE else GONE
         if (gap > 0) price.text = resources.getQuantityString(R.plurals.explorer_short, gap, gap)
+        rewards?.visibility = if (dressed && ready && buy && !confirming && gap in 1..10) VISIBLE else GONE
         action.visibility = if (confirming) GONE else VISIBLE
         (confirmButtons.first().parent as View).visibility = if (confirming) VISIBLE else GONE
         action.text = when {

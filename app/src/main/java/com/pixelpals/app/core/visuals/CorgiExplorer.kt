@@ -36,7 +36,7 @@ internal object CorgiExplorer {
         selected.value = context.getSharedPreferences(PREFS, 0).getBoolean(KEY, false)
     }
 
-    fun equipped(pet: PetType?): Boolean = pet == PetType.CORGI && selected.value && !unavailable
+    fun equipped(pet: PetType?): Boolean = pet == PetType.CORGI && (selected.value || TrialAppearance.wears(pet)) && !unavailable
 
     /** Called on IO only after checking ownership in the repository. */
     @Synchronized

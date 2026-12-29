@@ -1,6 +1,6 @@
 # PixelPals Privacy Policy
 
-**Last updated: 2026-12-16**
+**Last updated: 2026-12-29**
 
 PixelPals is a virtual-pet app intended for users aged 13 and older. It is not directed to children under 13. This policy explains what stays on your device, which permissions PixelPals uses and which Google services process data when ads, purchases or the official review flow are used.
 
@@ -24,6 +24,12 @@ In Settings you can export an unencrypted progress copy (JSON) to a file or stor
 - **Usage access (`PACKAGE_USAGE_STATS`)** is optional and is used locally to pause or adapt the pet when the foreground app changes. PixelPals does not upload the names, text or content of other apps and does not use this access to read messages, passwords, photos, contacts, microphone, camera or precise location.
 
 You can deny or revoke these permissions in Android Settings. Some optional overlay behaviour may stop working if you do.
+
+## Voluntary rewards and invitations
+
+Where available, you can choose to watch a rewarded ad for coins or a temporary experience. PixelPals saves a random local attempt identifier, the offer, its timing and its delivery status on your device to prevent duplicate rewards. These records are excluded from portable progress exports.
+
+You can preview an invitation and optionally attach a postcard. Android tells PixelPals when you select a sharing app so it can issue a one-time bonus. PixelPals does not store which app you chose, read your contacts or verify delivery. You decide whether to send the invitation. The app you choose handles the text and any attached image under its own privacy policy.
 
 ## Advertising and consent
 
@@ -73,6 +79,12 @@ En Ajustes puedes exportar una copia de progreso sin cifrar (JSON) a un archivo 
 - **Acceso de uso (`PACKAGE_USAGE_STATS`)** es opcional y se usa localmente para pausar o adaptar la mascota cuando cambia la aplicación en primer plano. PixelPals no sube nombres, texto ni contenido de otras aplicaciones y no usa este acceso para leer mensajes, contraseñas, fotos, contactos, micrófono, cámara ni ubicación precisa.
 
 Puedes denegar o revocar estos permisos en los Ajustes de Android. Parte del comportamiento opcional del overlay puede dejar de funcionar si lo haces.
+
+## Recompensas voluntarias e invitaciones
+
+Cuando estén disponibles, puedes elegir ver anuncios para obtener monedas o una experiencia temporal. PixelPals guarda en el dispositivo un identificador aleatorio de cada intento, la oferta, sus tiempos y el estado de entrega para evitar duplicados. Estos registros se excluyen de la exportación portátil del progreso.
+
+Puedes revisar una invitación y adjuntar una postal si lo deseas. Android comunica a PixelPals que has elegido una aplicación para compartir y así permite conceder un bono único. PixelPals no guarda qué aplicación elegiste, no lee los contactos ni comprueba el envío. Tú decides si envías la invitación. La aplicación elegida trata el texto y la imagen adjunta según su propia política de privacidad.
 
 ## Publicidad y consentimiento
 

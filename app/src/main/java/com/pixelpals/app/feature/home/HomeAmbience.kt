@@ -13,6 +13,12 @@ internal class HomeAmbience {
     private val details = HabitatDetails()
     private val honey = ContactShadow(0xffffb951.toInt())
     private val pearl = ContactShadow(0xff9adaff.toInt())
+    private val aurora = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(0f, 0f, 0f, 315f,
+            intArrayOf(0x883b348e.toInt(), 0x997677ff.toInt(), 0x9940ebd9.toInt(), 0x0065ffe1),
+            floatArrayOf(0f, .34f, .64f, 1f), Shader.TileMode.CLAMP)
+    }
+    private val ribbon = android.graphics.Path()
     private val morning = wash(0x63ffe295, 0x10ffdb89, 0x425878ae)
     private val evening = wash(0x624b3672, 0x28ff7744, 0x84ff973f.toInt())
     private val coolSky = Paint().apply {
@@ -41,6 +47,17 @@ internal class HomeAmbience {
                 canvas.drawRect(0f, 0f, 1000f, 500f, coolSky)
             }
             drawBeams(canvas, light)
+        }
+        if (!editing && com.pixelpals.app.core.visuals.TrialAppearance.hasAurora) {
+            val wave = 28f * sin(seconds * .43f)
+            ribbon.rewind()
+            ribbon.moveTo(-20f, -100f)
+            ribbon.lineTo(1020f, -100f)
+            ribbon.lineTo(1020f, 260f)
+            ribbon.cubicTo(760f, 60f + wave, 480f, 455f - wave, -20f, 174f + wave)
+            ribbon.close()
+            canvas.drawPath(ribbon, aurora)
+            pearl.draw(canvas, 460f + wave, 144f, 285f, 80f, .33f)
         }
         if (indoor) drawFixtures(canvas, pet, light, seconds)
         if (!editing) details.draw(canvas, pet, stage, indoor, seconds, encounter)

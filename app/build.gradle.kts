@@ -146,6 +146,11 @@ android {
                     ?.toBooleanStrictOrNull()
                     ?: System.getenv("PIXELPALS_DEBUG_APP_OPEN")?.toBooleanStrictOrNull()
                     ?: !instrumentationBuildRequested
+            // Google's sample rewarded unit. Never use live inventory in debug.
+            listOf("COINS", "LOOK", "AURORA").forEach { kind ->
+                buildConfigField("String", "REWARD_${kind}_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
+            }
+            buildConfigField("boolean", "REWARDS_ENABLED", "true")
             // Los anuncios de prueba de Google funcionan sin cuenta AdMob.
             buildConfigField("boolean", "ADS_ENABLED", "true")
             buildConfigField("boolean", "BANNER_ADS_ENABLED", "true")
@@ -203,7 +208,22 @@ android {
             val releaseAdMobAppId: String? = releaseAdsValue("pixelpals.admob.appId", "PIXELPALS_ADMOB_APP_ID")
             val releaseAdMobAppOpenId: String? = releaseAdsValue("pixelpals.admob.appOpenId", "PIXELPALS_ADMOB_APP_OPEN_ID")
             val releaseAdMobBannerId: String? = releaseAdsValue("pixelpals.admob.bannerId", "PIXELPALS_ADMOB_BANNER_ID")
-            if (releaseAdMobAppId == null || (releaseAdMobAppOpenId == null && releaseAdMobBannerId == null)) {
+            val rewardsEnabled = releaseAdsValue("pixelpals.admob.rewardsEnabled", "PIXELPALS_ADMOB_REWARDS_ENABLED") == "true"
+            val rewardIds = listOf("Coins", "Look", "Aurora").associateWith { kind ->
+                releaseAdsValue("pixelpals.admob.reward${kind}Id", "PIXELPALS_ADMOB_REWARD_${kind.uppercase()}_ID")
+                    ?.takeIf { id -> id.matches(Regex("ca-app-pub-[0-9]{16}/[0-9]{10}")) &&
+                        id.substringBefore('/') == releaseAdMobAppId?.substringBefore('~') &&
+                        !id.startsWith("ca-app-pub-3940256099942544/") }
+            }
+            val validRewards = rewardIds.mapValues { (_, id) ->
+                id?.takeIf { rewardsEnabled && rewardIds.values.count { other -> other == id } == 1 }.orEmpty()
+            }
+            validRewards.forEach { (kind, id) ->
+                buildConfigField("String", "REWARD_${kind.uppercase()}_ID", "\"${id}\"")
+            }
+            val offersEnabled = validRewards.values.any { it.isNotEmpty() }
+            buildConfigField("boolean", "REWARDS_ENABLED", offersEnabled.toString())
+            if (releaseAdMobAppId == null || (releaseAdMobAppOpenId == null && releaseAdMobBannerId == null && !offersEnabled)) {
                 logger.warn(
                     "Release AdMob IDs are not configured; building with ads disabled and Google test App ID. " +
                         "Set pixelpals.admob.appId/appOpenId/bannerId, PIXELPALS_ADMOB_* or release.local.properties.",
@@ -240,7 +260,7 @@ android {
                 "ADS_ENABLED",
                 (!releaseAdMobAppId.isNullOrBlank() &&
                     (!releaseAdMobAppOpenId.isNullOrBlank() ||
-                        !releaseAdMobBannerId.isNullOrBlank())).toString(),
+                        !releaseAdMobBannerId.isNullOrBlank() || offersEnabled)).toString(),
             )
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

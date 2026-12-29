@@ -1,6 +1,12 @@
 package com.pixelpals.app.feature.store
 
 import android.os.Bundle
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.feature.rewards.RewardAds
+import com.pixelpals.app.feature.rewards.RewardCenter
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
@@ -52,6 +58,10 @@ class StoreFragment : Fragment() {
     private lateinit var selectedPetStore: SelectedPetStore
     private lateinit var selectedPet: PetType
     private lateinit var storeViewModel: StoreViewModel
+    internal lateinit var rewardAds: RewardAds
+        private set
+    internal var goal: Pair<PetLook, PetStage>? = null
+    private var fittingOpen = false
     private var adView: AdView? = null
     private var tabMediator: TabLayoutMediator? = null
     private val isMobileAdsInitialized = AtomicBoolean(false)
@@ -67,6 +77,9 @@ class StoreFragment : Fragment() {
     private val pageChangeCallback: ViewPager2.OnPageChangeCallback =
         object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
+                rewardAds.discard()
+                rewardAds.refresh()
+                syncBannerWithConsent()
                 if (position == StoreSection.COINS.pageIndex) storeViewModel.loadCoinCatalog()
             }
         }
@@ -79,10 +92,21 @@ class StoreFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val savedLook = PetLook.entries.find { it.product == savedInstanceState?.getString("goalLook") }
+        val savedAge = PetStage.entries.find { it.name == savedInstanceState?.getString("goalStage") }
+        if (savedLook != null && savedAge != null) goal = savedLook to savedAge
         storeViewModel = ViewModelProvider(
             this,
             StoreViewModel.Factory(requireActivity().application),
         )[StoreViewModel::class.java]
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        goal?.let {
+            outState.putString("goalLook", it.first.product)
+            outState.putString("goalStage", it.second.name)
+        }
     }
 
     override fun onCreateView(
@@ -97,6 +121,7 @@ class StoreFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        rewardAds = RewardAds(this)
         selectedPetStore = SelectedPetStore(requireContext())
         selectedPet = selectedPetStore.load()
         binding.btnRestorePurchases.setOnClickListener { storeViewModel.restorePurchases() }
@@ -114,8 +139,22 @@ class StoreFragment : Fragment() {
         }
         refreshHeader()
         collectStoreState()
-        if (BuildConfig.BANNER_ADS_ENABLED) {
+        if (BuildConfig.BANNER_ADS_ENABLED || BuildConfig.REWARDS_ENABLED) {
             consentManager.addListener(consentListener)
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                launch {
+                    RewardCenter.revision.collect { revision ->
+                        if (revision > 0) storeViewModel.refresh()
+                        rewardAds.refresh()
+                    }
+                }
+                while (isActive) {
+                    delay(15_000)
+                    if (suppressBanner()) rewardAds.refresh()
+                }
+            }
         }
         configureConsentAndAds()
         binding.storeRoot.addOnLayoutChangeListener(bannerLayoutChangeListener)
@@ -136,16 +175,19 @@ class StoreFragment : Fragment() {
     }
 
     override fun onPause() {
+        rewardAds.discard()
         adView?.pause()
         super.onPause()
     }
 
     override fun onDestroyView() {
+        fittingOpen = false
+        rewardAds.discard()
         tabMediator?.detach()
         tabMediator = null
         binding.storePager.unregisterOnPageChangeCallback(pageChangeCallback)
         binding.storeRoot.removeOnLayoutChangeListener(bannerLayoutChangeListener)
-        if (BuildConfig.BANNER_ADS_ENABLED) {
+        if (BuildConfig.BANNER_ADS_ENABLED || BuildConfig.REWARDS_ENABLED) {
             consentManager.removeListener(consentListener)
         }
         destroyBanner()
@@ -164,6 +206,28 @@ class StoreFragment : Fragment() {
         section.pageIndex == binding.storePager.currentItem
     } ?: StoreSection.COSMETICS
 
+    internal fun fittingVisibility(opened: Boolean) {
+        fittingOpen = opened
+        if (!opened) rewardAds.discard()
+        if (bindingReference != null) {
+            syncBannerWithConsent()
+            rewardAds.refresh()
+        }
+    }
+
+    internal fun suppressBanner(): Boolean = fittingOpen || bindingReference?.storePager?.currentItem == StoreSection.COINS.pageIndex
+
+    internal fun returnToFitting() {
+        val (look, stage) = goal ?: return
+        selectSection(StoreSection.COSMETICS)
+        binding.storePager.post {
+            if (isResumed && getCurrentSection() == StoreSection.COSMETICS) {
+                childFragmentManager.fragments.filterIsInstance<CosmeticsTabFragment>()
+                    .firstOrNull { it.view != null }?.openLook(look, stage)
+            }
+        }
+    }
+
     fun openCoinsTab() {
         selectSection(StoreSection.COINS)
     }
@@ -172,7 +236,7 @@ class StoreFragment : Fragment() {
         coinProduct: CoinProduct,
         onFinished: (PurchaseResult) -> Unit = {},
     ) {
-        if (isPurchaseInProgress) {
+        if (isPurchaseInProgress || rewardAds.offers.value.presenting || com.pixelpals.app.PetService.isRewardAdActive) {
             onFinished(PurchaseResult.Unavailable)
             return
         }
@@ -233,7 +297,9 @@ class StoreFragment : Fragment() {
                             item.coinPrice?.let { item.displayName to it }
                         },
                     )
+                    if (!state.isInitialLoading && (state.lookOwned || goal?.first?.pet != state.selectedPet)) goal = null
                     renderStoreState(state)
+                    if (state.activeOperation == null && !state.isRefreshing) rewardAds.refresh()
                 }
             }
         }
@@ -319,7 +385,7 @@ class StoreFragment : Fragment() {
     }
 
     private fun configureConsentAndAds() {
-        if (!BuildConfig.BANNER_ADS_ENABLED) {
+        if (!BuildConfig.BANNER_ADS_ENABLED && !BuildConfig.REWARDS_ENABLED) {
             binding.bannerAdContainer.visibility = View.GONE
             return
         }
@@ -341,6 +407,8 @@ class StoreFragment : Fragment() {
      */
     private fun onConsentStateChanged(canLoadAds: Boolean) {
         if (bindingReference == null) return
+        rewardAds.discard()
+        rewardAds.refresh()
         if (!canLoadAds) {
             destroyBanner()
             return
@@ -355,7 +423,7 @@ class StoreFragment : Fragment() {
      */
     private fun syncBannerWithConsent() {
         if (bindingReference == null) return
-        if (!BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) {
+        if (suppressBanner() || !BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) {
             destroyBanner()
             return
         }
@@ -376,7 +444,7 @@ class StoreFragment : Fragment() {
     }
 
     private fun initializeMobileAds() {
-        if (!BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) return
+        if (suppressBanner() || !BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) return
         // UMP completes on a later main-thread callback. The store can have
         // been hidden or its view destroyed in the meantime, so never start
         // banner work without an attached view/context.
@@ -402,13 +470,13 @@ class StoreFragment : Fragment() {
     }
 
     private fun configureBannerAd() {
-        if (!BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) return
+        if (suppressBanner() || !BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) return
         if (!isAdded || !isResumed) return
         val currentBinding: ActivityStoreBinding = bindingReference ?: return
         val container: FrameLayout = currentBinding.bannerAdContainer
         val currentContext: Context = context ?: return
         container.post {
-            if (!BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) return@post
+            if (suppressBanner() || !BuildConfig.BANNER_ADS_ENABLED || !consentManager.canLoadAds) return@post
             if (!isAdded || !isResumed || bindingReference?.bannerAdContainer !== container) return@post
             val widthDp: Int = calculateBannerWidthDp(currentBinding)
             if (adView != null && bannerWidthDp == widthDp) return@post

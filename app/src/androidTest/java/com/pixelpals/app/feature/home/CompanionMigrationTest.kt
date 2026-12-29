@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 class CompanionMigrationTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     @Test fun everyExportedLegacySchemaPreservesRecordsAcrossMigrationAndReopen(): Unit {
-        for (version: Int in 2..10) {
+        for (version: Int in 2..11) {
             val name: String = "companion-matrix-$version-test"
             context.deleteDatabase(name)
             try {
@@ -36,11 +36,11 @@ class CompanionMigrationTest {
                         AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4,
                         AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7,
                         AppDatabase.MIGRATION_7_8, COMPANION_MIGRATION_8_9, COMPANION_MIGRATION_9_10,
-                        COMPANION_MIGRATION_10_11,
+                        COMPANION_MIGRATION_10_11, REWARD_MIGRATION_11_12,
                     ).build()
                     try {
                         val database: SupportSQLiteDatabase = room.openHelper.writableDatabase
-                        assertEquals(11, database.version)
+                        assertEquals(12, database.version)
                         expected.forEach { (table: String, rows: List<List<String?>>) ->
                             assertEquals("v$version opening $opening table $table", rows, snapshot(database, schema, table))
                         }
@@ -108,7 +108,7 @@ class CompanionMigrationTest {
         insertFixture(database, schema, "treasures", mapOf("emoji" to "🌸", "count" to 3, "totalFound" to 5))
         helper.close()
         val room: AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(COMPANION_MIGRATION_8_9, COMPANION_MIGRATION_9_10, COMPANION_MIGRATION_10_11).build()
+            .addMigrations(COMPANION_MIGRATION_8_9, COMPANION_MIGRATION_9_10, COMPANION_MIGRATION_10_11, REWARD_MIGRATION_11_12).build()
         try {
             assertEquals(435, room.petBondDao().getByPetId("wallet")?.softCurrency)
             assertEquals(78, room.petStatusDao().getByPetId("corgi")?.health)
@@ -128,7 +128,7 @@ class CompanionMigrationTest {
         insertFixture(database, schema, "companion_home", mapOf("petId" to "corgi", "nickname" to "Maple", "environment" to "GARDEN"))
         insertFixture(database, schema, "companion_expedition", mapOf("slot" to 1, "requestId" to "old-trip", "petId" to "corgi", "destination" to "meadow", "elapsedMs" to 10))
         helper.close()
-        val room: AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(COMPANION_MIGRATION_9_10, COMPANION_MIGRATION_10_11).build()
+        val room: AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(COMPANION_MIGRATION_9_10, COMPANION_MIGRATION_10_11, REWARD_MIGRATION_11_12).build()
         try {
             assertEquals("Maple", room.companionDao().getHome("corgi")?.nickname)
             assertEquals("old-trip", room.companionDao().getExpedition()?.requestId)

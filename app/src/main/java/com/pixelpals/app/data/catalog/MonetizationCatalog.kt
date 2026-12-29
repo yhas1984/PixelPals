@@ -44,9 +44,9 @@ data class CoinProduct(
                 productId = "coins_mega",
                 displayNameResId = R.string.coins_pack_mega_title,
                 subtitleResId = R.string.coins_pack_mega_subtitle,
-                coinAmount = 2500,
+                coinAmount = 2_500 + 125, // Base plus the advertised 5% bonus.
                 // Mejor ratio monedas/precio con los precios de Play Console
-                // (2500/17,99 € = 139/€ frente a 1000/8,49 € = 118/€).
+                // (2625/17,99 € = 146/€ frente a 1000/8,49 € = 118/€).
                 bestValueFlag = true,
             ),
         )

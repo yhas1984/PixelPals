@@ -56,7 +56,7 @@ internal object MokiNinja {
 
     private val homeCache = mutableMapOf<PetStage, WeakReference<List<Bitmap>>>()
 
-    fun equipped(pet: PetType?): Boolean = pet == PetType.MOKI && selected.value && !unavailable
+    fun equipped(pet: PetType?): Boolean = pet == PetType.MOKI && (selected.value || TrialAppearance.wears(pet)) && !unavailable
 
     fun restore(context: Context) {
         selected.value = context.getSharedPreferences(PREFS, 0).getBoolean(KEY, false)

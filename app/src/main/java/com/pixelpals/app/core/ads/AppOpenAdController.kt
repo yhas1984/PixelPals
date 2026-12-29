@@ -59,7 +59,7 @@ class AppOpenAdController private constructor(context: Context) {
 
     private var reviewPauseUntil = 0L
     internal val blocksReview: Boolean
-        get() = launchWindowOpen || isShowing || consentManager.isGatheringConsent ||
+        get() = com.pixelpals.app.PetService.isRewardAdActive || launchWindowOpen || isShowing || consentManager.isGatheringConsent ||
             android.os.SystemClock.elapsedRealtime() < reviewPauseUntil
 
     val isShowingAd: Boolean
@@ -145,6 +145,11 @@ class AppOpenAdController private constructor(context: Context) {
     @MainThread
     fun onUserInteraction() {
         closeLaunchWindow()
+    }
+
+    internal fun pauseForReward() {
+        onUserInteraction()
+        reviewPauseUntil = android.os.SystemClock.elapsedRealtime() + 30_000L
     }
 
     private fun registerLaunchOnce() {
@@ -241,7 +246,7 @@ class AppOpenAdController private constructor(context: Context) {
         if (!isAdAvailable()) return
         val activity: Activity = currentActivity?.get() ?: return
         val lifecycle = activity as? LifecycleOwner ?: return
-        if (!launchWindowOpen || !isLaunchEligible || hasShown || isShowing ||
+        if (com.pixelpals.app.PetService.isRewardAdActive || !launchWindowOpen || !isLaunchEligible || hasShown || isShowing ||
             activity.isFinishing || activity.isDestroyed ||
             !lifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         ) return

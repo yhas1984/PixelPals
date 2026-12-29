@@ -1,0 +1,217 @@
+package com.pixelpals.app.feature.rewards
+
+import android.app.Activity
+import android.content.Context
+import android.os.SystemClock
+import android.view.View
+import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.ads.*
+import com.google.android.gms.ads.rewarded.RewardedAd
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.pixelpals.app.BuildConfig
+import com.pixelpals.app.PetService
+import com.pixelpals.app.R
+import com.pixelpals.app.core.ads.AppOpenAdController
+import com.pixelpals.app.core.ads.GoogleMobileAdsConsentManager
+import com.pixelpals.app.core.services.AppServices
+import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.feature.store.StoreFragment
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+internal val RewardKind.unitId: String get() = when (this) {
+    RewardKind.COINS -> BuildConfig.REWARD_COINS_ID
+    RewardKind.LOOK -> BuildConfig.REWARD_LOOK_ID
+    RewardKind.AURORA -> BuildConfig.REWARD_AURORA_ID
+    RewardKind.INVITE -> ""
+}
+
+internal data class OfferState(
+    val status: RewardStatus? = null,
+    val enabled: Set<RewardKind> = emptySet(),
+    val loading: RewardKind? = null,
+    val ready: RewardKind? = null,
+    val failed: RewardKind? = null,
+    val presenting: Boolean = false,
+)
+
+private val blockedUnits = mutableSetOf<RewardKind>()
+
+/** One loaded unit per visible store. Loading never presents an ad. */
+internal class RewardAds(private val store: StoreFragment) {
+    private val app = store.requireContext().applicationContext
+    private val consent = GoogleMobileAdsConsentManager.getInstance(app)
+    private val open = AppOpenAdController.getInstance(app)
+    private val mutable = MutableStateFlow(OfferState())
+    val offers = mutable.asStateFlow()
+    private var ad: RewardedAd? = null
+    private var generation = 0
+    private var validUntil = 0L
+    private var watchAfter = 0L
+    private var retryAt = 0L
+    private var statusJob: Job? = null
+    private var look: PetLook? = null
+    private var validated: PetLook? = null
+
+    private fun permitted(): Boolean = BuildConfig.REWARDS_ENABLED && BuildConfig.ADS_ENABLED &&
+        consent.canLoadAds && consent.isConsentUpdateStarted && !consent.isGatheringConsent &&
+        !consent.isShowingPrivacyOptions && !PetService.isBillingFlowActive && !open.isShowingAd
+
+    fun discard() {
+        generation++
+        ad = null
+        statusJob?.cancel()
+        mutable.value = OfferState(status = mutable.value.status)
+    }
+
+    fun refresh() {
+        if (!store.isResumed || store.view == null || !store.suppressBanner()) return
+        val current = PetLook.forPet(store.getStoreViewModel().uiState.value.selectedPet)
+        if (look != current) discard()
+        look = current
+        statusJob?.cancel()
+        statusJob = store.viewLifecycleOwner.lifecycleScope.launch {
+            val state = try { RewardCenter.status(current) } catch (_: android.database.SQLException) { return@launch }
+            val enabled = RewardKind.entries.filter { it.unitId.isNotBlank() && it !in blockedUnits && permitted() }.toMutableSet()
+            if (RewardKind.LOOK in enabled && current != null && state.canTryLook && validated != current) {
+                if (withContext(Dispatchers.IO) { current.prepare(app.assets) }) validated = current
+                else enabled.remove(RewardKind.LOOK)
+            }
+            val now = SystemClock.elapsedRealtime()
+            if (now >= validUntil) ad = null
+            mutable.value = mutable.value.copy(status = state, enabled = enabled,
+                failed = mutable.value.failed?.takeIf { now < retryAt },
+                ready = mutable.value.ready?.takeIf { ad != null && it in enabled })
+        }
+    }
+
+    private fun canStart(source: View, kind: RewardKind): Boolean {
+        if (!store.isResumed || !store.suppressBanner() || !source.isShown || !source.hasWindowFocus() ||
+            PetService.isRewardAdActive || !permitted()) return false
+        val state = store.getStoreViewModel().uiState.value
+        return state.activeOperation == null && !state.isInitialLoading && !state.isRefreshing &&
+            kind in mutable.value.enabled && mutable.value.status?.allows(kind) == true &&
+            look?.pet == state.selectedPet
+    }
+
+    fun tap(kind: RewardKind, source: View) {
+        if (!canStart(source, kind) || mutable.value.loading != null || mutable.value.presenting) return
+        val loaded = ad
+        if (loaded == null || mutable.value.ready != kind || SystemClock.elapsedRealtime() >= validUntil) {
+            if (mutable.value.failed == kind && SystemClock.elapsedRealtime() < retryAt) return
+            load(kind)
+            return
+        }
+        if (SystemClock.elapsedRealtime() < watchAfter) return
+        val ticket = ++generation
+        ad = null
+        mutable.value = mutable.value.copy(ready = null, presenting = true)
+        val chosen = look
+        AppServices.applicationScope.launch {
+            val token = try {
+                RewardCenter.reserve(kind, chosen)
+            } catch (_: android.database.SQLException) { null }
+            val activity = store.activity
+            if (token == null || ticket != generation || activity == null || activity.isFinishing ||
+                activity.isDestroyed || !canStart(source, kind) || chosen != look) {
+                if (token != null) RewardCenter.cancel(token)
+                mutable.value = mutable.value.copy(presenting = false)
+                refresh()
+                return@launch
+            }
+            AdPresentation(app, kind, token).show(loaded, activity)
+            if (!PetService.isRewardAdActive) mutable.value = mutable.value.copy(presenting = false)
+        }
+    }
+
+    private fun load(kind: RewardKind) {
+        val ticket = ++generation
+        ad = null
+        mutable.value = mutable.value.copy(loading = kind, ready = null, failed = null)
+        AppServices.analytics(app).track("reward_load", mapOf("kind" to kind.name))
+        store.viewLifecycleOwner.lifecycleScope.launch {
+            delay(45_000)
+            if (ticket == generation && mutable.value.loading == kind) fail(kind)
+        }
+        MobileAds.initialize(app) {
+            AppServices.applicationScope.launch {
+                if (ticket != generation) return@launch
+                if (!store.isResumed || !permitted()) {
+                    discard()
+                    return@launch
+                }
+                RewardedAd.load(app, kind.unitId, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
+                    override fun onAdFailedToLoad(error: LoadAdError) {
+                        if (ticket == generation) fail(kind)
+                    }
+
+                    override fun onAdLoaded(loaded: RewardedAd) {
+                        if (ticket != generation || !store.isResumed || !permitted()) return
+                        val item = loaded.rewardItem
+                        // Google's sample has a fixed unrelated reward. Production units must match exactly.
+                        if (loaded.adUnitId != kind.unitId || (!BuildConfig.DEBUG &&
+                                (item.amount != kind.amount || item.type != kind.currency))) {
+                            blockedUnits.add(kind)
+                            fail(kind)
+                            return
+                        }
+                        ad = loaded
+                        watchAfter = SystemClock.elapsedRealtime() + android.view.ViewConfiguration.getDoubleTapTimeout()
+                        validUntil = SystemClock.elapsedRealtime() + 50 * MINUTE
+                        mutable.value = mutable.value.copy(loading = null, ready = kind)
+                    }
+                })
+            }
+        }
+    }
+
+    private fun fail(kind: RewardKind) {
+        generation++
+        retryAt = SystemClock.elapsedRealtime() + 30_000L
+        mutable.value = mutable.value.copy(loading = null, failed = kind)
+        AppServices.analytics(app).track("reward_unavailable", mapOf("kind" to kind.name))
+        refresh()
+    }
+}
+
+/** Google inventory signals earned before dismissed. Never credit a click or a close. */
+private class AdPresentation(val app: Context, val kind: RewardKind, val token: String) : FullScreenContentCallback() {
+    private var earned = false
+    private var closed = false
+
+    fun show(ad: RewardedAd, activity: Activity) {
+        AppOpenAdController.getInstance(app).pauseForReward()
+        PetService.setRewardAdActive(true)
+        ad.fullScreenContentCallback = this
+        try {
+            ad.show(activity) { item ->
+                if (!closed && !earned) {
+                    earned = true
+                    if (!BuildConfig.DEBUG && (item.amount != kind.amount || item.type != kind.currency)) {
+                        blockedUnits.add(kind)
+                    }
+                    AppServices.applicationScope.launch { RewardCenter.deliver(token, kind) }
+                }
+            }
+        } catch (_: RuntimeException) {
+            finish(R.string.reward_unavailable)
+        }
+    }
+
+    override fun onAdImpression() = AppServices.analytics(app).track("reward_impression", mapOf("kind" to kind.name))
+    override fun onAdFailedToShowFullScreenContent(error: AdError) = finish(R.string.reward_unavailable)
+    override fun onAdDismissedFullScreenContent() = finish(R.string.reward_cancelled)
+
+    private fun finish(message: Int) {
+        if (closed) return
+        closed = true
+        PetService.setRewardAdActive(false)
+        AppOpenAdController.getInstance(app).pauseForReward()
+        if (!earned) {
+            Toast.makeText(app, message, Toast.LENGTH_LONG).show()
+            AppServices.applicationScope.launch { RewardCenter.cancel(token) }
+        }
+    }
+}

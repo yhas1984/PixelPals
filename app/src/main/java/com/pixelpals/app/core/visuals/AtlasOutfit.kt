@@ -25,7 +25,7 @@ internal enum class AtlasOutfit(val pet: PetType, private val key: String, priva
 
     override fun equipped(): Boolean = preferences?.getBoolean(key, false) == true
 
-    override fun selected(pet: PetType?): Boolean = this.pet == pet && valid != false && equipped()
+    override fun selected(pet: PetType?): Boolean = this.pet == pet && valid != false && (equipped() || TrialAppearance.wears(pet))
 
     override fun saveSelection(enabled: Boolean) {
         check(checkNotNull(preferences).edit().putBoolean(key, enabled).commit())

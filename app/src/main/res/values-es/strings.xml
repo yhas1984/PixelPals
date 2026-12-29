@@ -258,7 +258,7 @@
     <string name="coins_pack_large_title">Pack Mega</string>
     <string name="coins_pack_large_subtitle">1000 monedas</string>
     <string name="coins_pack_mega_title">Pack Giga</string>
-    <string name="coins_pack_mega_subtitle">2500 monedas</string>
+    <string name="coins_pack_mega_subtitle">2.625 monedas · 2.500 + 125 de regalo (5%)</string>
     <string name="coins_pack_best_value">Mejor valor</string>
     <string name="coins_purchase_success">¡+%1$d monedas añadidas!</string>
     <string name="coins_consumable_notice">Los packs de monedas son consumibles y quedan en este dispositivo. No se restauran con «Restaurar compras» tras borrar los datos o cambiar de móvil.</string>
@@ -387,7 +387,7 @@
     <string name="store_purchase_failed">No se pudo completar la compra.</string>
     <string name="coins_purchase_success_generic">Monedas añadidas a tu monedero.</string>
     <string name="store_catalog_unavailable">Los productos no están disponibles temporalmente.</string>
-    <string name="store_open_coins">Ver packs de monedas</string>
+    <string name="store_open_coins">Cómo conseguir monedas</string>
 
     <string name="progress_level_baby">Bebé</string>
     <string name="progress_level_child">Niño</string>
