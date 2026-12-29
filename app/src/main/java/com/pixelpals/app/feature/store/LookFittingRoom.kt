@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.store
 import com.pixelpals.app.core.visuals.AtlasOutfit
 import com.pixelpals.app.feature.home.HomeLocomotion
 import com.pixelpals.app.feature.home.HomeSpriteFrames
+import com.pixelpals.app.feature.rewards.RewardKind
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -32,6 +33,32 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+
+/** Keep the same buttons, focus and selection when the dialog is too narrow for a row. */
+private class FittingChoices(context: Context) : LinearLayout(context) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (childCount > 1 && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            val cell = MeasureSpec.getSize(widthMeasureSpec) / childCount
+            val stack = (0 until childCount).any { index ->
+                val button = getChildAt(index) as Button
+                val params = button.layoutParams as LayoutParams
+                val space = cell - params.leftMargin - params.rightMargin -
+                    button.compoundPaddingLeft - button.compoundPaddingRight
+                android.text.Layout.getDesiredWidth(button.text, button.paint) > space
+            }
+            val direction = if (stack) VERTICAL else HORIZONTAL
+            if (orientation != direction) {
+                orientation = direction
+                for (i in 0 until childCount) {
+                    val params = getChildAt(i).layoutParams as LayoutParams
+                    params.width = if (stack) LayoutParams.MATCH_PARENT else 0
+                    params.weight = if (stack) 0f else 1f
+                }
+            }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+}
 
 /** A local camera and clock. No live pet, growth store or service in the fitting room. */
 internal class LookFittingRoom(
@@ -86,12 +113,13 @@ internal class LookFittingRoom(
     }
 
     private fun options(vararg labels: Int, choose: (Int) -> Unit): List<Button> {
-        val row = LinearLayout(context)
+        val row = FittingChoices(context)
         column.addView(row, -1, -2)
         return labels.mapIndexed { index, id ->
             Button(context).apply {
                 setText(id)
                 isAllCaps = false
+                setSingleLine(false)
                 textSize = 14f
                 minWidth = 0
                 minHeight = dp(48)
@@ -233,6 +261,8 @@ internal class LookFittingRoom(
         status.text = when {
             saving -> context.getString(R.string.explorer_saving)
             confirming -> resources.getQuantityString(R.plurals.explorer_confirm, remaining, look.price, remaining, context.getString(look.title))
+            state.notice?.type == StoreNoticeType.RECHECK_ITEM -> context.getString(R.string.checkout_changed) + "\n" +
+                resources.getQuantityString(R.plurals.explorer_balance, state.balance, state.balance)
             state.notice?.type == StoreNoticeType.STORE_FAILURE -> context.getString(R.string.explorer_error)
             failed -> context.getString(R.string.explorer_missing)
             !ready -> context.getString(R.string.explorer_loading)
@@ -242,7 +272,8 @@ internal class LookFittingRoom(
         }
         price.visibility = if (buy && gap > 0) VISIBLE else GONE
         if (gap > 0) price.text = resources.getQuantityString(R.plurals.explorer_short, gap, gap)
-        rewards?.visibility = if (dressed && ready && buy && !confirming && gap in 1..10) VISIBLE else GONE
+        rewards?.visibility = if (dressed && ready && buy && !confirming &&
+            gap in 1..RewardKind.INVITE.amount) VISIBLE else GONE
         action.visibility = if (confirming) GONE else VISIBLE
         (confirmButtons.first().parent as View).visibility = if (confirming) VISIBLE else GONE
         action.text = when {
@@ -254,7 +285,8 @@ internal class LookFittingRoom(
             gap > 0 -> context.getString(R.string.store_open_coins)
             else -> context.getString(R.string.explorer_buy, look.price)
         }
-        action.isEnabled = state.selectedPet == look.pet && !state.isInitialLoading && !state.isRefreshing && state.activeOperation == null &&
+        action.isEnabled = state.selectedPet == look.pet && !state.isInitialLoading && !state.isRefreshing &&
+            state.activeOperation == null && !state.savingReward &&
             (ready || failed || state.lookEquipped)
     }
 

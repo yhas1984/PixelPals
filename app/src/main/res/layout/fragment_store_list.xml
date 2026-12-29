@@ -6,32 +6,35 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="4dp">
-        <Button
-            android:id="@+id/extraCategory"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingHorizontal="6dp"
-            android:layout_marginEnd="4dp"
-            android:backgroundTint="@color/surface_tinted"
-            android:textColor="@color/text_primary"
-            android:textAllCaps="false"
-            android:minHeight="48dp" />
-        <Button
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="8dp"
+        android:paddingVertical="5dp">
+
+        <com.pixelpals.app.feature.store.StoreFilters
             android:id="@+id/extraCollection"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingHorizontal="6dp"
-            android:layout_marginStart="4dp"
-            android:backgroundTint="@color/surface_tinted"
-            android:textColor="@color/text_primary"
-            android:textAllCaps="false"
-            android:minHeight="48dp" />
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/extraCategory"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_catalog_filter"
+            android:contentDescription="@string/extra_types" />
     </LinearLayout>
+
+    <Button
+        android:id="@+id/activeCategory"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:minHeight="48dp"
+        android:textColor="@color/brand_primary"
+        android:visibility="gone" />
 
     <FrameLayout
         android:layout_width="match_parent"

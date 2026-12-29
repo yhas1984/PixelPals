@@ -179,6 +179,11 @@ internal class Home3dArtwork(
             Home3dArtwork(backdrop, decor, starters, signature, catTree)
         }
 
+        /** Half-resolution backdrop for a static store preview. No gameplay atlases. */
+        suspend fun storeBackdrop(context: Context, pet: PetType): Bitmap? = withContext(Dispatchers.IO) {
+            decode(context.assets, "$ROOT/backdrops/${pet.name.lowercase()}_cozy.webp", opaque = true, sample = 2)
+        }
+
         /** Single-sprite loader for the decoration dialog preview. */
         suspend fun loadPreview(context: Context, pet: PetType, id: String): Bitmap? = withContext(Dispatchers.IO) {
             val petId: String = pet.name.lowercase()

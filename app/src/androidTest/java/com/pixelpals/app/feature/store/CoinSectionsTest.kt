@@ -1,0 +1,352 @@
+package com.pixelpals.app.feature.store
+
+import android.os.Bundle
+import android.view.View
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.core.widget.NestedScrollView
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import org.hamcrest.Matchers.allOf
+import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.pressBack
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
+import com.pixelpals.app.BuildConfig
+import com.pixelpals.app.MainActivity
+import com.pixelpals.app.R
+import com.pixelpals.app.core.ads.GoogleMobileAdsConsentManager
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.services.AppServices
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.data.prefs.SelectedPetStore
+import com.pixelpals.app.database.RewardRecord
+import com.pixelpals.app.feature.home.CompanionPreferences
+import com.pixelpals.app.feature.rewards.*
+import com.pixelpals.app.navigation.PixelPalsDestination
+import com.pixelpals.app.navigation.StoreSection
+import com.pixelpals.app.status.CareAction
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+
+class CoinSectionsTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val wallet by lazy { AppServices.repository(context) }
+    private val device by lazy { UiDevice.getInstance(instrumentation) }
+    private lateinit var screen: ActivityScenario<MainActivity>
+
+    @Before fun isolate() {
+        assumeTrue(BuildConfig.DEBUG && context.packageName == "com.pixelpals.app.debug.backupqarewards")
+        CompanionPreferences(context).hasSeenIntroduction = true
+        SelectedPetStore(context).save(PetType.CORGI)
+    }
+
+    private fun MainActivity.store(): StoreFragment =
+        supportFragmentManager.findFragmentByTag(PixelPalsDestination.STORE.fragmentTag) as StoreFragment
+
+    private fun MainActivity.panel(): RewardPanel =
+        findViewById<FrameLayout>(R.id.rewardContainer).getChildAt(0) as RewardPanel
+
+    private fun await(label: String, timeout: Int = 150, predicate: (MainActivity) -> Boolean) {
+        repeat(timeout) {
+            var ready = false
+            screen.onActivity { ready = predicate(it) }
+            if (ready) return
+            Thread.sleep(80)
+        }
+        fail("Timeout waiting for $label")
+    }
+
+    private fun capture(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("storeScreenshots") != "true") return
+        Thread.sleep(480)
+        assertEquals(context.packageName, device.currentPackageName)
+        val folder = File(context.getExternalFilesDir(null), "coins").apply { mkdirs() }
+        assertTrue(device.takeScreenshot(File(folder, "$name.png")))
+    }
+
+    private fun visit(start: Int = 194, expected: Int = start, block: () -> Unit): Unit = runBlocking {
+        wallet.applyCareAction(PetType.CORGI, CareAction.CHECK_IN)
+        wallet.applyCareAction(PetType.CORGI, CareAction.FEED)
+        val before = wallet.getCoinBalance(null)
+        wallet.grantCoins(null, start - before)
+        val intent = MainActivity.createIntent(context, PixelPalsDestination.STORE, StoreSection.COSMETICS)
+        screen = ActivityScenario.launch(intent)
+        try {
+            await("wallet") { it.findViewById<TextView>(R.id.txtStoreWallet)?.text?.toString() == start.toString() }
+            block()
+            assertEquals(expected, wallet.getCoinBalance(null))
+        } finally {
+            screen.close()
+            wallet.grantCoins(null, before - wallet.getCoinBalance(null))
+        }
+    }
+
+    private fun awaitEarning() {
+        await("progress") {
+            val label = it.findViewById<TextView>(R.id.dailyProgressLabel)
+            label?.isShown == true && label.text.contains("22") && label.text.contains("36") &&
+                it.store().rewardAds.offers.value.status != null && !it.store().getStoreViewModel().uiState.value.isRefreshing
+        }
+    }
+
+    @Test fun switchSectionsWithoutSpendingAndReturnFromBothOrigins() = visit {
+        onView(withId(R.id.storeWalletCard)).perform(click())
+        awaitEarning()
+        screen.onActivity {
+            assertFalse(it.findViewById<View>(R.id.buyContent).isShown)
+            assertFalse(it.findViewById<View>(R.id.coinGoal).isShown)
+            assertEquals(0, it.findViewById<android.view.ViewGroup>(R.id.dailyDetails).childCount)
+            assertEquals(CoinCatalogState.NotRequested, it.store().getStoreViewModel().uiState.value.coinCatalogState)
+        }
+        capture("earn-basic")
+        onView(withId(R.id.dailyProgressLabel)).perform(click())
+        capture("daily")
+        screen.onActivity {
+            val details = it.findViewById<android.view.ViewGroup>(R.id.dailyDetails)
+            assertTrue(details.isShown)
+            assertTrue(details.childCount > 1)
+        }
+        onView(withId(R.id.dailyProgressLabel)).perform(click())
+        onView(withId(R.id.inviteRewardAction)).perform(click())
+        capture("invite")
+        pressBack()
+        onView(withId(R.id.buyCoins)).perform(click())
+        await("packs") { it.store().getStoreViewModel().uiState.value.coinCatalogState is CoinCatalogState.Available }
+        capture("buy")
+        screen.recreate()
+        await("buy after recreation") { it.findViewById<View>(R.id.coinList)?.isShown == true }
+        screen.onActivity { assertFalse(it.findViewById<View>(R.id.earnContent).isShown) }
+        onView(withText(R.string.store_tab_home)).perform(click())
+        onView(withId(R.id.storeWalletCard)).perform(click())
+        awaitEarning()
+        screen.onActivity { assertTrue(it.findViewById<View>(R.id.earnCoins).isSelected) }
+    }
+
+    @Test fun selectedGoalAndRewardStates() = visit {
+        screen.onActivity {
+            it.store().goal = PetLook.EXPLORER to PetStage.ADULT
+            it.store().openCoinsTab()
+        }
+        awaitEarning()
+        await("goal") { it.findViewById<View>(R.id.coinGoal).isShown }
+        onView(withId(R.id.buyCoins)).perform(click())
+        await("catalog") { it.store().getStoreViewModel().uiState.value.coinCatalogState is CoinCatalogState.Available }
+        capture("buy-goal")
+        screen.recreate()
+        await("return goal after recreation") { it.findViewById<View>(R.id.coinList)?.isShown == true &&
+            it.findViewById<TextView>(R.id.coinGoalLabel)?.text?.contains("Corgi") == true }
+        onView(withId(R.id.earnCoins)).perform(click())
+        val status = RewardStatus(false, false, false, 0, 0, 0, null, false, true)
+        val ads = OfferState(status, setOf(RewardKind.COINS, RewardKind.LOOK, RewardKind.AURORA))
+        showFixture("earn", ads)
+        showFixture("preparing", ads.copy(loading = RewardKind.COINS))
+        showFixture("ready", ads.copy(ready = RewardKind.COINS))
+        screen.onActivity {
+            val button = it.findViewById<Button>(R.id.coinRewardAction)
+            assertTrue(button.text.toString().contains("+6"))
+            assertTrue(button.isEnabled)
+            assertTrue(it.store().rewardAds.offers.value.ready == null)
+        }
+        showFixture("unavailable", ads.copy(failed = RewardKind.COINS))
+        showFixture("cooldown", ads.copy(status = status.copy(coinsTaken = true, pause = 5 * MINUTE, invited = true)))
+        screen.onActivity {
+            assertFalse(it.findViewById<View>(R.id.coinRewardAction).isShown)
+            assertFalse(it.findViewById<View>(R.id.inviteRewardAction).contentDescription.contains("+10"))
+        }
+        val record = RewardRecord("demo", "experience:1", 1, "LOOK", PetLook.EXPLORER.product, 30,
+            state = "PAID", wall = 0, elapsed = 0, boot = 1)
+        showFixture("active", ads.copy(status = status.copy(experienceTaken = true, remaining = 17 * MINUTE, active = record)), bottom = true)
+        showFixture("passes", ads, expand = true)
+        showFixture("look-ready", ads.copy(ready = RewardKind.LOOK), expand = true)
+    }
+
+    /** Exercise the real widgets with deterministic availability. No SDK callbacks or ad requests. */
+    private fun showFixture(name: String, state: OfferState, expand: Boolean = false, bottom: Boolean = expand) {
+        screen.onActivity {
+            val panel = it.panel()
+            panel.render(it.store().getStoreViewModel().uiState.value, state)
+            panel.expanded = expand
+            val scroll = it.findViewById<NestedScrollView>(R.id.coinScroll)
+            scroll.post { scroll.scrollTo(0, if (bottom) scroll.getChildAt(0).height else 0) }
+        }
+        capture(name)
+    }
+
+    @Test fun insufficientFundsKeepTheSelectedExtraAndDecorationInBothSections() = visit(start = 34) {
+        await("aura") {
+            val list = it.findViewById<RecyclerView>(R.id.storeList) ?: return@await false
+            val rows = (list.adapter as? CosmeticCatalogAdapter)?.currentList ?: return@await false
+            val first = rows.filterIsInstance<CosmeticCatalogRow.Item>().firstOrNull()
+            first?.portrait != null && !list.isAnimating && !list.hasPendingAdapterUpdates() &&
+                it.findViewById<View>(R.id.btnCosmeticAction)?.isShown == true
+        }
+        onView(allOf(withId(R.id.btnCosmeticAction), isDisplayed())).perform(click())
+        onView(withText(R.string.store_open_coins)).perform(click())
+        verifyTarget("aura", StoreSection.COSMETICS, "26")
+        onView(withText(R.string.store_tab_home)).perform(click())
+        await("initial furniture") {
+            val list = it.findViewById<RecyclerView>(R.id.decorList) ?: return@await false
+            val row = list.findViewHolderForAdapterPosition(0)?.itemView
+            it.store().getCurrentSection() == StoreSection.DECORATIONS && !list.isAnimating &&
+                row?.findViewById<com.pixelpals.app.feature.home.StoreDecorationStage>(R.id.decorScene)?.room?.portrait != null
+        }
+        onView(withText(R.string.decoration_toys)).perform(click())
+        await("toy rows") {
+            val list = it.findViewById<RecyclerView>(R.id.decorList)
+            !list.isAnimating && !list.hasPendingAdapterUpdates() &&
+                list.findViewHolderForAdapterPosition(1)?.itemView?.findViewById<TextView>(R.id.decorTitle)?.text ==
+                    it.getString(R.string.decor_yarn)
+        }
+        onView(withText(R.string.decor_yarn)).perform(click())
+        onView(withText(R.string.store_open_coins)).perform(click())
+        verifyTarget("yarn", StoreSection.DECORATIONS, "6")
+        await("return to filtered toys") {
+            it.findViewById<RecyclerView>(R.id.decorList)?.findViewHolderForAdapterPosition(1)
+                ?.itemView?.findViewById<TextView>(R.id.decorTitle)?.text == it.getString(R.string.decor_yarn)
+        }
+        onView(withId(R.id.storeWalletCard)).perform(click())
+        awaitEarning()
+        screen.onActivity { assertFalse(it.findViewById<View>(R.id.coinGoal).isShown) }
+    }
+
+    private fun verifyTarget(name: String, origin: StoreSection, gap: String) {
+        awaitEarning()
+        await("goal $name") {
+            it.findViewById<TextView>(R.id.coinGoalLabel).text.contains(gap) && it.store().itemGoal?.origin == origin
+        }
+        capture("goal-$name")
+        onView(withId(R.id.buyCoins)).perform(click())
+        screen.recreate()
+        await("restored goal $name") {
+            it.findViewById<View>(R.id.coinGoalReturn)?.let { button -> button.isShown && button.isEnabled } == true
+        }
+        screen.onActivity {
+            assertTrue(it.findViewById<TextView>(R.id.coinGoalLabel).text.contains(gap))
+            assertTrue(it.findViewById<View>(R.id.coinGoalReturn).isShown)
+        }
+        onView(withId(R.id.coinGoalReturn)).perform(click())
+        await("back to $origin") { it.store().getCurrentSection() == origin }
+        onView(withId(android.R.id.button1)).check(androidx.test.espresso.assertion.ViewAssertions.matches(
+            withText(R.string.store_open_coins)))
+        capture("return-$name")
+        pressBack()
+    }
+
+    @Test fun unavailablePricesShowRetryAndNeverInventAPlayPrice() = visit {
+        onView(withId(R.id.storeWalletCard)).perform(click())
+        awaitEarning()
+        onView(withId(R.id.buyCoins)).perform(click())
+        await("catalog") { it.store().getStoreViewModel().uiState.value.coinCatalogState is CoinCatalogState.Available }
+        screen.onActivity {
+            // Seed the state itself so a synchronous retry can emit the original prices again.
+            val model = it.store().getStoreViewModel()
+            @Suppress("UNCHECKED_CAST")
+            val states = StoreViewModel::class.java.getDeclaredField("mutableUiState")
+                .apply { isAccessible = true }.get(model) as kotlinx.coroutines.flow.MutableStateFlow<StoreUiState>
+            states.value = states.value.copy(coinCatalogState = CoinCatalogState.Unavailable("offline"))
+        }
+        await("no prices") {
+            val list = it.findViewById<RecyclerView>(R.id.coinList)
+            val rows = (list.adapter as CoinPackAdapter).currentList
+            rows.size == 4 && rows.all { row -> !row.isEnabled && row.formattedPrice == null } &&
+                it.findViewById<View>(R.id.coinCatalogRetry).isShown && !list.isAnimating
+        }
+        capture("offline")
+        onView(withId(R.id.coinCatalogRetry)).perform(click())
+        await("prices restored") {
+            val list = it.findViewById<RecyclerView>(R.id.coinList)
+            (list.adapter as CoinPackAdapter).currentList.count { row -> row.isEnabled } == 4
+        }
+    }
+
+    @Test fun onlyPrepareGoogleSampleOnExplicitAction() = visit {
+        prepareSample()
+    }
+
+    @Test fun earnWithGoogleSample() {
+        assumeTrue(BuildConfig.UMP_FLOW_ENABLED && InstrumentationRegistry.getArguments().getString("watchSample") == "true")
+        visit(expected = 194 + RewardKind.COINS.amount) {
+            assertTrue(prepareSample())
+            assertEquals(194, runBlocking { wallet.getCoinBalance(null) })
+            onView(withId(R.id.coinRewardAction)).perform(click())
+            runBlocking {
+                kotlinx.coroutines.withTimeout(10_000) {
+                    while (!com.pixelpals.app.PetService.isRewardAdActive) kotlinx.coroutines.delay(80)
+                }
+            }
+            report("showing=true")
+            runBlocking {
+                kotlinx.coroutines.withTimeout(75_000) {
+                    while (wallet.getCoinBalance(null) != 200) kotlinx.coroutines.delay(200)
+                }
+            }
+            report("earned=6")
+            Thread.sleep(1500)
+            if (com.pixelpals.app.PetService.isRewardAdActive && device.currentPackageName == context.packageName) {
+                device.pressBack()
+            }
+            await("back to earning", 600) {
+                !com.pixelpals.app.PetService.isRewardAdActive && it.store().isResumed &&
+                    it.store().rewardAds.offers.value.status?.coinsTaken == true &&
+                    it.findViewById<TextView>(R.id.txtStoreWallet).text.toString() == "200"
+            }
+            capture("sdk-earned")
+        }
+    }
+
+    private fun prepareSample(): Boolean {
+        assumeTrue(BuildConfig.UMP_FLOW_ENABLED)
+        onView(withId(R.id.storeWalletCard)).perform(click())
+        awaitEarning()
+        val consent = GoogleMobileAdsConsentManager.getInstance(context)
+        await("consent result", 450) { !consent.isGatheringConsent }
+        Thread.sleep(800)
+        var canPrepare = false
+        screen.onActivity {
+            val offers = it.store().rewardAds.offers.value
+            assertNull(offers.ready)
+            assertNull(offers.loading)
+            canPrepare = RewardKind.COINS in offers.enabled && offers.status?.allows(RewardKind.COINS) == true
+            report("resolved=${consent.isConsentResolved} allowed=${consent.canLoadAds} available=$canPrepare")
+        }
+        capture("sdk-earn")
+        if (canPrepare) {
+            onView(withId(R.id.coinRewardAction)).perform(click())
+            await("ad result", 680) {
+                val offers = it.store().rewardAds.offers.value
+                offers.ready == RewardKind.COINS || offers.failed == RewardKind.COINS
+            }
+            screen.onActivity {
+                val offers = it.store().rewardAds.offers.value
+                assertFalse(offers.presenting)
+                report("prepared=${offers.ready} failed=${offers.failed}")
+            }
+            capture("sdk-result")
+            return runBlocking { !RewardCenter.status(null).coinsTaken } &&
+                screenReady()
+        }
+        return false
+    }
+
+    private fun screenReady(): Boolean {
+        var ready = false
+        screen.onActivity { ready = it.store().rewardAds.offers.value.ready == RewardKind.COINS }
+        return ready
+    }
+
+    private fun report(value: String) {
+        instrumentation.sendStatus(2, Bundle().apply { putString("sample", value) })
+    }
+}

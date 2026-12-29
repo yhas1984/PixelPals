@@ -67,9 +67,9 @@ class CosmeticsPurchaseKeepsSelectedPetTest {
     }
 
     @Test
-    fun buyingAFloatCosmeticEquipsItOnTheSelectedPetNotCorgi() {
+    fun buyingAnAuraEquipsItOnTheSelectedPetNotCorgi() {
         val cosmetic: Cosmetic = CosmeticCatalog.all(context)
-            .first { it.effect is CosmeticEffect.FloatEffect }
+            .first { it.effect is CosmeticEffect.AuraEffect }
         val price: Int = requireNotNull(cosmetic.coinPrice)
         val startingBalance: Int = runBlocking { repository.getCoinBalance(null) }
         scenario = ActivityScenario.launch(

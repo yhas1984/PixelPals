@@ -126,7 +126,21 @@ internal class PendingPurchaseStore(
     fun hasPending(): Boolean = read().isNotEmpty()
 
     @Synchronized
-    fun pendingProductIds(): Set<String> = read().values.flatMapTo(linkedSetOf()) { it.productIds }
+    fun pendingProductIds(): Set<String> = read().values.flatMapTo(linkedSetOf()) { it.productIds } + interrupted()
+
+    // Play can background or kill the host before returning even the first receipt.
+    @Synchronized
+    fun interrupted(): Set<String> = preferences.getStringSet(KEY_CHECKOUTS, null).orEmpty().toSet()
+
+    @Synchronized
+    fun rememberCheckout(id: String) {
+        preferences.edit().putStringSet(KEY_CHECKOUTS, interrupted() + id).apply()
+    }
+
+    @Synchronized
+    fun forgetCheckouts(ids: Set<String>) {
+        if (ids.isNotEmpty()) preferences.edit().putStringSet(KEY_CHECKOUTS, interrupted() - ids).apply()
+    }
 
     private fun read(): Map<String, PendingPurchaseRecord> =
         PendingPurchaseCodec.decode(preferences.getString(KEY_RECORDS, null))
@@ -138,5 +152,6 @@ internal class PendingPurchaseStore(
     companion object {
         private const val PREFERENCES_NAME: String = "pixelpals_billing_pending"
         private const val KEY_RECORDS: String = "pending_records"
+        private const val KEY_CHECKOUTS: String = "awaiting_play_response"
     }
 }

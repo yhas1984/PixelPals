@@ -1,0 +1,26 @@
+<resources>
+    <string name="extra_legacy">Flotantes anteriores</string>
+    <string name="extra_filter_type">Filtrar por tipo · %1$s</string>
+    <string name="look_stages">Incluye bebé y adulto</string>
+    <string name="look_temporary">Pase temporal activo</string>
+    <string name="look_action_try">Probar look</string>
+    <string name="look_pauses_effect">En pausa mientras lleve el look</string>
+    <string name="look_pauses_notice">Este efecto se pausará mientras tu mascota lleve el look. Las auras sí pueden usarse con él.</string>
+    <string name="decoration_try">Ver en casa</string>
+    <string name="decoration_in_use">En uso</string>
+    <string name="decoration_included">Incluido</string>
+    <string name="decoration_reward">Expedición · %1$s</string>
+    <string name="decoration_beds">Camas</string>
+    <string name="decoration_toys">Juguetes</string>
+    <string name="decoration_food">Comida</string>
+    <string name="decoration_plants">Plantas</string>
+    <string name="decoration_display">Expositores</string>
+    <string name="decoration_lights">Luces</string>
+    <string name="decoration_scene">Casa de %1$s · %2$s</string>
+    <string name="decoration_open">%1$s. %2$s. Ver en casa</string>
+    <plurals name="store_short_by">
+        <item quantity="one">Te falta %1$d</item>
+        <item quantity="many">Te faltan %1$d</item>
+        <item quantity="other">Te faltan %1$d</item>
+    </plurals>
+</resources>

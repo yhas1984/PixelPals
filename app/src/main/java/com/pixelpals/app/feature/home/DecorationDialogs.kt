@@ -11,12 +11,15 @@ import androidx.appcompat.app.AlertDialog
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.feature.store.coinQuantity
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 class DecorationPreview(context: Context, private val item: Decoration, private val pet: PetType = PetType.CORGI) : View(context) {
@@ -97,26 +100,60 @@ object DecorationDialogs {
         dialog.show()
     }
 
-    /** Shared preview dialog used by the decoration shop. */
-    fun showStore(
+    internal fun showStore(
         context: Context,
         item: Decoration,
         owned: Boolean,
-        pet: PetType,
+        rooms: StateFlow<StoreRoomArt?>,
+        balance: Int?,
+        scope: CoroutineScope,
+        images: StoreRoomResources?,
+        onClosed: (AlertDialog) -> Unit,
         onBuy: () -> Unit,
     ): AlertDialog {
-        val (dialog, column) = buildDialog(context, item, pet)
-        if (owned) {
-            column.addView(HomeUi.text(context, context.getString(R.string.home_owned_place_hint), 14f))
-        } else if (item.expedition != null) {
-            column.addView(HomeUi.text(context, context.getString(R.string.home_reward), 14f))
-        } else {
-            column.addView(HomeUi.button(context, context.getString(R.string.home_buy, item.price), true) {
-                dialog.dismiss(); onBuy()
-            })
+        val room = requireNotNull(rooms.value)
+        val title = DecorationPresentation.title(context, item, room.pet)
+        val scene = StoreDecorationStage(context).apply {
+            id = R.id.decorScene
+            contentDescription = title
+            bind(room, item, null, true)
         }
-        dialog.show()
-        return dialog
+        val column = HomeUi.column(context)
+        column.addView(scene, -1, HomeUi.dp(context, 200))
+        val row = StoreDecoration(item, room, owned, false, false, false)
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(context, R.style.PixelPalsStoreDialog)
+            .setTitle(title)
+            .setView(android.widget.ScrollView(context).apply { addView(column) })
+            .setNegativeButton(if (row.forSale && balance != null) android.R.string.cancel else R.string.home_done, null)
+        if (row.forSale && balance != null) {
+            val action = if (balance < item.price) {
+                column.addView(HomeUi.text(context, row.status(context), 15f))
+                context.getString(R.string.store_open_coins)
+            } else {
+                column.addView(HomeUi.text(context, context.getString(R.string.checkout_after,
+                    context.coinQuantity(balance - item.price)), 15f))
+                context.getString(R.string.checkout_confirm_item, context.coinQuantity(item.price))
+            }
+            dialog.setPositiveButton(action) { _, _ -> onBuy() }
+        } else {
+            val info = if (owned) context.getString(R.string.home_owned_place_hint) else row.status(context)
+            column.addView(HomeUi.text(context, info, 15f))
+        }
+        val job = scope.launch {
+            val sprite = if (images != null) images.sprite(room.pet, item.id)
+                else Home3dArtwork.loadPreview(context, room.pet, item.id)
+            // A quick tap can open the dialog before the room has finished loading.
+            rooms.filterNotNull().collect { latest ->
+                if (latest.pet == room.pet) scene.bind(latest, item, sprite, true)
+            }
+        }
+        return dialog.create().also { window ->
+            window.setOnDismissListener {
+                job.cancel()
+                onClosed(window)
+            }
+            window.show()
+        }
     }
 
     private fun buildDialog(context: Context, item: Decoration, pet: PetType): Pair<AlertDialog, android.widget.LinearLayout> {

@@ -941,20 +941,12 @@ class HomeLocomotion private constructor(
                         referenceBounds = List(poses.size) { Rect(0, 0, side, side) }, magicOrbs = orbs)
                 }
                 require(pet == PetType.CORGI)
-                val folder = PetStageVisuals.assetFolder(PetType.CORGI, stage)
-                val spec = context.assets.open("$folder/corgi_motion_v2.json").bufferedReader().use {
-                    PetAtlasSpec.fromJson(JSONObject(it.readText()))
-                }
-                val poses = if (dressed) CorgiExplorer.motion(context.assets, stage) ?: return@withContext null else null
-                val bitmap = poses?.first() ?: PetMotionAtlas.decode(context.assets,
-                    PetStageVisuals.stageAssetPath(PetType.CORGI, stage, spec.atlasPath)) ?: return@withContext null
-                require(spec.frameCount == 23)
-                val width = spec.frameWidth
-                val height = spec.frameHeight
-                // With a fixed pivot and scale there is no need to scan alpha for a crop.
-                HomeSpriteFrames(corgiCells(bitmap, spec, poses), PointF(width / 2f, height * CorgiArtworkScale.ORIGINAL_GROUND),
-                    CorgiArtworkScale.ORIGINAL_CELL, List(spec.frameCount) { CorgiArtworkScale.originalFrame(it) },
-                    referenceBounds = List(spec.frameCount) { Rect(0, 0, width, height) })
+                val poses = CorgiExplorer.preview(context.assets, stage, dressed) ?: return@withContext null
+                val cells = poses.map { it to Rect(0, 0, it.width, it.height) }
+                val side = poses.first().width
+                HomeSpriteFrames(cells, PointF(side / 2f, side * CorgiArtworkScale.ORIGINAL_GROUND),
+                    CorgiArtworkScale.ORIGINAL_CELL, CorgiExplorer.previewFrames.map { CorgiArtworkScale.originalFrame(it) },
+                    referenceBounds = cells.map { it.second })
             }
 
         private fun corgiCells(bitmap: Bitmap, spec: PetAtlasSpec, poses: List<Bitmap>?): List<Pair<Bitmap, Rect>> {
@@ -977,13 +969,15 @@ class HomeLocomotion private constructor(
                          astralEnabled: Boolean = LumiAstral.equipped(pet),
                          ninjaEnabled: Boolean = MokiNinja.equipped(pet),
                          gardenerEnabled: Boolean = TaroGardener.equipped(pet),
-                         motionUse: MotionSheetCache.Use? = null): HomeLocomotion = withContext(Dispatchers.IO) {
-            val sailor: Boolean = PatitoSailor.use(context.assets, pet)
-            val outfit = AtlasOutfit.resolve(context.assets, pet)
+                         motionUse: MotionSheetCache.Use? = null,
+                         plainPortrait: Boolean = false): HomeLocomotion = withContext(Dispatchers.IO) {
+            // A catalogue thumbnail needs only the base pose. Never bake a temporary look into it.
+            val sailor: Boolean = !plainPortrait && PatitoSailor.use(context.assets, pet)
+            val outfit = if (plainPortrait) null else AtlasOutfit.resolve(context.assets, pet)
             val folder: String = when {
                 outfit != null -> outfit.folder(stage)
                 sailor -> PatitoSailor.folder(stage)
-                BloopIllusionist.use(context.assets, pet) -> BloopIllusionist.folder(stage)
+                !plainPortrait && BloopIllusionist.use(context.assets, pet) -> BloopIllusionist.folder(stage)
                 else -> PetStageVisuals.assetFolder(pet, stage)
             }
             // Only the reviewed supplemental pack may extend Corgi's original bank.
@@ -1006,7 +1000,7 @@ class HomeLocomotion private constructor(
             val path: String = "$folder/$filename"
             val json: JSONObject = context.assets.open(path).bufferedReader().use { JSONObject(it.readText()) }
             val base = PetAtlasSpec.fromJson(json)
-            val astral = if (pet == PetType.LUMI && astralEnabled) LumiAstral.load(context.assets, stage, motionUse) else null
+            val astral = if (!plainPortrait && pet == PetType.LUMI && astralEnabled) LumiAstral.load(context.assets, stage, motionUse) else null
             val spec = astral?.runtimeSpec(base) ?: base
             val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
             // Avoid enlarging 128px decodes of small cells on the adult home camera.
@@ -1014,11 +1008,11 @@ class HomeLocomotion private constructor(
                 PetType.CORGI, PetType.PATITO, PetType.YUKI, PetType.MENTA -> 1
                 else -> 2
             }
-            val look: ExplorerArt? = PetStageVisuals.explorer(context.assets, pet, stage, explorerEnabled, motionUse)
-            val dress: CoquetteArt? = if (pet == PetType.GINGER && coquetteEnabled) GingerCoquette.load(context.assets, stage, motionUse) else null
-            val ninja = if (pet == PetType.MOKI && ninjaEnabled) MokiNinja.load(context.assets, stage, motionUse) else null
+            val look: ExplorerArt? = PetStageVisuals.explorer(context.assets, pet, stage, !plainPortrait && explorerEnabled, motionUse)
+            val dress: CoquetteArt? = if (!plainPortrait && pet == PetType.GINGER && coquetteEnabled) GingerCoquette.load(context.assets, stage, motionUse) else null
+            val ninja = if (!plainPortrait && pet == PetType.MOKI && ninjaEnabled) MokiNinja.load(context.assets, stage, motionUse) else null
             val extra = ninja?.let { MokiNinja.home(context.assets, stage, motionUse) }
-            val gardener = if (pet == PetType.TARO && gardenerEnabled) TaroGardener.load(context.assets, stage, motionUse) else null
+            val gardener = if (!plainPortrait && pet == PetType.TARO && gardenerEnabled) TaroGardener.load(context.assets, stage, motionUse) else null
             val turns = gardener?.let { TaroGardener.home(context.assets, stage, motionUse) }
             val bitmap: Bitmap = (if (turns != null) gardener.motion.first() else null) ?: (if (extra != null) ninja.motion.first() else null) ?: astral?.motion?.first() ?: dress?.motion?.first() ?: look?.motion?.first() ?:
                 if (outfit != null) outfit.motion(context.assets, stage, motionUse)
@@ -1125,19 +1119,21 @@ class HomeLocomotion private constructor(
                 val cells = corgiCells(bitmap, spec, look?.motion)
                 return@withContext HomeLocomotion(pet, cells, withWake, false,
                     anchor = PointF(width / 2f, height * CorgiArtworkScale.ORIGINAL_GROUND),
-                    explorer = look, restArtwork = HomeRestArtwork.load(context, pet, stage, look),
+                    explorer = look, restArtwork = if (plainPortrait) null else HomeRestArtwork.load(context, pet, stage, look),
                     cellScale = CorgiArtworkScale.ORIGINAL_CELL,
                     frameScales = List(spec.frameCount) { CorgiArtworkScale.originalFrame(it) },
                     usesCorgiPostures = true, usesCorgiTurns = spec.frameCount == 23,
-                    boneNose = CorgiBoneNose(cells[CorgiBonePlay.NOSE], stage == PetStage.BABY),
-                    corgiIdle = CorgiIdle(stage), body = BodyLanguage.load(pet, stage, spec, bitmap, cells = look?.motion))
+                    boneNose = if (plainPortrait) null else CorgiBoneNose(cells[CorgiBonePlay.NOSE], stage == PetStage.BABY),
+                    corgiIdle = if (plainPortrait) null else CorgiIdle(stage),
+                    body = if (plainPortrait) null else BodyLanguage.load(pet, stage, spec, bitmap, cells = look?.motion))
             }
             if (pet == PetType.GINGER && spec.frameCount in setOf(19, 22, 24)) {
                 return@withContext HomeLocomotion(pet, (0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                     (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, true,
                     anchor = PointF(width / 2f, height * 368f / 384f), cellScale = .875f,
                     frameScales = List(spec.frameCount) { GingerArtworkScale.frame(it) },
-                    gingerIdle = GingerIdle.load(context, folder, stage), body = BodyLanguage.load(pet, stage, spec, bitmap),
+                    gingerIdle = if (plainPortrait) null else GingerIdle.load(context, folder, stage),
+                    body = if (plainPortrait) null else BodyLanguage.load(pet, stage, spec, bitmap),
                     usesKittenBank = stage == PetStage.BABY && spec.frameCount == 19,
                     usesGingerPostures = true, usesGingerRest = spec.frameCount in setOf(22, 24),
                     usesGingerTurnPack = spec.frameCount == 24)
@@ -1149,18 +1145,19 @@ class HomeLocomotion private constructor(
                 return@withContext HomeLocomotion(pet, (0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
                     (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) },
                     withWake, false, anchor = PointF(width / 2f, height * .92f + pivotShift),
-                    restArtwork = HomeRestArtwork.load(context, pet, stage, sailor = sailor), sailor = sailor,
+                    restArtwork = if (plainPortrait) null else HomeRestArtwork.load(context, pet, stage, sailor = sailor), sailor = sailor,
                     cellScale = .94f * PetArtworkScale.stageArtworkScale(PetType.PATITO, stage))
             }
             HomeLocomotion(pet, (0 until spec.frameCount).map { bitmap to Rect(it % spec.columns * width, it / spec.columns * height,
-                (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, pet == PetType.GINGER, anchor = anchor, restArtwork = HomeRestArtwork.load(context, pet, stage),
+                (it % spec.columns + 1) * width, (it / spec.columns + 1) * height) }, withWake, pet == PetType.GINGER, anchor = anchor,
+                restArtwork = if (plainPortrait) null else HomeRestArtwork.load(context, pet, stage),
                 frameScales = if (pet == PetType.TELA && spec.frameCount in setOf(40, 43))
                     List(spec.frameCount) { com.pixelpals.app.core.motion.TelaArtworkScale.frame(it) } else null,
                 usesTelaGait = pet == PetType.TELA,
                 outfitSheet = if (outfit != null) bitmap else null,
                 mentaBaby = pet == PetType.MENTA && stage == PetStage.BABY,
                 lumiStage = if (pet == PetType.LUMI) stage else null,
-                body = if (pet == PetType.LUMI) BodyLanguage.load(pet, stage, spec, bitmap) else null,
+                body = if (!plainPortrait && pet == PetType.LUMI) BodyLanguage.load(pet, stage, spec, bitmap) else null,
                 // Preserve the original home camera (174 px visible in a decoded 192 px cell).
                 // The recovered tail length must not shrink every other baby pose.
                 cellScale = if (pet == PetType.MOKI && stage == PetStage.BABY) .8f * 192f / 174f else null,

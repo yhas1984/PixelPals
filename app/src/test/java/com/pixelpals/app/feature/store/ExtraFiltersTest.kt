@@ -105,4 +105,38 @@ class ExtraFiltersTest {
             assertTrue(filter.rows(owned, stage).isEmpty())
         }
     }
+
+    @Test fun retiredPropsAreOnlyVisibleToTheirOwnersInMyExtras() {
+        val rich = state.copy(balance = 500)
+        val owned = ExtraFilters(collection = ExtraCollection.OWNED)
+        val legacy = owned.copy(type = ExtraType.FLOAT)
+        for (stage in PetStage.entries) {
+            assertFalse(ExtraType.FLOAT in owned.types(rich))
+            assertTrue(legacy.rows(rich, stage).isEmpty())
+            val entitled = rich.copy(ownedCosmeticIds = setOf("p2"))
+            assertTrue(ExtraType.FLOAT in owned.types(entitled))
+            for (filter in listOf(ExtraFilters(), ExtraFilters(collection = ExtraCollection.AFFORDABLE))) {
+                assertFalse(filter.rows(rich, stage).any { it.stableId == "b" })
+                assertFalse(filter.rows(entitled, stage).any { it.stableId == "b" })
+            }
+            assertEquals(CosmeticAction.EQUIP, (legacy.rows(entitled, stage).last() as CosmeticCatalogRow.Item).action)
+            val equipped = rich.copy(equippedCosmeticId = "b")
+            assertEquals(CosmeticAction.EQUIPPED, (legacy.rows(equipped, stage).last() as CosmeticCatalogRow.Item).action)
+        }
+    }
+
+    @Test fun aPassDoesNotGrantOwnershipAndOnlyAurasRemainCompatible() {
+        for (look in PetLook.entries) for (stage in PetStage.entries) {
+            val current = state.copy(selectedPet = look.pet, isInitialLoading = false)
+            val rows = ExtraFilters().rows(current, stage, wearingLook = true)
+            val lookRow = rows.first() as CosmeticCatalogRow.Look
+            assertTrue(lookRow.temporary)
+            assertEquals(CosmeticAction.BUY, lookRow.action)
+            val items = rows.filterIsInstance<CosmeticCatalogRow.Item>()
+            assertTrue(items.single { it.cosmetic.id == "a" }.pausedByLook)
+            assertFalse(items.single { it.cosmetic.id == "c" }.pausedByLook)
+            assertFalse(ExtraFilters(collection = ExtraCollection.OWNED).rows(current, stage, wearingLook = true)
+                .any { it is CosmeticCatalogRow.Look })
+        }
+    }
 }

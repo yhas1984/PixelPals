@@ -68,7 +68,9 @@ class RootNavigationController(
                 transaction.setMaxLifecycle(fragment, Lifecycle.State.RESUMED)
             } else {
                 transaction.hide(fragment)
-                transaction.setMaxLifecycle(fragment, Lifecycle.State.STARTED)
+                // Preserve the store's ViewModel and saved navigation, not a hidden catalogue of images.
+                transaction.setMaxLifecycle(fragment,
+                    if (candidate == PixelPalsDestination.STORE) Lifecycle.State.CREATED else Lifecycle.State.STARTED)
             }
         }
         // A notification or a restored task can deliver a navigation request after

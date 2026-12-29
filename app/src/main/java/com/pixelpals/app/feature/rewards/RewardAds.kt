@@ -89,7 +89,7 @@ internal class RewardAds(private val store: StoreFragment) {
 
     private fun canStart(source: View, kind: RewardKind): Boolean {
         if (!store.isResumed || !store.suppressBanner() || !source.isShown || !source.hasWindowFocus() ||
-            PetService.isRewardAdActive || !permitted()) return false
+            PetService.isRewardAdActive || RewardCenter.saving.value > 0 || !permitted()) return false
         val state = store.getStoreViewModel().uiState.value
         return state.activeOperation == null && !state.isInitialLoading && !state.isRefreshing &&
             kind in mutable.value.enabled && mutable.value.status?.allows(kind) == true &&

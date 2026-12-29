@@ -834,6 +834,8 @@ open class LivingHomeFragment : Fragment() {
     }
 
     private fun loadScene(pet: PetType): Unit {
+        // A stage or outfit change on return may already have scheduled this reload.
+        petSceneReleased = false
         loadJob?.cancel()
         // The portrait borrows the current frame. Drop it before loadPet can retire the atlas.
         identity?.identityFrame = null
@@ -1368,15 +1370,23 @@ open class LivingHomeFragment : Fragment() {
         scene?.resume()
         if (restoreScene) currentPet?.let(::loadScene) else refreshLook()
     }
-    override fun onStop(): Unit {
-        // Do not retain the pet atlas while Home is not visible (background/cached).
-        if (scene != null && currentPet != null) {
+    /** A quick tab switch keeps the animation alive. Never interrupt a furniture edit. */
+    internal fun releaseHiddenRoomForStore() {
+        if (isHidden && !isResumed && !isCareOpen && scene?.isEditing == false) releaseRoomArt()
+    }
+
+    private fun releaseRoomArt() {
+        if (!petSceneReleased && scene != null && currentPet != null) {
             loadJob?.cancel()
             loadJob = null
             identity?.identityFrame = null
             scene?.releasePet()
             petSceneReleased = true
         }
+    }
+
+    override fun onStop(): Unit {
+        releaseRoomArt()
         super.onStop()
     }
     override fun onPause() {

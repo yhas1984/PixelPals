@@ -7,7 +7,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -48,7 +48,7 @@ internal fun Fragment.previewInvite(postcard: Intent? = null) {
                     setTextColor(context.getColor(R.color.text_secondary))
                 })
             }
-            val dialog = AlertDialog.Builder(context)
+            val dialog = MaterialAlertDialogBuilder(context, R.style.PixelPalsStoreDialog)
                 .setTitle(R.string.invite_title)
                 .setView(ScrollView(context).apply { addView(content) })
                 .setNegativeButton(android.R.string.cancel, null)

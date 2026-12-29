@@ -27,6 +27,7 @@
     <color name="on_brand">#FFFDFE</color>
     <color name="on_golden">#2B2415</color>
     <color name="price_text">#8A5A00</color>
+    <color name="store_wallet_bg">#FFF0C3</color>
     <color name="coral_text">#B23A52</color>
     <!-- Accent Colors -->
     <color name="coral_accent">#B23A52</color>

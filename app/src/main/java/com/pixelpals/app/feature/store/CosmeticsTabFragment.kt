@@ -1,17 +1,16 @@
 package com.pixelpals.app.feature.store
 
 import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.core.visuals.TrialAppearance
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
-import android.widget.Button
-import android.widget.PopupMenu
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.isVisible
 import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.feature.home.CompanionPreview
 import androidx.appcompat.app.AlertDialog
@@ -25,6 +24,10 @@ import com.pixelpals.app.core.analytics.AnalyticsTracker
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.data.catalog.Cosmetic
 import com.pixelpals.app.databinding.FragmentStoreListBinding
+import com.pixelpals.app.feature.rewards.RewardKind
+import com.pixelpals.app.navigation.StoreSection
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class CosmeticsTabFragment : Fragment() {
@@ -37,6 +40,8 @@ class CosmeticsTabFragment : Fragment() {
     private var previewDialog: AlertDialog? = null
     private var fitting: LookFittingRoom? = null
     private var reopen: Pair<PetLook, PetStage>? = null
+    private var returnItem: String? = null
+    private var openItem: String? = null
     private var lookIcon: android.graphics.Bitmap? = null
     private var filters = ExtraFilters()
     private var resetScroll = false
@@ -49,6 +54,7 @@ class CosmeticsTabFragment : Fragment() {
         val look = PetLook.entries.find { it.product == savedInstanceState?.getString("fittingLook") }
         val age = PetStage.entries.find { it.name == savedInstanceState?.getString("fittingAge") }
         if (look != null && age != null) reopen = look to age
+        returnItem = savedInstanceState?.getString("reviewExtra")
         filters = ExtraFilters(
             ExtraType.entries.firstOrNull { it.name == savedInstanceState?.getString("type") } ?: ExtraType.ALL,
             ExtraCollection.entries.firstOrNull { it.name == savedInstanceState?.getString("collection") } ?: ExtraCollection.ALL,
@@ -57,9 +63,10 @@ class CosmeticsTabFragment : Fragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        fitting?.let {
-            outState.putString("fittingLook", it.look.product)
-            outState.putString("fittingAge", it.previewStage.name)
+        outState.putString("reviewExtra", openItem ?: returnItem)
+        (fitting?.let { it.look to it.previewStage } ?: reopen)?.let {
+            outState.putString("fittingLook", it.first.product)
+            outState.putString("fittingAge", it.second.name)
         }
         outState.putString("type", filters.type.name)
         outState.putString("collection", filters.collection.name)
@@ -82,21 +89,25 @@ class CosmeticsTabFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         storeFragment = requireParentFragment() as StoreFragment
+        parentFragmentManager.setFragmentResultListener(StoreSection.COSMETICS.name, viewLifecycleOwner) { _, result ->
+            val look = PetLook.entries.find { it.product == result.getString("look") }
+            val age = PetStage.entries.find { it.name == result.getString("age") }
+            reopen = if (look != null && age != null) look to age else null
+            returnItem = result.getString("item")
+        }
         adapter = CosmeticCatalogAdapter(::handleCosmeticAction, ::previewCosmetic, ::openLook)
         binding.storeList.layoutManager = LinearLayoutManager(requireContext())
         binding.storeList.adapter = adapter
         adapter.stateRestorationPolicy = androidx.recyclerview.widget.RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         binding.extraCategory.setOnClickListener {
-            val hasLook = PetLook.forPet(storeFragment.getStoreViewModel().uiState.value.selectedPet) != null
-            val types = ExtraType.entries.filter { hasLook || it != ExtraType.LOOK }
+            val types = filters.types(storeFragment.getStoreViewModel().uiState.value)
             choose(binding.extraCategory, types.map { it.label }, types.indexOf(filters.type).coerceAtLeast(0)) {
                 updateFilters(filters.copy(type = types[it]))
             }
         }
-        binding.extraCollection.setOnClickListener {
-            choose(binding.extraCollection, ExtraCollection.entries.map { it.label }, filters.collection.ordinal) {
-                updateFilters(filters.copy(collection = ExtraCollection.entries[it]))
-            }
+        binding.activeCategory.setOnClickListener { updateFilters(filters.copy(type = ExtraType.ALL)) }
+        binding.extraCollection.setChoices(ExtraCollection.entries.map { it.label }, filters.collection.ordinal) {
+            updateFilters(filters.copy(collection = ExtraCollection.entries[it]))
         }
         collectUiState()
     }
@@ -110,6 +121,7 @@ class CosmeticsTabFragment : Fragment() {
         portrait = null
         portraitKey = null
         binding.storeList.adapter = null
+        adapter.submitList(null)
         bindingReference = null
         super.onDestroyView()
     }
@@ -117,12 +129,13 @@ class CosmeticsTabFragment : Fragment() {
     private fun collectUiState() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                storeFragment.getStoreViewModel().uiState.collect(::render)
+                combine(storeFragment.getStoreViewModel().uiState, TrialAppearance.pet) { state, _ -> state }
+                    .collect(::render)
             }
         }
     }
 
-    private fun choose(button: Button, labels: List<Int>, selected: Int, onChoice: (Int) -> Unit) {
+    private fun choose(button: View, labels: List<Int>, selected: Int, onChoice: (Int) -> Unit) {
         val popup = PopupMenu(requireContext(), button)
         labels.forEachIndexed { index, label -> popup.menu.add(0, index, index, label) }
         popup.menu.setGroupCheckable(0, true, true)
@@ -132,7 +145,9 @@ class CosmeticsTabFragment : Fragment() {
     }
 
     private fun updateFilters(next: ExtraFilters) {
-        filters = next
+        filters = if (next.type == ExtraType.FLOAT && next.collection != ExtraCollection.OWNED)
+            next.copy(type = ExtraType.ALL) else next
+        binding.extraCollection.select(filters.collection.ordinal)
         resetScroll = true
         render(storeFragment.getStoreViewModel().uiState.value)
     }
@@ -140,17 +155,16 @@ class CosmeticsTabFragment : Fragment() {
     private fun render(state: StoreUiState) {
         val look = PetLook.forPet(state.selectedPet)
         if (fitting != null && fitting?.look != look) previewDialog?.dismiss()
-        if (look == null) {
-            if (filters.type == ExtraType.LOOK) filters = filters.copy(type = ExtraType.ALL)
+        if (!state.isInitialLoading && filters.type !in filters.types(state)) {
+            filters = filters.copy(type = ExtraType.ALL)
         }
         fitting?.render(state)
-        if (!state.isInitialLoading && storeFragment.getCurrentSection() == com.pixelpals.app.navigation.StoreSection.COSMETICS) {
-            val saved = reopen
-            reopen = null
-            if (saved != null && saved.first == look && fitting == null) openLook(saved.first, saved.second)
-        }
-        binding.extraCategory.text = getString(filters.type.label) + " ▾"
-        binding.extraCollection.text = getString(filters.collection.label) + " ▾"
+        resumeReview(state)
+        val category = getString(filters.type.label)
+        binding.extraCategory.contentDescription = getString(R.string.extra_filter_type, category)
+        binding.activeCategory.isVisible = filters.type != ExtraType.ALL
+        binding.activeCategory.text = "$category   ×"
+        binding.activeCategory.contentDescription = "$category · " + getString(R.string.extra_clear)
         val stage = PetStageRegistry.stageOf(state.selectedPet)
         val key = Triple(state.selectedPet, stage, look?.equipped() == true)
         if (!state.isInitialLoading && portraitKey != key) {
@@ -158,26 +172,23 @@ class CosmeticsTabFragment : Fragment() {
             portrait = null
             lookIcon = null
             portraitJob?.cancel()
-            val context = requireContext().applicationContext
             portraitJob = viewLifecycleOwner.lifecycleScope.launch {
-                if (look != null) {
-                    lookIcon = withContext(Dispatchers.IO) { look.portrait(context.assets, stage) }
-                    if (portraitKey == key && bindingReference != null) render(storeFragment.getStoreViewModel().uiState.value)
+                val pose = async { storeFragment.portraits.load(key.first, stage, key.third) }
+                if (look != null && !key.third) {
+                    lookIcon = storeFragment.portraits.load(key.first, stage, true)
+                    if (!pose.isCompleted && portraitKey == key && bindingReference != null) {
+                        render(storeFragment.getStoreViewModel().uiState.value)
+                    }
                 }
-                val pose = if (key.third && lookIcon != null) lookIcon else try {
-                    renderExtraPose(context, state.selectedPet, stage)
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    return@launch // The standard companion portrait remains available.
-                }
+                val bitmap = pose.await()
                 if (portraitKey == key && bindingReference != null) {
-                    portrait = pose
+                    if (key.third) lookIcon = bitmap
+                    portrait = bitmap
                     render(storeFragment.getStoreViewModel().uiState.value)
                 }
             }
         }
-        val rows = filters.rows(state, stage, portrait, lookIcon)
+        val rows = filters.rows(state, stage, portrait, lookIcon, wearingLook = key.third)
         val empty = rows.isEmpty() && !state.isInitialLoading
         binding.storeEmptyState.visibility = if (empty) View.VISIBLE else View.GONE
         binding.storeList.visibility = if (empty) View.GONE else View.VISIBLE
@@ -196,11 +207,38 @@ class CosmeticsTabFragment : Fragment() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        resumeReview(storeFragment.getStoreViewModel().uiState.value)
+    }
+
+    private fun resumeReview(state: StoreUiState) {
+        if (!isResumed || state.isInitialLoading || state.isRefreshing || state.activeOperation != null ||
+            storeFragment.getCurrentSection() != StoreSection.COSMETICS) return
+        reopen?.let { (look, stage) ->
+            reopen = null
+            if (look.pet == state.selectedPet && fitting == null) openLook(look, stage)
+        }
+        val id = returnItem ?: return
+        returnItem = null
+        val item = state.cosmetics.find { it.id == id && !it.retired } ?: return
+        // Returning or restoring a dialog must never toggle an already equipped item.
+        if (state.equippedCosmeticId == id || item.productId in state.ownedCosmeticIds) previewCosmetic(item)
+        else handleCosmeticAction(item)
+    }
+
+    private fun focusItem(id: String, button: Int) {
+        if (!isResumed) return
+        bindingReference?.storeList?.restoreStoreFocus(button) { adapter.currentList.indexOfFirst { it.stableId == id } }
+    }
+
     internal fun openLook(look: PetLook, stage: PetStage) {
         val model = storeFragment.getStoreViewModel()
         if (model.uiState.value.selectedPet != look.pet) return
         previewDialog?.dismiss()
-        val room = LookFittingRoom(requireContext(), viewLifecycleOwner.lifecycleScope, stage, look, { model.changeLook(look, it) }) {
+        val room = LookFittingRoom(requireContext(), viewLifecycleOwner.lifecycleScope, stage, look, {
+            if (!storeFragment.rewardInProgress()) model.changeLook(look, it)
+        }) {
             storeFragment.goal = look to (fitting?.previewStage ?: stage)
             previewDialog?.dismiss()
             storeFragment.openCoinsTab()
@@ -209,13 +247,19 @@ class CosmeticsTabFragment : Fragment() {
             .setView(room)
             .setNegativeButton(R.string.explorer_close, null)
             .create()
-        val panel = RewardPanel(storeFragment, compact = true)
-        room.attachRewards(panel)
         val rewardJob = viewLifecycleOwner.lifecycleScope.launch {
-            kotlinx.coroutines.flow.combine(model.uiState, storeFragment.rewardAds.offers) { state, offers ->
+            var panel: RewardPanel? = null
+            combine(model.uiState, storeFragment.rewardAds.offers) { state, offers ->
                 state to offers
             }.collect { (state, offers) ->
-                panel.render(state, offers)
+                if (panel == null && !state.isInitialLoading && !state.lookOwned &&
+                    look.price - state.balance in 1..RewardKind.INVITE.amount) {
+                    panel = RewardPanel(storeFragment, compact = true).also {
+                        room.attachRewards(it)
+                        room.render(state)
+                    }
+                }
+                panel?.render(state, offers)
             }
         }
         storeFragment.fittingVisibility(true)
@@ -227,6 +271,7 @@ class CosmeticsTabFragment : Fragment() {
             room.release()
             if (fitting === room) fitting = null
             if (previewDialog === dialog) previewDialog = null
+            focusItem(look.product, R.id.openExplorer)
         }
         dialog.show()
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(requireContext().getColor(R.color.brand_primary))
@@ -271,61 +316,74 @@ class CosmeticsTabFragment : Fragment() {
         )
         when (action) {
             CosmeticAction.EQUIPPED -> viewModel.unequipCosmetic()
-            CosmeticAction.EQUIP -> AlertDialog.Builder(requireContext())
-                .setTitle(cosmetic.displayName)
-                .setView(com.pixelpals.app.feature.home.CompanionPreview.create(this, state.selectedPet, cosmetic.effect))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.home_done) { _, _ -> viewModel.equipCosmetic(cosmetic) }.show()
-            CosmeticAction.BUY -> requestCosmeticPurchase(cosmetic, state.balance)
+            CosmeticAction.EQUIP -> showCosmeticConfirmation(cosmetic, state, buying = false)
+            CosmeticAction.BUY -> {
+                val price = cosmetic.coinPrice ?: return
+                if (state.balance < price) showInsufficientCoins(cosmetic, price, state.balance)
+                else showCosmeticConfirmation(cosmetic, state, buying = true)
+            }
         }
     }
 
-    private fun requestCosmeticPurchase(cosmetic: Cosmetic, balance: Int) {
-        val price: Int = cosmetic.coinPrice ?: return
-        if (balance < price) {
-            showInsufficientCoins(cosmetic, price, balance)
-            return
+    private fun showCosmeticConfirmation(cosmetic: Cosmetic, state: StoreUiState, buying: Boolean) {
+        previewDialog?.dismiss()
+        val price = cosmetic.coinPrice ?: 0
+        val scene = CompanionPreview.create(this, state.selectedPet, cosmetic.effect)
+        val message = buildList {
+            if (buying) add(getString(R.string.store_confirm_cosmetic_purchase,
+                cosmetic.displayName, price, state.balance - price))
+            if (cosmetic.effect !is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect &&
+                PetLook.forPet(state.selectedPet)?.equipped() == true) add(getString(R.string.look_pauses_notice))
         }
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.store_confirm_purchase_title)
-            .setView(com.pixelpals.app.feature.home.CompanionPreview.create(this, storeFragment.getStoreViewModel().uiState.value.selectedPet, cosmetic.effect))
-            .setMessage(
-                getString(
-                    R.string.store_confirm_cosmetic_purchase,
-                    cosmetic.displayName,
-                    price,
-                    balance - price,
-                ),
-            )
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.PixelPalsStoreDialog)
+            .setTitle(if (buying) getString(R.string.store_confirm_purchase_title) else cosmetic.displayName)
+            .setView(scene)
+            .setMessage(message.takeIf { it.isNotEmpty() }?.joinToString("\n\n"))
             .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.store_buy_button) { _, _ ->
-                purchaseCosmetic(cosmetic, price)
-            }
-            .show()
+            .setPositiveButton(if (buying) R.string.checkout_extra else R.string.store_equip_button) { _, _ ->
+                if (!isResumed || storeFragment.rewardInProgress()) return@setPositiveButton
+                if (buying) purchaseCosmetic(cosmetic, price, state)
+                else storeFragment.getStoreViewModel().equipCosmetic(cosmetic)
+            }.create()
+        openItem = cosmetic.id.takeIf { buying }
+        previewDialog = dialog
+        dialog.setOnDismissListener {
+            scene.releasePet()
+            closeReview(dialog, cosmetic.id)
+        }
+        dialog.show()
     }
 
     private fun showInsufficientCoins(cosmetic: Cosmetic, price: Int, balance: Int) {
-        AlertDialog.Builder(requireContext())
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.PixelPalsStoreDialog)
             .setTitle(R.string.store_insufficient_coins)
             .setMessage(getString(R.string.extra_shortfall, cosmetic.displayName, price, balance) +
                 " " + getString(R.string.store_insufficient_coins_detail))
             .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.store_open_coins) { _, _ -> storeFragment.openCoinsTab() }
-            .show()
+            .setPositiveButton(R.string.store_open_coins) { _, _ ->
+                storeFragment.openCoinsForItem(cosmetic.id, com.pixelpals.app.navigation.StoreSection.COSMETICS)
+            }
+            .create()
+        previewDialog = dialog
+        openItem = cosmetic.id
+        dialog.setOnDismissListener { closeReview(dialog, cosmetic.id) }
+        dialog.show()
     }
 
-    private fun purchaseCosmetic(cosmetic: Cosmetic, price: Int) {
-        storeFragment.getStoreViewModel().purchaseCosmetic(cosmetic) { isPurchased ->
+    private fun closeReview(dialog: AlertDialog, id: String) {
+        if (previewDialog !== dialog) return
+        previewDialog = null
+        openItem = null
+        focusItem(id, R.id.btnCosmeticAction)
+    }
+
+    private fun purchaseCosmetic(cosmetic: Cosmetic, price: Int, quote: StoreUiState) {
+        storeFragment.getStoreViewModel().purchaseCosmetic(cosmetic, quote) { isPurchased ->
             if (!isPurchased || !isAdded) return@purchaseCosmetic
             analytics.track(
                 "cosmetic_purchased",
                 mapOf("cosmetic_id" to cosmetic.id, "price" to price.toString()),
             )
-            Toast.makeText(
-                requireContext(),
-                getString(R.string.cosmetic_unlocked_toast, cosmetic.displayName),
-                Toast.LENGTH_SHORT,
-            ).show()
         }
     }
 }

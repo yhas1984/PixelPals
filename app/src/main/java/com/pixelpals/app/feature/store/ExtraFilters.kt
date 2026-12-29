@@ -8,8 +8,8 @@ import com.pixelpals.app.data.catalog.Cosmetic
 import com.pixelpals.app.data.catalog.CosmeticEffect
 
 internal enum class ExtraType(val label: Int) {
-    ALL(R.string.extra_types), LOOK(R.string.explorer_looks), TINT(R.string.store_category_tints),
-    AURA(R.string.store_category_auras), FLOAT(R.string.store_category_floats);
+    ALL(R.string.extra_types), LOOK(R.string.explorer_looks), AURA(R.string.store_category_auras),
+    TINT(R.string.store_category_tints), FLOAT(R.string.extra_legacy);
 
     companion object {
         fun of(effect: CosmeticEffect): ExtraType = when (effect) {
@@ -28,8 +28,16 @@ internal data class ExtraFilters(
     val type: ExtraType = ExtraType.ALL,
     val collection: ExtraCollection = ExtraCollection.ALL,
 ) {
+    fun types(state: StoreUiState): List<ExtraType> = ExtraType.entries.filter { option ->
+        when (option) {
+            ExtraType.LOOK -> PetLook.forPet(state.selectedPet) != null
+            ExtraType.FLOAT -> collection == ExtraCollection.OWNED && state.cosmetics.any { it.retired && accepts(it, state) }
+            else -> true
+        }
+    }
+
     fun rows(state: StoreUiState, stage: PetStage, portrait: android.graphics.Bitmap? = null,
-             lookIcon: android.graphics.Bitmap? = null): List<CosmeticCatalogRow> = buildList {
+             lookIcon: android.graphics.Bitmap? = null, wearingLook: Boolean = state.lookEquipped): List<CosmeticCatalogRow> = buildList {
         val look = PetLook.forPet(state.selectedPet)
         if (!state.isInitialLoading && look != null &&
             (type == ExtraType.ALL || type == ExtraType.LOOK) && when (collection) {
@@ -37,8 +45,8 @@ internal data class ExtraFilters(
                 ExtraCollection.OWNED -> state.lookOwned
                 ExtraCollection.AFFORDABLE -> !state.lookOwned && state.balance >= look.price
             }) {
-            add(CosmeticCatalogRow.Header("header_LOOK", ExtraType.LOOK.label))
-            add(CosmeticCatalogRow.Look(look, stage, state.lookAction, state.activeOperation == null && !state.isRefreshing, lookIcon))
+            add(CosmeticCatalogRow.Look(look, stage, state.lookAction, state.activeOperation == null && !state.isRefreshing, lookIcon,
+                balance = state.balance, temporary = wearingLook && !state.lookOwned))
         }
         val groups = state.cosmetics.groupBy { ExtraType.of(it.effect) }
         for (category in ExtraType.entries) {
@@ -52,13 +60,14 @@ internal data class ExtraFilters(
                 val available = action != CosmeticAction.BUY || extra.coinPrice != null
                 add(CosmeticCatalogRow.Item(extra, action, state.activeOperation == null && available,
                     state.selectedPet, stage, state.balance, portrait,
-                    pausedByLook = state.lookEquipped && category != ExtraType.AURA))
+                    pausedByLook = wearingLook && category != ExtraType.AURA))
             }
         }
     }
 
     private fun accepts(item: Cosmetic, state: StoreUiState): Boolean {
         val owned = item.productId in state.ownedCosmeticIds || state.equippedCosmeticId == item.id
+        if (item.retired) return collection == ExtraCollection.OWNED && owned
         return when (collection) {
             ExtraCollection.ALL -> true
             ExtraCollection.OWNED -> owned

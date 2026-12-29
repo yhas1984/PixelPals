@@ -4,6 +4,7 @@
     <string name="app_name">PixelPals</string>
     <string name="nav_home">Home</string>
     <string name="nav_pets">Pals</string>
+    <string name="nav_pets_compact">@string/nav_pets</string>
     <string name="nav_store">Store</string>
     <string name="subtitle">Your virtual pet companion ✨</string>
 
@@ -263,10 +264,22 @@
     <!-- Store V1.5: tabs -->
     <string name="store_tab_coins">Coins</string>
     <string name="store_tab_extras">Extras</string>
-    <string name="store_tab_home">Home</string>
-    <string name="store_wallet_compact_format">%1$d coins\nEarn at least %2$d coins/day with each companion</string>
+    <string name="store_tab_home">Decor</string>
+    <string name="store_balance_label">Balance</string>
+    <string name="store_balance_unknown">Balance unavailable</string>
+    <string name="store_balance_description">Balance of %1$s. Open Coins</string>
+    <string name="store_options">More store options</string>
+    <string name="store_daily_tasks">Daily tasks · Up to %1$d coins per pet</string>
+    <string name="store_economy_detail">%1$s\n\nVisits, feeding, play, grooming and rest all add to the same balance.\n\nPaid coin packs are consumable and cannot be restored.</string>
+    <string name="store_real_payment">You will pay with real money through Google Play.</string>
+    <string name="store_pack_action">%1$s · %2$s</string>
+    <string name="store_purchase_processing">Processing…</string>
+    <string name="store_pack_bonus">%1$s + %2$s bonus (%3$d%%)</string>
+    <plurals name="store_coin_quantity">
+        <item quantity="one">%1$s coin</item>
+        <item quantity="other">%1$s coins</item>
+    </plurals>
     <string name="store_economy_info">How do I earn coins?</string>
-    <string name="store_economy_info_hide">Hide details</string>
         
     <!-- Store V1.5: coin packs -->
     <string name="coins_pack_small_title">Starter Pack</string>
@@ -278,15 +291,15 @@
     <string name="coins_pack_mega_title">Giga Pack</string>
     <string name="coins_pack_mega_subtitle">2,625 coins · 2,500 + 125 bonus (5%)</string>
     <string name="coins_pack_best_value">Best value</string>
-    <string name="coins_purchase_success">+%1$d coins added!</string>
-    <string name="coins_consumable_notice">Coin packs are consumable and stay on this device. They are not restored by “Restore purchases” after clearing data or changing phones.</string>
+    <string name="coins_purchase_success">+%1$s coins added!</string>
+    <string name="coins_consumable_notice">Coins are consumable and stored on this device. They cannot be restored after clearing data or switching phones.</string>
     <string name="store_privacy_options">Privacy options</string>
     <string name="coins_wallet_format">💰 %1$d coins</string>
 
     <!-- Store V1.5: premium packs -->
                         
     <!-- Store V1.5: actions -->
-    <string name="store_buy_with_real_money">Buy</string>
+    <string name="store_buy_with_real_money">Buy for %1$s</string>
         <string name="store_restore_v15">Restore purchases</string>
                         
     <!-- V1.5 additions -->
@@ -383,7 +396,7 @@
     <string name="store_confirm_pet_purchase">Unlock %1$s for %2$d coins? Your balance will be %3$d coins.</string>
     <string name="store_confirm_cosmetic_purchase">Buy %1$s for %2$d coins? Your balance will be %3$d coins.</string>
     <string name="store_purchase_cancelled">Purchase cancelled.</string>
-    <string name="store_purchase_pending">Purchase pending. Google Play will finish it shortly.</string>
+    <string name="store_purchase_pending">Waiting for Google Play to confirm. You can check the status without paying again.</string>
     <string name="store_billing_unavailable">Google Play products are unavailable. Check the Play installation and retry.</string>
     <string name="store_purchase_verification_unavailable">Purchases are temporarily unavailable because purchase verification could not be initialized.</string>
     <string name="store_purchase_failed">The purchase could not be completed.</string>
@@ -583,9 +596,9 @@
     <string name="selection_locked_ready_format">%1$s costs %2$d coins and you have %3$d. You can unlock it right here.</string>
     <string name="selection_locked_go_store">Go to store</string>
     <string name="extra_types">All types</string>
-    <string name="extra_all">Catalogue</string>
+    <string name="extra_all">All</string>
     <string name="extra_owned">My extras</string>
-    <string name="extra_affordable">Within budget</string>
+    <string name="extra_affordable">In budget</string>
     <string name="extra_try">Try on</string>
     <string name="extra_empty">No extras match these filters.</string>
     <string name="extra_clear">Show all</string>

@@ -103,4 +103,7 @@ data class Cosmetic(
     val productId: String,
     val effect: CosmeticEffect,
     val coinPrice: Int? = null,
-)
+) {
+    /** Floating props stay resolvable for previous owners, including restored purchases. */
+    val retired: Boolean get() = effect is CosmeticEffect.FloatEffect
+}

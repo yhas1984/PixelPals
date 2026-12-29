@@ -124,6 +124,9 @@ internal object LumiAstral {
     fun care(assets: AssetManager, stage: PetStage, row: Int?): AstralCare? =
         read(assets) { it.care(stage, row) }
 
+    internal fun evolution(assets: AssetManager, stage: PetStage): Bitmap? =
+        read(assets) { it.evolution(stage) }
+
     fun evolution(assets: AssetManager): Pair<Bitmap, Bitmap>? =
         read(assets) { it.evolution(PetStage.BABY) to it.evolution(PetStage.ADULT) }
 }

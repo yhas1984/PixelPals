@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pixelpals.app.R
+import com.pixelpals.app.feature.store.coinQuantity
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,7 +40,7 @@ class EconomyCopyTest {
         assertTrue(summary, summary.contains("Diablillo"))
 
         val compact = economySummaryCompactText(spanish, 0, listOf("Diablillo" to 350))
-        assertTrue(compact, compact.contains("Ganas al menos 58 monedas/día con cada compañero"))
+        assertTrue(compact, compact.contains("Hasta 58 monedas al día con las 5 tareas de cada compañero"))
         assertTrue(compact, compact.contains("7 días"))
 
         val affordable = economySummaryText(spanish, 400, listOf("Diablillo" to 350))
@@ -61,7 +62,7 @@ class EconomyCopyTest {
         assertTrue(summary, summary.contains("Diablillo"))
 
         val compact = economySummaryCompactText(english, 0, listOf("Diablillo" to 350))
-        assertTrue(compact, compact.contains("Earn at least 58 coins/day with each companion"))
+        assertTrue(compact, compact.contains("Earn up to 58 coins a day from the 5 tasks for each companion"))
         assertTrue(compact, compact.contains("7 days"))
 
         val affordable = economySummaryCompactText(english, 400, listOf("Diablillo" to 350))
@@ -74,16 +75,17 @@ class EconomyCopyTest {
     }
 
     @Test
-    fun storeWalletCompactKeepsItsTwoArgumentsAndSaysEachCompanion() {
-        val english = contextFor("en").getString(R.string.store_wallet_compact_format, 120, 58)
-        assertTrue(english, english.contains("120"))
-        assertTrue(english, english.contains("58"))
-        assertTrue(english, english.contains("with each companion"))
-
-        val spanish = contextFor("es").getString(R.string.store_wallet_compact_format, 120, 58)
-        assertTrue(spanish, spanish.contains("120"))
-        assertTrue(spanish, spanish.contains("58"))
-        assertTrue(spanish, spanish.contains("con cada compañero"))
+    fun walletDistinguishesTheAvailableBalanceFromDailyTaskEarnings() {
+        val english = contextFor("en")
+        val spanish = contextFor("es")
+        assertEquals("1 coin", english.coinQuantity(1))
+        assertEquals("1 moneda", spanish.coinQuantity(1))
+        assertEquals("2,625 coins", english.coinQuantity(2625))
+        assertEquals("123.456 monedas", spanish.coinQuantity(123456))
+        assertEquals("Saldo de 194 monedas. Abrir Monedas",
+            spanish.getString(R.string.store_balance_description, spanish.coinQuantity(194)))
+        assertTrue(spanish.getString(R.string.store_daily_tasks, 58).contains("Hasta 58"))
+        assertTrue(english.getString(R.string.store_daily_tasks, 58).contains("Up to 58"))
     }
 
     private fun contextFor(language: String): Context {

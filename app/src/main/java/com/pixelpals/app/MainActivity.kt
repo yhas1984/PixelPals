@@ -171,6 +171,12 @@ class MainActivity : AppCompatActivity(), RootNavigator {
     }
 
     private fun configureBottomNavigation() {
+        if (resources.configuration.screenWidthDp < 360) {
+            bottomNavigation.menu.findItem(R.id.nav_pets).apply {
+                contentDescription = getString(R.string.nav_pets)
+                setTitle(R.string.nav_pets_compact)
+            }
+        }
         bottomNavigation.setOnItemSelectedListener { item ->
             val destination: PixelPalsDestination = PixelPalsDestination.entries
                 .firstOrNull { it.menuId == item.itemId }

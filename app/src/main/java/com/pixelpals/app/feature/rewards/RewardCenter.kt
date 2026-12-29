@@ -12,6 +12,7 @@ import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.database.RewardRecord
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -24,6 +25,8 @@ internal object RewardCenter {
     private var waitingForArt = false
     private var expiry: Job? = null
     val revision = MutableStateFlow(0L)
+    private val deliveries = MutableStateFlow(0)
+    val saving = deliveries.asStateFlow()
 
     fun start(context: Context) {
         app = context.applicationContext
@@ -76,7 +79,12 @@ internal object RewardCenter {
     }
 
     suspend fun deliver(token: String, kind: RewardKind): Unit = withContext(Dispatchers.Main.immediate) {
-        deliverOnMain(token, kind)
+        deliveries.value++
+        try {
+            deliverOnMain(token, kind)
+        } finally {
+            deliveries.value--
+        }
     }
 
     private suspend fun deliverOnMain(token: String, kind: RewardKind) {
