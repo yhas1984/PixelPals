@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PixelPals · Calculadora de recompensas</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.53 ui-rounded,system-ui,sans-serif;color:#243f31;background:#faf7ef;font-variant-numeric:tabular-nums}
+body,h1,h2,h3,p{margin:0}main{max-width:1100px;margin:auto;padding:40px 24px}header{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+a{color:#315942;font-size:14px}small,.hint,p{color:#536357}header b{font-size:20px;letter-spacing:-.6px}
+h1{font-size:clamp(34px,4.7vw,52px);line-height:1.04;letter-spacing:-1.6px;margin:26px 0 12px}
+h2{font-size:21px;line-height:1.3;letter-spacing:-.5px}h3{font-size:16px}.lead{max-width:75ch}button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}button{border:1px solid #becfbe;border-radius:20px;font-weight:650;font-size:14px;background:#fff;padding:11px 17px}
+button[aria-pressed=true]{color:white;background:#365d4b;border-color:#365d4b}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:23px 0 18px}
+.cols{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+.box{background:#fff;border:1px solid #dae1d4;border-radius:23px;padding:22px;min-width:0}
+.green{color:#fffdf6;background:#274a39;border-color:#274a39}
+.green p,.green .hint{color:#e1ece0}
+.result{font-size:clamp(34px,4vw,47px);display:block;letter-spacing:-1.25px;line-height:1.22;margin:9px 0;font-weight:760;overflow-wrap:anywhere}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px 15px;margin-top:16px}
+label{font-size:14px;font-weight:620;display:flex;justify-content:space-between;flex-direction:column;min-width:0;gap:4px}
+input,select{display:block;width:100%;background:#fafbf7;border:1px solid #c7d2c3;padding:10px 12px;border-radius:11px;font-size:16px;min-height:46px;color:#294735}
+div.line{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:11px 0;font-size:15px;border-bottom:1px solid #ffffff36}
+.line b{text-align:right;overflow-wrap:anywhere}.hint{font-size:13px;margin-top:13px}.focus{color:#ffe49e}
+.strip{background:#e8f0e2;border-radius:15px;padding:14px;margin-top:16px;overflow-wrap:anywhere}.strip p{color:#294735;font-size:15px}
+.mini{margin:19px 0}.box+.mini{margin-top:19px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:10px 7px;border-bottom:1px solid #e6e9e1}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:#566757}td:last-child{font-weight:700;color:#335f48}
+.track{margin:10px 0 5px;background:#e6ede1;border-radius:10px;height:12px;overflow:hidden}
+.track i{display:block;height:100%;background:#427255;border-radius:10px}
+.track i.warn{background:#ad472d}
+details{margin-top:18px;border-top:1px solid #d5decd;padding:14px 0}
+summary{cursor:pointer;font-weight:700}details p{font-size:14px;padding-top:10px}
+:focus-visible{outline:3px solid #bd4966;outline-offset:3px}
+@media(max-width:790px){.cols{grid-template-columns:1fr}main{padding:24px 12px}.box{padding:18px}.fields{column-gap:11px}th,td{font-size:12px;padding:9px 3px}}
+@media(max-width:370px){.fields{grid-template-columns:1fr}.box{padding:14px}th,td{font-size:11px}}
+</style></head>
+<body><main>
+<header><b>PixelPals</b><a href="recompensas.html">Probar el flujo de recompensas →</a></header>
+<h1>¿Cuánto aporta la publicidad?</h1>
+<p class="lead">Simulación de 30 días. Los datos iniciales son ejemplos editables. Sustitúyelos por tus cifras de AdMob y Google Play. Esta página funciona sin conexión y no guarda datos.</p>
+<nav aria-label="Ejemplos"><button data-preset="0">Prudente</button><button data-preset="1">Intermedio</button><button data-preset="2">Favorable</button><button id="reset">Restablecer todo</button></nav>
+<div class="cols">
+<section class="box">
+<h2>Audiencia y anuncios</h2>
+<p class="hint">El interés se calcula sobre los usuarios aptos del día, antes de comprobar si hay anuncio disponible. Incluye a quienes llegan a la oferta y elegirían verla si hubiera inventario. Una persona puede optar por ambas. Usa 0 % en experiencias para calcular el piloto de monedas.</p>
+<div class="fields">
+<label>Usuarios activos al día<input id="dau" type="number" step="any" value="1000" min="0" max="1000000000"></label>
+<label>Objetivo adicional en €/mes<input id="goal" type="number" min="0" value="100" step="any"></label>
+<label>Aptos para la oferta (%)<input id="eligible" type="number" min="0" max="100" step="any"></label>
+<label>eCPM combinado en €<input id="ecpm" type="number" min="0" step="any"></label>
+<label>Interés por monedas (%)<input id="coins" type="number" min="0" max="100" step="any"></label>
+<label>Interés por experiencia (%)<input id="pass" type="number" min="0" max="100" step="any"></label>
+<label>Interés que llega a impresión (%)<input id="show" type="number" min="0" max="100" step="any"></label>
+<label>Impresiones que dan premio (%)<input id="finish" type="number" min="0" max="100" step="any" value="85"></label>
+<label>Ventas netas perdidas en €/mes<input id="loss" type="number" min="0" step="any" value="0"></label>
+<label>Otros costes y pérdidas en €/mes<input id="costs" type="number" min="0" step="any" value="0"></label>
+</div>
+<p class="hint">Incluye la caída de ingresos por banners o apertura en otros costes. Los valores cero sirven para aislar el ingreso publicitario. Los escenarios cambian solo los supuestos de audiencia apta, demanda, impresiones y eCPM.</p>
+</section>
+<section class="box green" aria-live="polite">
+<h2>Aporte mensual estimado</h2>
+<output class="result" id="net"></output><p>Tras las pérdidas y costes introducidos. Antes de impuestos y ajustes finales.</p>
+<div class="line"><span>Impresiones</span><b id="imps"></b></div>
+<div class="line"><span>Ingresos por anuncios</span><b id="gross"></b></div>
+<div class="line"><span>De ellos, por monedas</span><b id="byCoins"></b></div>
+<div class="line"><span>De ellos, por experiencias</span><b id="byPass"></b></div>
+<div class="line"><span>Monedas por publicidad</span><b id="issued"></b></div>
+<div class="line"><span>Usuarios diarios necesarios</span><b id="need" class="focus"></b></div>
+<div class="line"><span>eCPM necesario con tu audiencia</span><b id="needCPM" class="focus"></b></div>
+<div class="strip"><p id="verdict"></p></div>
+<p class="hint">Se mantienen constantes las pérdidas mensuales en euros al calcular los usuarios necesarios. Revisa esa cifra si varía la audiencia. Solo la confirmación de premio afecta a las monedas emitidas.</p>
+</section>
+</div>
+<div class="cols mini">
+<section class="box">
+<h2>Ritmo de desbloqueo</h2>
+<p class="hint">Ajusta el valor de un anuncio. Las experiencias temporales aportan cero monedas.</p>
+<div class="fields">
+<label>Monedas por premio<input type="number" id="amount" min="1" max="100" step="1" value="6"></label>
+<label>Premios de monedas al día<select id="times"><option>1</option><option>2</option><option>3</option></select></label>
+<label>Mascotas cuidadas al día<input type="number" id="cared" min="0" max="12" value="1"></label>
+<label>Tesoros al día<input type="number" id="treasures" min="0" max="100" value="0"></label>
+</div>
+<label class="mini">Invitación a un amigo<select id="friend"><option value="10">Primer uso · +10 monedas una vez</option><option value="0">Sin bono nuevo · +0 monedas</option></select></label>
+<div class="strip" aria-live="polite"><strong id="monthly"></strong><p id="breakdown"></p><div class="track"><i id="progress"></i></div><p id="warning"></p></div>
+<p class="hint">Comparamos publicidad e invitación con el look más económico. Compartir no genera impresiones ni ingresos directos. El cálculo superior mantiene una oportunidad diaria por tipo y excluye las invitaciones.</p>
+</section>
+<section class="box">
+<h2>Días desde un saldo de cero</h2>
+<p class="hint" id="rates"></p>
+<table><thead><tr><th>Meta</th><th>Solo<br>juego</th><th>Solo<br>anuncios</th><th>Todo</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="hint">«Todo» suma juego, anuncios y el bono elegido una sola vez el primer día. Las demás columnas excluyen la invitación. Se completan las cinco tareas de cada mascota indicada y cada tesoro añade 10. Se excluyen hitos, medicina, compras y cambios de ritmo. Cada fila es independiente.</p>
+</section>
+</div>
+<details><summary>Cómo se calculan los resultados</summary>
+<p>Impresiones = activos diarios × 30 × proporción apta × (elección de monedas + elección de experiencia) × proporción que genera una impresión. No se cuentan repeticiones tras un abandono. Cada tasa de interés debe incorporar la visita a la tienda, la pausa y las restricciones del pase. El factor posterior engloba el inventario y los fallos al presentar el anuncio. Si utilizas impresiones reales por usuario apto, evita descontar dos veces los fallos de carga.</p>
+<p>Ingresos publicitarios = impresiones × eCPM / 1.000. Usa el <a href="https://support.google.com/admob/answer/15337570?hl=es">eCPM de los anuncios con recompensa</a> ponderado por impresiones en el mismo periodo y moneda. Aporte adicional = ingresos publicitarios − ventas netas desplazadas − otros costes y pérdidas.</p>
+<p>Monedas emitidas = impresiones del anuncio de monedas × proporción que recibe el premio × monedas por premio. Un cierre que no genera recompensa puede contar como impresión. Las personas necesarias se redondean hacia arriba. Las proyecciones usan cifras sin redondear.</p>
+<p>Si la meta exige más de dos impresiones diarias por persona apta, revisa el alcance o la meta. Con el diseño propuesto se modelan hasta dos elecciones diarias por persona. Aumentar las monedas no cambia el eCPM por sí solo.</p>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const presets=[[65,12,4,40,2],[80,25,10,55,5],[90,35,20,85,10]];
+const keys=['eligible','coins','pass','show','ecpm'];
+const fmt=(n,d=0)=>n.toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d,useGrouping:'always'});
+const eur=n=>fmt(n,2)+' €';
+const write=(k,t)=>$(k).textContent=t;
+const n=k=>{const el=$(k);let v=Math.min(el.max?Number(el.max):1e10,Math.max(Number(el.min||0),Number(el.value)||0));return el.step==='any'?v:Math.floor(v)};
+const pct=k=>n(k)/100;
+function calc(){
+ const users=n('dau'),base=users*30*pct('eligible')*pct('show'),ci=base*pct('coins'),pi=base*pct('pass'),imps=ci+pi;
+ const rate=n('ecpm')/1000, gross=imps*rate, loss=n('costs')+n('loss'),target=n('goal')+loss;
+ const each=30*pct('eligible')*pct('show')*(pct('coins')+pct('pass'))*rate;
+ const net=gross-loss;
+ write('net',eur(net));write('imps',fmt(imps));write('gross',eur(gross));write('byCoins',eur(ci*rate));write('byPass',eur(pi*rate));
+ write('issued',fmt(ci*pct('finish')*n('amount'),ci*pct('finish')===0?0:1));
+ write('need',target===0?'0':each>0?fmt(Math.ceil(target/each-1e-10)):'Sin ingresos');
+ write('needCPM',target===0?eur(0):imps>0?eur(1000*target/imps):'Sin impresiones');
+ const ceiling=users*30*pct('eligible')*2*rate;
+ const text=net>=n('goal')?'Objetivo alcanzado. Margen de '+eur(net-n('goal'))+'.':'Faltan '+eur(n('goal')-net)+' para el objetivo.';
+ write('verdict',text+(target>ceiling?' Incluso con dos impresiones diarias por usuario apto, el alcance actual no basta.':''));
+ const free=58*n('cared')+10*n('treasures'),ads=n('amount')*n('times'),bonus=n('friend'),month=30*ads+bonus;
+ write('monthly',fmt(month)+' monedas en 30 días sin cuidados');
+ write('breakdown',fmt(30*ads)+' por anuncios + '+bonus+' por invitación. En 31 días serían '+fmt(31*ads+bonus)+'.');
+ $('progress').style.width=Math.min(100,month/2)+'%';$('progress').classList.toggle('warn',month>=200);
+ write('warning',month>=200?'Ya cubre el precio de un look de 200 monedas. Revisa el límite.':'Queda por debajo del look más económico por '+(200-month)+' monedas.');
+ write('rates',free+' monedas diarias de juego + '+ads+' por publicidad. '+(bonus?'El primer día se suman '+bonus+' por invitar a un amigo.':'Sin bono de invitación.'));
+ const days=(v,r)=>r?fmt(Math.ceil(v/r)):'—';
+ $('rows').innerHTML=[[100,'100 monedas'],[200,'Look de 200'],[250,'Look de 250'],[350,'Diablillo · 350'],[600,'Lumi · 600'],[2900,'12 looks · 2900'],[6200,'Mascotas y looks · 6200'],[9110,'Catálogo · 9110']].map(([v,title])=>'<tr><td>'+title+'</td><td>'+days(v,free)+'</td><td>'+days(v,ads)+'</td><td>'+days(v-bonus,free+ads)+'</td></tr>').join('');
+}
+function preset(i){keys.forEach((k,j)=>$(k).value=presets[i][j]);document.querySelectorAll('[data-preset]').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));calc()}
+document.querySelectorAll('[data-preset]').forEach((b,j)=>b.onclick=()=>preset(j));
+document.querySelectorAll('input,select').forEach(el=>{
+ el.oninput=()=>{if(keys.includes(el.id))document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',false));calc()};
+ el.onchange=()=>{el.value=n(el.id);calc()};
+});
+$('reset').onclick=()=>{document.querySelectorAll('input').forEach(el=>el.value=el.defaultValue);$('times').selectedIndex=0;$('friend').selectedIndex=0;preset(1)};
+preset(1);
+</script>
+</body></html>

@@ -46,7 +46,7 @@ internal object BloopIllusionist : LookWardrobe {
     }
 
     override fun selected(pet: PetType?): Boolean = pet == PetType.BLOOP && available != false &&
-        (previewing || equipped())
+        (previewing || equipped() || TrialAppearance.wears(pet))
 
     fun folder(stage: PetStage): String = ROOT + stage.id
     fun owns(path: String?): Boolean = path?.startsWith(ROOT) == true

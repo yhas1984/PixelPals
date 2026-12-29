@@ -6,6 +6,11 @@ import org.junit.Test
 
 class MonetizationCatalogTest {
 
+    @Test
+    fun onlyGigaIncludesTheAdvertisedFivePercentBonus() {
+        assertEquals(listOf(100, 350, 1_000, 2_500 * 105 / 100), CoinProduct.CATALOG.map { it.coinAmount })
+    }
+
     // Precios de Play Console (EUR) verificados el 2026-12-14.
     private val priceEurByProductId = mapOf(
         "coins_small" to 1.19,

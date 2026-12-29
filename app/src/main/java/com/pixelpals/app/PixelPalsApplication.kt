@@ -45,6 +45,7 @@ class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbac
         // the old implicit fallbacks without auto-enabling overlay or reminders on new installs.
         SelectedPetStore.migrateLegacyEnabledIfNeeded(this)
         PetCareReminderPreferences(this).migrateLegacyIfNeeded(this, PetCareNotificationManager.canNotify(this))
+        com.pixelpals.app.feature.rewards.RewardCenter.start(this)
         registerActivityLifecycleCallbacks(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
         appOpenAdController.preloadIfPossible()
@@ -53,6 +54,7 @@ class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbac
     override fun onStart(owner: LifecycleOwner) {
         // Our own UI is in front: the overlay pet must not cover it
         // (QA 2.6.0), even without usage-access permission.
+        com.pixelpals.app.feature.rewards.RewardCenter.resume()
         PetService.setOwnAppForeground(this, true)
         appOpenAdController.onAppForegrounded()
     }

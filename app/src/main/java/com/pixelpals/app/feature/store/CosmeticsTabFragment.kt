@@ -36,6 +36,7 @@ class CosmeticsTabFragment : Fragment() {
     private lateinit var adapter: CosmeticCatalogAdapter
     private var previewDialog: AlertDialog? = null
     private var fitting: LookFittingRoom? = null
+    private var reopen: Pair<PetLook, PetStage>? = null
     private var lookIcon: android.graphics.Bitmap? = null
     private var filters = ExtraFilters()
     private var resetScroll = false
@@ -45,6 +46,9 @@ class CosmeticsTabFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val look = PetLook.entries.find { it.product == savedInstanceState?.getString("fittingLook") }
+        val age = PetStage.entries.find { it.name == savedInstanceState?.getString("fittingAge") }
+        if (look != null && age != null) reopen = look to age
         filters = ExtraFilters(
             ExtraType.entries.firstOrNull { it.name == savedInstanceState?.getString("type") } ?: ExtraType.ALL,
             ExtraCollection.entries.firstOrNull { it.name == savedInstanceState?.getString("collection") } ?: ExtraCollection.ALL,
@@ -53,6 +57,10 @@ class CosmeticsTabFragment : Fragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        fitting?.let {
+            outState.putString("fittingLook", it.look.product)
+            outState.putString("fittingAge", it.previewStage.name)
+        }
         outState.putString("type", filters.type.name)
         outState.putString("collection", filters.collection.name)
     }
@@ -136,6 +144,11 @@ class CosmeticsTabFragment : Fragment() {
             if (filters.type == ExtraType.LOOK) filters = filters.copy(type = ExtraType.ALL)
         }
         fitting?.render(state)
+        if (!state.isInitialLoading && storeFragment.getCurrentSection() == com.pixelpals.app.navigation.StoreSection.COSMETICS) {
+            val saved = reopen
+            reopen = null
+            if (saved != null && saved.first == look && fitting == null) openLook(saved.first, saved.second)
+        }
         binding.extraCategory.text = getString(filters.type.label) + " ▾"
         binding.extraCollection.text = getString(filters.collection.label) + " ▾"
         val stage = PetStageRegistry.stageOf(state.selectedPet)
@@ -183,11 +196,12 @@ class CosmeticsTabFragment : Fragment() {
         }
     }
 
-    private fun openLook(look: PetLook, stage: PetStage) {
+    internal fun openLook(look: PetLook, stage: PetStage) {
         val model = storeFragment.getStoreViewModel()
         if (model.uiState.value.selectedPet != look.pet) return
         previewDialog?.dismiss()
         val room = LookFittingRoom(requireContext(), viewLifecycleOwner.lifecycleScope, stage, look, { model.changeLook(look, it) }) {
+            storeFragment.goal = look to (fitting?.previewStage ?: stage)
             previewDialog?.dismiss()
             storeFragment.openCoinsTab()
         }
@@ -195,9 +209,21 @@ class CosmeticsTabFragment : Fragment() {
             .setView(room)
             .setNegativeButton(R.string.explorer_close, null)
             .create()
+        val panel = RewardPanel(storeFragment, compact = true)
+        room.attachRewards(panel)
+        val rewardJob = viewLifecycleOwner.lifecycleScope.launch {
+            kotlinx.coroutines.flow.combine(model.uiState, storeFragment.rewardAds.offers) { state, offers ->
+                state to offers
+            }.collect { (state, offers) ->
+                panel.render(state, offers)
+            }
+        }
+        storeFragment.fittingVisibility(true)
         fitting = room
         previewDialog = dialog
         dialog.setOnDismissListener {
+            rewardJob.cancel()
+            if (fitting === room) storeFragment.fittingVisibility(false)
             room.release()
             if (fitting === room) fitting = null
             if (previewDialog === dialog) previewDialog = null

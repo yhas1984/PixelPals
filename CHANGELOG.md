@@ -2,6 +2,21 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.30] — 2026-12-29
+
+Recompensas voluntarias, pases temporales e invitaciones.
+
+### Added
+- **Recompensas en Tienda → Monedas:** 6 monedas por un anuncio voluntario (una vez al día local), un pase de look de 30 minutos o una aurora de 60 minutos (una experiencia al día entre ambas opciones), con una pausa de 10 minutos entre premios y 7 días completos antes de repetir el pase de un mismo look. Las ofertas no aparecen si no hay inventario o publicidad configurada y nunca modifican necesidades, ánimo ni cuidados.
+- **Invita a un amigo:** 10 monedas una sola vez por instalación al elegir una aplicación de destino para compartir PixelPals, independiente de los anuncios y disponible también al compartir una postal desde Inicio. No se guarda la aplicación elegida ni se leen contactos.
+- **Pases temporales y aurora:** `TrialAppearance` y `RewardPolicy` permiten probar temporalmente looks y un ambiente especial; una compra durante el pase tiene prioridad, al caducar se restaura la selección anterior y el probador sigue siendo gratuito.
+- **Persistencia Room 12:** nueva tabla `reward_record` para intentos, confirmaciones, cupos y recuperación de premios confirmados; los registros de intentos quedan fuera de la exportación de progreso.
+- **Pack Giga:** acredita 2.625 monedas (2.500 + bono del 5 %), manteniendo SKU y precio de Play.
+- **Privacidad y documentación:** política de privacidad actualizada para recompensas e invitaciones; plan, calculadora y notas de implementación en `docs/monetizacion/`.
+
+### Verificación
+- 790 tests JVM debug y 779 release, sin fallos; `lintDebug`, `lintRelease`, `assembleDebug` y `assembleDebugAndroidTest` correctos. Las pruebas instrumentadas nuevas viven en `feature.rewards` y las de interfaz/dibujo requieren la copia de QA `.backupqarewards`. Release 2.7.30/65 verificada. Las ofertas con anuncio en release requieren configurar `PIXELPALS_ADMOB_REWARDS_ENABLED=true` y las unidades de recompensa de AdMob; la activación en Play/AdMob y la revisión de declaraciones de publicidad y privacidad quedan pendientes.
+
 ## [2.7.29] — 2026-12-27
 
 Muebles exclusivos animados, gestos táctiles y pulido de bienvenida y cuidados.

@@ -36,7 +36,7 @@ class AppDatabaseMigrationTest {
                 COMPANION_MIGRATION_8_9,
                 COMPANION_MIGRATION_9_10,
                 COMPANION_MIGRATION_10_11,
-                COMPANION_MIGRATION_10_11,
+                REWARD_MIGRATION_11_12,
             )
             .build()
 
@@ -76,7 +76,7 @@ class AppDatabaseMigrationTest {
                 COMPANION_MIGRATION_8_9,
                 COMPANION_MIGRATION_9_10,
                 COMPANION_MIGRATION_10_11,
-                COMPANION_MIGRATION_10_11,
+                REWARD_MIGRATION_11_12,
             )
             .build()
 

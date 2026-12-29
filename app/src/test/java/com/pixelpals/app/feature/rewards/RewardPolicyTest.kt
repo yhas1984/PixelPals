@@ -1,0 +1,41 @@
+package com.pixelpals.app.feature.rewards
+
+import com.pixelpals.app.database.RewardRecord
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.ZoneOffset
+
+class RewardPolicyTest {
+    private val now = RewardClock(4 * 86_400_000L, 3 * MINUTE, 6)
+    private val record = RewardRecord("id", "coins:6", 6, "COINS", null, 6,
+        wall = now.wall + 9 * MINUTE, elapsed = MINUTE, boot = 6)
+    private val open = RewardStatus(false, false, false, 0, 0, 0, null, false, true)
+
+    @Test fun daysNeverMoveBackAndWaitUsesElapsedTime() {
+        assertEquals(6L, now.day(record, ZoneOffset.UTC))
+        assertEquals(8 * MINUTE, now.remaining(record, AD_PAUSE))
+        assertEquals(AD_PAUSE, now.copy(boot = 7).remaining(record, AD_PAUSE))
+        assertEquals(0L, now.copy(boot = 7, wall = record.wall + AD_PAUSE).remaining(record, AD_PAUSE))
+    }
+
+    @Test fun anInvitationIsIndependentFromDailyAds() {
+        val spent = open.copy(busy = true, pause = AD_PAUSE, experienceTaken = true, coinsTaken = true)
+        assertTrue(spent.allows(RewardKind.INVITE))
+        assertFalse(open.copy(invited = true).allows(RewardKind.INVITE))
+        assertTrue(open.copy(invited = true).allows(RewardKind.COINS))
+        assertEquals(RewardKind.INVITE.slot(0), RewardKind.INVITE.slot(8))
+    }
+
+    @Test fun experiencesShareOneSlotButNotCoins() {
+        assertEquals(RewardKind.LOOK.slot(3), RewardKind.AURORA.slot(3))
+        assertNotEquals(RewardKind.LOOK.slot(3), RewardKind.COINS.slot(3))
+        assertFalse(open.copy(remaining = 1).allows(RewardKind.AURORA))
+        assertFalse(open.copy(experienceTaken = true).allows(RewardKind.LOOK))
+        assertTrue(open.copy(remaining = 1, experienceTaken = true).allows(RewardKind.COINS))
+        assertTrue(open.copy(coinsTaken = true).allows(RewardKind.LOOK))
+        assertFalse(open.copy(pause = 1).allows(RewardKind.COINS))
+        assertFalse(open.copy(repeatWait = 1).allows(RewardKind.LOOK))
+        assertTrue(open.copy(repeatWait = 1).allows(RewardKind.AURORA))
+        assertFalse(open.copy(canTryLook = false).allows(RewardKind.LOOK))
+    }
+}

@@ -176,7 +176,15 @@ class PixelPalsRepository(
         if (isCosmeticOwned(look.product)) return CoinSpendResult.AlreadyOwned
         if (!prepareLook(look)) return CoinSpendResult.Failure("artwork")
         ensureWalletMigrated()
-        return purchaseProduct(look.product, "look", look.price)
+        val duringPass = com.pixelpals.app.core.visuals.TrialAppearance.wears(pet)
+        val result = purchaseProduct(look.product, "look", look.price)
+        if (duringPass && result == CoinSpendResult.Purchased) {
+            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+                look.saveSelection(appContext, true)
+                com.pixelpals.app.feature.rewards.RewardCenter.resume()
+            }
+        }
+        return result
     }
 
     private suspend fun prepareLook(look: PetLook): Boolean = withContext(Dispatchers.IO) {
@@ -745,8 +753,10 @@ class PixelPalsRepository(
      */
     suspend fun grantCoins(petType: PetType?, amount: Int) {
         ensureWalletMigrated()
-        val bond = ensureBondEntity(walletId)
-        db.petBondDao().upsert(bond.copy(softCurrency = bond.softCurrency + amount))
+        db.withTransaction {
+            val bond = ensureBondEntity(walletId)
+            db.petBondDao().upsert(bond.copy(softCurrency = Math.addExact(bond.softCurrency, amount)))
+        }
     }
 
     /**
@@ -763,7 +773,7 @@ class PixelPalsRepository(
     /** Lee el balance del MONEDERO GLOBAL. */
     suspend fun getCoinBalance(petType: PetType?): Int {
         ensureWalletMigrated()
-        return ensureBondEntity(walletId).softCurrency
+        return db.withTransaction { ensureBondEntity(walletId).softCurrency }
     }
 
     /**

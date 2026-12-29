@@ -53,7 +53,7 @@ internal object GingerCoquette {
         selected.value = context.getSharedPreferences(PREFS, 0).getBoolean(KEY, false)
     }
 
-    fun equipped(pet: PetType?): Boolean = pet == PetType.GINGER && selected.value && !unavailable
+    fun equipped(pet: PetType?): Boolean = pet == PetType.GINGER && (selected.value || TrialAppearance.wears(pet)) && !unavailable
 
     @Synchronized
     fun saveSelection(context: Context, enabled: Boolean) {

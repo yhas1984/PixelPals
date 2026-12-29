@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.feature.rewards.previewInvite
 import com.pixelpals.app.core.visuals.PetLook
 import android.content.Intent
 import android.app.Activity
@@ -520,6 +521,11 @@ open class LivingHomeFragment : Fragment() {
                         renderGrowth()
                     }
                 } }
+                launch {
+                    com.pixelpals.app.core.visuals.TrialAppearance.pet.collect {
+                        if (!isCareOpen) syncStageIfNeeded()
+                    }
+                }
                 PetLook.entries.forEach { look ->
                     val selection = look.selection ?: return@forEach
                     launch { selection.collect { if (currentPet == look.pet) refreshLook() } }
@@ -1067,7 +1073,7 @@ open class LivingHomeFragment : Fragment() {
         }
         if (returning) (activity as? com.pixelpals.app.MainActivity)?.scheduleReview()
         renderDebugStage()
-        if (returning) refreshLook()
+        if (returning) { syncStageIfNeeded(); refreshLook() }
         UiMotion.finish(panel)
         panel?.pausePresentation()
         panel?.visibility = View.GONE
@@ -1306,13 +1312,25 @@ open class LivingHomeFragment : Fragment() {
         notifyUser(R.string.home_desktop_error)
     }
 
-    private fun sharePostcard(): Unit {
+    private fun sharePostcard() {
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.home_share)
+            .setItems(arrayOf(getString(R.string.invite_only_card), getString(R.string.invite_with_card))) { _, index ->
+                sendPostcard(index == 1)
+            }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun sendPostcard(invite: Boolean) {
         val view: HomeSceneView = scene ?: return
         if (postcardJob?.isActive == true) return
         postcardButton?.isEnabled = false
         postcardJob = viewLifecycleOwner.lifecycleScope.launch {
             try {
-                PostcardExporter.share(requireContext(), view,
+                if (invite) {
+                    val card = PostcardExporter.prepare(requireContext(), view,
+                        getString(R.string.home_postcard, getString(model.pet.value.displayNameResId)))
+                    if (isResumed) previewInvite(card)
+                } else PostcardExporter.share(requireContext(), view,
                     getString(R.string.home_postcard, lastWorld.home?.nickname?.ifBlank { null } ?: getString(model.pet.value.displayNameResId)))
             } catch (exception: CancellationException) { throw exception
             } catch (_: Exception) { model.error.value = true

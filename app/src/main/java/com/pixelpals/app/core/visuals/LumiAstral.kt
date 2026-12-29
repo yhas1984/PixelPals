@@ -61,7 +61,7 @@ internal object LumiAstral {
     private var reader: AstralReader? = null
     private val cache = mutableMapOf<PetStage, WeakReference<AstralArt>>()
 
-    fun equipped(pet: PetType?): Boolean = pet == PetType.LUMI && selected.value && !unavailable
+    fun equipped(pet: PetType?): Boolean = pet == PetType.LUMI && (selected.value || TrialAppearance.wears(pet)) && !unavailable
 
     fun restore(context: Context) {
         selected.value = context.getSharedPreferences(PREFS, 0).getBoolean(KEY, false)

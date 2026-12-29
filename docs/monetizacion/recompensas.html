@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelPals · Recompensas</title>
+<style>
+*{box-sizing:border-box} :root{font:16px/1.45 ui-rounded,"Nunito",system-ui,sans-serif;color:#273e32;background:#f8f6ee;--green:#365d4b;--line:#d6dfd1;--muted:#54675b}
+body{margin:0;background:radial-gradient(ellipse at 85% 30%,#e0e9db 0%,transparent 55%);min-height:100vh}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button{font-weight:680;min-height:48px;line-height:1.3;padding:10px 12px;border-radius:16px}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #aa4259;outline-offset:3px}
+button:enabled:hover{filter:brightness(.95);text-decoration:underline;text-underline-offset:3px}
+button:disabled{cursor:default}
+h1,h2,h3,p{margin:0} p{color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,394px);max-width:1020px;margin:auto;padding:36px 36px 44px;gap:clamp(34px,8vw,112px);align-items:center;justify-content:center;min-height:100vh}
+.brand{font-weight:820;display:flex;align-items:center;gap:10px;color:var(--green);font-size:21px;letter-spacing:-.7px}
+.brand svg{height:36px;width:36px;padding:7px;background:var(--green);border-radius:13px;color:#fcf1d8}
+.tag{font-size:11px;font-weight:780;letter-spacing:1.5px;text-transform:uppercase;display:block;color:#54675b}
+.brand .tag{border-left:1px solid #c9d2c3;padding-left:13px;margin-left:4px}
+h1{font-size:clamp(40px,4.6vw,57px);font-weight:780;line-height:1.07;letter-spacing:-2.3px;margin:26px 0 16px}
+.lead{font-size:17px;max-width:39ch;line-height:1.55}
+.controls{margin:28px 0 12px;border-top:1px solid #ccd5c5;padding-top:20px;display:grid;gap:13px}
+label,legend{font-size:13px;font-weight:710;display:block}
+select{width:100%;margin-top:5px;border:1px solid #c4cfbf;border-radius:13px;background:#fffefa;padding:9px 12px;min-height:48px;font-size:15px;font-weight:550}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1;min-width:0}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.actions button{font-size:13px;background:#e6ecdf;color:#34513f;padding:9px 14px;border:1px solid #cedbc7;border-radius:15px}
+.actions #reset{background:transparent}
+.hint{font-size:13px;line-height:1.6}
+.phone{min-width:0;width:100%;max-width:394px;justify-self:center;align-self:center;border:7px solid #233d33;border-radius:40px;padding:17px 17px 19px;background:#faf7ef;box-shadow:0 24px 62px -22px #27463759}
+header,nav,.between{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{margin:4px 3px 14px}header b{font-size:22px;letter-spacing:-.6px}
+.money{display:inline-flex;align-items:center;gap:6px;background:#ffedc2;color:#684412;padding:6px 12px;border-radius:100px;font-variant-numeric:tabular-nums;font-weight:800}
+.coin{width:21px;height:21px;flex:none;vertical-align:middle}
+nav{border-radius:18px;background:#e9eee2;gap:2px;padding:4px;margin-bottom:16px}
+nav button{min-width:0;flex:1;border-radius:15px;font-size:15px;color:#506151}
+nav button[aria-pressed=true]{color:#fff;background:var(--green)}
+.hero{display:grid;justify-items:center;text-align:center;background:radial-gradient(ellipse at 50% 36%,#fffdef 1%,#f4ecda 68%,#f4e8d1);border-radius:24px;padding:8px 12px 16px}
+.hero img{height:174px;width:100%;object-fit:contain;filter:drop-shadow(0 6px 6px #7f572b1c)}
+h2{font-size:21px;letter-spacing:-.65px;line-height:1.22}.hero p{margin-top:5px;font-size:13px;color:#66573e;font-weight:600}
+.meter{height:8px;border-radius:10px;background:#e5e8db;overflow:hidden;margin:8px 0 0}
+.meter i{display:block;height:100%;border-radius:8px;background:#537b5b}
+.info{padding:14px 5px 10px;font-size:14px;font-weight:720}
+.small{color:#596958;font-size:13px;font-weight:520}
+.card{padding:15px 14px;border-radius:22px;background:#fff;border:1px solid var(--line);margin-top:6px}
+.card h3{font-size:17px;letter-spacing:-.3px}
+.card p,.text{font-size:14px;margin-top:6px;line-height:1.5}
+.primary,.secondary{width:100%;display:flex;justify-content:center;align-items:center;gap:9px}
+.primary{color:#fff;background:var(--green);margin-top:13px;font-size:15px}
+.primary svg{width:18px;height:18px;flex:none}
+.secondary{color:var(--green);font-size:14px;margin-top:4px}
+.badge{border-radius:13px;font-size:12px;background:#edf3e6;color:#415c45;font-weight:700;padding:4px 8px}
+.success{color:#254d39;background:#dfeedd;font-size:14px;padding:11px 13px;border-radius:16px;font-weight:670;margin-bottom:10px}
+.success:empty{display:none}
+.goal{display:flex;gap:12px;align-items:center;padding:11px 10px;border-radius:18px;background:#f1eadb;margin:0 0 12px}
+.goal img{width:68px;height:74px;object-fit:contain}
+.goal b{display:block;font-size:15px}
+.packs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:13px 0}
+.packs b{text-align:center;background:#f8f5e9;padding:9px;border-radius:14px;font-size:15px}
+.packs svg{width:16px;height:16px}
+.section{padding:16px 3px 5px}
+dialog{max-width:min(360px,92vw);border:0;border-radius:28px;padding:26px;color:#273e32;box-shadow:0 12px 40px #19342635}
+dialog::backdrop{background:#1529238c}
+dialog h2{margin:10px 0}dialog p{font-size:15px;margin-bottom:22px}
+@media(max-width:780px){main{grid-template-columns:1fr;gap:24px;padding:22px 14px 30px;max-width:480px}.intro{display:contents}.pitch{order:0}.phone{order:1}.panel{order:2}.lead{font-size:15px}h1{font-size:36px;margin:15px 0 8px}.controls{margin-top:0}.brand{font-size:18px}.hero img{height:150px}}
+@media(max-width:365px){.phone{padding:14px 10px}.row{display:grid;grid-template-columns:1fr}.primary{font-size:14px}.card{padding:12px}}
+@media(prefers-reduced-motion:no-preference){.success:not(:empty){animation:pop .27s ease-out}@keyframes pop{from{opacity:0;transform:translateY(4px)}}}
+.choice{margin-top:12px;width:100%;border:1px solid #c5d4c2;border-radius:12px;color:#294c3a;font-size:14px}
+.invite{background:#fff5e8;border-color:#edd9bd;margin-block:12px}
+.invite .badge{background:#ffe5af;color:#684412;display:flex;align-items:center;gap:4px}
+.invite .coin{width:17px;height:17px}
+.invite .choice{background:#fffefa}
+#invitation blockquote{margin:14px 0;padding:14px;border-radius:14px;background:#edf3e6;overflow-wrap:anywhere}
+#invitation small{display:block;color:#465c50;margin-top:8px}
+.aurora{background:radial-gradient(ellipse at 68% 12%,#ebfae6,transparent 55%),linear-gradient(145deg,#b3e1dd,#d7cfeb,#fbecd5)}
+section.phone:has(#back){max-height:90vh;overflow-y:auto;scrollbar-width:thin}
+@media(max-width:780px){section.phone:has(#back){max-height:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#dc9323"/><circle cx="12" cy="11" r="9" fill="#ffcc57" stroke="#ffe597" stroke-width="1.5"/><path d="M12 5.5 14 9l4 .8-3 3 .6 4-3.6-2-3.6 2 .6-4-3-3L10 9Z" fill="#a36116"/></symbol></svg>
+<main>
+<section class="intro">
+<div class="pitch">
+<div class="brand"><svg viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><ellipse cx="5" cy="11" rx="3.1" ry="4"/><ellipse cx="11" cy="6" rx="3.1" ry="4"/><ellipse cx="18" cy="6" rx="3.1" ry="4"/><ellipse cx="24" cy="11" rx="3.1" ry="4"/><path d="M5 22C5 18 10 12 14.5 12S24 18 24 22C24 28 18 24 14.5 24S5 28 5 22"/></svg>PixelPals <span class="tag">Prototipo interactivo</span></div>
+<h1>Recompensas</h1>
+<p class="lead">En Monedas puedes invitar a un amigo, ganar monedas con un anuncio o elegir una experiencia temporal.</p>
+</div>
+<div class="panel">
+<div class="controls">
+<label>Look del probador<select id="pet"></select></label>
+<div class="row"><label>Etapa<select id="stage"><option value="baby">Bebé</option><option value="adult" selected>Adulto</option></select></label>
+<label>Publicidad<select id="supply"><option value="ready">Disponible</option><option value="empty">Sin anuncios</option><option value="off">Desactivada</option></select></label></div>
+<label>Nuevo ejemplo de saldo<select id="start"><option value="6">Faltan 6 monedas</option><option value="10">Faltan 10 monedas</option><option value="15">Faltan 15 monedas</option><option value="60">Faltan 60 monedas</option><option value="0">Saldo suficiente</option></select></label>
+<div class="actions"><button id="reset">Reiniciar ejemplo</button><button id="later">Avanzar 10 min</button><button id="day">Nuevo día</button></div>
+</div>
+<p class="hint">Simulación local sin envíos, anuncios ni compras reales. Cambiar de mascota conserva el saldo y los cupos. Avanza el reloj para probar la pausa de 10 minutos. Reiniciar borra la partida simulada.</p>
+</div>
+</section>
+<section class="phone" aria-label="Vista simulada de la tienda">
+<header><b>Tienda</b><span class="money"><svg class="coin" aria-hidden="true"><use href="#coin"/></svg><span id="wallet"></span></span></header>
+<nav aria-label="Secciones de la tienda"><button id="fit">Probador</button><button id="shop">Monedas</button></nav>
+<div role="status" id="notice" class="success"></div>
+<div id="screen"></div>
+</section>
+</main>
+<dialog id="invitation" aria-labelledby="shareTitle" aria-describedby="shareTerms">
+<span class="tag">Simulación · Sin envío real</span>
+<h2 id="shareTitle">Invita a un amigo</h2>
+<blockquote>¿Te gustaría tener una mascota en el escritorio de tu móvil? Prueba PixelPals conmigo.<small>https://play.google.com/store/apps/details?id=com.pixelpals.app</small></blockquote>
+<p id="shareTerms"></p>
+<button class="primary" id="shareSelect">Simular elección de una app</button>
+<button class="secondary" id="shareCancel" autofocus>Cancelar</button>
+</dialog>
+<dialog id="modal" aria-labelledby="modalTitle" aria-describedby="modalBody">
+<span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2><p id="modalBody"></p>
+<button class="primary" id="accept"></button><button class="secondary" id="cancel"></button>
+</dialog>
+<script>
+'use strict';
+const pets=[
+ ['Corgi Explorador','corgi_evolution',200],
+ ['Ginger Coquette','ginger_coquette',200],
+ ['Lumi Guardián Astral','lumi_guardian_astral',250],
+ ['Moki Ninja de Bambú','moki_ninja_bambu',250],
+ ['Taro Jardinero','taro_jardinero',250],
+ ['Patito Marinero','patito_marinero',250],
+ ['Bloop Ilusionista','bloop_ilusionista',250],
+ ['Ángel Mensajero Celestial','angel_mensajero',250],
+ ['Diablillo Pirata','diablillo_pirata',250],
+ ['Yuki Aviador','yuki_aviador',250],
+ ['Menta Princesa','menta_princesa',250],
+ ['Tela Costurera','tela_costurera',250]
+];
+const el=id=>document.getElementById(id);
+const coin='<svg class="coin" aria-hidden="true"><use href="#coin"/></svg>';
+pets.forEach(([title],i)=>el('pet').add(new Option(title,i)));
+el('pet').value='2';
+let balance, coinTaken, passTaken, shared, pause, tab, owned, locks, time, session;
+const shareBonus=10;
+const selected=()=>pets[Number(el('pet').value)];
+function picture(){
+ const i=Number(el('pet').value),age=el('stage').value;
+ const file=i===0?age+'.webp':i<5?(age==='baby'?'bebe':i===1?'adulta':'adulto')+'-P0.webp':age+'/'+(i<7?'evolution':'portrait')+'.webp';
+ return '<img alt="'+selected()[0]+' · '+(age==='baby'?'bebé':'adulto')+'" src="../../app/src/main/assets/looks/'+selected()[1]+'/'+file+'">';
+}
+function reward(){
+ if(el('supply').value==='off')return '';
+ let m='Completa un anuncio para recibir 6 monedas. Es opcional.',action='';
+ if(coinTaken)m='Ya has recibido las 6 monedas de hoy. Mañana volverán a estar disponibles.';
+ else if(pause)m='Podrás recibir otra recompensa en '+pause+' minutos. Puedes seguir jugando.';
+ else if(el('supply').value==='empty')m='Ahora mismo no hay anuncios disponibles. Tu cupo sigue igual.';
+ else action='<button class="primary" id="ad"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2L18 10 5 18Z"/></svg>Ver anuncio · +6 monedas</button>';
+ return '<section class="card"><div class="between"><h3>Monedas extra</h3><span class="badge">'+(coinTaken?'1 de 1':'0 de 1')+' hoy</span></div><p>'+m+'</p>'+action+'</section>';
+}
+function inviteCard(){
+ const badge=shared?'Recibido':coin+' +'+shareBonus+' monedas';
+ const body=shared?'Ya recibiste el bono único. Puedes seguir compartiendo sin premio adicional.':'Gana 10 monedas una sola vez al elegir una app para compartir PixelPals. Sin anuncios.';
+ return '<section class="card invite"><div class="between"><h3>Invita a un amigo</h3><span class="badge">'+badge+'</span></div><p>'+body+'</p><button class="choice" id="share">'+(shared?'Compartir de nuevo':'Ver invitación')+'</button></section>';
+}
+function previewInvite(){
+ const dialog=el('invitation');
+ if(dialog.open)return;
+ el('shareTerms').textContent=shared?'Puedes compartir otra vez. El bono de 10 monedas ya está en tu saldo.':'Recibes 10 monedas cuando Android confirma que elegiste una app. Tú decides a quién enviarlo. Abrir o cancelar el selector no da monedas.';
+ dialog.returnValue='';
+ dialog.onclose=()=>{
+  dialog.onclose=null;
+  if(dialog.returnValue!=='selected'){
+   el('notice').textContent='Invitación cancelada. Tu saldo sigue igual.';
+   return;
+  }
+  if(shared){
+   render('Elección simulada. Ya habías recibido el bono de invitación.',true);
+   return;
+  }
+  shared=true;
+  balance+=shareBonus;
+  render('Has ganado '+shareBonus+' monedas por tu primera invitación. Saldo actual de '+balance+' monedas.',true);
+ };
+ dialog.showModal();
+}
+el('shareSelect').onclick=()=>el('invitation').close('selected');
+el('shareCancel').onclick=()=>el('invitation').close('cancel');
+function experience(){
+ if(el('supply').value==='off'&&!session)return '';
+ const [title,key]=selected();
+ const unavailable=owned.has(key)||time<(locks.get(key)||0);
+ let body='';
+ if(session)body='<p>'+session.name+' · Quedan '+(session.end-time)+' min. Su duración incluye el tiempo fuera de la app.</p>';
+ else if(passTaken)body='<p>Ya disfrutaste de tu experiencia de hoy.</p>';
+ else if(pause)body='<p>Podrás elegir tu experiencia en '+pause+' min.</p>';
+ else if(el('supply').value==='empty')body='<p>Ahora mismo no hay anuncios disponibles.</p>';
+ else {
+  body='<p>Elige una experiencia para hoy. Al completar el anuncio empieza el tiempo, incluso si sales de la app.</p>';
+  if(!unavailable)body+='<button class="choice" id="trial">Ver anuncio · Usar '+title+' durante 30 min</button>';
+  else if(!owned.has(key))body+='<p>Ya probaste este look en los últimos 7 días.</p>';
+  body+='<button class="choice" id="effect">Ver anuncio · Activar aurora en Inicio durante 60 min</button>';
+ }
+ return '<section class="card"><div class="between"><h3>Experiencia de hoy</h3><span class="badge">'+(passTaken?'1 de 1':'0 de 1')+' hoy</span></div>'+body+'</section>';
+}
+function advance(day){
+ if(day){time=(Math.floor(time/1440)+1)*1440+720;coinTaken=false;passTaken=false;pause=0}
+ else{time+=10;pause=Math.max(0,pause-10);if(time%1440===0){coinTaken=false;passTaken=false}}
+ if(session&&session.end<=time)session=null;
+ render(day?'Nuevo día. Conservas tu saldo.':'Han pasado 10 minutos en la simulación.');
+}
+function render(message='',focus=false){
+ const [title,key,price]=selected(),has=owned.has(key),gap=price-balance,shop=tab==='shop';
+ el('fit').setAttribute('aria-pressed',!shop);
+ el('shop').setAttribute('aria-pressed',shop);
+ el('wallet').textContent=balance;
+ el('wallet').setAttribute('aria-label','Saldo de '+balance+' monedas');
+ el('notice').textContent=message;
+ const status=has?'Ya está en tu armario':gap===1?'Te falta 1 moneda':gap>0?'Te faltan '+gap+' monedas':'Ya puedes comprarlo';
+ let html='';
+ if(!shop){
+  html='<section class="hero'+(session?.kind==='effect'?' aurora':'')+'">'+picture()+'<h2>'+title+'</h2><p>Un look para bebé y adulto</p></section>';
+  html+='<div class="info"><div class="between"><span>'+status+'</span><span class="small">'+(has?'':balance+' / '+price)+'</span></div>';
+  if(!has)html+='<div class="meter" aria-hidden="true"><i style="width:'+Math.min(100,100*balance/price)+'%"></i></div>';
+  html+='</div>';
+  if(!has&&gap>0){
+   if(session?.kind==='trial'&&session.name===title)html+='<p class="text">Pase activo · '+(session.end-time)+' min restantes</p>';
+   if(gap<=shareBonus&&!shared&&(gap>6||coinTaken||pause||el('supply').value!=='ready'))html+=inviteCard();
+   else if(gap<=6)html+=reward();
+   else html+='<p class="text">Puedes ahorrar con los cuidados diarios. Consulta todas las opciones en Monedas.</p>';
+   html+='<button id="options" class="'+(el('supply').value==='off'||gap>6?'primary':'secondary')+'">Cómo conseguir monedas</button>';
+  }else if(!has)html+='<button id="buy" class="primary">Comprar por '+price+' monedas</button>';
+  else html+='<p class="text">Look adquirido en esta simulación. Lo conservas al cambiar de etapa.</p>';
+ }else{
+  html='<section class="goal">'+picture()+'<div><b>'+title+'</b><p class="small">'+status+'</p></div></section>'+reward()+inviteCard()+experience();
+  html+='<div class="section"><h3>Cuidados diarios</h3><p class="text">Las cinco tareas de cada mascota suman 58 monedas al día.</p></div>';
+  html+='<section class="card"><h3>Packs de monedas</h3><p>Compra con dinero real en Google Play. Ejemplos sin compra activa.</p><div class="packs">'+[100,350,1000,2625].map(n=>'<b>'+coin+' '+n+'</b>').join('')+'</div></section><button class="secondary" id="back">Volver al probador</button>';
+ }
+ el('screen').innerHTML=html;
+ if(el('options'))el('options').onclick=()=>go('shop');
+ if(el('back'))el('back').onclick=()=>go('fit');
+ if(el('share'))el('share').onclick=previewInvite;
+ for(const kind of ['ad','trial','effect'])if(el(kind))el(kind).onclick=()=>ask(kind);
+ if(el('buy'))el('buy').onclick=()=>ask('buy');
+ if(focus){el(tab).focus({preventScroll:true});el('screen').closest('section.phone').scrollTop=0;}
+}
+function go(where){tab=where;render('',true)}
+function reset(){balance=selected()[2]-Number(el('start').value);shared=coinTaken=passTaken=false;pause=0;time=720;session=null;locks=new Map();tab='fit';owned=new Set();render()}
+const modal=el('modal');
+function ask(kind){
+ if(modal.open)return;
+ const ad=kind!=='buy', [title,key,price]=selected();
+ el('modalTag').textContent=ad?'Simulación de anuncio':'Simulación de compra';
+ el('modalTitle').textContent=ad?'¿Cómo termina el anuncio?':title;
+ el('modalBody').textContent=ad?'Elige el resultado para probar el regreso a la tienda. Cerrar antes de ganar la recompensa mantiene el saldo y el cupo.':'Gastarás '+price+' monedas del juego. Te quedarán '+(balance-price)+'.';
+ el('accept').textContent=ad?'Simular anuncio completado':'Confirmar compra';
+ el('cancel').textContent=ad?'Cerrar sin completar':'Cancelar';
+ el('cancel').onclick=()=>modal.close('cancel');
+ el('accept').onclick=()=>modal.close('ok');
+ modal.onclose=()=>{
+  modal.onclose=null;
+  if(modal.returnValue!=='ok'){
+    el('notice').textContent=ad?'Has cerrado el anuncio. Tu saldo y tu cupo siguen igual.':'Compra cancelada.';
+    return;
+  }
+  if(kind==='ad'&&!coinTaken&&!pause){
+   balance+=6;coinTaken=true;pause=10;
+   render('Has recibido 6 monedas. Saldo actual de '+balance+' monedas.',true);
+  }else if(ad&&kind!=='ad'&&!passTaken&&!pause){
+   const trial=kind==='trial',minutes=trial?30:60;
+   passTaken=true;pause=10;
+   session={kind,name:trial?title:'Aurora en Inicio',end:time+minutes};
+   if(trial)locks.set(key,time+10080);
+   render(session.name+' · Experiencia activa durante '+minutes+' min.',true);
+  }else if(!ad&&!owned.has(key)&&balance>=price){
+   owned.add(key);balance-=price;if(session?.name===title)session=null;
+   render('Has comprado '+title+'.',true);
+  }
+ };
+ modal.returnValue='';
+ modal.showModal();
+}
+el('fit').onclick=()=>go('fit');
+el('shop').onclick=()=>go('shop');
+['pet','stage','supply'].forEach(id=>el(id).onchange=()=>render());
+el('start').onchange=reset;
+el('reset').onclick=reset;
+el('later').onclick=()=>advance(false);
+el('day').onclick=()=>advance(true);
+reset();
+</script>
+</body>
+</html>

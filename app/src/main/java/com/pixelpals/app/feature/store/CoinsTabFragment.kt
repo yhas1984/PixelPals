@@ -42,6 +42,15 @@ class CoinsTabFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         storeFragment = requireParentFragment() as StoreFragment
+        val panel = RewardPanel(storeFragment)
+        binding.rewardContainer.addView(panel)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                kotlinx.coroutines.flow.combine(storeFragment.getStoreViewModel().uiState, storeFragment.rewardAds.offers) { state, offers ->
+                    state to offers
+                }.collect { (state, offers) -> panel.render(state, offers) }
+            }
+        }
         adapter = CoinPackAdapter(::purchasePack)
         binding.coinList.layoutManager = LinearLayoutManager(requireContext())
         binding.coinList.adapter = adapter
