@@ -18,8 +18,11 @@ data class CoinProduct(
     @param:StringRes val subtitleResId: Int,
     val coinAmount: Int,
     val bestValueFlag: Boolean = false,
+    val bonusCoins: Int = 0,
 ) {
     companion object {
+        private const val GIGA_BONUS: Int = 125
+
         /** Catálogo hardcoded de packs de monedas (los SKUs reales van en Play Console). */
         val CATALOG: List<CoinProduct> = listOf(
             CoinProduct(
@@ -44,7 +47,8 @@ data class CoinProduct(
                 productId = "coins_mega",
                 displayNameResId = R.string.coins_pack_mega_title,
                 subtitleResId = R.string.coins_pack_mega_subtitle,
-                coinAmount = 2_500 + 125, // Base plus the advertised 5% bonus.
+                coinAmount = 2_500 + GIGA_BONUS,
+                bonusCoins = GIGA_BONUS,
                 // Mejor ratio monedas/precio con los precios de Play Console
                 // (2625/17,99 € = 146/€ frente a 1000/8,49 € = 118/€).
                 bestValueFlag = true,

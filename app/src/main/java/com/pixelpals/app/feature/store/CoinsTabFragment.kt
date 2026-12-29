@@ -1,130 +1,210 @@
 package com.pixelpals.app.feature.store
 
+import android.database.SQLException
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
+import android.widget.LinearLayout
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.pixelpals.app.R
-import com.pixelpals.app.core.analytics.AnalyticsTracker
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.data.catalog.CoinProduct
+import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.databinding.FragmentStoreCoinsBinding
+import com.pixelpals.app.feature.rewards.OfferState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.ZonedDateTime
 
 class CoinsTabFragment : Fragment() {
     private var bindingReference: FragmentStoreCoinsBinding? = null
-    private val binding: FragmentStoreCoinsBinding
-        get() = requireNotNull(bindingReference)
-    private val analytics: AnalyticsTracker by lazy { AppServices.analytics(requireContext()) }
-    private lateinit var storeFragment: StoreFragment
-    private lateinit var adapter: CoinPackAdapter
+    private val binding: FragmentStoreCoinsBinding get() = requireNotNull(bindingReference)
+    private lateinit var store: StoreFragment
+    private val model: StoreViewModel get() = store.getStoreViewModel()
+    private val adapter = CoinPackAdapter(::purchasePack)
+    private val retry = MutableStateFlow(0)
+    private var buying = false
+    private var rewards: RewardPanel? = null
+    private var passesExpanded = false
+    private val returnBack = object : androidx.activity.OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (binding.coinGoalReturn.isEnabled) binding.coinGoalReturn.performClick()
+        }
+    }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?,
-    ): View {
-        val inflatedBinding: FragmentStoreCoinsBinding = FragmentStoreCoinsBinding.inflate(
-            inflater,
-            container,
-            false,
-        )
-        bindingReference = inflatedBinding
-        return inflatedBinding.root
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        bindingReference = (parentFragment as? StoreFragment)?.tabPreparation?.takeCoins()
+            ?: FragmentStoreCoinsBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        storeFragment = requireParentFragment() as StoreFragment
-        val panel = RewardPanel(storeFragment)
-        binding.rewardContainer.addView(panel)
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                kotlinx.coroutines.flow.combine(storeFragment.getStoreViewModel().uiState, storeFragment.rewardAds.offers) { state, offers ->
-                    state to offers
-                }.collect { (state, offers) -> panel.render(state, offers) }
-            }
-        }
-        adapter = CoinPackAdapter(::purchasePack)
+        store = requireParentFragment() as StoreFragment
         binding.coinList.layoutManager = LinearLayoutManager(requireContext())
         binding.coinList.adapter = adapter
-        binding.coinCatalogRetry.setOnClickListener {
-            storeFragment.getStoreViewModel().loadCoinCatalog(isForced = true)
+        binding.coinCatalogRetry.setOnClickListener { model.loadCoinCatalog(isForced = true) }
+        binding.earnCoins.setOnClickListener { showEarning() }
+        binding.buyCoins.setOnClickListener { selectMode(true) }
+        if (resources.configuration.fontScale > 1.15f || resources.configuration.screenWidthDp < 360) {
+            binding.coinGoal.orientation = LinearLayout.VERTICAL
+            binding.coinGoalLabel.layoutParams = LinearLayout.LayoutParams(-1, -2)
         }
-        collectUiState()
+        passesExpanded = savedInstanceState?.getBoolean("passes") ?: passesExpanded
+        binding.dailyCare.expanded = savedInstanceState?.getBoolean("tasks") == true
+        selectMode(savedInstanceState?.getBoolean("buying") ?: buying)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                val panel = rewards ?: (store.tabPreparation?.takeRewards() ?: RewardPanel(store)).also {
+                    rewards = it
+                    binding.rewardContainer.addView(it)
+                    it.expanded = passesExpanded
+                }
+                launch { collectProgress() }
+                combine(model.uiState, store.rewardAds.offers) { state, offers -> state to offers }
+                    .collect { (state, offers) ->
+                        renderGoal(state, offers)
+                        panel.render(state, offers)
+                        renderCatalog(state, store.rewardInProgress())
+                    }
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("buying", buying)
+        outState.putBoolean("passes", rewards?.expanded ?: passesExpanded)
+        outState.putBoolean("tasks", bindingReference?.dailyCare?.expanded == true)
     }
 
     override fun onDestroyView() {
         binding.coinList.adapter = null
+        passesExpanded = rewards?.expanded ?: passesExpanded
+        rewards = null
         bindingReference = null
         super.onDestroyView()
     }
 
-    private fun collectUiState() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                storeFragment.getStoreViewModel().uiState.collect(::render)
+    internal fun showEarning() = selectMode(false)
+
+    override fun onResume() {
+        super.onResume()
+        // A restored child can be created before the host installs its root navigation.
+        requireActivity().onBackPressedDispatcher.addCallback(returnBack)
+        renderGoal(model.uiState.value, store.rewardAds.offers.value)
+    }
+
+    override fun onPause() {
+        returnBack.remove()
+        returnBack.isEnabled = false
+        super.onPause()
+    }
+
+    private fun selectMode(purchase: Boolean) {
+        buying = purchase
+        val views = bindingReference ?: return
+        views.earnContent.isVisible = !purchase
+        views.buyContent.isVisible = purchase
+        for (button in listOf(views.earnCoins, views.buyCoins)) {
+            button.isSelected = (button === views.buyCoins) == purchase
+            button.setTextColor(requireContext().getColor(if (button.isSelected) R.color.on_brand else R.color.text_primary))
+        }
+        views.coinScroll.scrollTo(0, 0)
+        if (purchase) model.loadCoinCatalog()
+    }
+
+    private fun renderGoal(state: StoreUiState, offers: OfferState) {
+        val look = store.goal?.first?.takeIf { it.pet == state.selectedPet && !state.lookOwned }
+        val item = store.itemGoal
+        val product = look?.let { getString(it.title) to it.price } ?: item?.resolve(requireContext(), state)
+        binding.coinGoal.isVisible = product != null && state.hasLoadedBalance
+        returnBack.isEnabled = binding.coinGoal.isVisible && isResumed
+        if (product == null || !state.hasLoadedBalance) return
+        val (name, price) = product
+        val gap = price - state.balance
+        binding.coinGoalLabel.text = if (gap <= 0) getString(R.string.coin_goal_ready, name)
+            else getString(R.string.coin_goal_label, name, resources.getQuantityString(R.plurals.store_short_by, gap, gap))
+        binding.coinGoalReturn.apply {
+            isEnabled = !offers.presenting && state.activeOperation == null && !state.isRefreshing
+            setText(if (look == null) R.string.checkout_return else R.string.reward_return)
+            setOnClickListener {
+                if (look != null) store.returnToFitting() else item?.let { store.returnToItem(it) }
             }
         }
     }
 
-    private fun render(state: StoreUiState) {
-        val catalogState: CoinCatalogState = state.coinCatalogState
-        val activeProductId: String? = (state.activeOperation as? ActiveStoreOperation.PurchaseCoins)?.id
-        val prices: Map<String, String> = (catalogState as? CoinCatalogState.Available)?.prices.orEmpty()
-        adapter.submitList(
-            CoinProduct.CATALOG.map { product ->
-                val hasPrice: Boolean = prices.containsKey(product.productId)
-                CoinPackRow(
-                    product = product,
-                    formattedPrice = prices[product.productId],
-                    isEnabled = hasPrice && state.activeOperation == null,
-                    isActive = activeProductId == product.productId,
-                )
-            },
-        )
-        renderCatalogState(catalogState)
+    private suspend fun collectProgress() {
+        val app = requireContext().applicationContext
+        val repo = AppServices.repository(app)
+        val changes = AppDatabase.getDatabase(app).invalidationTracker.createFlow("daily_task_state")
+        val selected = model.uiState.filter { !it.isInitialLoading }.map { it.selectedPet }.distinctUntilChanged()
+        combine(selected, changes, localDays(), retry) { pet, _, _, _ -> pet }
+            .collectLatest { pet ->
+                val progress = try { DailyProgress(repo.getDailyTasks(pet)) } catch (_: SQLException) { null }
+                binding.dailyCare.render(pet, progress) { retry.value++ }
+            }
     }
 
-    private fun renderCatalogState(state: CoinCatalogState) {
-        binding.coinCatalogState.visibility = when (state) {
-            CoinCatalogState.NotRequested,
-            is CoinCatalogState.Available -> View.GONE
-            CoinCatalogState.Loading,
-            is CoinCatalogState.Unavailable -> View.VISIBLE
+    private fun localDays(): Flow<Unit> = flow {
+        while (true) {
+            emit(Unit)
+            val now = ZonedDateTime.now()
+            val next = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+            delay(Duration.between(now, next).toMillis().coerceAtLeast(1L))
         }
-        binding.coinCatalogProgress.visibility = if (state == CoinCatalogState.Loading) {
-            View.VISIBLE
-        } else {
-            View.GONE
-        }
-        binding.coinCatalogRetry.visibility = if (state is CoinCatalogState.Unavailable) {
-            View.VISIBLE
-        } else {
-            View.GONE
-        }
-        binding.coinCatalogMessage.text = when (state) {
-            CoinCatalogState.Loading -> getString(R.string.store_loading)
-            is CoinCatalogState.Unavailable -> getString(R.string.store_catalog_unavailable)
-            else -> ""
-        }
-        binding.coinCatalogMessage.setTextColor(
-            ContextCompat.getColor(
-                requireContext(),
-                if (state is CoinCatalogState.Unavailable) R.color.red_error else R.color.status_info_fg,
-            ),
-        )
+    }
+
+    private fun renderCatalog(state: StoreUiState, presenting: Boolean) {
+        val catalog = state.coinCatalogState
+        val active = state.activeOperation as? ActiveStoreOperation.PurchaseCoins
+        val prices = (catalog as? CoinCatalogState.Available)?.prices.orEmpty()
+        adapter.submitList(CoinProduct.CATALOG.map { product ->
+            val price = prices[product.productId]?.takeIf { it.isNotBlank() }
+            val pending = product.productId in state.pendingPackIds
+            val canReview = pending && state.activeOperation == null && !state.isRefreshing
+            CoinPackRow(product, price, !presenting && (canReview || state.priceFor(product.productId) != null),
+                active?.id == product.productId, pending, state.confirmedPackId == product.productId)
+        })
+        val retry = catalog.needsRetry()
+        binding.coinCatalogState.isVisible = retry || catalog == CoinCatalogState.Loading
+        binding.coinCatalogProgress.isVisible = catalog == CoinCatalogState.Loading
+        binding.coinCatalogRetry.isVisible = retry
+        binding.coinCatalogMessage.setText(when {
+            catalog == CoinCatalogState.Loading -> R.string.store_loading
+            retry && prices.isNotEmpty() -> R.string.coin_partial_prices
+            else -> R.string.store_catalog_unavailable
+        })
     }
 
     private fun purchasePack(pack: CoinProduct) {
-        if (storeFragment.getStoreViewModel().uiState.value.activeOperation != null) return
-        analytics.track("coin_pack_buy_tap", mapOf("product_id" to pack.productId))
-        storeFragment.purchaseCoinPack(pack)
+        val state = model.uiState.value
+        if (!buying || !isResumed || state.activeOperation != null || store.rewardInProgress()) return
+        if (pack.productId in state.pendingPackIds) {
+            model.restorePurchases()
+            return
+        }
+        val price = state.priceFor(pack.productId) ?: return
+        if (childFragmentManager.isStateSaved || childFragmentManager.findFragmentByTag(PackConfirmation.TAG) != null) return
+        AppServices.analytics(requireContext()).track("coin_pack_buy_tap", mapOf("product_id" to pack.productId))
+        PackConfirmation.create(pack, price, state.balance, binding.coinGoal.isVisible)
+            .showNow(childFragmentManager, PackConfirmation.TAG)
+    }
+
+    internal fun confirmPack(pack: CoinProduct, price: String, balance: Int) {
+        val state = model.uiState.value
+        if (!buying || !isResumed || store.rewardInProgress() || state.activeOperation != null) return
+        if (price != state.priceFor(pack.productId) || state.balance != balance) {
+            model.requestReview()
+            return
+        }
+        model.checkout(requireActivity(), pack.productId, price)
     }
 }

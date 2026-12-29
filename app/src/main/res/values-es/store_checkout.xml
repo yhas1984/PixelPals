@@ -1,0 +1,20 @@
+<resources>
+    <string name="checkout_continue">Ir a Google Play</string>
+    <string name="checkout_pack">%1$s · %2$s</string>
+    <string name="checkout_balance">Saldo actual · %1$s\nDespués del pago · %2$s</string>
+    <string name="checkout_cost">Pagarás %1$s con dinero real. Confirma el pago en Google Play.</string>
+    <string name="checkout_debug">Simulación de debug por %1$s. No se realizará ningún cargo.</string>
+    <string name="checkout_simulate">Simular pago</string>
+    <string name="checkout_target">El artículo se compra por separado.</string>
+    <string name="checkout_pending">Pago pendiente</string>
+    <string name="checkout_check">Comprobar</string>
+    <string name="checkout_received">Pago confirmado</string>
+    <string name="checkout_checked">Google Play ya no indica pagos pendientes. Hemos actualizado tu saldo.</string>
+    <string name="checkout_retry">No se pudo comprobar el pago. Vuelve a consultarlo antes de comprar.</string>
+    <string name="checkout_changed">Los datos han cambiado. Revisa el artículo y el saldo antes de confirmar.</string>
+    <string name="checkout_owned">Has conseguido %1$s. Saldo actual de %2$s.</string>
+    <string name="checkout_after">Saldo después de comprar · %1$s</string>
+    <string name="checkout_extra">Comprar y equipar</string>
+    <string name="checkout_return">Ver artículo</string>
+    <string name="checkout_confirm_item">Comprar por %1$s</string>
+</resources>

@@ -16,6 +16,7 @@ import com.pixelpals.app.core.motion.MokiHunt
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.TaroPinwheel
 import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.CorgiExplorer
 import com.pixelpals.app.core.visuals.GingerCoquette
 import com.pixelpals.app.core.visuals.LumiAstral
 import com.pixelpals.app.core.visuals.LumiMagicPainter
@@ -119,7 +120,7 @@ internal class FrameFittingModel(context: Context, private val look: PetLook) : 
             }
             else -> 0
         }
-        val index = if (look == PetLook.COQUETTE) GingerCoquette.previewIndex(frame) else frame
+        val index = if (look == PetLook.COQUETTE) GingerCoquette.previewIndex(frame) else CorgiExplorer.previewIndex(frame)
         model.draw(canvas, paint, target, index)
         canvas.restore()
         if (moving) postInvalidateDelayed(40)

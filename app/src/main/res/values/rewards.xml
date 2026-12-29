@@ -27,7 +27,7 @@
     <string name="invite_message">Want a little pet on your phone’s home screen? Try PixelPals with me!</string>
     <string name="invite_preview">Preview invitation · +10 coins</string>
     <string name="invite_choose">Choose an app</string>
-    <string name="invite_condition">Get 10 coins once when Android confirms you chose an app to share PixelPals. You choose the recipient and whether to send.</string>
+    <string name="invite_condition">Earn 10 coins once per installation when you choose a sharing app. You decide whether to send the message. PixelPals cannot verify delivery.</string>
     <string name="invite_won">You earned 10 coins for your first invitation.</string>
     <string name="invite_claimed">Bonus already received</string>
     <string name="invite_again">Preview invitation</string>

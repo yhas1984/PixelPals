@@ -182,7 +182,14 @@ class GooglePlayBillingRepository(
             onFinished(PurchaseResult.Unavailable)
             return
         }
-        val request: PurchaseRequestTracker.ActiveRequest = requestTracker.begin(productId, onFinished)
+        if (productId in pendingProductIds()) {
+            onFinished(PurchaseResult.Pending)
+            return
+        }
+        val request: PurchaseRequestTracker.ActiveRequest = requestTracker.begin(productId) { result ->
+            if (result != PurchaseResult.Pending) pendingStore.forgetCheckouts(setOf(productId))
+            onFinished(result)
+        }
             ?: run {
                 onFinished(PurchaseResult.Unavailable)
                 return
@@ -201,6 +208,7 @@ class GooglePlayBillingRepository(
         // M4: el overlay (y su nube de cuidados) se suprime antes de abrir el
         // checkout de Play y solo se libera cuando la compra termina, el
         // watchdog actúa como red de seguridad o se cierra el repositorio.
+        pendingStore.rememberCheckout(productId)
         updateBillingFlowSuppression(true)
         val result: BillingResult = try {
             billingClient.launchBillingFlow(activity, params)
@@ -245,7 +253,11 @@ class GooglePlayBillingRepository(
         }
     }
 
+    override fun pendingProductIds(): Set<String> = pendingStore.pendingProductIds()
+
     override suspend fun reconcilePurchases(): RestoreResult {
+        if (requestTracker.current() != null) return RestoreResult.Pending
+        val interrupted = pendingStore.interrupted()
         if (!signatureVerifier.isConfigured) return RestoreResult.Unavailable
         val setup = withTimeoutOrNull(BILLING_TIMEOUT_MS) { ensureConnected() }
             ?: return RestoreResult.Unavailable
@@ -273,6 +285,8 @@ class GooglePlayBillingRepository(
             source = "reconcile",
             prunePending = true,
         )
+        // A successful query has replaced provisional IDs with Play's actual pending records.
+        pendingStore.forgetCheckouts(interrupted)
         val activeProductIds: Set<String> = result.second
             .filter { purchase -> purchase.purchaseState == Purchase.PurchaseState.PURCHASED }
             .flatMap { purchase -> purchase.products.filter { isWhitelisted(it) && !isConsumable(it) } }
@@ -423,7 +437,12 @@ class GooglePlayBillingRepository(
         val result: PurchaseResult? = outcome.second
         when {
             matchedRequest != null && result != null -> matchedRequest.onFinished(result)
-            result != null -> notifyLatePurchase(result)
+            result != null -> {
+                if (result == PurchaseResult.Success) {
+                    pendingStore.forgetCheckouts(purchases.flatMap { it.products }.toSet())
+                }
+                notifyLatePurchase(result)
+            }
         }
     }
 

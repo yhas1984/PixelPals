@@ -10,6 +10,12 @@ enum class CatalogItemState {
     SELECTED
 }
 
+/** A single ownership read for pets, cosmetics and the selected pet's outfit. */
+data class StoreCatalogSnapshot(
+    val pets: List<PetCatalogItem>,
+    val ownedProductIds: Set<String>,
+)
+
 data class PetCatalogItem(
     val id: String,
     val displayName: String,

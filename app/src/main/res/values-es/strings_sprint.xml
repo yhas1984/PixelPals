@@ -11,16 +11,16 @@
     <string name="backup_import_confirm">Sustituir mi progreso</string>
     <string name="backup_import_done">Progreso restaurado. ¡Bienvenido de nuevo!</string>
     <string name="backup_failed">Algo salió mal. Tu progreso actual no se ha cambiado.</string>
-    <string name="economy_summary">Cuidar a un compañero cada día da al menos %1$d monedas (cada compañero suma lo mismo). Siguiente compañero: %2$s (%3$d monedas); te faltan %4$d, aprox. %5$s de cuidados con un compañero.</string>
+    <string name="economy_summary">Gana %1$d monedas por cada compañero al completar sus 5 tareas diarias.\n\nTe faltan %4$d monedas para conseguir a %2$s (%3$d). Con un compañero tardarías aproximadamente %5$s.</string>
     <plurals name="economy_days">
         <item quantity="one">%d día</item>
         <item quantity="other">%d días</item>
     </plurals>
-    <string name="economy_summary_affordable">Cuidar a un compañero cada día da al menos %1$d monedas (cada compañero suma lo mismo). Ya puedes permitirte a %2$s (%3$d monedas).</string>
-    <string name="economy_summary_complete">Cuidar a un compañero cada día da al menos %1$d monedas (cada compañero suma lo mismo). Todos los compañeros ya viven contigo.</string>
-    <string name="economy_compact">Ganas al menos %1$d monedas/día con cada compañero · Siguiente: %2$s (%3$d); faltan %4$d (aprox. %5$s con un compañero).</string>
-    <string name="economy_compact_affordable">Ganas al menos %1$d monedas/día con cada compañero · Ya puedes permitirte a %2$s (%3$d).</string>
-    <string name="economy_compact_complete">Ganas al menos %1$d monedas/día con cada compañero · Todos los compañeros ya viven contigo.</string>
+    <string name="economy_summary_affordable">Gana %1$d monedas por cada compañero al completar sus 5 tareas diarias.\n\nYa puedes permitirte a %2$s (%3$d monedas).</string>
+    <string name="economy_summary_complete">Gana %1$d monedas por cada compañero al completar sus 5 tareas diarias.\n\nTodos los compañeros ya viven contigo.</string>
+    <string name="economy_compact">Hasta %1$d monedas al día con las 5 tareas de cada compañero · Siguiente: %2$s (%3$d); faltan %4$d (aprox. %5$s con un compañero).</string>
+    <string name="economy_compact_affordable">Hasta %1$d monedas al día con las 5 tareas de cada compañero · Ya puedes permitirte a %2$s (%3$d).</string>
+    <string name="economy_compact_complete">Hasta %1$d monedas al día con las 5 tareas de cada compañero · Todos los compañeros ya viven contigo.</string>
     <string name="onboarding_adopt_button">Adoptar</string>
     <string name="onboarding_choose_message">Elige una mascota para cuidarla en PixelPals. También puedes llevarla al escritorio del móvil.</string>
 

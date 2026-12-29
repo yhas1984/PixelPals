@@ -115,6 +115,9 @@ internal object GingerCoquette {
     fun care(assets: AssetManager, stage: PetStage, row: Int?): Bitmap? =
         read(assets) { it.loadCare(stage, row) }
 
+    internal fun evolution(assets: AssetManager, stage: PetStage): Bitmap? =
+        read(assets) { it.evolution(stage) }
+
     fun evolution(assets: AssetManager): Pair<Bitmap, Bitmap>? = read(assets) { pack ->
         pack.evolution(PetStage.BABY) to pack.evolution(PetStage.ADULT)
     }

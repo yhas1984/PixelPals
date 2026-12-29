@@ -4,6 +4,7 @@
     <string name="app_name">PixelPals</string>
     <string name="nav_home">Inicio</string>
     <string name="nav_pets">Compañeros</string>
+    <string name="nav_pets_compact">Mascotas</string>
     <string name="nav_store">Tienda</string>
     <string name="subtitle">Tu compañero mascota virtual ✨</string>
 
@@ -246,9 +247,22 @@
     <string name="store_tab_coins">Monedas</string>
     <string name="store_tab_extras">Extras</string>
     <string name="store_tab_home">Hogar</string>
-    <string name="store_wallet_compact_format">%1$d monedas\nGanas al menos %2$d monedas/día con cada compañero</string>
+    <string name="store_balance_label">Saldo</string>
+    <string name="store_balance_unknown">Saldo no disponible</string>
+    <string name="store_balance_description">Saldo de %1$s. Abrir Monedas</string>
+    <string name="store_options">Más opciones de la tienda</string>
+    <string name="store_daily_tasks">Tareas diarias · Hasta %1$d monedas por mascota</string>
+    <string name="store_economy_detail">%1$s\n\nLas visitas, la comida, el juego, el aseo y el descanso suman al mismo saldo.\n\nLos packs de pago son consumibles y no se restauran.</string>
+    <string name="store_real_payment">Pagarás con dinero real en Google Play.</string>
+    <string name="store_pack_action">%1$s · %2$s</string>
+    <string name="store_purchase_processing">Procesando…</string>
+    <string name="store_pack_bonus">%1$s + %2$s de regalo (%3$d %%)</string>
+    <plurals name="store_coin_quantity">
+        <item quantity="one">%1$s moneda</item>
+        <item quantity="many">%1$s monedas</item>
+        <item quantity="other">%1$s monedas</item>
+    </plurals>
     <string name="store_economy_info">¿Cómo gano monedas?</string>
-    <string name="store_economy_info_hide">Ocultar detalle</string>
         
     <!-- Tienda V1.5: packs de monedas -->
     <string name="coins_pack_small_title">Pack Inicio</string>
@@ -260,15 +274,15 @@
     <string name="coins_pack_mega_title">Pack Giga</string>
     <string name="coins_pack_mega_subtitle">2.625 monedas · 2.500 + 125 de regalo (5%)</string>
     <string name="coins_pack_best_value">Mejor valor</string>
-    <string name="coins_purchase_success">¡+%1$d monedas añadidas!</string>
-    <string name="coins_consumable_notice">Los packs de monedas son consumibles y quedan en este dispositivo. No se restauran con «Restaurar compras» tras borrar los datos o cambiar de móvil.</string>
+    <string name="coins_purchase_success">¡+%1$s monedas añadidas!</string>
+    <string name="coins_consumable_notice">Las monedas se consumen y se guardan en este móvil. Si borras los datos o cambias de móvil, no se recuperan.</string>
     <string name="store_privacy_options">Opciones de privacidad</string>
     <string name="coins_wallet_format">💰 %1$d monedas</string>
 
     <!-- Tienda V1.5: packs premium -->
                         
     <!-- Tienda V1.5: acciones -->
-    <string name="store_buy_with_real_money">Comprar</string>
+    <string name="store_buy_with_real_money">Comprar por %1$s</string>
         <string name="store_restore_v15">Restaurar compras</string>
                                             
     <!-- Álbum de tesoros -->
@@ -381,7 +395,7 @@
     <string name="store_confirm_pet_purchase">¿Desbloquear %1$s por %2$d monedas? Tu saldo quedará en %3$d monedas.</string>
     <string name="store_confirm_cosmetic_purchase">¿Comprar %1$s por %2$d monedas? Tu saldo quedará en %3$d monedas.</string>
     <string name="store_purchase_cancelled">Compra cancelada.</string>
-    <string name="store_purchase_pending">Compra pendiente. Google Play la terminará en breve.</string>
+    <string name="store_purchase_pending">Estamos esperando la confirmación de Google Play. Puedes comprobar el estado sin volver a pagar.</string>
     <string name="store_billing_unavailable">Los productos de Google Play no están disponibles. Comprueba la instalación desde Play y reintenta.</string>
     <string name="store_purchase_verification_unavailable">Las compras no están disponibles temporalmente porque no se pudo inicializar la verificación de compras.</string>
     <string name="store_purchase_failed">No se pudo completar la compra.</string>
@@ -582,9 +596,9 @@
     <string name="selection_locked_ready_format">%1$s cuesta %2$d monedas y tienes %3$d. Puedes desbloquearlo aquí mismo.</string>
     <string name="selection_locked_go_store">Ir a la tienda</string>
     <string name="extra_types">Todos los tipos</string>
-    <string name="extra_all">Catálogo</string>
+    <string name="extra_all">Todo</string>
     <string name="extra_owned">Mis extras</string>
-    <string name="extra_affordable">Con mi saldo</string>
+    <string name="extra_affordable">Me alcanza</string>
     <string name="extra_try">Probar</string>
     <string name="extra_empty">No hay extras que coincidan con estos filtros.</string>
     <string name="extra_clear">Ver todos</string>

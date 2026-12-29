@@ -8,124 +8,110 @@
     android:background="@drawable/bg_app_surface"
     android:orientation="vertical">
 
-    <androidx.coordinatorlayout.widget.CoordinatorLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/storeAppBar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/surface_base"
-        app:elevation="0dp">
-
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/storeHeader"
-        app:layout_scrollFlags="scroll|enterAlways"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/surface_base"
-        android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="20dp">
+        android:paddingStart="20dp"
+        android:paddingEnd="4dp"
+        android:paddingVertical="4dp">
 
         <TextView
             android:id="@+id/txtStoreTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/store_title"
+            android:text="@string/nav_store"
             android:textColor="@color/text_primary"
-            android:textSize="26sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/txtStoreSubtitle"
+        <LinearLayout
+            android:id="@+id/storeActions"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <LinearLayout
-            android:id="@+id/storeWalletCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:paddingHorizontal="12dp"
-            android:paddingTop="12dp"
-            android:paddingBottom="4dp">
-
-            <TextView
-                android:id="@+id/txtStoreWallet"
-                android:layout_width="match_parent"
+            <LinearLayout
+                android:id="@+id/storeWalletCard"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
-                android:drawableStart="@drawable/ic_coin"
-                android:drawablePadding="8dp"
-                android:drawableTint="@color/price_text"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnStoreEconomyInfo"
-                style="?android:attr/borderlessButtonStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="start|center_vertical"
                 android:minHeight="48dp"
-                android:paddingHorizontal="0dp"
-                android:text="@string/store_economy_info"
-                android:textAllCaps="false"
-                android:textColor="@color/status_info_fg"
-                android:textSize="13sp" />
+                android:background="@drawable/bg_store_wallet"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="4dp">
 
-            <TextView
-                android:id="@+id/txtStoreEconomyDetail"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"
-                android:visibility="gone" />
+                <TextView
+                    android:id="@+id/storeBalanceLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:importantForAccessibility="no"
+                    android:text="@string/store_balance_label"
+                    android:textColor="@color/price_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtStoreWallet"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawableStart="@drawable/ic_store_coin"
+                    android:drawablePadding="6dp"
+                    android:gravity="center_vertical"
+                    android:importantForAccessibility="no"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnStoreOptions"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/store_options"
+                android:src="@drawable/ic_store_options" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btnRestorePurchases"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="wrap_content"
+        <androidx.constraintlayout.helper.widget.Flow
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:paddingHorizontal="0dp"
-            android:text="@string/store_restore"
-            android:textAllCaps="false"
-            android:textColor="@color/status_info_fg" />
+            app:constraint_referenced_ids="txtStoreTitle,storeActions"
+            app:flow_horizontalGap="8dp"
+            app:flow_horizontalStyle="spread_inside"
+            app:flow_wrapMode="chain"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
-    </LinearLayout>
-
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/storeTabs"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:background="@android:color/transparent"
-            app:tabMode="scrollable"
-            app:tabPaddingStart="8dp"
-            app:tabPaddingEnd="8dp"
-            app:tabIndicatorColor="@color/purple_soft"
-            app:tabSelectedTextColor="@color/purple_soft"
-            app:tabTextColor="@color/text_secondary" />
-    </com.google.android.material.appbar.AppBarLayout>
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/storeTabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:background="@color/surface_base"
+        app:tabMode="fixed"
+        app:tabGravity="fill"
+        app:tabPaddingStart="4dp"
+        app:tabPaddingEnd="4dp"
+        app:tabIndicatorFullWidth="false"
+        app:tabIndicatorColor="@color/brand_primary"
+        app:tabSelectedTextColor="@color/brand_primary"
+        app:tabTextColor="@color/text_secondary" />
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/storePager"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
-
-    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
     <LinearLayout
         android:id="@+id/cardStoreState"
@@ -159,7 +145,10 @@
             android:id="@+id/btnStoreRetry"
             style="?android:attr/buttonBarButtonStyle"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:maxWidth="136dp"
+            android:textColor="@color/brand_primary"
             android:text="@string/selection_retry"
             android:textAllCaps="false"
             android:visibility="gone" />

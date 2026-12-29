@@ -7,6 +7,8 @@ import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.Cosmetic
 import com.pixelpals.app.data.catalog.PetCatalogItem
+import com.pixelpals.app.data.catalog.StoreCatalogSnapshot
+import com.pixelpals.app.data.repository.CoinQuote
 import com.pixelpals.app.data.repository.CoinSpendResult
 import com.pixelpals.app.feature.store.billing.BillingRepository
 import com.pixelpals.app.feature.store.billing.ProductCatalogResult
@@ -253,6 +255,25 @@ class StoreViewModelTest {
     }
 
     @Test
+    fun snapshotSeparatesLooksFromExtrasAndRefreshesBothTogether() = runTest(dispatcher) {
+        val source = CosmeticFailureDataSource().apply {
+            owned = true
+            otherProducts = setOf(PetLook.EXPLORER.product, "unrelated")
+        }
+        val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { PetType.CORGI })
+        advanceUntilIdle()
+        assertTrue(model.uiState.value.lookOwned)
+        assertEquals(setOf(source.cosmetic.productId), model.uiState.value.ownedCosmeticIds)
+
+        source.owned = false
+        source.otherProducts = setOf(PetLook.SAILOR.product)
+        model.refresh()
+        advanceUntilIdle()
+        assertTrue(!model.uiState.value.lookOwned)
+        assertTrue(model.uiState.value.ownedCosmeticIds.isEmpty())
+    }
+
+    @Test
     fun cosmeticPurchaseFailureWhileEquippingReleasesOperationForRetry() = runTest(dispatcher) {
         val dataSource = CosmeticFailureDataSource()
         val cosmetic = dataSource.cosmetic
@@ -417,6 +438,100 @@ class StoreViewModelTest {
         assertEquals(249, model.uiState.value.balance)
     }
 
+    @Test fun queuedWalletRefreshCannotReleaseTheCheckoutOrLoseCancellation() = runTest(dispatcher) {
+        val source = FakeStoreDataSource(balance = 194)
+        val model = createViewModel(source, FakeBillingRepository())
+        advanceUntilIdle()
+        assertTrue(model.beginCoinPurchase("coins_small"))
+        source.balance = 200
+        model.refreshWallet()
+        model.refresh()
+        advanceUntilIdle()
+        assertEquals(ActiveStoreOperation.PurchaseCoins("coins_small"), model.uiState.value.activeOperation)
+        assertFalse(model.beginCoinPurchase("coins_small"))
+        assertFalse(model.beginCoinPurchase("coins_medium"))
+        model.handleCoinPurchase(PurchaseResult.Cancelled)
+        advanceUntilIdle()
+        assertEquals(200, model.uiState.value.balance)
+        assertEquals(StoreNoticeType.PURCHASE_CANCELLED, model.uiState.value.notice?.type)
+    }
+
+    @Test fun savingARewardPreventsOverlappingCheckoutOrReconciliation() = runTest(dispatcher) {
+        val billing = FakeBillingRepository()
+        val model = createViewModel(FakeStoreDataSource(), billing)
+        advanceUntilIdle()
+        model.setSavingReward(true)
+        assertFalse(model.beginCoinPurchase("coins_small"))
+        model.restorePurchases()
+        advanceUntilIdle()
+        assertEquals(0, billing.restoreCalls)
+        model.setSavingReward(false)
+        assertTrue(model.beginCoinPurchase("coins_small"))
+    }
+
+    @Test fun reconciliationKeepsUnresolvedPackLockedAcrossFailedQueries() = runTest(dispatcher) {
+        val id = "coins_small"
+        val billing = FakeBillingRepository(restoreResult = RestoreResult.Unavailable)
+        billing.pending = setOf(id)
+        val model = createViewModel(FakeStoreDataSource(), billing)
+        advanceUntilIdle()
+        model.loadCoinCatalog()
+        advanceUntilIdle()
+        assertNull(model.uiState.value.priceFor(id))
+        assertFalse(model.beginCoinPurchase(id))
+        model.restorePurchases()
+        advanceUntilIdle()
+        assertEquals(setOf(id), model.uiState.value.pendingPackIds)
+        assertEquals(StoreNoticeType.RESTORE_FAILED, model.uiState.value.notice?.type)
+        billing.pending = emptySet()
+        billing.restoreResult = RestoreResult.NothingToRestore
+        model.restorePurchases()
+        advanceUntilIdle()
+        assertTrue(model.uiState.value.pendingPackIds.isEmpty())
+        assertEquals(StoreNoticeType.PAYMENT_CHECKED, model.uiState.value.notice?.type)
+        assertTrue(model.uiState.value.priceFor(id) != null)
+    }
+
+    @Test fun lateSuccessDoesNotUnlockASeparatePendingProduct() = runTest(dispatcher) {
+        val billing = FakeBillingRepository()
+        val source = FakeStoreDataSource(balance = 20)
+        val model = createViewModel(source, billing)
+        advanceUntilIdle()
+        assertTrue(model.beginCoinPurchase("coins_small"))
+        model.handleCoinPurchase(PurchaseResult.Pending)
+        advanceUntilIdle()
+        billing.pending = setOf("coins_small")
+        source.balance += 350
+        billing.emitLate(PurchaseResult.Success)
+        advanceUntilIdle()
+        assertEquals(370, model.uiState.value.balance)
+        assertFalse(model.beginCoinPurchase("coins_small"))
+        assertEquals(StoreNoticeType.PURCHASE_PENDING, model.uiState.value.notice?.type)
+    }
+
+    @Test fun reviewedExtraRequiresTheSamePetBalanceAndCatalogEntry() = runTest(dispatcher) {
+        var pet = PetType.CORGI
+        val source = CosmeticFailureDataSource()
+        val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { pet })
+        advanceUntilIdle()
+        val quote = model.uiState.value
+        model.purchaseCosmetic(source.cosmetic.copy(coinPrice = 1), quote)
+        advanceUntilIdle()
+        assertEquals(StoreNoticeType.RECHECK_ITEM, model.uiState.value.notice?.type)
+        source.balance += 6
+        model.refresh()
+        advanceUntilIdle()
+        model.purchaseCosmetic(source.cosmetic, quote)
+        advanceUntilIdle()
+        assertEquals(StoreNoticeType.RECHECK_ITEM, model.uiState.value.notice?.type)
+        pet = PetType.GINGER
+        model.purchaseCosmetic(source.cosmetic)
+        advanceUntilIdle()
+        assertEquals(0, source.purchaseCalls)
+        assertEquals(106, model.uiState.value.balance)
+        assertEquals(pet, model.uiState.value.selectedPet)
+    }
+
     private fun createViewModel(
         dataSource: StoreDataSource,
         billing: BillingRepository,
@@ -437,6 +552,8 @@ class StoreViewModelTest {
     ) : BillingRepository {
         var prefetchCalls: Int = 0
         var restoreCalls: Int = 0
+        var pending: Set<String> = emptySet()
+        override fun pendingProductIds(): Set<String> = pending
         private var lateListener: ((PurchaseResult) -> Unit)? = null
 
         fun emitLate(result: PurchaseResult) {
@@ -486,29 +603,30 @@ class StoreViewModelTest {
             coinPrice = 450,
         )
 
-        override suspend fun getCatalog(selectedPet: PetType): List<PetCatalogItem> {
+        override suspend fun getCatalog(selectedPet: PetType): StoreCatalogSnapshot {
             if (selectedPet == slowCatalogPet) delay(1_000)
-            return if (isPetOwned) {
+            val pets = if (isPetOwned) {
                 listOf(item.copy(state = CatalogItemState.OWNED))
             } else {
                 listOf(item)
             }
+            return StoreCatalogSnapshot(pets, ownedLooks.toSet())
         }
 
         override suspend fun getBalance(): Int = balance
 
         override fun getCosmetics(): List<Cosmetic> = emptyList()
+        override suspend fun getOwnedDecorations(): Set<String> = emptySet()
+        override suspend fun purchaseDecoration(id: String, quote: CoinQuote) = CoinSpendResult.Failure("unused")
 
         private val ownedLooks = mutableSetOf<String>()
         var lookRequests = 0
-        override suspend fun isCosmeticOwned(productId: String): Boolean =
-            productId in ownedLooks
 
         override fun getEquippedCosmetic(petId: String): String? = null
 
         override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?) = Unit
 
-        override suspend fun changeLook(pet: PetType, action: CosmeticAction): CoinSpendResult {
+        override suspend fun changeLook(pet: PetType, action: CosmeticAction, quote: CoinQuote?): CoinSpendResult {
             lookRequests++
             delay(100)
             val look = requireNotNull(PetLook.forPet(pet))
@@ -529,6 +647,7 @@ class StoreViewModelTest {
         override suspend fun purchaseCosmetic(
             petId: String,
             cosmeticId: String,
+            quote: CoinQuote,
         ): CoinSpendResult = CoinSpendResult.Failure("Not used")
     }
 
@@ -540,18 +659,22 @@ class StoreViewModelTest {
         var balance = 100
         var purchaseCalls = 0
         private var failEquip = true
-        override suspend fun getCatalog(selectedPet: PetType) = emptyList<PetCatalogItem>()
+        var otherProducts = emptySet<String>()
+        override suspend fun getCatalog(selectedPet: PetType) = StoreCatalogSnapshot(
+            emptyList(), if (owned) otherProducts + cosmetic.productId else otherProducts,
+        )
         override suspend fun getBalance() = balance
         override fun getCosmetics() = listOf(cosmetic)
-        override suspend fun isCosmeticOwned(productId: String) = owned
+        override suspend fun getOwnedDecorations(): Set<String> = emptySet()
+        override suspend fun purchaseDecoration(id: String, quote: CoinQuote) = CoinSpendResult.Failure("unused")
         override fun getEquippedCosmetic(petId: String) = equipped
         override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?) {
             if (failEquip) { failEquip = false; error("equip failed") }
             equipped = cosmeticId
         }
-        override suspend fun changeLook(pet: PetType, action: CosmeticAction) = CoinSpendResult.Failure("unused")
+        override suspend fun changeLook(pet: PetType, action: CosmeticAction, quote: CoinQuote?) = CoinSpendResult.Failure("unused")
         override suspend fun purchasePet(petType: PetType) = CoinSpendResult.Failure("unused")
-        override suspend fun purchaseCosmetic(petId: String, cosmeticId: String): CoinSpendResult {
+        override suspend fun purchaseCosmetic(petId: String, cosmeticId: String, quote: CoinQuote): CoinSpendResult {
             purchaseCalls++
             if (owned) return CoinSpendResult.AlreadyOwned
             balance -= 10

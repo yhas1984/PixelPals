@@ -4,6 +4,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.LinearLayout
+import androidx.core.view.isVisible
+import com.pixelpals.app.feature.home.CompanionStyle
 import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -28,6 +31,8 @@ sealed interface CosmeticCatalogRow {
         val action: CosmeticAction,
         val enabled: Boolean,
         val icon: android.graphics.Bitmap?,
+        val balance: Int = 0,
+        val temporary: Boolean = false,
     ) : CosmeticCatalogRow {
         override val stableId = look.product
     }
@@ -99,19 +104,60 @@ class CosmeticCatalogAdapter(
     }
 
     private class LookHolder(view: View) : RecyclerView.ViewHolder(view) {
-        fun bind(row: CosmeticCatalogRow.Look, open: (PetLook, PetStage) -> Unit) {
-            itemView.findViewById<TextView>(R.id.lookTitle).setText(row.look.title)
-            itemView.findViewById<TextView>(R.id.lookDescription).setText(row.look.description)
-            itemView.findViewById<android.widget.ImageView>(R.id.lookIcon).setImageBitmap(row.icon)
-            itemView.findViewById<TextView>(R.id.lookStatus).text = with(itemView.context) {
-                when (row.action) {
-                    CosmeticAction.BUY -> getString(R.string.cosmetic_price_format, row.look.price)
-                    CosmeticAction.EQUIP -> getString(R.string.explorer_owned)
-                    CosmeticAction.EQUIPPED -> getString(R.string.store_equipped_button)
+        private val summary = view.findViewById<LinearLayout>(R.id.lookSummary)
+        private val details = view.findViewById<LinearLayout>(R.id.lookDetails)
+
+        init {
+            // A long outfit name can push the price below the first viewport at large text sizes.
+            if (view.resources.configuration.fontScale > 1.3f) {
+                summary.bringChildToFront(details)
+                val cost = view.findViewById<LinearLayout>(R.id.lookCost)
+                cost.orientation = LinearLayout.HORIZONTAL
+                cost.gravity = android.view.Gravity.CENTER_VERTICAL
+                cost.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+                val gap = view.findViewById<TextView>(R.id.lookGap)
+                gap.gravity = android.view.Gravity.END
+                (gap.layoutParams as LinearLayout.LayoutParams).apply {
+                    width = 0
+                    weight = 1f
+                    topMargin = 0
+                    marginStart = (8 * view.resources.displayMetrics.density).toInt()
                 }
             }
+        }
+
+        fun bind(row: CosmeticCatalogRow.Look, open: (PetLook, PetStage) -> Unit) {
+            itemView.findViewById<TextView>(R.id.lookTitle).setText(row.look.title)
+            val context = itemView.context
+            val buying = row.action == CosmeticAction.BUY
+            itemView.findViewById<LookShowcase>(R.id.lookIcon).bind(row)
+            CompanionStyle(context, row.look.pet, row.stage).bindStage(itemView.findViewById(R.id.lookStage))
+            val stacked = !buying || context.resources.configuration.fontScale > 1.15f
+            summary.orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            (details.layoutParams as LinearLayout.LayoutParams).apply {
+                width = if (stacked) ViewGroup.LayoutParams.MATCH_PARENT else 0
+                weight = if (stacked) 0f else 1f
+            }
+            itemView.findViewById<TextView>(R.id.lookDescription).setText(
+                if (row.temporary) R.string.look_temporary else R.string.look_stages)
+            itemView.findViewById<TextView>(R.id.lookStatus).apply {
+                showCoinIcon(buying)
+                text = when (row.action) {
+                    CosmeticAction.BUY -> context.coinNumber(row.look.price)
+                    CosmeticAction.EQUIP -> context.getString(R.string.explorer_owned)
+                    CosmeticAction.EQUIPPED -> context.getString(R.string.store_equipped_button)
+                }
+                textSize = if (buying) 18f else 14f
+                setTextColor(context.getColor(if (buying) R.color.text_primary else R.color.brand_primary))
+                contentDescription = if (buying) context.coinQuantity(row.look.price) else null
+            }
+            val gap = row.look.price - row.balance
+            itemView.findViewById<TextView>(R.id.lookGap).apply {
+                isVisible = buying && gap > 0
+                if (isVisible) text = resources.getQuantityString(R.plurals.store_short_by, gap, gap)
+            }
             itemView.findViewById<Button>(R.id.openExplorer).apply {
-                setText(if (row.action == CosmeticAction.BUY) R.string.explorer_try else R.string.explorer_wardrobe)
+                setText(if (buying) R.string.look_action_try else R.string.explorer_wardrobe)
                 isEnabled = row.enabled
                 setOnClickListener { open(row.look, row.stage) }
             }
@@ -141,18 +187,20 @@ class CosmeticCatalogAdapter(
             preview.contentDescription = context.getString(R.string.store_preview_cosmetic_named, cosmetic.displayName)
             preview.setOnClickListener { onPreview(cosmetic) }
             title.text = cosmetic.displayName
-            subtitle.text = cosmetic.description
+            subtitle.isVisible = row.pausedByLook
+            subtitle.setText(R.string.look_pauses_effect)
             val cost = cosmetic.coinPrice
             val missing = ((cost ?: 0) - row.balance).coerceAtLeast(0)
             price.text = when (row.action) {
-                CosmeticAction.EQUIPPED -> context.getString(if (row.pausedByLook) R.string.explorer_paused else R.string.store_equipped_button)
+                CosmeticAction.EQUIPPED -> context.getString(R.string.store_equipped_button)
                 CosmeticAction.EQUIP -> context.getString(R.string.store_owned_state)
                 CosmeticAction.BUY -> when {
                     cost == null -> context.getString(R.string.store_catalog_unavailable)
                     missing > 0 -> context.resources.getQuantityString(R.plurals.extra_gap, missing, cost, missing)
-                    else -> context.getString(R.string.cosmetic_price_format, cost)
+                    else -> context.coinQuantity(cost)
                 }
             }
+            price.showCoinIcon(row.action == CosmeticAction.BUY && cost != null)
             price.setTextColor(context.getColor(if (row.action == CosmeticAction.BUY) R.color.price_text else R.color.brand_primary))
             action.setText(when (row.action) {
                 CosmeticAction.BUY -> if (missing > 0) R.string.extra_get_coins else R.string.store_buy_button

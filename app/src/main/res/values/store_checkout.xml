@@ -1,0 +1,20 @@
+<resources>
+    <string name="checkout_continue">Go to Google Play</string>
+    <string name="checkout_pack">%1$s · %2$s</string>
+    <string name="checkout_balance">Current balance · %1$s\nAfter payment · %2$s</string>
+    <string name="checkout_cost">You will pay %1$s in real money. Confirm the payment in Google Play.</string>
+    <string name="checkout_debug">Debug simulation for %1$s. You will not be charged.</string>
+    <string name="checkout_simulate">Simulate payment</string>
+    <string name="checkout_target">The item must be purchased separately.</string>
+    <string name="checkout_pending">Payment pending</string>
+    <string name="checkout_check">Check status</string>
+    <string name="checkout_received">Payment confirmed</string>
+    <string name="checkout_checked">Google Play no longer reports pending payments. Your balance has been updated.</string>
+    <string name="checkout_retry">We could not verify the payment. Check again before buying.</string>
+    <string name="checkout_changed">Something has changed. Check the item and your balance before confirming.</string>
+    <string name="checkout_owned">%1$s is yours. Current balance · %2$s.</string>
+    <string name="checkout_after">Remaining balance · %1$s.</string>
+    <string name="checkout_extra">Buy and equip</string>
+    <string name="checkout_return">View item</string>
+    <string name="checkout_confirm_item">Buy for %1$s</string>
+</resources>

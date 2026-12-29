@@ -1,0 +1,26 @@
+<resources>
+    <item type="id" name="decorList" />
+    <string name="extra_legacy">Previous floating items</string>
+    <string name="extra_filter_type">Filter by type · %1$s</string>
+    <string name="look_stages">Baby and adult included</string>
+    <string name="look_temporary">Temporary pass active</string>
+    <string name="look_action_try">Try look</string>
+    <string name="look_pauses_effect">Paused while wearing a look</string>
+    <string name="look_pauses_notice">This effect pauses while your pet wears a look. Auras work with the look.</string>
+    <string name="decoration_try">Preview at home</string>
+    <string name="decoration_in_use">In use</string>
+    <string name="decoration_included">Included</string>
+    <string name="decoration_reward">Expedition · %1$s</string>
+    <string name="decoration_beds">Beds</string>
+    <string name="decoration_toys">Toys</string>
+    <string name="decoration_food">Food</string>
+    <string name="decoration_plants">Plants</string>
+    <string name="decoration_display">Displays</string>
+    <string name="decoration_lights">Lights</string>
+    <string name="decoration_scene">%1$s at home · %2$s</string>
+    <string name="decoration_open">%1$s. %2$s. Preview at home</string>
+    <plurals name="store_short_by">
+        <item quantity="one">Need %1$d more</item>
+        <item quantity="other">Need %1$d more</item>
+    </plurals>
+</resources>

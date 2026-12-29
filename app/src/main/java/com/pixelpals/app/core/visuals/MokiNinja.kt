@@ -111,6 +111,9 @@ internal object MokiNinja {
     fun care(assets: AssetManager, stage: PetStage, action: CareSceneAction?, anchors: List<CarePoseAnchors>): NinjaCare? =
         read(assets) { it.care(stage, action, anchors) }
 
+    internal fun evolution(assets: AssetManager, stage: PetStage): Bitmap? =
+        read(assets) { it.evolution(stage) }
+
     fun evolution(assets: AssetManager): Pair<Bitmap, Bitmap>? =
         read(assets) { it.evolution(PetStage.BABY) to it.evolution(PetStage.ADULT) }
 

@@ -7,6 +7,9 @@ interface BillingRepository {
     fun launchPurchase(activity: Activity, productId: String, onFinished: (PurchaseResult) -> Unit = {})
     suspend fun reconcilePurchases(): RestoreResult
 
+    /** Product IDs only. Neither a pending receipt nor an interrupted checkout grants currency. */
+    fun pendingProductIds(): Set<String> = emptySet()
+
     /**
      * Notifica compras que terminan fuera de [launchPurchase]: por ejemplo, una
      * compra PENDING que se completa cuando la petición ya se resolvió como

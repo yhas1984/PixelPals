@@ -26,8 +26,10 @@ class ExtrasRenderingTest {
     private val context = instrumentation.targetContext
 
     @Test fun portraitsAndComparisonDoNotChangeThePurchase() {
-        assumeTrue(context.packageName.startsWith("com.pixelpals.app.backupqa") &&
-            context.packageName == InstrumentationRegistry.getArguments().getString("disposablePackage"))
+        val disposable = InstrumentationRegistry.getArguments().getString("disposablePackage")
+        assumeTrue(context.packageName == disposable &&
+            (disposable.startsWith("com.pixelpals.app.backupqa") ||
+                disposable == "com.pixelpals.app.debug.backupqarewards"))
         val intent = MainActivity.createIntent(context, PixelPalsDestination.STORE, StoreSection.COSMETICS)
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             lateinit var tab: CosmeticsTabFragment
@@ -96,7 +98,7 @@ class ExtrasRenderingTest {
     }
 
     private fun sheet(stage: PetStage, pose: Bitmap) {
-        val catalog = CosmeticCatalog.all(context)
+        val catalog = CosmeticCatalog.all(context).filterNot { it.retired }
         val cell = (112 * context.resources.displayMetrics.density).toInt()
         val bitmap = Bitmap.createBitmap(cell * 5, cell * ((catalog.size + 4) / 5), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)

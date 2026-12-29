@@ -73,6 +73,18 @@ internal object CorgiExplorer {
             read(assets, stage) { reader, cached -> cached?.motion ?: reader.motion(stage) }
         }
 
+    // Standing, four gait cells and three turn cells, in original atlas order.
+    val previewFrames = listOf(0, 10, 11, 12, 13, 20, 21, 22)
+    fun previewIndex(frame: Int): Int = previewFrames.indexOf(frame).also { require(it >= 0) }
+
+    fun preview(assets: AssetManager, stage: PetStage, dressed: Boolean): List<Bitmap>? =
+        frames.read(stage, null, { it.orEmpty() }) {
+            read(assets, stage) { reader, cached ->
+                if (dressed && cached != null) previewFrames.map(cached.motion::get)
+                else reader.preview(stage, dressed, previewFrames)
+            }
+        }
+
     fun care(assets: AssetManager, stage: PetStage): Bitmap? = read(assets, stage) { reader, _ ->
         reader.care(stage)
     }
@@ -166,7 +178,7 @@ private class ExplorerPack(private val assets: AssetManager) {
         return icon
     }
 
-    // Access is serialized by CorgiExplorer.read. Reuse an open preview on purchase.
+    // Access is serialized by CorgiExplorer.read.
     private val motions = mutableMapOf<PetStage, List<WeakReference<Bitmap>>>()
     private val careSheets = mutableMapOf<PetStage, WeakReference<Bitmap>>()
     private val verified = mutableSetOf<PetStage>()
@@ -191,24 +203,41 @@ private class ExplorerPack(private val assets: AssetManager) {
         return frames
     }
 
-    // One 256 KiB texture per displayed pose. Decode one row at a time, never in onDraw.
-    private fun decodeMotion(stage: PetStage): List<Bitmap> {
+    fun preview(stage: PetStage, dressed: Boolean, indices: List<Int>): List<Bitmap> {
+        if (dressed) {
+            val active = motions[stage]
+            if (active != null) {
+                val cells = indices.mapNotNull { active[it].get()?.takeUnless(Bitmap::isRecycled) }
+                if (cells.size == indices.size) return cells
+            }
+        }
+        return decodeMotion(stage, indices, dressed)
+    }
+
+    // Decode only the rows containing requested poses. Partial banks never replace full motion.
+    private fun decodeMotion(stage: PetStage, indices: List<Int>? = null, dressed: Boolean = true): List<Bitmap> {
         val name = "corgi_motion_v2"
         val spec = stages.getJSONObject(stage.id).getJSONObject("sheets").getJSONObject(name)
         val path = PetStageVisuals.assetFolder(PetType.CORGI, stage) + "/$name.png"
         val bytes = checked(path, spec.getString("baseSha256"))
         val parts = spec.getJSONArray("parts")
-        val block = IntArray(WIDTH * BLOCK)
+        val block = IntArray(if (dressed) WIDTH * BLOCK else 0)
         val changes = IntArray(block.size)
         return withRegions(bytes) { decoder ->
-            buildList(MOTION_COUNT) {
+            val columns = WIDTH / SIDE
+            buildList(indices?.size ?: MOTION_COUNT) {
                 for (row in 0 until ROWS) {
+                    if (indices != null && indices.none { it / columns == row }) continue
                     val source = decodeRow(decoder, row)
                     try {
-                        val strip = decode(part(parts.getJSONObject(row)), true)
-                        try { applyStrip(source, strip, 0, block, changes) } finally { strip.recycle() }
+                        if (dressed) {
+                            val strip = decode(part(parts.getJSONObject(row)), true)
+                            try { applyStrip(source, strip, 0, block, changes) } finally { strip.recycle() }
+                        }
                         for (x in 0 until WIDTH step SIDE) {
-                            if (size == MOTION_COUNT) break
+                            val index = row * columns + x / SIDE
+                            if (index >= MOTION_COUNT) break
+                            if (indices != null && index !in indices) continue
                             add(Bitmap.createBitmap(source, x, 0, SIDE, SIDE))
                         }
                     } finally {

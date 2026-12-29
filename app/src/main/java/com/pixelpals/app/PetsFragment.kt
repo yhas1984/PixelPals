@@ -191,7 +191,7 @@ class PetsFragment : Fragment() {
             when (result) {
                 CoinSpendResult.Purchased, CoinSpendResult.AlreadyOwned -> Unit
                 CoinSpendResult.InsufficientFunds -> showInsufficientCoins()
-                is CoinSpendResult.Failure ->
+                CoinSpendResult.QuoteChanged, is CoinSpendResult.Failure ->
                     Toast.makeText(requireContext(), R.string.store_purchase_failed, Toast.LENGTH_LONG).show()
             }
         }

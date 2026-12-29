@@ -1,159 +1,219 @@
 package com.pixelpals.app.feature.store
 
-import android.graphics.Typeface
-import android.view.Gravity
-import android.view.View
+import android.content.res.ColorStateList
 import android.widget.Button
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.core.view.isVisible
+import com.google.android.material.button.MaterialButton
+import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.R
-import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.visuals.PetLook
-import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.rewards.*
 
+/** Compact mode contains only a relevant shortcut in the fitting room. */
 internal class RewardPanel(private val store: StoreFragment, private val compact: Boolean = false) :
     LinearLayout(store.requireContext()) {
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + .5f).toInt()
-    private fun section(): LinearLayout = LinearLayout(context).apply {
+    init {
         orientation = VERTICAL
+        isVisible = false
+    }
+
+    private fun section(): LinearLayout = group().apply {
         if (!compact) {
-            setBackgroundResource(R.drawable.bg_card)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setBackgroundResource(R.drawable.bg_store_surface)
+            setPadding(coinDp(15), coinDp(12), coinDp(15), coinDp(12))
         }
-        this@RewardPanel.addView(this, LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        (layoutParams as LayoutParams).bottomMargin = coinDp(10)
     }
 
-    private fun LinearLayout.label(title: Int = 0, heading: Boolean = false): TextView =
-        TextView(context).also { text ->
-            if (title != 0) text.setText(title)
-            text.textSize = if (heading) 17f else 14f
-            text.setTextColor(context.getColor(if (heading) R.color.text_primary else R.color.text_secondary))
-            if (heading) text.setTypeface(null, Typeface.BOLD)
-            text.setPadding(0, dp(4), 0, dp(4))
-            addView(text, -1, -2)
+    private fun LinearLayout.action(kind: RewardKind, buttonId: Int): MaterialButton =
+        MaterialButton(context).apply {
+            id = buttonId
+            isAllCaps = false
+            textSize = 15f
+            minHeight = coinDp(50)
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = coinDp(18)
+            backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.brand_primary))
+            setTextColor(context.getColor(R.color.on_brand))
+            setPadding(coinDp(10), coinDp(10), coinDp(10), coinDp(10))
+            setOnClickListener { store.rewardAds.tap(kind, it) }
+            this@action.addView(this, LayoutParams(-1, -2).apply { topMargin = coinDp(8) })
         }
 
-    private fun LinearLayout.button(kind: RewardKind? = null): Button = Button(context).also { button ->
-        button.isAllCaps = false
-        button.textSize = 14f
-        button.minHeight = dp(48)
-        button.setPadding(dp(10), dp(10), dp(10), dp(10))
-        button.setOnClickListener {
-            if (kind == null) store.previewInvite() else store.rewardAds.tap(kind, it)
-        }
-        button.background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = dp(18).toFloat()
-            setColor(context.getColor(R.color.brand_primary))
-        }
-        button.setTextColor(context.getColor(R.color.on_brand))
-        addView(button, LayoutParams(-1, -2).apply { topMargin = dp(8) })
+    private val video = section()
+    private val videoRow = video.group(horizontal = true).apply {
+        badge(R.drawable.ic_store_coin, context.getColor(R.color.store_wallet_bg), 7)
+        isVisible = !compact
     }
-
-    init { orientation = VERTICAL }
-    private val goal = section()
-    private val goalText = goal.label()
-    private val back = goal.button().apply {
-        setText(R.string.reward_return)
-        setOnClickListener { store.returnToFitting() }
+    private val videoCopy = videoRow.group(weight = true)
+    private val benefit = videoCopy.label(R.string.reward_coins, true, 20)
+    private val videoCaption = videoCopy.label(R.string.coin_video_label)
+    private val coin = video.action(RewardKind.COINS, R.id.coinRewardAction).apply {
+        setIconResource(R.drawable.ic_earn_video)
+        iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+        iconTint = ColorStateList.valueOf(context.getColor(R.color.on_brand))
     }
-    private val ads = section()
-    private val top = LinearLayout(context).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        ads.addView(this, -1, -2)
+    private val videoHint = video.label(R.string.coin_video_hint, size = 13).apply {
+        setPadding(0, coinDp(8), 0, 0)
     }
-    private var lastIcon = 0
-    private val icon = ImageView(context).also { top.addView(it, dp(44), dp(44)) }
-    init { top.label(R.string.reward_title, true).setPadding(dp(10), 0, 0, 0) }
-    private val summary = ads.label(R.string.reward_summary)
-    private val notice = ads.label().apply { accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
-    private val coin = ads.button(RewardKind.COINS)
-    private val coinsDone = ads.label(R.string.reward_collected)
-    private val experience = ads.label(R.string.reward_experience, true)
-    private val duration = ads.label(R.string.reward_duration)
-    private val pass = ads.button(RewardKind.LOOK)
-    private val lights = ads.button(RewardKind.AURORA)
-    private val active = ads.label()
     private val invite = section()
-    private val inviteTitle = invite.label(R.string.invite_title, true)
-    private val condition = invite.label()
-    private val preview = invite.button()
-    private val packs = label(R.string.reward_packs, true)
+    private val inviteRow = invite.group(horizontal = true).apply {
+        id = R.id.inviteRewardAction
+        minimumHeight = coinDp(50)
+        isFocusable = true
+        badge(R.drawable.ic_invite_share, context.getColor(R.color.surface_warm))
+        setOnClickListener { store.previewInvite() }
+    }
+    private val inviteCopy = inviteRow.group(weight = true)
+    private val inviteTitle = inviteCopy.label(R.string.invite_title, true)
+    private val inviteInfo = inviteCopy.label()
+    private val passes = section()
+    private val shortcut = passes.group(horizontal = true).apply {
+        id = R.id.passShortcut
+        minimumHeight = coinDp(50)
+        isFocusable = true
+        badge(R.drawable.ic_coin_pass, 0xFFEDE4FC.toInt())
+    }
+    private val passCopy = shortcut.group(weight = true)
+    private val passName = passCopy.label(bold = true)
+    private val passCaption = passCopy.label()
+    private val arrow = shortcut.chevron()
+    private val choices = passes.group()
+    private val rule = choices.label(R.string.coin_pass_rule, bold = true, size = 14)
+    private val scope = choices.label(R.string.coin_pass_scope)
+    private val duration = choices.label(R.string.coin_pass_time)
+    private val lookButton = choices.action(RewardKind.LOOK, R.id.passLookAction)
+    private val auroraButton = choices.action(RewardKind.AURORA, R.id.passAuroraAction)
+    private val notice = label().apply { accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
+    internal var expanded: Boolean = false
+        set(value) {
+            field = value
+            choices.isVisible = value && shortcut.isEnabled
+            shortcut.disclose(choices.isVisible, arrow, "${passName.text}. ${passCaption.text}")
+        }
 
     init {
-        isVisible = false
-        top.isVisible = !compact
-        summary.isVisible = !compact
-        inviteTitle.isVisible = !compact
-        packs.isVisible = !compact
-        condition.isVisible = !compact
+        inviteRow.chevron()
+        shortcut.setOnClickListener { expanded = !expanded }
     }
 
     fun render(state: StoreUiState, offers: OfferState) {
-        val status = offers.status ?: return
-        val look = PetLook.forPet(state.selectedPet) ?: return
-        val gap = look.price - state.balance
-        val interactive = !state.isRefreshing && state.activeOperation == null && !state.isInitialLoading &&
-            !offers.presenting && offers.loading == null
-        val mayOffer = !compact || !state.lookOwned && gap in 1..RewardKind.INVITE.amount
-        val showAd = RewardKind.COINS in offers.enabled && status.allows(RewardKind.COINS) &&
-            (!compact || gap <= RewardKind.COINS.amount) && offers.failed != RewardKind.COINS
-        goal.isVisible = !compact && store.goal?.first == look && !state.lookOwned
-        if (goal.isVisible) goalText.text = if (gap > 0) context.getString(R.string.reward_gap, gap, context.getString(look.title))
-            else context.getString(R.string.reward_goal_ready, context.getString(look.title))
-        back.isEnabled = !offers.presenting && state.activeOperation == null
-        ads.isVisible = if (compact) showAd else offers.enabled.isNotEmpty() || status.active != null
-        if (!compact) {
-            val res = PetStageVisuals.iconRes(look.pet, PetStageRegistry.stageOf(look.pet))
-            if (res != lastIcon) {
-                lastIcon = res
-                icon.setImageResource(res)
-            }
+        val status = offers.status
+        val look = PetLook.forPet(state.selectedPet)
+        if (status == null || look == null || state.isInitialLoading) {
+            isVisible = false
+            return
         }
-        val completed = status.coinsTaken && status.experienceTaken
+        val gap = look.price - state.balance
+        val interactive = !state.isRefreshing && state.activeOperation == null &&
+            !offers.presenting && offers.loading == null && !status.busy && !state.savingReward
+        val showAd = RewardKind.COINS in offers.enabled && status.allows(RewardKind.COINS) &&
+            (!compact || gap <= RewardKind.COINS.amount && offers.failed != RewardKind.COINS)
+        renderCoins(status, offers, showAd, interactive)
+        if (videoHint.isVisible) {
+            val target = store.goal?.first?.takeIf { it == look && !state.lookOwned }
+                ?.let { context.getString(it.title) to it.price } ?: store.itemGoal?.resolve(context, state)
+            videoHint.text = if (target != null && target.second - state.balance in 1..RewardKind.COINS.amount) {
+                context.getString(R.string.coin_video_closes_gap, target.first) + " " + context.getString(R.string.coin_wait_note)
+            } else context.getString(R.string.coin_video_hint)
+        }
+        invite.isVisible = !compact || !showAd && !status.invited
+        inviteTitle.setText(if (status.invited) R.string.coin_invite_again else R.string.invite_title)
+        inviteInfo.text = if (status.invited) context.getString(R.string.invite_claimed)
+            else context.getString(R.string.coin_invite_reward, RewardKind.INVITE.amount)
+        inviteRow.contentDescription = "${inviteTitle.text}. ${inviteInfo.text}"
+        inviteRow.isEnabled = interactive
+        renderPasses(status, offers, look, interactive)
         notice.text = when {
-            completed -> context.getString(R.string.reward_all_done)
-            offers.failed != null -> context.getString(R.string.reward_unavailable)
             status.busy -> context.getString(R.string.reward_saving)
-            status.pause > 0 -> context.getString(R.string.reward_pause, minutes(status.pause))
+            offers.failed != null && offers.failed != RewardKind.COINS -> context.getString(R.string.coin_video_retry)
             else -> ""
         }
         notice.isVisible = !compact && notice.text.isNotEmpty()
-        coin.isVisible = showAd
-        summary.isVisible = !compact && !completed
-        coinsDone.isVisible = !compact && !completed && RewardKind.COINS in offers.enabled && status.coinsTaken
-        val canPass = !compact && RewardKind.LOOK in offers.enabled && status.canTryLook && status.repeatWait == 0L
-        val canLight = !compact && RewardKind.AURORA in offers.enabled
-        experience.setText(if (status.active == null) R.string.reward_experience else R.string.reward_active_title)
-        experience.isVisible = !compact && (status.active != null ||
-            (canPass || canLight) && !status.experienceTaken && status.pause == 0L && !status.busy)
-        pass.isVisible = canPass && status.allows(RewardKind.LOOK)
-        lights.isVisible = canLight && status.allows(RewardKind.AURORA)
-        duration.isVisible = pass.isVisible || lights.isVisible
-        active.isVisible = !compact && (status.active != null || !completed && status.experienceTaken)
-        active.text = status.active?.let { record ->
-            val name = PetLook.entries.find { it.product == record.product }?.title ?: R.string.reward_aurora_name
-            context.getString(R.string.reward_active, context.getString(name), minutes(status.remaining))
-        } ?: context.getString(R.string.reward_experience_done)
-        fun bind(button: Button, kind: RewardKind, benefit: String) {
-            button.text = when (kind) {
-                offers.loading -> context.getString(R.string.reward_loading)
-                offers.ready -> context.getString(R.string.reward_watch, benefit)
-                else -> context.getString(R.string.reward_prepare, benefit)
-            }
-            button.isEnabled = interactive && offers.failed != kind
-            button.alpha = if (button.isEnabled) 1f else .65f
+        isVisible = !compact || !state.lookOwned && gap in 1..RewardKind.INVITE.amount && (showAd || invite.isVisible)
+    }
+
+    private fun renderCoins(status: RewardStatus, offers: OfferState, showAd: Boolean, interactive: Boolean) {
+        val configured = BuildConfig.REWARDS_ENABLED && RewardKind.COINS.unitId.isNotBlank()
+        video.isVisible = if (compact) showAd else configured || status.coinsTaken || showAd
+        val failed = offers.failed == RewardKind.COINS
+        coin.isVisible = showAd && !failed
+        videoHint.isVisible = !compact && coin.isVisible
+        benefit.setTextColor(context.getColor(if (status.coinsTaken) R.color.brand_primary else R.color.price_text))
+        videoCaption.text = when {
+            status.coinsTaken -> context.getString(R.string.coin_video_received)
+            status.busy -> context.getString(R.string.reward_saving)
+            status.pause > 0 -> context.getString(R.string.reward_pause, minutes(status.pause))
+            failed -> context.getString(R.string.coin_video_retry)
+            !showAd -> context.getString(R.string.coin_video_unavailable)
+            else -> context.getString(R.string.coin_video_label)
         }
-        bind(coin, RewardKind.COINS, context.getString(R.string.reward_coins))
-        bind(pass, RewardKind.LOOK, context.getString(R.string.reward_look, context.getString(look.title)))
-        bind(lights, RewardKind.AURORA, context.getString(R.string.reward_aurora))
-        invite.isVisible = !compact || !showAd && !status.invited
-        condition.setText(if (status.invited) R.string.invite_claimed else R.string.invite_condition)
-        preview.setText(if (status.invited) R.string.invite_again else R.string.invite_preview)
-        preview.isEnabled = !state.isInitialLoading && state.activeOperation == null && !offers.presenting
-        isVisible = mayOffer && (ads.isVisible || invite.isVisible)
+        bind(coin, offers, RewardKind.COINS, context.getString(R.string.reward_coins), interactive)
+    }
+
+    private fun renderPasses(status: RewardStatus, offers: OfferState, look: PetLook, interactive: Boolean) {
+        val hasLook = RewardKind.LOOK in offers.enabled && status.canTryLook
+        val hasAurora = RewardKind.AURORA in offers.enabled
+        val mayWear = hasLook && status.repeatWait == 0L
+        val active = status.active
+        val available = !compact && (active != null || status.experienceTaken || hasLook || hasAurora)
+        passes.isVisible = available
+        if (!available) return
+        passName.text = when {
+            active != null -> context.getString(PetLook.entries.find { it.product == active.product }?.title ?: R.string.reward_aurora_name)
+            status.experienceTaken -> context.getString(R.string.coin_pass_taken)
+            else -> context.getString(R.string.coin_pass_title)
+        }
+        passCaption.text = when {
+            active != null -> context.getString(if (minutes(status.remaining) == 1L) R.string.coin_goal_single
+                else R.string.coin_active_minutes, minutes(status.remaining))
+            status.experienceTaken -> context.getString(R.string.coin_pass_next)
+            status.pause > 0 -> context.getString(R.string.reward_pause, minutes(status.pause))
+            status.busy -> context.getString(R.string.reward_saving)
+            !mayWear && !hasAurora -> repeatText(status.repeatWait)
+            mayWear && hasAurora -> context.getString(R.string.coin_pass_choices)
+            hasAurora -> context.getString(R.string.reward_aurora)
+            else -> context.getString(R.string.reward_look, context.getString(look.title))
+        }
+        lookButton.isVisible = hasLook && status.allows(RewardKind.LOOK)
+        auroraButton.isVisible = hasAurora && status.allows(RewardKind.AURORA)
+        shortcut.isEnabled = lookButton.isVisible || auroraButton.isVisible
+        arrow.isVisible = shortcut.isEnabled
+        expanded = expanded && shortcut.isEnabled
+        if (!shortcut.isEnabled) shortcut.contentDescription = "${passName.text}. ${passCaption.text}"
+        rule.setPadding(0, coinDp(10), 0, coinDp(4))
+        scope.setText(when {
+            mayWear && hasAurora -> R.string.coin_pass_scope
+            hasAurora -> R.string.coin_pass_single_aurora
+            else -> R.string.coin_pass_single_look
+        })
+        val timing = when {
+            mayWear -> context.getString(R.string.coin_pass_time)
+            hasLook -> context.getString(R.string.coin_pass_aurora_time) + " " + repeatText(status.repeatWait)
+            else -> context.getString(R.string.coin_pass_aurora_time)
+        }
+        duration.text = timing + " " + context.getString(R.string.coin_wait_note)
+        bind(lookButton, offers, RewardKind.LOOK, context.getString(R.string.reward_look, context.getString(look.title)), interactive)
+        bind(auroraButton, offers, RewardKind.AURORA, context.getString(R.string.reward_aurora), interactive)
+    }
+
+    private fun repeatText(wait: Long): String {
+        val day = 24 * 60 * MINUTE
+        return if (wait <= day) context.getString(R.string.coin_pass_tomorrow)
+        else context.getString(R.string.coin_pass_wait, (wait + day - 1) / day)
+    }
+
+    private fun bind(button: Button, offers: OfferState, kind: RewardKind, reward: String, interactive: Boolean) {
+        button.text = when {
+            offers.loading == kind -> context.getString(R.string.reward_loading)
+            offers.ready == kind -> context.getString(R.string.reward_watch, reward)
+            kind == RewardKind.COINS && !compact -> context.getString(R.string.coin_video_prepare)
+            else -> context.getString(R.string.reward_prepare, reward)
+        }
+        button.isEnabled = interactive && offers.failed != kind
+        button.alpha = if (button.isEnabled) 1f else .65f
     }
 
     private fun minutes(value: Long): Long = (value + MINUTE - 1) / MINUTE

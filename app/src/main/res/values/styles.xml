@@ -15,4 +15,15 @@
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
     </style>
+
+    <style name="PixelPalsStoreOptions" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_card</item>
+    </style>
+
+    <style name="PixelPalsStoreDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_base</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+    </style>
 </resources>

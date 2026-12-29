@@ -27,7 +27,7 @@
     <string name="invite_message">¿Te gustaría tener una mascota en el escritorio de tu móvil? Prueba PixelPals conmigo.</string>
     <string name="invite_preview">Ver invitación · +10 monedas</string>
     <string name="invite_choose">Elegir aplicación</string>
-    <string name="invite_condition">Gana 10 monedas una sola vez cuando Android confirme que has elegido una app para compartir PixelPals. Tú decides a quién y si envías el mensaje.</string>
+    <string name="invite_condition">Recibes 10 monedas una vez por instalación al elegir una app para compartir. Tú decides si envías el mensaje. PixelPals no puede comprobar el envío.</string>
     <string name="invite_won">Has ganado 10 monedas por tu primera invitación.</string>
     <string name="invite_claimed">Bono ya recibido</string>
     <string name="invite_again">Ver invitación</string>

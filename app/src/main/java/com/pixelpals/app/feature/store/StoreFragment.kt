@@ -1,25 +1,24 @@
 package com.pixelpals.app.feature.store
 
-import android.os.Bundle
-import com.pixelpals.app.core.stage.PetStage
-import com.pixelpals.app.core.visuals.PetLook
-import com.pixelpals.app.feature.rewards.RewardAds
-import com.pixelpals.app.feature.rewards.RewardCenter
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import android.app.ActivityManager
 import android.content.Context
+import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -27,47 +26,65 @@ import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayoutMediator
-import androidx.viewpager2.widget.ViewPager2
 import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.R
 import com.pixelpals.app.core.ads.ConsentStateListener
 import com.pixelpals.app.core.ads.GoogleMobileAdsConsentManager
 import com.pixelpals.app.core.analytics.AnalyticsTracker
-import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
-import com.pixelpals.app.data.catalog.CoinProduct
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.stage.PetStageRegistry
+import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.databinding.ActivityStoreBinding
-import com.pixelpals.app.feature.store.billing.BillingRepository
-import com.pixelpals.app.feature.store.billing.PurchaseResult
+import com.pixelpals.app.feature.home.StoreRoomResources
+import com.pixelpals.app.feature.home.LivingHomeFragment
+import com.pixelpals.app.navigation.PixelPalsDestination
+import com.pixelpals.app.feature.rewards.RewardAds
+import com.pixelpals.app.feature.rewards.RewardCenter
 import com.pixelpals.app.navigation.StoreSection
-import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class StoreFragment : Fragment() {
     private var bindingReference: ActivityStoreBinding? = null
     private val binding: ActivityStoreBinding
         get() = requireNotNull(bindingReference)
     private val analytics: AnalyticsTracker by lazy { AppServices.analytics(requireContext()) }
-    private val billing: BillingRepository by lazy { AppServices.billingRepository(requireContext()) }
     private val consentManager: GoogleMobileAdsConsentManager by lazy {
         GoogleMobileAdsConsentManager.getInstance(requireContext().applicationContext)
     }
-    private lateinit var selectedPetStore: SelectedPetStore
-    private lateinit var selectedPet: PetType
+    private var options: PopupMenu? = null
+    private var largeOptions: AlertDialog? = null
     private lateinit var storeViewModel: StoreViewModel
     internal lateinit var rewardAds: RewardAds
         private set
     internal var goal: Pair<PetLook, PetStage>? = null
+    internal var itemGoal: CoinItemGoal? = null
+        private set
+    private var portraitCache: StorePortraits? = null
+    internal val portraits: StorePortraits get() = requireNotNull(portraitCache)
+    internal var roomResources: StoreRoomResources? = null
+        private set
     private var fittingOpen = false
     private var adView: AdView? = null
     private var tabMediator: TabLayoutMediator? = null
     private val isMobileAdsInitialized = AtomicBoolean(false)
-    private var isPurchaseInProgress: Boolean = false
     private var bannerWidthDp: Int? = null
     private var pendingSection: StoreSection? = null
+    private var trimPages: Job? = null
+    // Allow time to read a price between taps. Keep the shorter retention on low-RAM devices.
+    private val pageRetentionMs by lazy {
+        if (requireContext().getSystemService(ActivityManager::class.java)?.isLowRamDevice == true) 1_200L else 3_000L
+    }
+    internal var tabPreparation: StoreTabPreparation? = null
+        private set
     // El listener se ata al ciclo de vida de la vista (alta en onViewCreated,
     // baja en onDestroyView) para retirar/recrear el banner si cambia el
     // consentimiento UMP, por ejemplo al volver de Ajustes.
@@ -77,10 +94,24 @@ class StoreFragment : Fragment() {
     private val pageChangeCallback: ViewPager2.OnPageChangeCallback =
         object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
+                if (position == StoreSection.DECORATIONS.pageIndex) prepareRoom()
+                keepPagesDuringSwitch()
+                if (position != StoreSection.COINS.pageIndex && storeViewModel.uiState.value.notice?.type ==
+                    StoreNoticeType.PURCHASE_CANCELLED) storeViewModel.clearNotice()
                 rewardAds.discard()
                 rewardAds.refresh()
                 syncBannerWithConsent()
-                if (position == StoreSection.COINS.pageIndex) storeViewModel.loadCoinCatalog()
+                if (position != StoreSection.COINS.pageIndex) {
+                    goal = null
+                    itemGoal = null
+                    childFragmentManager.fragments.filterIsInstance<CoinsTabFragment>().firstOrNull()?.showEarning()
+                }
+            }
+
+            override fun onPageScrollStateChanged(state: Int) {
+                if (state == ViewPager2.SCROLL_STATE_DRAGGING || state == ViewPager2.SCROLL_STATE_IDLE) {
+                    keepPagesDuringSwitch()
+                }
             }
         }
     private val bannerLayoutChangeListener = View.OnLayoutChangeListener {
@@ -95,6 +126,10 @@ class StoreFragment : Fragment() {
         val savedLook = PetLook.entries.find { it.product == savedInstanceState?.getString("goalLook") }
         val savedAge = PetStage.entries.find { it.name == savedInstanceState?.getString("goalStage") }
         if (savedLook != null && savedAge != null) goal = savedLook to savedAge
+        val itemId = savedInstanceState?.getString("goalItem")
+        val section = StoreSection.entries.find { it.name == savedInstanceState?.getString("goalOrigin") }
+        val pet = com.pixelpals.app.core.domain.PetType.entries.find { it.name == savedInstanceState?.getString("goalPet") }
+        if (itemId != null && section != null && pet != null) itemGoal = CoinItemGoal(itemId, section, pet)
         storeViewModel = ViewModelProvider(
             this,
             StoreViewModel.Factory(requireActivity().application),
@@ -103,6 +138,11 @@ class StoreFragment : Fragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        itemGoal?.let {
+            outState.putString("goalItem", it.id)
+            outState.putString("goalOrigin", it.origin.name)
+            outState.putString("goalPet", it.pet.name)
+        }
         goal?.let {
             outState.putString("goalLook", it.first.product)
             outState.putString("goalStage", it.second.name)
@@ -121,23 +161,26 @@ class StoreFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        portraitCache = StorePortraits(requireContext().applicationContext, viewLifecycleOwner.lifecycleScope)
+        roomResources = StoreRoomResources(requireContext(), viewLifecycleOwner.lifecycleScope)
         rewardAds = RewardAds(this)
-        selectedPetStore = SelectedPetStore(requireContext())
-        selectedPet = selectedPetStore.load()
-        binding.btnRestorePurchases.setOnClickListener { storeViewModel.restorePurchases() }
-        binding.btnStoreEconomyInfo.setOnClickListener {
-            val show: Boolean = binding.txtStoreEconomyDetail.visibility != View.VISIBLE
-            binding.txtStoreEconomyDetail.visibility = if (show) View.VISIBLE else View.GONE
-            binding.btnStoreEconomyInfo.setText(
-                if (show) R.string.store_economy_info_hide else R.string.store_economy_info,
-            )
+        ViewCompat.setAccessibilityHeading(binding.txtStoreTitle, true)
+        binding.btnStoreOptions.setOnClickListener { showOptions() }
+        binding.storeWalletCard.setOnClickListener {
+            if (getCurrentSection() == StoreSection.COINS) {
+                binding.storePager.findViewById<View>(R.id.coinScroll)?.scrollTo(0, 0)
+            } else {
+                openCoinsTab()
+            }
         }
+        binding.configureStoreHeader()
         configurePager()
         binding.storePager.registerOnPageChangeCallback(pageChangeCallback)
-        if (binding.storePager.currentItem == StoreSection.COINS.pageIndex) {
-            storeViewModel.loadCoinCatalog()
+        val preparation = StoreTabPreparation()
+        tabPreparation = preparation
+        viewLifecycleOwner.lifecycleScope.launch {
+            preparation.prepare(this@StoreFragment, binding.storePager, requireNotNull(roomResources))
         }
-        refreshHeader()
         collectStoreState()
         if (BuildConfig.BANNER_ADS_ENABLED || BuildConfig.REWARDS_ENABLED) {
             consentManager.addListener(consentListener)
@@ -145,8 +188,14 @@ class StoreFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 launch {
+                    // Outlive the root fade, but cancel on quick returns and before leaving the store.
+                    delay(1_000)
+                    val home = parentFragmentManager.findFragmentByTag(PixelPalsDestination.HOME.fragmentTag)
+                    (home as? LivingHomeFragment)?.releaseHiddenRoomForStore()
+                }
+                launch {
                     RewardCenter.revision.collect { revision ->
-                        if (revision > 0) storeViewModel.refresh()
+                        if (revision > 0) storeViewModel.refreshWallet()
                         rewardAds.refresh()
                     }
                 }
@@ -158,17 +207,15 @@ class StoreFragment : Fragment() {
         }
         configureConsentAndAds()
         binding.storeRoot.addOnLayoutChangeListener(bannerLayoutChangeListener)
-        storeViewModel.reconcilePurchasesIfDue()
         analytics.track("store_opened_v16")
     }
 
     override fun onResume() {
         super.onResume()
         if (bindingReference == null) return
-        refreshHeader()
         // Reconciliación con throttle en cada primer plano de la Tienda: reintenta
         // PENDING/consume/ack y refresca el saldo aunque haya un aviso visible.
-        storeViewModel.reconcilePurchasesIfDue()
+        if (!rewardInProgress()) storeViewModel.reconcilePurchasesIfDue()
         storeViewModel.refreshIfStale()
         syncBannerWithConsent()
         adView?.resume()
@@ -181,16 +228,27 @@ class StoreFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        trimPages?.cancel()
+        trimPages = null
+        tabPreparation = null
+        pendingSection = getCurrentSection()
         fittingOpen = false
         rewardAds.discard()
+        options?.dismiss()
+        options = null
+        largeOptions?.dismiss()
+        largeOptions = null
         tabMediator?.detach()
         tabMediator = null
         binding.storePager.unregisterOnPageChangeCallback(pageChangeCallback)
+        binding.storePager.adapter = null
         binding.storeRoot.removeOnLayoutChangeListener(bannerLayoutChangeListener)
         if (BuildConfig.BANNER_ADS_ENABLED || BuildConfig.REWARDS_ENABLED) {
             consentManager.removeListener(consentListener)
         }
         destroyBanner()
+        portraitCache = null
+        roomResources = null
         bindingReference = null
         super.onDestroyView()
     }
@@ -219,55 +277,68 @@ class StoreFragment : Fragment() {
 
     internal fun returnToFitting() {
         val (look, stage) = goal ?: return
+        childFragmentManager.setFragmentResult(StoreSection.COSMETICS.name, Bundle().apply {
+            putString("look", look.product)
+            putString("age", stage.name)
+        })
         selectSection(StoreSection.COSMETICS)
-        binding.storePager.post {
-            if (isResumed && getCurrentSection() == StoreSection.COSMETICS) {
-                childFragmentManager.fragments.filterIsInstance<CosmeticsTabFragment>()
-                    .firstOrNull { it.view != null }?.openLook(look, stage)
-            }
-        }
     }
 
     fun openCoinsTab() {
+        childFragmentManager.fragments.filterIsInstance<CoinsTabFragment>().firstOrNull()?.showEarning()
         selectSection(StoreSection.COINS)
     }
 
-    fun purchaseCoinPack(
-        coinProduct: CoinProduct,
-        onFinished: (PurchaseResult) -> Unit = {},
-    ) {
-        if (isPurchaseInProgress || rewardAds.offers.value.presenting || com.pixelpals.app.PetService.isRewardAdActive) {
-            onFinished(PurchaseResult.Unavailable)
-            return
-        }
-        if (!storeViewModel.beginCoinPurchase(coinProduct.productId)) {
-            onFinished(PurchaseResult.Unavailable)
-            return
-        }
-        isPurchaseInProgress = true
-        val hostActivity = requireActivity()
-        billing.launchPurchase(hostActivity, coinProduct.productId) { result ->
-            hostActivity.runOnUiThread {
-                isPurchaseInProgress = false
-                if (result == PurchaseResult.Success) {
-                    analytics.track("coins_purchased", mapOf("product_id" to coinProduct.productId))
-                    Toast.makeText(
-                        hostActivity.applicationContext,
-                        hostActivity.getString(R.string.coins_purchase_success, coinProduct.coinAmount),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                    if (bindingReference != null) refreshHeader()
-                }
-                storeViewModel.handleCoinPurchase(result)
-                onFinished(result)
-            }
+    internal fun openCoinsForItem(id: String, origin: StoreSection) {
+        goal = null
+        itemGoal = CoinItemGoal(id, origin, storeViewModel.uiState.value.selectedPet)
+        openCoinsTab()
+    }
+
+    internal fun rewardInProgress(): Boolean {
+        val offers = rewardAds.offers.value
+        return offers.presenting || RewardCenter.saving.value > 0 || (suppressBanner() && offers.status?.busy == true) ||
+            com.pixelpals.app.PetService.isRewardAdActive
+    }
+
+    internal fun returnToItem(item: CoinItemGoal) {
+        if (itemGoal != item || item.pet != storeViewModel.uiState.value.selectedPet) return
+        if (item.origin == StoreSection.COINS) return
+        // The target fragment can already be recycled. Deliver once when its new view starts.
+        childFragmentManager.setFragmentResult(item.origin.name, Bundle().apply { putString("item", item.id) })
+        selectSection(item.origin)
+    }
+
+    private fun prepareRoom() {
+        val state = storeViewModel.uiState.value
+        val pet = if (state.isInitialLoading) SelectedPetStore(requireContext()).load() else state.selectedPet
+        val stage = PetStageRegistry.stageOf(pet)
+        val dressed = PetLook.forPet(pet)?.equipped() == true
+        roomResources?.prepareRoom(pet)
+        viewLifecycleOwner.lifecycleScope.launch { portraits.load(pet, stage, dressed) }
+    }
+
+    /** Reuse already visited pages during a burst of taps. Never preload a neighbouring tab. */
+    private fun keepPagesDuringSwitch() {
+        val pager = bindingReference?.storePager ?: return
+        val pages = pager.getChildAt(0) as? RecyclerView ?: return
+        trimPages?.cancel()
+        pages.setItemViewCacheSize(StoreSection.entries.size - 1)
+        trimPages = viewLifecycleOwner.lifecycleScope.launch {
+            delay(pageRetentionMs)
+            if (pager.scrollState == ViewPager2.SCROLL_STATE_IDLE) pages.setItemViewCacheSize(0)
         }
     }
 
     private fun configurePager() {
         binding.storePager.adapter = StorePagerAdapter(this)
-        binding.storePager.offscreenPageLimit = StoreSection.entries.size - 1
-        tabMediator = TabLayoutMediator(binding.storeTabs, binding.storePager) { tab, position ->
+        // Let ViewPager2 save inactive pages instead of pinning both neighbouring catalogues.
+        (binding.storePager.getChildAt(0) as? RecyclerView)?.apply {
+            setItemViewCacheSize(0)
+            layoutManager?.isItemPrefetchEnabled = false
+        }
+        // A tap goes directly to its destination. Swipes still track the finger via ViewPager2.
+        tabMediator = TabLayoutMediator(binding.storeTabs, binding.storePager, true, false) { tab, position ->
             tab.text = getString(
                 when (position) {
                     StoreSection.COSMETICS.pageIndex -> R.string.store_tab_extras
@@ -283,21 +354,12 @@ class StoreFragment : Fragment() {
     private fun collectStoreState() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { RewardCenter.saving.collect { storeViewModel.setSavingReward(it > 0) } }
                 storeViewModel.uiState.collect { state ->
                     if (bindingReference == null) return@collect
-                    binding.txtStoreWallet.text = getString(
-                        R.string.store_wallet_compact_format,
-                        state.balance,
-                        com.pixelpals.app.core.economy.EconomyTransparency.DAILY_CARE_COINS,
-                    )
-                    binding.txtStoreEconomyDetail.text = com.pixelpals.app.core.economy.economySummaryText(
-                        requireContext(),
-                        state.balance,
-                        state.lockedPremiumPets.mapNotNull { item ->
-                            item.coinPrice?.let { item.displayName to it }
-                        },
-                    )
+                    binding.renderWallet(state)
                     if (!state.isInitialLoading && (state.lookOwned || goal?.first?.pet != state.selectedPet)) goal = null
+                    if (!state.isInitialLoading && itemGoal?.pet != state.selectedPet) itemGoal = null
                     renderStoreState(state)
                     if (state.activeOperation == null && !state.isRefreshing) rewardAds.refresh()
                 }
@@ -308,56 +370,119 @@ class StoreFragment : Fragment() {
     private fun renderStoreState(state: StoreUiState) {
         val notice: StoreNotice? = state.notice
         val restoring: Boolean = state.activeOperation is ActiveStoreOperation.RestorePurchases
-        binding.cardStoreState.visibility = if (state.isInitialLoading || restoring || notice != null) {
+        binding.cardStoreState.visibility = if (state.isInitialLoading || restoring || notice != null || state.savingReward) {
             View.VISIBLE
         } else {
             View.GONE
         }
         binding.progressStoreLoading.visibility = if (state.isInitialLoading || restoring) View.VISIBLE else View.GONE
-        binding.txtStoreStatus.text = if (restoring) getString(R.string.store_restore_in_progress)
-            else notice?.let(::getNoticeText).orEmpty()
+        val status = when {
+            state.savingReward -> getString(R.string.reward_saving)
+            restoring -> getString(R.string.store_restore_in_progress)
+            else -> notice?.let(::getNoticeText).orEmpty()
+        }
+        if (binding.txtStoreStatus.text.toString() != status) binding.txtStoreStatus.text = status
+        binding.cardStoreState.setBackgroundResource(if (isErrorNotice(notice)) R.drawable.bg_status_error else R.drawable.bg_status_info)
         binding.txtStoreStatus.setTextColor(
             ContextCompat.getColor(
                 requireContext(),
-                if (isErrorNotice(notice)) R.color.red_error else R.color.status_info_fg,
+                if (isErrorNotice(notice)) R.color.status_error_fg else R.color.status_info_fg,
             ),
         )
         val canOpenCoins: Boolean = notice?.type == StoreNoticeType.INSUFFICIENT_COINS
-        val canRetry: Boolean = notice?.type == StoreNoticeType.STORE_FAILURE ||
-            notice?.type == StoreNoticeType.RESTORE_FAILED
-        binding.btnStoreRetry.visibility = if (canRetry || canOpenCoins) {
+        val checkPayment = state.pendingPackIds.isEmpty() && when (notice?.type) {
+            StoreNoticeType.PURCHASE_PENDING, StoreNoticeType.PURCHASE_FAILED, StoreNoticeType.RESTORE_FAILED,
+            StoreNoticeType.BILLING_UNAVAILABLE -> true
+            else -> false
+        }
+        val canRetry = notice?.type == StoreNoticeType.STORE_FAILURE
+        binding.btnStoreRetry.visibility = if (notice != null && !restoring && !state.savingReward) {
             View.VISIBLE
         } else {
             View.GONE
         }
         binding.btnStoreRetry.setText(
-            if (canOpenCoins) R.string.store_open_coins else R.string.selection_retry,
+            when {
+                canOpenCoins -> R.string.store_open_coins
+                checkPayment -> R.string.checkout_check
+                canRetry -> R.string.selection_retry
+                else -> android.R.string.ok
+            },
         )
         binding.btnStoreRetry.setOnClickListener {
             if (canOpenCoins) {
                 storeViewModel.clearNotice()
                 openCoinsTab()
-            } else if (notice?.type == StoreNoticeType.RESTORE_FAILED) {
-                storeViewModel.restorePurchases()
-            } else {
+            } else if (checkPayment) {
+                if (!rewardInProgress()) storeViewModel.restorePurchases()
+            } else if (canRetry) {
                 storeViewModel.refresh()
+            } else {
+                storeViewModel.clearNotice()
             }
         }
-        binding.btnRestorePurchases.isEnabled = !state.isInitialLoading && !state.isRefreshing &&
-            state.activeOperation == null
-        binding.btnRestorePurchases.setText(if (restoring) {
-            R.string.store_restore_in_progress
-        } else {
-            R.string.store_restore
-        })
+        updateRestoreItem(state)
     }
 
-    private fun refreshHeader() {
-        selectedPet = selectedPetStore.load()
-        binding.txtStoreSubtitle.text = getString(
-            R.string.store_subtitle_format,
-            getString(selectedPet.displayNameResId),
+    private fun showOptions() {
+        // AppCompat popup rows are single-line and truncate both actions at large font scales.
+        if (resources.configuration.fontScale > 1.15f) {
+            val panel = layoutInflater.inflate(R.layout.store_options_large, null)
+            val dialog = MaterialAlertDialogBuilder(requireContext())
+                .setView(panel)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create()
+            panel.findViewById<View>(R.id.btnStoreEconomyInfo).setOnClickListener {
+                dialog.dismiss()
+                showEconomyHelp()
+            }
+            panel.findViewById<View>(R.id.btnRestorePurchases).setOnClickListener {
+                dialog.dismiss()
+                if (!rewardInProgress()) storeViewModel.restorePurchases()
+            }
+            dialog.setOnDismissListener { largeOptions = null }
+            largeOptions = dialog
+            dialog.show()
+            updateRestoreItem(storeViewModel.uiState.value)
+            return
+        }
+        val popup: PopupMenu = PopupMenu(
+            requireContext(), binding.btnStoreOptions, android.view.Gravity.END, 0, R.style.PixelPalsStoreOptions,
         )
+        popup.inflate(R.menu.store_options)
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.btnStoreEconomyInfo -> showEconomyHelp()
+                R.id.btnRestorePurchases -> if (!rewardInProgress()) storeViewModel.restorePurchases()
+                else -> return@setOnMenuItemClickListener false
+            }
+            true
+        }
+        popup.setOnDismissListener { options = null }
+        options = popup
+        updateRestoreItem(storeViewModel.uiState.value)
+        popup.show()
+    }
+
+    private fun updateRestoreItem(state: StoreUiState) {
+        if (options == null && largeOptions == null) return
+        val available = !rewardInProgress() && !state.isInitialLoading && !state.isRefreshing && state.activeOperation == null
+        val label = if (state.activeOperation is ActiveStoreOperation.RestorePurchases) {
+            R.string.store_restore_in_progress
+        } else R.string.store_restore
+        options?.menu?.findItem(R.id.btnRestorePurchases)?.apply {
+            isEnabled = available
+            setTitle(label)
+        }
+        largeOptions?.findViewById<android.widget.Button>(R.id.btnRestorePurchases)?.apply {
+            isEnabled = available
+            setText(label)
+        }
+    }
+
+    internal fun showEconomyHelp() {
+        if (childFragmentManager.isStateSaved) return
+        StoreEconomyDialog().show(childFragmentManager, "storeEconomy")
     }
 
     private fun getNoticeText(notice: StoreNotice): String = when (notice.type) {
@@ -366,16 +491,23 @@ class StoreFragment : Fragment() {
         StoreNoticeType.PURCHASE_PENDING -> getString(R.string.store_purchase_pending)
         StoreNoticeType.BILLING_UNAVAILABLE -> getString(R.string.store_billing_unavailable)
         StoreNoticeType.PURCHASE_FAILED -> getString(R.string.store_purchase_failed)
-        StoreNoticeType.STORE_FAILURE -> notice.detail ?: getString(R.string.store_error)
+        StoreNoticeType.STORE_FAILURE -> getString(R.string.store_error)
         StoreNoticeType.EQUIP_AFTER_PURCHASE_FAILED -> getString(R.string.store_equip_after_purchase_failed)
         StoreNoticeType.RESTORE_SUCCEEDED -> resources.getQuantityString(
             R.plurals.store_restored_count, notice.count, notice.count,
         )
         StoreNoticeType.NOTHING_TO_RESTORE -> getString(R.string.store_restore_nothing)
-        StoreNoticeType.RESTORE_FAILED -> getString(R.string.store_restore_failed)
+        StoreNoticeType.RESTORE_FAILED -> getString(if (storeViewModel.uiState.value.pendingPackIds.isEmpty())
+            R.string.store_restore_failed else R.string.checkout_retry)
+        StoreNoticeType.ITEM_BOUGHT -> getString(R.string.checkout_owned, notice.detail,
+            requireContext().coinQuantity(storeViewModel.uiState.value.balance))
+        StoreNoticeType.RECHECK_ITEM -> getString(R.string.checkout_changed)
+        StoreNoticeType.PAYMENT_CHECKED -> getString(R.string.checkout_checked)
     }
 
     private fun isErrorNotice(notice: StoreNotice?): Boolean = when (notice?.type) {
+        StoreNoticeType.ITEM_BOUGHT,
+        StoreNoticeType.PAYMENT_CHECKED,
         StoreNoticeType.PURCHASE_CANCELLED,
         StoreNoticeType.PURCHASE_PENDING,
         StoreNoticeType.RESTORE_SUCCEEDED,

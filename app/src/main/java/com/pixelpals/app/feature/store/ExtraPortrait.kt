@@ -5,12 +5,13 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.feature.home.CompanionMotion
 import com.pixelpals.app.feature.home.HomeLocomotion
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import android.graphics.ColorMatrixColorFilter
 import android.util.AttributeSet
@@ -31,8 +32,8 @@ class ExtraPortrait(context: Context, attrs: AttributeSet?) : AppCompatImageView
         colorFilter = (next as? CosmeticEffect.TintEffect)?.let { ColorMatrixColorFilter(it.toColorMatrix()) }
         val inset = (resources.displayMetrics.density * when (next) {
             is CosmeticEffect.TintEffect -> 6f
-            is CosmeticEffect.AuraEffect -> 21f
-            is CosmeticEffect.FloatEffect -> 16f
+            is CosmeticEffect.AuraEffect -> 15f
+            is CosmeticEffect.FloatEffect -> 13f
         }).toInt()
         setPadding(inset, inset, inset, inset)
         invalidate()
@@ -46,26 +47,42 @@ class ExtraPortrait(context: Context, attrs: AttributeSet?) : AppCompatImageView
     }
 }
 
-/** Render one idle pose off the UI thread, then share only its cropped pixels across the cards. */
+/** Keep only the most recent base thumbnail across store visits, never a sheet, context or outfit. */
+private object LastPortrait {
+    val lock = Mutex()
+    var entry: Triple<PetType, PetStage, Bitmap>? = null
+}
+
 internal suspend fun renderExtraPose(context: Context, pet: PetType, stage: PetStage): Bitmap =
-    withContext(Dispatchers.Default) {
-        val look = PetLook.forPet(pet)
-        if (look != null && look.equipped()) {
-            look.portrait(context.assets, stage)?.let { return@withContext it }
+    LastPortrait.lock.withLock {
+        LastPortrait.entry?.let { (species, age, bitmap) ->
+            if (pet == species && stage == age && !bitmap.isRecycled) return@withLock bitmap
         }
-        val motion = HomeLocomotion.load(context, pet, stage)
-        val side = 384
-        val sheet = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-        motion.draw(Canvas(sheet), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
-            RectF(64f, 64f, 320f, 320f), CompanionMotion(), reduced = true)
-        val pixels = IntArray(side * side)
-        sheet.getPixels(pixels, 0, side, 0, 0, side, side)
-        val bounds = android.graphics.Rect()
-        for (i in pixels.indices) if (pixels[i] ushr 24 > 16) {
-            val x = i % side
-            val y = i / side
-            bounds.union(x, y, x + 1, y + 1)
+        withContext(Dispatchers.Default) {
+            val pose = HomeLocomotion.load(context, pet, stage, plainPortrait = true).extraPose()
+            LastPortrait.entry = Triple(pet, stage, pose)
+            pose
         }
-        check(!bounds.isEmpty)
-        Bitmap.createBitmap(sheet, bounds.left, bounds.top, bounds.width(), bounds.height())
     }
+
+internal fun HomeLocomotion.extraPose(): Bitmap {
+    val sheet = Bitmap.createBitmap(384, 384, Bitmap.Config.ARGB_8888)
+    draw(Canvas(sheet), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
+        RectF(64f, 64f, 320f, 320f), CompanionMotion(), reduced = true)
+    return sheet.visiblePortrait()
+}
+
+/** Ignore transparent cell margins when comparing portraits from different species. */
+internal fun Bitmap.visiblePortrait(): Bitmap {
+    val bounds = android.graphics.Rect()
+    val line = IntArray(width)
+    for (y in 0 until height) {
+        getPixels(line, 0, width, 0, y, width, 1)
+        val start = line.indexOfFirst { it ushr 24 > 16 }
+        if (start >= 0) bounds.union(start, y, line.indexOfLast { it ushr 24 > 16 } + 1, y + 1)
+    }
+    check(!bounds.isEmpty)
+    bounds.inset(-2, -2)
+    bounds.intersect(0, 0, width, height)
+    return Bitmap.createBitmap(this, bounds.left, bounds.top, bounds.width(), bounds.height())
+}

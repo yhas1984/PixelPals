@@ -16,6 +16,8 @@ data class CoinPackRow(
     val formattedPrice: String?,
     val isEnabled: Boolean,
     val isActive: Boolean,
+    val pending: Boolean = false,
+    val confirmed: Boolean = false,
 )
 
 class CoinPackAdapter(
@@ -50,25 +52,37 @@ class CoinPackAdapter(
 
     class CoinPackViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val title: TextView = itemView.findViewById(R.id.txtCoinPackTitle)
-        private val subtitle: TextView = itemView.findViewById(R.id.txtCoinPackSubtitle)
-        private val badge: TextView = itemView.findViewById(R.id.txtCoinPackBadge)
-        private val price: TextView = itemView.findViewById(R.id.txtCoinPackPrice)
+        private val amount: TextView = itemView.findViewById(R.id.txtCoinPackAmount)
+        private val bonus: TextView = itemView.findViewById(R.id.txtCoinPackBonus)
         private val purchase: Button = itemView.findViewById(R.id.btnCoinPackBuy)
+        private val status: TextView = itemView.findViewById(R.id.txtPackStatus)
 
         fun bind(row: CoinPackRow, onPurchase: (CoinProduct) -> Unit) {
             val context = itemView.context
             title.setText(row.product.displayNameResId)
-            subtitle.setText(row.product.subtitleResId)
-            badge.visibility = if (row.product.bestValueFlag) View.VISIBLE else View.GONE
-            badge.setText(R.string.coins_pack_best_value)
-            price.text = row.formattedPrice.orEmpty()
-            purchase.text = when {
-                row.isActive -> context.getString(R.string.store_loading)
-                row.formattedPrice == null -> context.getString(R.string.store_product_unavailable)
-                else -> context.getString(R.string.store_buy_with_real_money)
+            amount.text = context.coinNumber(row.product.coinAmount)
+            amount.contentDescription = context.coinQuantity(row.product.coinAmount)
+            bonus.visibility = if (row.product.bonusCoins > 0) View.VISIBLE else View.GONE
+            if (row.product.bonusCoins > 0) {
+                val base: Int = row.product.coinAmount - row.product.bonusCoins
+                bonus.text = context.getString(
+                    R.string.store_pack_bonus, context.coinNumber(base),
+                    context.coinNumber(row.product.bonusCoins), row.product.bonusCoins * 100 / base,
+                )
             }
-            purchase.isEnabled = row.isEnabled
-            purchase.alpha = if (row.isEnabled) 1f else 0.55f
+            purchase.text = when {
+                row.isActive -> context.getString(R.string.store_purchase_processing)
+                row.pending -> context.getString(R.string.checkout_check)
+                row.formattedPrice.isNullOrBlank() -> context.getString(R.string.store_product_unavailable)
+                else -> context.getString(R.string.store_buy_with_real_money, row.formattedPrice)
+            }
+            purchase.contentDescription = context.getString(
+                R.string.store_pack_action, purchase.text, amount.contentDescription,
+            )
+            status.visibility = if (row.pending || row.confirmed) View.VISIBLE else View.GONE
+            status.setText(if (row.pending) R.string.checkout_pending else R.string.checkout_received)
+            purchase.isEnabled = row.isEnabled && !row.isActive && (row.pending || !row.formattedPrice.isNullOrBlank())
+            purchase.alpha = if (purchase.isEnabled) 1f else 0.6f
             purchase.setOnClickListener { onPurchase(row.product) }
         }
     }
