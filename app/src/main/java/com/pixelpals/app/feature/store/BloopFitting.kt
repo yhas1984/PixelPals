@@ -23,7 +23,7 @@ internal class BloopFitting {
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     fun draw(canvas: Canvas, model: Bitmap, stage: PetStage, dressed: Boolean, pose: Int,
-             elapsed: Long?, width: Int, height: Int): Unit {
+             elapsed: Long?, width: Int, height: Int, tint: android.graphics.ColorFilter?): Unit {
         val clip: IntArray = clips[pose]
         val step: Int = if (elapsed == null) stills[pose] else (elapsed / intervals[pose] % clip.size).toInt()
         val frame: Int = clip[step]
@@ -49,7 +49,9 @@ internal class BloopFitting {
         canvas.drawOval(x - radius, floor - radius * .11f, x + radius, floor + radius * .11f, paint)
         target.set(x - side / 2, y - side / 2, x + side / 2, y + side / 2)
         paint.color = android.graphics.Color.WHITE
+        paint.colorFilter = tint
         canvas.drawBitmap(model, source, target, paint)
+        paint.colorFilter = null
         if (pose == 2 && frame == 6) {
             // The original adult has no intact poof sprite. Use its live wisps over the idle pose.
             val progress: Float = if (elapsed == null) .5f else

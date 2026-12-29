@@ -29,7 +29,7 @@ import com.pixelpals.app.feature.care.CarePropPainter
 import com.pixelpals.app.feature.home.CompanionPreferences
 import com.pixelpals.app.feature.home.HomeSpriteFrames
 
-internal class FrameFittingModel(context: Context, private val look: PetLook) : LookModel(context) {
+internal class FrameFittingModel(context: Context, private val look: PetLook) : LookModel(context, look.pet) {
     override fun clear(age: PetStage): Unit = show(null, age)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val target = RectF()
@@ -84,9 +84,12 @@ internal class FrameFittingModel(context: Context, private val look: PetLook) : 
         val ground = height * .88f
         val x = width * .5f - if (look == PetLook.GARDENER && pose == 4) side * .14f else 0f
         target.set(x - side / 2, ground - side * .96f, x + side / 2, ground + side * .04f)
+        drawEffects(canvas, elapsed)
+        paint.colorFilter = null
         paint.color = 0x262f2515
         canvas.drawOval(x - side * .31f, ground - side * .035f, x + side * .31f, ground + side * .04f, paint)
         paint.color = android.graphics.Color.WHITE
+        paint.colorFilter = tint
         canvas.save()
         if (look == PetLook.ASTRAL || look == PetLook.NINJA || look == PetLook.GARDENER) {
             when (look) {

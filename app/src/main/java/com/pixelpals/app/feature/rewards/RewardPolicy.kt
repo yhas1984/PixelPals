@@ -47,6 +47,9 @@ internal data class RewardStatus(
     val busy: Boolean,
     val canTryLook: Boolean,
 ) {
+    fun canPromoteVideo(configured: Boolean, permitted: Boolean, retryIn: Long, saving: Int): Boolean =
+        configured && permitted && retryIn <= 0 && saving == 0 && allows(RewardKind.COINS)
+
     fun allows(kind: RewardKind): Boolean = when (kind) {
         RewardKind.INVITE -> !invited
         RewardKind.COINS -> !busy && pause == 0L && !coinsTaken

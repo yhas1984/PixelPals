@@ -134,6 +134,73 @@ class CoinSectionsTest {
         screen.onActivity { assertTrue(it.findViewById<View>(R.id.earnCoins).isSelected) }
     }
 
+    /** Simulate the informational state only. The real ad manager still rejects all requests without consent. */
+    @Test fun earnEntriesLeadToEarningWithoutLoadingOrPlayingAds() = visit {
+        assumeTrue(!BuildConfig.UMP_FLOW_ENABLED)
+        val amount = RewardKind.COINS.amount
+        val entry = context.getString(R.string.video_entry, amount)
+        screen.onActivity { activity ->
+            val store = activity.store()
+            assertFalse(activity.findViewById<View>(R.id.coinVideoEntry).isShown)
+            store.setVideoAvailable(true)
+            assertEquals(entry, activity.findViewById<Button>(R.id.coinVideoEntry).text.toString())
+            assertEquals(context.getString(R.string.video_afford, amount), store.earningHint(amount))
+            assertEquals(context.getString(R.string.video_progress, amount), store.earningHint(amount + 1))
+        }
+        captureContent("store")
+        onView(withId(R.id.coinVideoEntry)).perform(click())
+        awaitEarning()
+        screen.onActivity {
+            assertFalse(it.findViewById<View>(R.id.coinVideoEntry).isShown)
+            assertNull(it.store().rewardAds.offers.value.loading)
+            assertNull(it.store().rewardAds.offers.value.ready)
+            assertFalse(it.store().rewardAds.offers.value.presenting)
+            val open = RewardStatus(false, false, false, 0, 0, 0, null, false, true)
+            it.panel().render(it.store().getStoreViewModel().uiState.value, OfferState(open, setOf(RewardKind.COINS)))
+        }
+        captureContent("earn")
+        onView(withId(R.id.buyCoins)).perform(click())
+        onView(withId(R.id.storeWalletCard)).perform(click())
+        awaitEarning()
+        onView(withId(R.id.buyCoins)).perform(click())
+        runBlocking { AppServices.companions(context).ensureHome(PetType.CORGI) }
+        CompanionPreferences(context).finishFirstHome()
+        screen.onActivity { it.navigate(PixelPalsDestination.HOME) }
+        await("home action") { activity ->
+            val home = activity.supportFragmentManager.findFragmentByTag(PixelPalsDestination.HOME.fragmentTag)
+                as? com.pixelpals.app.feature.home.LivingHomeFragment ?: return@await false
+            if (!home.isResumed) return@await false
+            home.setVideoAvailable(true)
+            val button = activity.findViewById<Button>(R.id.homeCoinVideo)
+            button?.isShown == true && button.text.toString() == entry &&
+                activity.findViewById<com.pixelpals.app.feature.home.HomeSceneView>(R.id.companionScene)?.isPetLoaded == true
+        }
+        captureContent("home")
+        screen.onActivity { check(it.findViewById<Button>(R.id.homeCoinVideo).performClick()) }
+        awaitEarning()
+        screen.onActivity {
+            assertTrue(it.findViewById<View>(R.id.earnCoins).isSelected)
+            assertNull(it.store().rewardAds.offers.value.loading)
+            assertFalse(it.store().rewardAds.offers.value.presenting)
+            assertFalse(com.pixelpals.app.PetService.isRewardAdActive)
+        }
+    }
+
+    private fun captureContent(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("captureContent") != "true") return
+        Thread.sleep(500)
+        lateinit var bitmap: android.graphics.Bitmap
+        screen.onActivity {
+            val view = it.findViewById<View>(R.id.rootContent)
+            bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+            view.draw(android.graphics.Canvas(bitmap))
+        }
+        File(context.cacheDir, "$name.png").outputStream().use {
+            check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+        }
+        bitmap.recycle()
+    }
+
     @Test fun selectedGoalAndRewardStates() = visit {
         screen.onActivity {
             it.store().goal = PetLook.EXPLORER to PetStage.ADULT
@@ -190,10 +257,25 @@ class CoinSectionsTest {
             val rows = (list.adapter as? CosmeticCatalogAdapter)?.currentList ?: return@await false
             val first = rows.filterIsInstance<CosmeticCatalogRow.Item>().firstOrNull()
             first?.portrait != null && !list.isAnimating && !list.hasPendingAdapterUpdates() &&
+                list.hasWindowFocus() && !it.store().getStoreViewModel().uiState.value.isRefreshing &&
                 it.findViewById<View>(R.id.btnCosmeticAction)?.isShown == true
         }
-        onView(allOf(withId(R.id.btnCosmeticAction), isDisplayed())).perform(click())
-        onView(withText(R.string.store_open_coins)).perform(click())
+        // Centre the intended row even when a video shortcut or a larger font moves it below the fold.
+        screen.onActivity { activity ->
+            val list = activity.findViewById<RecyclerView>(R.id.storeList)
+            val index = (list.adapter as CosmeticCatalogAdapter).currentList.indexOfFirst { it is CosmeticCatalogRow.Item }
+            (list.layoutManager as androidx.recyclerview.widget.LinearLayoutManager).scrollToPositionWithOffset(index, 0)
+        }
+        await("first aura ready") { activity ->
+            val list = activity.findViewById<RecyclerView>(R.id.storeList)
+            !list.isLayoutRequested && !list.isAnimating && !list.hasPendingAdapterUpdates() &&
+                list.scrollState == RecyclerView.SCROLL_STATE_IDLE && list.hasWindowFocus()
+        }
+        onView(allOf(withId(R.id.btnCosmeticAction), isDisplayed(),
+            androidx.test.espresso.matcher.ViewMatchers.withContentDescription(
+                org.hamcrest.Matchers.containsString(requireNotNull(
+                    com.pixelpals.app.data.catalog.CosmeticCatalog.findById(context, "aura_stars")).displayName)))).perform(click())
+        onView(withText(R.string.store_open_coins)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click())
         verifyTarget("aura", StoreSection.COSMETICS, "26")
         onView(withText(R.string.store_tab_home)).perform(click())
         await("initial furniture") {
@@ -210,7 +292,7 @@ class CoinSectionsTest {
                     it.getString(R.string.decor_yarn)
         }
         onView(withText(R.string.decor_yarn)).perform(click())
-        onView(withText(R.string.store_open_coins)).perform(click())
+        onView(withText(R.string.store_open_coins)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click())
         verifyTarget("yarn", StoreSection.DECORATIONS, "6")
         await("return to filtered toys") {
             it.findViewById<RecyclerView>(R.id.decorList)?.findViewHolderForAdapterPosition(1)
@@ -311,7 +393,7 @@ class CoinSectionsTest {
         onView(withId(R.id.storeWalletCard)).perform(click())
         awaitEarning()
         val consent = GoogleMobileAdsConsentManager.getInstance(context)
-        await("consent result", 450) { !consent.isGatheringConsent }
+        await("consent result", 1000) { !consent.isGatheringConsent }
         Thread.sleep(800)
         var canPrepare = false
         screen.onActivity {
@@ -320,6 +402,10 @@ class CoinSectionsTest {
             assertNull(offers.loading)
             canPrepare = RewardKind.COINS in offers.enabled && offers.status?.allows(RewardKind.COINS) == true
             report("resolved=${consent.isConsentResolved} allowed=${consent.canLoadAds} available=$canPrepare")
+            if (canPrepare) {
+                assertTrue(it.findViewById<View>(R.id.coinRewardAction).isShown)
+                assertFalse(it.findViewById<View>(R.id.coinVideoEntry).isShown)
+            }
         }
         capture("sdk-earn")
         if (canPrepare) {
@@ -347,6 +433,6 @@ class CoinSectionsTest {
     }
 
     private fun report(value: String) {
-        instrumentation.sendStatus(2, Bundle().apply { putString("sample", value) })
+        instrumentation.sendStatus(2, Bundle().apply { putString("stream", "\nSample $value\n") })
     }
 }

@@ -1,5 +1,6 @@
 package com.pixelpals.app
 
+import com.pixelpals.app.data.catalog.CosmeticEquipment
 import android.content.Context
 import android.content.Intent
 import android.view.View
@@ -90,8 +91,8 @@ class CosmeticsPurchaseKeepsSelectedPetTest {
             .check(matches(isDisplayed()))
             .perform(click())
         awaitEquipped(petId = "tela", cosmeticId = cosmetic.id)
-        assertEquals(cosmetic.id, repository.getEquippedCosmetic("tela"))
-        assertNull(repository.getEquippedCosmetic("corgi"))
+        assertEquals(cosmetic.id, repository.getCosmeticEquipment("tela").selectedFor(cosmetic)?.id)
+        assertEquals(CosmeticEquipment(), repository.getCosmeticEquipment("corgi"))
         assertEquals(startingBalance - price, runBlocking { repository.getCoinBalance(null) })
         assertTrue(runBlocking { repository.isCosmeticOwned(cosmetic.productId) })
 
@@ -100,7 +101,7 @@ class CosmeticsPurchaseKeepsSelectedPetTest {
         val equippedButton: Button = awaitCosmeticButton(cosmetic)
         instrumentation.runOnMainSync { equippedButton.performClick() }
         awaitUnequipped(petId = "tela")
-        assertNull(repository.getEquippedCosmetic("tela"))
+        assertEquals(CosmeticEquipment(), repository.getCosmeticEquipment("tela"))
         assertEquals(startingBalance - price, runBlocking { repository.getCoinBalance(null) })
 
         val equipButton: Button = awaitCosmeticButton(cosmetic)
@@ -163,7 +164,7 @@ class CosmeticsPurchaseKeepsSelectedPetTest {
     private fun awaitEquipped(petId: String, cosmeticId: String) {
         val deadline: Long = System.currentTimeMillis() + 20_000
         while (System.currentTimeMillis() < deadline) {
-            if (repository.getEquippedCosmetic(petId) == cosmeticId) return
+            if (cosmeticId in repository.getCosmeticEquipment(petId)) return
             Thread.sleep(150)
         }
         throw AssertionError("Cosmetic $cosmeticId was not equipped on $petId")
@@ -172,7 +173,7 @@ class CosmeticsPurchaseKeepsSelectedPetTest {
     private fun awaitUnequipped(petId: String) {
         val deadline: Long = System.currentTimeMillis() + 20_000
         while (System.currentTimeMillis() < deadline) {
-            if (repository.getEquippedCosmetic(petId) == null) return
+            if (repository.getCosmeticEquipment(petId) == CosmeticEquipment()) return
             Thread.sleep(150)
         }
         throw AssertionError("Cosmetic remained equipped on $petId")

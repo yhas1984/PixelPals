@@ -107,6 +107,8 @@
         app:tabSelectedTextColor="@color/brand_primary"
         app:tabTextColor="@color/text_secondary" />
 
+    <include layout="@layout/coin_video_entry" />
+
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/storePager"
         android:layout_width="match_parent"

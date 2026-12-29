@@ -77,7 +77,7 @@ summary{cursor:pointer;font-weight:700}details p{font-size:14px;padding-top:10px
 <div class="cols mini">
 <section class="box">
 <h2>Ritmo de desbloqueo</h2>
-<p class="hint">Ajusta el valor de un anuncio. Las experiencias temporales aportan cero monedas.</p>
+<p class="hint">La app ofrece 6 monedas una vez al día. Puedes simular otros valores. Las experiencias temporales aportan cero monedas.</p>
 <div class="fields">
 <label>Monedas por premio<input type="number" id="amount" min="1" max="100" step="1" value="6"></label>
 <label>Premios de monedas al día<select id="times"><option>1</option><option>2</option><option>3</option></select></label>
@@ -130,7 +130,14 @@ function calc(){
  write('warning',month>=200?'Ya cubre el precio de un look de 200 monedas. Revisa el límite.':'Queda por debajo del look más económico por '+(200-month)+' monedas.');
  write('rates',free+' monedas diarias de juego + '+ads+' por publicidad. '+(bonus?'El primer día se suman '+bonus+' por invitar a un amigo.':'Sin bono de invitación.'));
  const days=(v,r)=>r?fmt(Math.ceil(v/r)):'—';
- $('rows').innerHTML=[[100,'100 monedas'],[200,'Look de 200'],[250,'Look de 250'],[350,'Diablillo · 350'],[600,'Lumi · 600'],[2900,'12 looks · 2900'],[6200,'Mascotas y looks · 6200'],[9110,'Catálogo · 9110']].map(([v,title])=>'<tr><td>'+title+'</td><td>'+days(v,free)+'</td><td>'+days(v,ads)+'</td><td>'+days(v-bonus,free+ads)+'</td></tr>').join('');
+ const looks=2900, pets=3300, colorsAndAuras=800, home=1070;
+ const customization=looks+colorsAndAuras+home;
+ const targets=[
+   [40,'Ovillo'],[60,'Aura Estelar'],[100,'Lámpara lunar'],[200,'Corgi Explorador'],[250,'Lumi Guardián Astral'],
+   [350,'Diablillo'],[600,'Lumi'],[looks,'12 looks'],[customization,'Personalización'],
+   [pets+looks,'Mascotas y looks'],[pets+customization,'Catálogo en venta']
+ ];
+ $('rows').innerHTML=targets.map(([v,title])=>'<tr><td>'+title+' · '+fmt(v)+'</td><td>'+days(v,free)+'</td><td>'+days(v,ads)+'</td><td>'+days(v-bonus,free+ads)+'</td></tr>').join('');
 }
 function preset(i){keys.forEach((k,j)=>$(k).value=presets[i][j]);document.querySelectorAll('[data-preset]').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));calc()}
 document.querySelectorAll('[data-preset]').forEach((b,j)=>b.onclick=()=>preset(j));

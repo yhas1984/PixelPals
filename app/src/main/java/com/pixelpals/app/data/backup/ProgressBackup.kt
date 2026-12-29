@@ -79,6 +79,7 @@ data class PetProgressBackup(
 data class EquippedCosmeticBackup(
     val petId: String,
     val cosmeticId: String,
+    val tintId: String? = null,
 )
 
 /** Pets retired from the roster; old backups may still contain their rows. */
@@ -496,12 +497,14 @@ object ProgressBackupCodec {
     )
 
     private fun EquippedCosmeticBackup.toJson() = JSONObject()
-        .put("petId", petId).put("cosmeticId", cosmeticId)
+        .put("petId", petId).put("cosmeticId", cosmeticId).put("tintId", tintId)
 
     private fun equippedFrom(o: JSONObject): EquippedCosmeticBackup {
         val cosmeticId = o.text("cosmeticId")
         require(cosmeticId.isNotBlank()) { "cosmeticId" }
-        return EquippedCosmeticBackup(petId = o.petId(), cosmeticId = cosmeticId)
+        val tintId = if (o.has("tintId")) o.text("tintId") else null
+        require(tintId == null || (tintId.isNotBlank() && tintId != cosmeticId)) { "tintId" }
+        return EquippedCosmeticBackup(petId = o.petId(), cosmeticId = cosmeticId, tintId = tintId)
     }
 
     private fun PetGrowthState.toJson() = JSONObject()

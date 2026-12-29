@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.data.catalog.CosmeticEquipment
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.visuals.PetLook
@@ -16,6 +17,40 @@ class ExtraFiltersTest {
         Cosmetic("d", "d", "", "p4", CosmeticEffect.AuraEffect("*"), null),
     )
     private val state = StoreUiState(cosmetics = catalog, balance = 40, ownedCosmeticIds = setOf("p1"))
+
+    @Test fun bothSlotsAreIndependentForEverySpeciesAndAge() {
+        val tint = catalog[0]
+        val aura = catalog[2]
+        val both = CosmeticEquipment().equip(tint).equip(aura)
+        assertEquals(both, CosmeticEquipment().equip(aura).equip(tint))
+        assertEquals(CosmeticEquipment(animated = aura), both.remove(tint.id))
+        assertEquals(CosmeticEquipment(tint = tint), both.remove(aura.id))
+        assertEquals(both, both.remove("stale"))
+        assertEquals(both, both.visible(false))
+        assertEquals(CosmeticEquipment(animated = aura), both.visible(true))
+        for (pet in PetType.entries) for (stage in PetStage.entries) for (look in listOf(false, true)) {
+            val selected = state.copy(selectedPet = pet, equipment = both, ownedCosmeticIds = setOf("p1", "p3"))
+            val rows = ExtraFilters(collection = ExtraCollection.OWNED).rows(selected, stage, wearingLook = look)
+                .filterIsInstance<CosmeticCatalogRow.Item>()
+            assertEquals(2, rows.size)
+            assertTrue(rows.all { it.action == CosmeticAction.EQUIPPED })
+            val outfit = ExtraFilters().rows(selected.copy(isInitialLoading = false), stage, wearingLook = look)
+                .filterIsInstance<CosmeticCatalogRow.Look>().single()
+            assertEquals(aura, outfit.aura)
+            assertEquals(look, rows.single { it.cosmetic == tint }.pausedByLook)
+            assertEquals(both.visible(look), rows.single { it.cosmetic == aura }.preview)
+        }
+    }
+
+    @Test fun replacingTheAnimatedSlotPreservesTintAndOwnershipOfLegacyItems() {
+        val paired = CosmeticEquipment(tint = catalog[0], animated = catalog[1])
+        assertEquals(CosmeticEquipment(), paired.visible(true))
+        val next = paired.equip(catalog[2])
+        assertEquals(catalog[0], next.tint)
+        assertEquals(catalog[2], next.animated)
+        assertEquals(next, next.remove(catalog[1].id))
+        assertEquals(paired, next.equip(catalog[1]))
+    }
 
     @Test fun eachLookBelongsToBothAgesAndRespectsEachCollection() {
         assertEquals(12, PetLook.entries.size)
@@ -34,7 +69,7 @@ class ExtraFiltersTest {
             assertTrue(filter.rows(owned, stage).isEmpty())
             val wardrobe = filter.copy(collection = ExtraCollection.OWNED)
             assertEquals(CosmeticAction.EQUIP, (wardrobe.rows(owned, stage).last() as CosmeticCatalogRow.Look).action)
-            val equipped = owned.copy(lookEquipped = true, equippedCosmeticId = "a")
+            val equipped = owned.copy(lookEquipped = true, equipment = CosmeticEquipment(tint = catalog[0]))
             assertEquals(CosmeticAction.EQUIPPED, (wardrobe.rows(equipped, stage).last() as CosmeticCatalogRow.Look).action)
             val items = ExtraFilters().rows(equipped, stage).filterIsInstance<CosmeticCatalogRow.Item>()
             assertTrue(items.single { it.cosmetic.id == "a" }.pausedByLook)
@@ -75,7 +110,7 @@ class ExtraFiltersTest {
 
     @Test fun ownedUsesProductsButEquippedUsesTheItemAndStage() {
         val filter = ExtraFilters(collection = ExtraCollection.OWNED)
-        val rows = filter.rows(state.copy(equippedCosmeticId = "a"), PetStage.BABY)
+        val rows = filter.rows(state.copy(equipment = CosmeticEquipment(tint = catalog[0])), PetStage.BABY)
         val item = rows.filterIsInstance<CosmeticCatalogRow.Item>().single()
         assertEquals(CosmeticAction.EQUIPPED, item.action)
         assertEquals(PetStage.BABY, item.stage)
@@ -120,7 +155,7 @@ class ExtraFiltersTest {
                 assertFalse(filter.rows(entitled, stage).any { it.stableId == "b" })
             }
             assertEquals(CosmeticAction.EQUIP, (legacy.rows(entitled, stage).last() as CosmeticCatalogRow.Item).action)
-            val equipped = rich.copy(equippedCosmeticId = "b")
+            val equipped = rich.copy(equipment = CosmeticEquipment(animated = catalog[1]))
             assertEquals(CosmeticAction.EQUIPPED, (legacy.rows(equipped, stage).last() as CosmeticCatalogRow.Item).action)
         }
     }

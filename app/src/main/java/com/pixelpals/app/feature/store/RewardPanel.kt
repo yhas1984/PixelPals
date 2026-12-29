@@ -1,11 +1,11 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.BuildConfig
 import android.content.res.ColorStateList
 import android.widget.Button
 import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
-import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.R
 import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.feature.rewards.*
@@ -115,9 +115,15 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
         if (videoHint.isVisible) {
             val target = store.goal?.first?.takeIf { it == look && !state.lookOwned }
                 ?.let { context.getString(it.title) to it.price } ?: store.itemGoal?.resolve(context, state)
-            videoHint.text = if (target != null && target.second - state.balance in 1..RewardKind.COINS.amount) {
-                context.getString(R.string.coin_video_closes_gap, target.first) + " " + context.getString(R.string.coin_wait_note)
-            } else context.getString(R.string.coin_video_hint)
+            val missing = target?.second?.minus(state.balance) ?: 0
+            val after = missing - RewardKind.COINS.amount
+            val detail = when {
+                target == null || missing <= 0 -> context.getString(R.string.coin_video_hint)
+                after <= 0 -> context.getString(R.string.coin_video_closes_gap, target.first)
+                after == 1 -> context.getString(R.string.video_remaining_one)
+                else -> context.getString(R.string.video_remaining, after)
+            }
+            videoHint.text = detail + " " + context.getString(R.string.coin_wait_note)
         }
         invite.isVisible = !compact || !showAd && !status.invited
         inviteTitle.setText(if (status.invited) R.string.coin_invite_again else R.string.invite_title)
@@ -136,7 +142,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
     }
 
     private fun renderCoins(status: RewardStatus, offers: OfferState, showAd: Boolean, interactive: Boolean) {
-        val configured = BuildConfig.REWARDS_ENABLED && RewardKind.COINS.unitId.isNotBlank()
+        val configured = BuildConfig.ADS_ENABLED && BuildConfig.REWARDS_ENABLED && RewardKind.COINS.unitId.isNotBlank()
         video.isVisible = if (compact) showAd else configured || status.coinsTaken || showAd
         val failed = offers.failed == RewardKind.COINS
         coin.isVisible = showAd && !failed

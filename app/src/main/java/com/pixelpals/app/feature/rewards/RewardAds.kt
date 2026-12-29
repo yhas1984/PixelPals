@@ -38,6 +38,8 @@ internal data class OfferState(
 )
 
 private val blockedUnits = mutableSetOf<RewardKind>()
+internal val RewardKind.configured: Boolean get() = BuildConfig.ADS_ENABLED && BuildConfig.REWARDS_ENABLED &&
+    unitId.isNotBlank() && this !in blockedUnits
 
 /** One loaded unit per visible store. Loading never presents an ad. */
 internal class RewardAds(private val store: StoreFragment) {
@@ -49,7 +51,6 @@ internal class RewardAds(private val store: StoreFragment) {
     private var ad: RewardedAd? = null
     private var generation = 0
     private var validUntil = 0L
-    private var watchAfter = 0L
     private var retryAt = 0L
     private var statusJob: Job? = null
     private var look: PetLook? = null
@@ -74,7 +75,7 @@ internal class RewardAds(private val store: StoreFragment) {
         statusJob?.cancel()
         statusJob = store.viewLifecycleOwner.lifecycleScope.launch {
             val state = try { RewardCenter.status(current) } catch (_: android.database.SQLException) { return@launch }
-            val enabled = RewardKind.entries.filter { it.unitId.isNotBlank() && it !in blockedUnits && permitted() }.toMutableSet()
+            val enabled = RewardKind.entries.filter { it.configured && permitted() }.toMutableSet()
             if (RewardKind.LOOK in enabled && current != null && state.canTryLook && validated != current) {
                 if (withContext(Dispatchers.IO) { current.prepare(app.assets) }) validated = current
                 else enabled.remove(RewardKind.LOOK)
@@ -82,7 +83,7 @@ internal class RewardAds(private val store: StoreFragment) {
             val now = SystemClock.elapsedRealtime()
             if (now >= validUntil) ad = null
             mutable.value = mutable.value.copy(status = state, enabled = enabled,
-                failed = mutable.value.failed?.takeIf { now < retryAt },
+                failed = if (CoinVideo.waiting()) RewardKind.COINS else mutable.value.failed?.takeIf { now < retryAt },
                 ready = mutable.value.ready?.takeIf { ad != null && it in enabled })
         }
     }
@@ -100,11 +101,11 @@ internal class RewardAds(private val store: StoreFragment) {
         if (!canStart(source, kind) || mutable.value.loading != null || mutable.value.presenting) return
         val loaded = ad
         if (loaded == null || mutable.value.ready != kind || SystemClock.elapsedRealtime() >= validUntil) {
+            if (kind == RewardKind.COINS && CoinVideo.waiting()) return
             if (mutable.value.failed == kind && SystemClock.elapsedRealtime() < retryAt) return
             load(kind)
             return
         }
-        if (SystemClock.elapsedRealtime() < watchAfter) return
         val ticket = ++generation
         ad = null
         mutable.value = mutable.value.copy(ready = null, presenting = true)
@@ -157,10 +158,19 @@ internal class RewardAds(private val store: StoreFragment) {
                             fail(kind)
                             return
                         }
-                        ad = loaded
-                        watchAfter = SystemClock.elapsedRealtime() + android.view.ViewConfiguration.getDoubleTapTimeout()
-                        validUntil = SystemClock.elapsedRealtime() + 50 * MINUTE
-                        mutable.value = mutable.value.copy(loading = null, ready = kind)
+                        // Keep the action disabled throughout the double-tap guard. The first
+                        // visible "Watch" tap must work, even if the SDK returns immediately.
+                        store.viewLifecycleOwner.lifecycleScope.launch ready@{
+                            delay(android.view.ViewConfiguration.getDoubleTapTimeout().toLong())
+                            if (ticket != generation) return@ready
+                            if (!store.isResumed || !permitted() || !kind.configured) {
+                                discard()
+                                return@ready
+                            }
+                            ad = loaded
+                            validUntil = SystemClock.elapsedRealtime() + 50 * MINUTE
+                            mutable.value = mutable.value.copy(loading = null, ready = kind)
+                        }
                     }
                 })
             }
@@ -170,6 +180,7 @@ internal class RewardAds(private val store: StoreFragment) {
     private fun fail(kind: RewardKind) {
         generation++
         retryAt = SystemClock.elapsedRealtime() + 30_000L
+        if (kind == RewardKind.COINS) CoinVideo.unavailableUntil(retryAt)
         mutable.value = mutable.value.copy(loading = null, failed = kind)
         AppServices.analytics(app).track("reward_unavailable", mapOf("kind" to kind.name))
         refresh()

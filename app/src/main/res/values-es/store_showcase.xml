@@ -5,7 +5,9 @@
     <string name="look_temporary">Pase temporal activo</string>
     <string name="look_action_try">Probar look</string>
     <string name="look_pauses_effect">En pausa mientras lleve el look</string>
-    <string name="look_pauses_notice">Este efecto se pausará mientras tu mascota lleve el look. Las auras sí pueden usarse con él.</string>
+    <string name="look_pauses_notice">Se guardará y aparecerá al quitar el look.</string>
+    <string name="extra_without_look">Vista sin look para probar este efecto.</string>
+    <string name="extra_replaces">Sustituirá a %1$s.</string>
     <string name="decoration_try">Ver en casa</string>
     <string name="decoration_in_use">En uso</string>
     <string name="decoration_included">Incluido</string>
@@ -23,4 +25,10 @@
         <item quantity="many">Te faltan %1$d</item>
         <item quantity="other">Te faltan %1$d</item>
     </plurals>
+    <string name="extra_slot_tint">Tinte</string>
+    <string name="extra_slot_aura">Aura</string>
+    <string name="extra_slot_float">Flotante</string>
+    <string name="extra_slot_choose">Elegir</string>
+    <string name="extra_slot_paused">%1$s en pausa</string>
+    <string name="extra_compare_saved">Ver guardado</string>
 </resources>

@@ -99,6 +99,19 @@ class ProgressBackupCodecTest {
         assertTrue(requireNotNull(legacy.growth).all { it.childhood == null })
     }
 
+    @Test fun pairedEffectsRoundTripAlongsideOldSingleSelections() {
+        val selected = listOf(
+            EquippedCosmeticBackup("moki", "aura_stars", "tint_aqua"),
+            EquippedCosmeticBackup("ginger", "tint_rose"),
+            EquippedCosmeticBackup("lumi", "float_crown", "tint_mystic"),
+        )
+        val encoded = ProgressBackupCodec.encode(sample().copy(equippedCosmetics = selected))
+        assertEquals(selected, requireNotNull(ProgressBackupCodec.decode(encoded)).equippedCosmetics)
+        val payload = payloadOf(encoded)
+        payload.getJSONArray("equippedCosmetics").getJSONObject(0).put("tintId", "aura_stars")
+        assertNull(ProgressBackupCodec.decode(rewrap(payload)))
+    }
+
     private fun payloadOf(encoded: String): JSONObject = JSONObject(encoded).getJSONObject("payload")
 
     private fun rewrap(payload: JSONObject): String {

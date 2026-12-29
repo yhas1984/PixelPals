@@ -55,8 +55,18 @@ export PIXELPALS_KEY_PASSWORD=***
 ./gradlew :app:bundleRelease
 ```
 
-Keep `pixelpals.play.publicKey` configured in `~/.gradle/gradle.properties`; without it
-the release store fails closed (Gradle warns).
+Keep `pixelpals.play.publicKey` configured in the release Gradle user home or supply
+`PIXELPALS_PLAY_PUBLIC_KEY` in the build environment. An isolated `GRADLE_USER_HOME`
+can lack the public key even if the usual release build has it. Missing or malformed
+keys disable purchases.
+
+Run `./gradlew :app:checkMonetizationRelease --continue` in the same environment
+used to build the bundle. This checks both the RSA public key format and the
+rewarded coins placement. The checks can also run independently as
+`:app:checkPlayBillingRelease` and `:app:checkCoinVideoRelease`. They do not
+contact Google or verify that the key belongs to this app. Test a purchase and
+restore with a Play license tester. Confirm the dedicated rewarded unit is set
+to 6 `coins` in AdMob as described in [the Android guide](../../docs/monetizacion/RECOMPENSAS-ANDROID.md).
 
 Production AdMob unit IDs are never committed. Put them in `release.local.properties`
 (gitignored; see `release.local.properties.example`) or pass `pixelpals.admob.*`

@@ -78,16 +78,16 @@ class ExtrasRenderingTest {
                 val dialog = field.get(tab) as AlertDialog
                 val window = dialog.window!!.decorView
                 val scene = checkNotNull(scene(window))
-                val effect = checkNotNull(scene.cosmeticEffect)
+                val effect = checkNotNull(scene.equipment)
                 saveView("try", window)
                 val compare = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
                 compare.performClick()
-                check(scene.cosmeticEffect != effect)
+                check(scene.equipment != effect)
                 compare.performClick()
-                check(scene.cosmeticEffect == effect)
+                check(scene.equipment == effect)
                 dialog.dismiss()
                 val after = store.getStoreViewModel().uiState.value
-                check(initial.equippedCosmeticId == after.equippedCosmeticId && initial.balance == after.balance)
+                check(initial.equipment == after.equipment && initial.balance == after.balance)
                 check(initial.ownedCosmeticIds == after.ownedCosmeticIds)
             }
             for (stage in PetStage.entries) {

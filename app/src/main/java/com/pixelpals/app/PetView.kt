@@ -158,7 +158,9 @@ class PetView(
             instinctClock?.idle?.learned = visit.personality.preferredActivity
         }
         companionHome = home
-        if (routine != null) discovery?.select(home?.takeIf { it.petId == petType.name.lowercase() }?.desktopObject, routine)
+        val selected = home?.takeIf { it.petId == petType.name.lowercase() }?.desktopObject
+        if (discovery == null && !selected.isNullOrBlank()) discovery = DesktopDiscovery(context, petType, uiScope)
+        discovery?.select(selected, routine)
         companionTraits = personality.movement(CompanionTraits.derive(petType, home, petStatus.bond))
     }
     internal val isMotionReduced: Boolean get() = companionPreferences.reducedMotion
@@ -173,7 +175,8 @@ class PetView(
     } else null
     internal val routineToy = if (petType == PetType.CORGI || petType == PetType.GINGER)
         RoutineToy(context, petType, uiScope) else null
-    internal val discovery: DesktopDiscovery? = if (routine != null) DesktopDiscovery(context, petType, uiScope) else null
+    internal var discovery: DesktopDiscovery? = if (routine != null) DesktopDiscovery(context, petType, uiScope) else null
+        private set
     private var pressedObject: String? = null
     private var pressedStory: Long? = null
 
@@ -444,6 +447,7 @@ class PetView(
     private var plantedFrame = 0
 
     private fun interruptInstinct() {
+        if (routine == null) discovery?.interrupt()
         interactionReply?.clear()
         instinctRitual = null
         instinctStory?.cancel()
@@ -504,6 +508,9 @@ class PetView(
             clock.due(dt, false)
             return
         }
+        if (discovery?.advance(dt, bubbleText == null && !needsQuiet && petStatus.energy >= 35 &&
+                !actor.instinctActive && instinctExpression == null && pauseRoutine?.gesture == null &&
+                interactionReply?.pending != true && actor.readyForInstinct && !wantsScheduledRest()) == true) return
         // A completed care may still have its confirmation bubble. Wait for the actor to
         // stop safely, without letting a new autonomous outing take the reply's place.
         if (interactionReply?.pending == true) {
@@ -694,7 +701,7 @@ class PetView(
             state == PetState.IDLE && !isTouchPending && !behaviorOwnsTouch &&
             desktopCare?.isActive != true && !fallbackCareActive && isCareCloudOpen?.invoke() != true &&
             !scheduledSleep.active && treasureReactionTimer <= 0f &&
-            invitationText == null && signals?.action == null && equippedCosmetic == null &&
+            invitationText == null && signals?.action == null && equippedCosmetic == null && cosmeticColorFilter == null &&
             routine?.busy != true && initiative?.presenting != true && instinctExpression == null
 
     /** Copia los params con coordenadas LÓGICAS (esquina del sprite en pantalla). */
@@ -1408,16 +1415,10 @@ class PetView(
     }
 
     private fun reloadCosmetic() {
-        val equippedId = repository.getEquippedCosmetic(petType.name.lowercase())
-        equippedCosmetic = equippedId?.let { id ->
-            com.pixelpals.app.data.catalog.CosmeticCatalog.findById(context, id)
-        }
-        if (PetLook.selected(petType) &&
-            equippedCosmetic?.effect !is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect) {
-            equippedCosmetic = null
-        }
-        val tint = (equippedCosmetic?.effect as? com.pixelpals.app.data.catalog.CosmeticEffect.TintEffect)
-        cosmeticColorFilter = tint?.let { android.graphics.ColorMatrixColorFilter(it.toColorMatrix()) }
+        val equipment = repository.getCosmeticEquipment(petType.name.lowercase()).visible(PetLook.selected(petType))
+        equippedCosmetic = equipment.animated
+        val tint = equipment.tint?.effect as? com.pixelpals.app.data.catalog.CosmeticEffect.TintEffect
+        cosmeticColorFilter = tint?.let { android.graphics.ColorMatrixColorFilter(it.toColorMatrix(petType)) }
     }
 
     private val accessoryPainter = com.pixelpals.app.feature.home.SceneCosmeticPainter(context, cosmeticPaint)
@@ -1541,7 +1542,7 @@ class PetView(
             daily.advance(dt, allowed, petStatus.energy, personality)
         }
         ambientBubbleCooldown -= dt * companionTraits.initiative
-        val outing = instinctExpression != null || (behaviorLazy as? BaseBehavior)?.instinctActive == true
+        val outing = discovery?.visiting == true || instinctExpression != null || (behaviorLazy as? BaseBehavior)?.instinctActive == true
         if (!outing && initiative?.presenting != true && routine?.blocksAmbient != true && ambientBubbleCooldown <= 0f && reactions?.active == null &&
             bubbleText == null && invitationText == null &&
             state == PetState.IDLE && signals?.need(petStatus) == null) {
@@ -1631,12 +1632,15 @@ class PetView(
 
     private fun drawPet(canvas: Canvas) {
         routineToy?.clearTarget()
+        // Draw the orbit behind fur and clothing, including on wider poses and during care.
+        val aura = equippedCosmetic?.effect is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect
+        if (aura) drawCosmetic(canvas)
         // Run frames and care frames share this same pet window; never draw both.
         if (desktopCare?.isActive == true) {
             if (desktopCare?.draw(canvas, petSpriteSize, careBaselineOffsetY, cosmeticColorFilter) != true) {
                 behavior?.onDraw(canvas, width / 2f, height / 2f)
             }
-            drawCosmetic(canvas)
+            if (!aura) drawCosmetic(canvas)
             lumiStar?.draw(canvas)
             return
         }
@@ -1644,7 +1648,7 @@ class PetView(
             scheduledSleep.draw(canvas, petSpriteSize.toFloat(),
                 behavior?.careBaselineOffsetY ?: petSpriteSize * .46f,
                 behavior?.facingLeft ?: (animScaleX < 0f), cosmeticColorFilter)
-            drawCosmetic(canvas)
+            if (!aura) drawCosmetic(canvas)
             return
         }
         // Sprite base del pet.
@@ -1657,7 +1661,7 @@ class PetView(
                     minOf(bodySize, width * .83f, height * .83f), instinctExpression, pauseRoutine?.gesture,
                     desktop = true)
             }
-            if (routine != null) discovery?.draw(canvas, routine, bodySize, behavior?.facingLeft == true,
+            discovery?.draw(canvas, routine, bodySize, behavior?.facingLeft == true,
                 behavior?.careBaselineOffsetY ?: petSpriteSize * .42f)
         }
         if (routineToy != null && state == PetState.IDLE) {
@@ -1666,7 +1670,7 @@ class PetView(
                     behavior?.careBaselineOffsetY ?: petSpriteSize * .42f, progress, initiative?.story?.ticket?.id)
             }
         }
-        drawCosmetic(canvas)
+        if (!aura) drawCosmetic(canvas)
         if (state == PetState.IDLE && behavior?.isSleeping == true) {
             dreamPainter.drawDesktop(canvas, width / 2f + renderOffsetX,
                 height / 2f + (behavior?.careBaselineOffsetY ?: petSpriteSize * .46f),
@@ -1961,9 +1965,10 @@ class PetView(
     private var initialTouchY = 0f
 
     private fun visibleDiscovery(): String? {
-        if (routine?.showingDiscovery != true ||
-            discovery?.hasTarget != true || !canExplore()) return null
-        return discovery.item?.id
+        val selected = discovery ?: return null
+        if ((routine?.showingDiscovery != true && !selected.visiting) ||
+            !selected.hasTarget || !canExplore()) return null
+        return selected.item?.id
     }
 
     private fun canExplore(): Boolean = isAnimating && !needsQuiet && keyboardHeightPx <= 0 &&
@@ -1975,7 +1980,13 @@ class PetView(
         if (discovery?.item?.id != id || !canExplore()) return false
         routine?.interrupt()
         rememberDesktopSpot(inspecting = true)
-        responses?.emotions?.explored(CareSceneOrigin.OVERLAY)
+        discovery?.interrupt()
+        (responses?.emotions ?: instinctEmotions)?.explored(CareSceneOrigin.OVERLAY)
+        if (instinctClock != null && state == PetState.IDLE) {
+            val effect = EmotionalEffect(CompanionEmotion.CURIOUS, .8f)
+            if (pauseRoutine != null) pauseRoutine.respond(effect.pauseAccent())
+            else showInstinctEffect(effect, reply = true)
+        }
         reactions?.stroke(android.os.SystemClock.elapsedRealtime(), true)
         return true
     }
@@ -2102,6 +2113,7 @@ class PetView(
                 val localX = event.x - localMoveX
                 val localY = event.y - localMoveY
                 pressedObject = visibleDiscovery()?.takeIf { discovery?.contains(localX, localY) == true }
+                discovery?.interrupt()
                 reactions?.interrupt()
                 routine?.interrupt()
                 pressedStar = lumiStar?.hits(localX, localY) == true && canCatchStar()
@@ -2110,7 +2122,7 @@ class PetView(
                     applyWindowPosition()
                     invalidate()
                 }
-                behaviorOwnsTouch = pressedStory == null && behavior?.onTouchDown(event.rawX, event.rawY) == true
+                behaviorOwnsTouch = pressedStory == null && pressedObject == null && behavior?.onTouchDown(event.rawX, event.rawY) == true
                 if (behaviorOwnsTouch) return true
                 gestureRecognizer.onDown(event.rawX, event.rawY, event.eventTime)
                 velocityTracker?.recycle()

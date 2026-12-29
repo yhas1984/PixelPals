@@ -101,7 +101,7 @@ class StoreShowcaseTest {
             }
             capture("legacy")
             onView(allOf(withText(R.string.store_unequip_button), isDisplayed())).perform(click())
-            await(screen, "removed crown") { repo.getEquippedCosmetic("corgi") == null }
+            await(screen, "removed crown") { repo.getCosmeticEquipment("corgi").animated == null }
         }
         assertTrue(repo.isCosmeticOwned(crown.productId))
         assertTrue(repo.isCosmeticOwned(wand.productId))

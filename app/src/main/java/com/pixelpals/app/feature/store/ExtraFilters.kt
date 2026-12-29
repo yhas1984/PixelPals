@@ -46,7 +46,8 @@ internal data class ExtraFilters(
                 ExtraCollection.AFFORDABLE -> !state.lookOwned && state.balance >= look.price
             }) {
             add(CosmeticCatalogRow.Look(look, stage, state.lookAction, state.activeOperation == null && !state.isRefreshing, lookIcon,
-                balance = state.balance, temporary = wearingLook && !state.lookOwned))
+                balance = state.balance, temporary = wearingLook && !state.lookOwned,
+                aura = state.equipment.visible(wearingLook = true).animated))
         }
         val groups = state.cosmetics.groupBy { ExtraType.of(it.effect) }
         for (category in ExtraType.entries) {
@@ -56,17 +57,19 @@ internal data class ExtraFilters(
             add(CosmeticCatalogRow.Header("header_${category.name}", category.label))
             for (extra in items) {
                 val action = StoreCatalogPolicy.cosmeticAction(extra.productId in state.ownedCosmeticIds,
-                    extra.id == state.equippedCosmeticId)
+                    extra.id in state.equipment)
                 val available = action != CosmeticAction.BUY || extra.coinPrice != null
+                val showOutfit = wearingLook && category == ExtraType.AURA
                 add(CosmeticCatalogRow.Item(extra, action, state.activeOperation == null && available,
-                    state.selectedPet, stage, state.balance, portrait,
-                    pausedByLook = wearingLook && category != ExtraType.AURA))
+                    state.selectedPet, stage, state.balance, if (showOutfit) lookIcon else portrait,
+                    pausedByLook = wearingLook && !showOutfit,
+                    preview = state.equipment.equip(extra).visible(showOutfit)))
             }
         }
     }
 
     private fun accepts(item: Cosmetic, state: StoreUiState): Boolean {
-        val owned = item.productId in state.ownedCosmeticIds || state.equippedCosmeticId == item.id
+        val owned = item.productId in state.ownedCosmeticIds || item.id in state.equipment
         if (item.retired) return collection == ExtraCollection.OWNED && owned
         return when (collection) {
             ExtraCollection.ALL -> true

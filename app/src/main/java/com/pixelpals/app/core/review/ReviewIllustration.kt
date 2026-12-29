@@ -10,7 +10,6 @@ import androidx.core.graphics.ColorUtils
 import com.pixelpals.app.R
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.CompanionPalette
-import com.pixelpals.app.data.catalog.CosmeticEffect
 import com.pixelpals.app.feature.home.SceneCosmeticPainter
 import com.pixelpals.app.feature.home.UiMotion
 
@@ -32,7 +31,7 @@ internal class ReviewIllustration(context: Context, attrs: AttributeSet) : View(
     fun bind(value: ReviewPortrait) {
         portrait = value
         accent = CompanionPalette.forPet(value.pet, value.stage).accent
-        tint = (value.effect as? CosmeticEffect.TintEffect)?.let { ColorMatrixColorFilter(it.toColorMatrix()) }
+        tint = value.tint?.let { ColorMatrixColorFilter(it.toColorMatrix(value.pet)) }
         progress = if (UiMotion.enabled(context)) 0f else 1f
         invalidate()
     }

@@ -3,3 +3,7 @@
 pixelpals.admob.appId=ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
 pixelpals.admob.appOpenId=ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY
 pixelpals.admob.bannerId=ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY
+
+# Enable only with a dedicated rewarded unit that grants 6 coins.
+# pixelpals.admob.rewardCoinsId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX
+# pixelpals.admob.rewardsEnabled=true

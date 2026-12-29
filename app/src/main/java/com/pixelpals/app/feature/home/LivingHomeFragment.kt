@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.feature.rewards.CoinVideo
+import com.pixelpals.app.feature.rewards.RewardKind
 import com.pixelpals.app.feature.rewards.previewInvite
 import com.pixelpals.app.core.visuals.PetLook
 import android.content.Intent
@@ -49,6 +51,8 @@ open class LivingHomeFragment : Fragment() {
     private var identity: HomeIdentity? = null
     private var needs: HomeNeeds? = null
     private var economyText: TextView? = null
+    private var videoEntry: Button? = null
+    private var videoAvailable = false
     private var greeting: TextView? = null
     private var personalityView: PersonalityView? = null
     private var growthCard: GrowthCardView? = null
@@ -228,6 +232,7 @@ open class LivingHomeFragment : Fragment() {
             view.onVisitBlocked = { reason -> showVisitNotice(view, reason) }
             view.onEditingChanged = { editing ->
                 if (!editing) (activity as? com.pixelpals.app.MainActivity)?.scheduleReview()
+                syncVideoEntry()
                 if (editing) dismissVisitNotice()
                 finishDecorating.isEnabled = editing && isResumed
                 if (editing) webFeeding?.cancel()
@@ -364,6 +369,14 @@ open class LivingHomeFragment : Fragment() {
             id = R.id.homeDesktopAction
         }
         actionsPanel.addView(HomeUi.row(context, requireNotNull(careButton), requireNotNull(travel)))
+        videoEntry = (inflater.inflate(R.layout.coin_video_entry, actionsPanel, false) as Button).apply {
+            id = R.id.homeCoinVideo
+            text = getString(R.string.video_entry, RewardKind.COINS.amount)
+            setOnClickListener {
+                (activity as? RootNavigator)?.navigate(PixelPalsDestination.STORE, StoreSection.COINS)
+            }
+            actionsPanel.addView(this)
+        }
         needs = HomeNeeds(context).also(actionsPanel::addView)
         furnitureButton = HomeUi.button(context, getString(R.string.home_explore_furniture)) { showFurniture() }.also {
             it.visibility = View.GONE
@@ -486,6 +499,7 @@ open class LivingHomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?): Unit {
         super.onViewCreated(view, savedInstanceState)
+        CoinVideo.observe(this, ::setVideoAvailable)
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, finishDecorating)
         ContextCompat.registerReceiver(view.context, unlockReceiver,
             android.content.IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -720,6 +734,13 @@ open class LivingHomeFragment : Fragment() {
         stageSwitch.isEnabled = GrowthFeature.enabled && GrowthRules.supports(pet)
     }
 
+    private fun refreshEquipment(pet: PetType) {
+        val room = scene ?: return
+        if (room.pet != pet) return
+        room.equipment = AppServices.repository(requireContext()).getCosmeticEquipment(pet.name.lowercase())
+            .visible(hasLook(pet))
+    }
+
     private fun refreshLook() {
         val look = PetLook.forPet(currentPet)?.takeIf { it.selection != null } ?: return
         val room = scene ?: return
@@ -756,6 +777,7 @@ open class LivingHomeFragment : Fragment() {
                 }
                 if (applied) {
                     loadedLook = enabled
+                    refreshEquipment(look.pet)
                     panel?.pausePresentation()
                     bind()
                 }
@@ -845,6 +867,7 @@ open class LivingHomeFragment : Fragment() {
             try {
                 val room: HomeSceneView = scene ?: return@launch
                 room.loadPet(pet, PetStageRegistry.stageOf(pet))
+                refreshEquipment(pet)
                 loadingRoom?.visibility = View.GONE
                 identity?.identityFrame = room.identityFrame
                 refreshLook()
@@ -898,11 +921,7 @@ open class LivingHomeFragment : Fragment() {
             )
         }
         val economy = AppServices.repository(requireContext())
-        val cosmetic = economy.getEquippedCosmetic(home.petId)?.let { com.pixelpals.app.data.catalog.CosmeticCatalog.findById(requireContext(), it) }
-        val effect = cosmetic?.effect?.takeIf {
-            !hasLook(model.pet.value) || it is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect
-        }
-        scene?.let { CompanionPreview.applyEffect(it, effect) }
+        refreshEquipment(model.pet.value)
         treasureJob?.cancel()
         val pet = model.pet.value
         scene?.treasure = null
@@ -958,7 +977,19 @@ open class LivingHomeFragment : Fragment() {
         syncTravelVisibility()
     }
 
+    internal fun setVideoAvailable(available: Boolean) {
+        videoAvailable = available
+        syncVideoEntry()
+    }
+
+    private fun syncVideoEntry() {
+        val show = videoAvailable && !isCareOpen && scene?.isEditing != true &&
+            firstHomeGuide?.visibility != View.VISIBLE && lastWorld.home != null
+        videoEntry?.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
     private fun syncTravelVisibility(): Unit {
+        syncVideoEntry()
         travel?.visibility = if (isCareOpen || firstHomeGuide?.visibility == View.VISIBLE) View.GONE else View.VISIBLE
     }
 
@@ -1158,7 +1189,7 @@ open class LivingHomeFragment : Fragment() {
     private fun chooseDesktopObject(): Unit {
         val pet: PetType = model.pet.value
         val home = lastWorld.home ?: return
-        if (home.petId != pet.name.lowercase() || !CompanionBond.supports(pet)) return
+        if (home.petId != pet.name.lowercase()) return
         val owned = lastWorld.inventory.map { it.decorationId }.toSet()
         val choices = DecorationCatalog.all.filter { it.explorable && it.id in owned }
         val labels = listOf(getString(R.string.home_desktop_none)) +
@@ -1182,7 +1213,6 @@ open class LivingHomeFragment : Fragment() {
         if (!isAdded) return
         val pet = model.pet.value
         desktopObjectButton?.apply {
-            visibility = if (CompanionBond.supports(pet)) View.VISIBLE else View.GONE
             val selected = DecorationCatalog.find(lastWorld.home?.desktopObject.orEmpty())
             text = if (selected == null) getString(R.string.home_desktop_object)
                 else getString(R.string.home_desktop_selected, DecorationPresentation.title(context, selected, pet))
@@ -1368,6 +1398,7 @@ open class LivingHomeFragment : Fragment() {
         val restoreScene: Boolean = petSceneReleased
         petSceneReleased = false
         scene?.resume()
+        refreshEquipment(model.pet.value)
         if (restoreScene) currentPet?.let(::loadScene) else refreshLook()
     }
     /** A quick tab switch keeps the animation alive. Never interrupt a furniture edit. */
@@ -1419,6 +1450,8 @@ open class LivingHomeFragment : Fragment() {
         signatureButton = null
         furnitureButton = null
         firstHomeGuide = null
+        videoEntry = null
+        videoAvailable = false
         loadingRoom = null
         personalityView = null
         scene = null; panel = null; content = null; identity = null; needs = null

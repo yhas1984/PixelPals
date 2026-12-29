@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.feature.home.SceneCosmeticPainter
+import com.pixelpals.app.data.catalog.CosmeticEffect
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -23,9 +25,12 @@ class LookShowcase(context: Context, attrs: AttributeSet) : AppCompatImageView(c
         quadTo(-.08f, -.08f, 0f, -1f)
         close()
     }
+    private val extras = SceneCosmeticPainter(context)
+    private var aura: CosmeticEffect? = null
     private var light: Int = 0
 
     internal fun bind(row: CosmeticCatalogRow.Look) {
+        aura = row.aura?.effect
         val palette = CompanionPalette.forPet(row.look.pet, row.stage)
         val surface = context.getColor(R.color.surface_elevated)
         light = ColorUtils.blendARGB(surface, context.getColor(R.color.golden_accent), .22f)
@@ -47,10 +52,15 @@ class LookShowcase(context: Context, attrs: AttributeSet) : AppCompatImageView(c
         canvas.drawCircle(center, height * .49f, radius, paint)
         paint.color = 0x185D522D
         canvas.drawOval(center - radius, height * .84f, center + radius, height * .93f, paint)
-        paint.color = 0xE2DF9826.toInt()
-        star(canvas, .19f, .52f, .056f)
-        star(canvas, .77f, .28f, .042f)
-        star(canvas, .83f, .63f, .062f)
+        if (aura == null) {
+            paint.color = 0xE2DF9826.toInt()
+            star(canvas, .19f, .52f, .056f)
+            star(canvas, .77f, .28f, .042f)
+            star(canvas, .83f, .63f, .062f)
+        } else {
+            extras.drawAt(canvas, aura, center, height * .5f, radius * 1.6f, radius * 1.6f,
+                width.toFloat(), height.toFloat(), 0f, 1f)
+        }
         super.onDraw(canvas)
     }
 

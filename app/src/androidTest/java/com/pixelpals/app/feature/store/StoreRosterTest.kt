@@ -92,7 +92,7 @@ class StoreRosterTest {
                 state.selectedPet == look.pet && state.lookEquipped == dressed && state.balance == 194 &&
                     first.look == look && first.stage == age && first.icon != null && first.enabled &&
                     extras.isNotEmpty() && extras.all { extra -> extra.portrait != null && !extra.cosmetic.retired } &&
-                    (!dressed || extras.all { extra -> extra.portrait === first.icon }) &&
+                    (!dressed || extras.all { extra -> (extra.portrait === first.icon) == !extra.pausedByLook }) &&
                     list.findViewById<Button>(R.id.openExplorer)?.isEnabled == true &&
                     !list.isAnimating && !list.hasPendingAdapterUpdates()
             }

@@ -47,8 +47,8 @@ Cada mascota tiene lógica de movimiento propia, animaciones, interacción táct
 
 Definidas en [`app/build.gradle.kts`](app/build.gradle.kts):
 
-- `versionName`: `2.7.31`
-- `versionCode`: `66` (versión del repositorio; no necesariamente la publicada en Play. Play exige subir el código en cada nuevo envío)
+- `versionName`: `2.7.32`
+- `versionCode`: `67` (versión del repositorio; no necesariamente la publicada en Play. Play exige subir el código en cada nuevo envío)
 
 ### Requisitos
 
@@ -113,6 +113,8 @@ pixelpals.admob.appId=ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXX
 pixelpals.admob.bannerId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 pixelpals.admob.appOpenId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 ```
+
+Para el vídeo voluntario de 6 monedas, configurar una [unidad de recompensa independiente](docs/monetizacion/RECOMPENSAS-ANDROID.md). Ejecutar `./gradlew :app:checkMonetizationRelease --continue` en el entorno de distribución para validar el bloque de monedas y la clave pública de facturación.
 
 3b. **app-ads.txt**: sube el archivo [`app-ads.txt`](app-ads.txt) (en la raíz del repo) a un dominio web propio y verifícalo en AdMob (**Settings → Website verification**). En apps Android este archivo NO puede ir dentro del APK: Google lo lee desde `https://tu-dominio.com/app-ads.txt`.
 
@@ -206,8 +208,8 @@ Each pet has its own movement logic, animation set, touch interactions, equippab
 
 Defined in [`app/build.gradle.kts`](app/build.gradle.kts):
 
-- `versionName`: `2.7.31`
-- `versionCode`: `66` (repository version; not necessarily the version published on Play. Play requires a higher code for each new upload)
+- `versionName`: `2.7.32`
+- `versionCode`: `67` (repository version; not necessarily the version published on Play. Play requires a higher code for each new upload)
 
 ### Requirements
 
@@ -283,6 +285,8 @@ pixelpals.admob.appId=ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXX
 pixelpals.admob.bannerId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 pixelpals.admob.appOpenId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 ```
+
+For the optional six-coin video, configure a [dedicated rewarded unit](docs/monetizacion/RECOMPENSAS-ANDROID.md). Run `./gradlew :app:checkMonetizationRelease --continue` in the distribution environment to check the coin unit and the Play Billing public key.
 
 3b. **app-ads.txt**: host the [`app-ads.txt`](app-ads.txt) file (repo root) on your own web domain and verify it in AdMob (**Settings → Website verification**). For Android apps this file CANNOT ship inside the APK: Google reads it from `https://your-domain.com/app-ads.txt`.
 

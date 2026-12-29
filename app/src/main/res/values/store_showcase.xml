@@ -6,7 +6,9 @@
     <string name="look_temporary">Temporary pass active</string>
     <string name="look_action_try">Try look</string>
     <string name="look_pauses_effect">Paused while wearing a look</string>
-    <string name="look_pauses_notice">This effect pauses while your pet wears a look. Auras work with the look.</string>
+    <string name="look_pauses_notice">This effect will be saved and shown when you take off the outfit.</string>
+    <string name="extra_without_look">Preview without the outfit to show this effect.</string>
+    <string name="extra_replaces">Replaces %1$s.</string>
     <string name="decoration_try">Preview at home</string>
     <string name="decoration_in_use">In use</string>
     <string name="decoration_included">Included</string>
@@ -23,4 +25,10 @@
         <item quantity="one">Need %1$d more</item>
         <item quantity="other">Need %1$d more</item>
     </plurals>
+    <string name="extra_slot_tint">Tint</string>
+    <string name="extra_slot_aura">Aura</string>
+    <string name="extra_slot_float">Floating item</string>
+    <string name="extra_slot_choose">Choose</string>
+    <string name="extra_slot_paused">%1$s paused</string>
+    <string name="extra_compare_saved">Saved effect</string>
 </resources>

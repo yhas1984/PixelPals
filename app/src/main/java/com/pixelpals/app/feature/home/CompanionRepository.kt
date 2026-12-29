@@ -116,13 +116,22 @@ class CompanionRepository(
 
     suspend fun store(pet: PetType, id: String): Unit = dao.store(pet.name.lowercase(), id)
 
+    /** A dialog opened before a change in Home cannot undo that newer selection. */
+    suspend fun changeDesktopObject(pet: PetType, expected: String, next: String): Boolean = db.withTransaction {
+        if (ensureHome(pet).desktopObject != expected) return@withTransaction false
+        if (next.isEmpty()) {
+            removeDesktopObject(pet)
+            true
+        } else chooseObject(pet, next, forDesktop = true)
+    }
+
     suspend fun removeDesktopObject(pet: PetType): Unit = db.withTransaction {
         dao.saveHome(ensureHome(pet).copy(desktopObject = ""))
     }
 
     suspend fun chooseObject(pet: PetType, id: String, forDesktop: Boolean): Boolean = db.withTransaction {
         val item: Decoration = DecorationCatalog.find(id) ?: return@withTransaction false
-        val supported: Boolean = item.action != null || forDesktop && CompanionBond.supports(pet) && item.explorable
+        val supported: Boolean = if (forDesktop) item.explorable else item.action != null
         if (dao.getOwned(id) == null || !supported) return@withTransaction false
         val home: CompanionHomeEntity = ensureHome(pet)
         dao.saveHome(if (forDesktop) home.copy(desktopObject = id) else home.copy(favoriteObject = id))

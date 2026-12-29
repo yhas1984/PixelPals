@@ -1,5 +1,7 @@
 package com.pixelpals.app
 
+import com.pixelpals.app.feature.rewards.RewardKind
+import com.pixelpals.app.feature.rewards.CoinVideo
 import android.content.Intent
 import android.content.Context
 import android.os.Bundle
@@ -157,13 +159,16 @@ class PetsFragment : Fragment() {
         }
     }
 
+    private fun videoTip(): String = if (CoinVideo.configured)
+        "\n\n" + getString(R.string.video_explain, RewardKind.COINS.amount) else ""
+
     private fun showLockedPetDialog(item: PetCatalogItem) {
         val price: Int = item.coinPrice ?: 0
         val petType: PetType = item.petType ?: return
         val balance: Int = viewModel.uiState.value.snapshot?.softCurrency ?: 0
         val missing: Int = (price - balance).coerceAtLeast(0)
         val message: String = if (missing > 0) {
-            getString(R.string.selection_locked_missing_format, item.displayName, price, balance, missing)
+            getString(R.string.selection_locked_missing_format, item.displayName, price, balance, missing) + videoTip()
         } else {
             getString(R.string.selection_locked_ready_format, item.displayName, price, balance)
         }
@@ -200,7 +205,7 @@ class PetsFragment : Fragment() {
     private fun showInsufficientCoins() {
         androidx.appcompat.app.AlertDialog.Builder(requireContext())
             .setTitle(R.string.store_insufficient_coins)
-            .setMessage(R.string.store_insufficient_coins_detail)
+            .setMessage(getString(R.string.store_insufficient_coins_detail) + videoTip())
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.store_open_coins) { _, _ ->
                 (requireActivity() as RootNavigator).navigate(

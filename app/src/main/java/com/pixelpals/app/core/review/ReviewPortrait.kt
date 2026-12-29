@@ -11,7 +11,6 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.PetStageVisuals
-import com.pixelpals.app.data.catalog.CosmeticCatalog
 import com.pixelpals.app.data.catalog.CosmeticEffect
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.prefs.SelectedPetStore
@@ -28,6 +27,7 @@ internal data class ReviewPortrait(
     val bounds: Rect,
     val dressed: Boolean,
     val effect: CosmeticEffect?,
+    val tint: CosmeticEffect.TintEffect?,
 ) {
     companion object {
         private val wardrobe = mapOf(
@@ -46,11 +46,9 @@ internal data class ReviewPortrait(
             val name = home?.nickname?.trim()?.takeIf { it.isNotEmpty() } ?: context.getString(pet.displayNameResId)
             val look = equipped(context, pet, stage)
             val bitmap = look ?: plain(context, pet, stage)
-            val effect = AppServices.repository(context).getEquippedCosmetic(id)?.let {
-                CosmeticCatalog.findById(context, it)?.effect
-            }
+            val equipment = AppServices.repository(context).getCosmeticEquipment(id).visible(look != null)
             ReviewPortrait(pet, stage, name, bitmap, visibleBounds(bitmap), look != null,
-                effect?.takeIf { look == null || it is CosmeticEffect.AuraEffect })
+                equipment.animated?.effect, equipment.tint?.effect as? CosmeticEffect.TintEffect)
         }
 
         private fun plain(context: Context, pet: PetType, stage: PetStage): Bitmap {

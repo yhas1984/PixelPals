@@ -11,6 +11,18 @@ class RewardPolicyTest {
         wall = now.wall + 9 * MINUTE, elapsed = MINUTE, boot = 6)
     private val open = RewardStatus(false, false, false, 0, 0, 0, null, false, true)
 
+    @Test fun videoHintsOnlyPromoteAnAvailableDailyReward() {
+        assertTrue(open.canPromoteVideo(true, true, 0, 0))
+        assertTrue(open.copy(experienceTaken = true).canPromoteVideo(true, true, -1, 0))
+        assertFalse(open.canPromoteVideo(false, true, 0, 0))
+        assertFalse(open.canPromoteVideo(true, false, 0, 0))
+        assertFalse(open.canPromoteVideo(true, true, 1, 0))
+        assertFalse(open.canPromoteVideo(true, true, 0, 1))
+        assertFalse(open.copy(coinsTaken = true).canPromoteVideo(true, true, 0, 0))
+        assertFalse(open.copy(busy = true).canPromoteVideo(true, true, 0, 0))
+        assertFalse(open.copy(pause = 1).canPromoteVideo(true, true, 0, 0))
+    }
+
     @Test fun daysNeverMoveBackAndWaitUsesElapsedTime() {
         assertEquals(6L, now.day(record, ZoneOffset.UTC))
         assertEquals(8 * MINUTE, now.remaining(record, AD_PAUSE))
