@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.feature.rewards.CoinVideo
+import com.pixelpals.app.feature.rewards.RewardKind
 import android.app.Dialog
 import android.os.Bundle
 import androidx.fragment.app.DialogFragment
@@ -17,6 +19,7 @@ class StoreEconomyDialog : DialogFragment() {
         val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.PixelPalsStoreDialog)
             .setTitle(R.string.store_economy_info)
             .setMessage(R.string.store_loading)
+            .setNeutralButton(R.string.coin_earn) { _, _ -> store.openCoinsTab() }
             .setPositiveButton(android.R.string.ok, null)
             .create()
         lifecycleScope.launch {
@@ -31,7 +34,8 @@ class StoreEconomyDialog : DialogFragment() {
                         pet.coinPrice?.let { pet.displayName to it }
                     }
                     val summary: String = economySummaryText(requireContext(), state.balance, pets)
-                    dialog.setMessage(getString(R.string.store_economy_detail, summary))
+                    val video = if (CoinVideo.configured) getString(R.string.video_explain, RewardKind.COINS.amount) + "\n\n" else ""
+                    dialog.setMessage(video + getString(R.string.store_economy_detail, summary))
                 }
             }
         }

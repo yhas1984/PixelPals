@@ -20,7 +20,9 @@ internal class SceneCosmeticPainter(
     private var icon: Drawable? = null
 
     fun draw(canvas: Canvas, effect: CosmeticEffect?, actor: RectF, seconds: Float): Unit {
-        val size: Float = actor.width() * .75f
+        // The smallest babies still need a legible orbit at room scale (1000 × 760).
+        val size = if (effect is CosmeticEffect.AuraEffect) maxOf(actor.width() * .82f, 124f)
+            else actor.width() * .75f
         drawAt(canvas, effect, actor.centerX(), actor.centerY(), size, size, 1000f, 760f, seconds, 1f)
     }
 
@@ -31,9 +33,9 @@ internal class SceneCosmeticPainter(
         when (effect) {
             is CosmeticEffect.AuraEffect -> {
                 select(effect.artwork)
-                val size = minOf(sizeX * effect.sizeRatio, limit * .8f)
+                val size = minOf(sizeX * effect.sizeRatio, limit * .115f)
                 paint.textSize = size
-                val radius = minOf(sizeX * effect.radiusRatio, (limit * .5f - size * .7f).coerceAtLeast(0f))
+                val radius = minOf(sizeX * effect.radiusRatio, (limit * .5f - size * .61f).coerceAtLeast(0f))
                 for (i in 0 until effect.count) {
                     val angle = seconds * effect.speed + 2f * PI.toFloat() * i / effect.count
                     val wave = sin(2f * angle + seconds)

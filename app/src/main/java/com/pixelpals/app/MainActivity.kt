@@ -86,7 +86,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
             ?.getString(STATE_STORE_SECTION)
             ?.let(::parseStoreSection)
             ?: parseStoreSection(intent)
-        showDestination(requestedDestination, requestedSection, false)
+        showDestination(requestedDestination, requestedSection, false, restoring = savedInstanceState != null)
         handleCareDeepLink(intent)
     }
 
@@ -156,6 +156,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         destination: PixelPalsDestination,
         storeSection: StoreSection?,
         isAnimated: Boolean,
+        restoring: Boolean = false,
     ) {
         if (currentDestination == destination && storeSection == null) return
         val target: Fragment = navigationController.show(
@@ -166,7 +167,7 @@ class MainActivity : AppCompatActivity(), RootNavigator {
         scheduleReview()
         bottomNavigation.menu.findItem(destination.menuId).isChecked = true
         if (target is StoreFragment && storeSection != null) {
-            target.selectSection(storeSection)
+            if (!restoring && storeSection == StoreSection.COINS) target.openCoinsTab() else target.selectSection(storeSection)
         }
     }
 

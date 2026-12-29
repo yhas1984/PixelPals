@@ -7,6 +7,7 @@
     <item name="firstHomeSkip" type="id" />
     <item name="petNameDraft" type="id" />
     <item name="petNameHelp" type="id" />
+    <item name="homeCoinVideo" type="id" />
     <item name="companionScene" type="id" />
     <item name="companionRoomPlay" type="id" />
     <item name="companionNeed" type="id" />

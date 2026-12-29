@@ -114,6 +114,8 @@ pixelpals.admob.bannerId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 pixelpals.admob.appOpenId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 ```
 
+Para el vídeo voluntario de 6 monedas, configurar una [unidad de recompensa independiente](docs/monetizacion/RECOMPENSAS-ANDROID.md). Ejecutar `./gradlew :app:checkMonetizationRelease --continue` en el entorno de distribución para validar el bloque de monedas y la clave pública de facturación.
+
 3b. **app-ads.txt**: sube el archivo [`app-ads.txt`](app-ads.txt) (en la raíz del repo) a un dominio web propio y verifícalo en AdMob (**Settings → Website verification**). En apps Android este archivo NO puede ir dentro del APK: Google lo lee desde `https://tu-dominio.com/app-ads.txt`.
 
 4. Antes de cualquier envío a Play, alinea **Contiene anuncios**, Advertising ID, Data Safety, público objetivo 13+, política de privacidad y ficha con el AAB exacto según [`play-store/data-safety-review.md`](play-store/data-safety-review.md). El SDK UMP ya está integrado para el consentimiento EEE/UK.
@@ -283,6 +285,8 @@ pixelpals.admob.appId=ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXX
 pixelpals.admob.bannerId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 pixelpals.admob.appOpenId=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXX
 ```
+
+For the optional six-coin video, configure a [dedicated rewarded unit](docs/monetizacion/RECOMPENSAS-ANDROID.md). Run `./gradlew :app:checkMonetizationRelease --continue` in the distribution environment to check the coin unit and the Play Billing public key.
 
 3b. **app-ads.txt**: host the [`app-ads.txt`](app-ads.txt) file (repo root) on your own web domain and verify it in AdMob (**Settings → Website verification**). For Android apps this file CANNOT ship inside the APK: Google reads it from `https://your-domain.com/app-ads.txt`.
 

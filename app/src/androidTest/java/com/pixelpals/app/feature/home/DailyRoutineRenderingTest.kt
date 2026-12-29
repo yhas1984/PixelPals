@@ -243,6 +243,76 @@ class DailyRoutineRenderingTest {
         }
     }
 
+    @Test fun selectedObjectsVisitEveryOtherSpeciesWithoutOpeningCare(): Unit = runBlocking {
+        val tile = Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888)
+        val surface = Canvas(tile)
+        val sheet = Bitmap.createBitmap(360 * 3, 360 * 6, Bitmap.Config.ARGB_8888)
+        val gallery = Canvas(sheet)
+        sheet.eraseColor(0xff242138.toInt())
+        fun field(name: String) = PetView::class.java.getDeclaredField(name).apply { isAccessible = true }
+        val update = PetView::class.java.getDeclaredMethod("update", Float::class.javaPrimitiveType).apply { isAccessible = true }
+        val failures = mutableListOf<String>()
+        val remaining = PetType.entries.filterNot { it in pets }
+        assertEquals(9, remaining.size)
+        withContext(Dispatchers.Main) {
+            for ((i, pet) in remaining.withIndex()) for ((age, stage) in PetStage.entries.withIndex()) {
+                val snapshot = status(pet)
+                val view = PetView(context, 1080, 2400, 288, pet, stage, SeededPetRandom(81))
+                val item = listOf("sunflower", "pinwheel", "moon_lamp")[i % 3]
+                view.layoutParams = WindowManager.LayoutParams().apply {
+                    width = 360; height = 360; x = 340; y = view.bounds.floor
+                }
+                view.layout(0, 0, 360, 360)
+                try {
+                    view.draw(surface)
+                    val behavior = field("behaviorLazy").get(view) as BaseBehavior
+                    view.setCompanionHome(CompanionHomeEntity(snapshot.petId, desktopObject = item), emptyList())
+                    val discovery = requireNotNull(view.discovery)
+                    withTimeout(12_000) {
+                        while (!field("statusLoaded").getBoolean(view) || !discovery.loaded) delay(25)
+                    }
+                    view.petStatus = snapshot
+                    view.onCareAffordance = { fail("Unexpected cloud for $pet") }
+                    view.state = com.pixelpals.app.core.domain.PetState.IDLE
+                    view.hideBubble()
+                    field("isAnimating").setBoolean(view, true)
+                    field("ambientBubbleCooldown").setFloat(view, 1000f)
+                    field("lastTimeGreetingCheckAt").setLong(view, System.currentTimeMillis())
+                    // Accelerate the delay only. The real motion controller decides when it is safe.
+                    repeat(49) { discovery.advance(.1f, true) }
+                    for (tick in 0..1800) {
+                        if (tick % 12 == 0) delay(2)
+                        update.invoke(view, .05f)
+                        if (discovery.visiting) {
+                            tile.eraseColor(Color.TRANSPARENT)
+                            view.draw(surface)
+                            if (discovery.hasTarget) break
+                        }
+                    }
+                    if (!discovery.hasTarget) {
+                        failures += "$pet $stage (${view.state} / ${behavior.readyForInstinct})"
+                        continue
+                    }
+                    val hit = discovery.targetBounds()
+                    assertTrue("$pet $stage $hit", hit.left >= 0f && hit.right <= 360 && hit.top >= 0f && hit.bottom <= 360)
+                    gallery.drawBitmap(tile, i % 3 * 360f, (i / 3 * 2 + age) * 360f, null)
+                    assertTrue("$pet $stage", view.performAccessibilityAction(com.pixelpals.app.R.id.companionInspect, null))
+                    assertFalse(discovery.hasTarget)
+                    view.setCompanionHome(CompanionHomeEntity(snapshot.petId))
+                    assertNull(discovery.item)
+                    assertFalse(discovery.loaded)
+                } finally {
+                    view.pauseAnimation()
+                    (field("behaviorLazy").get(view) as? BaseBehavior)?.destroy()
+                }
+            }
+        }
+        if (InstrumentationRegistry.getArguments().getString("captureDiscoveries") == "true") sheet.save("desktop-items.png")
+        tile.recycle()
+        sheet.recycle()
+        assertTrue(failures.joinToString(), failures.isEmpty())
+    }
+
     @Test fun autonomousRoomPlayUsesActualToysThenSettlesAtBothStages(): Unit = runBlocking {
         val sheet = Bitmap.createBitmap(1500, 1140, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)

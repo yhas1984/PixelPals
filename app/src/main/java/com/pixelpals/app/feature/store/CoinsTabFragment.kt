@@ -97,6 +97,7 @@ class CoinsTabFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        store.consumeEarnRequest(this)
         // A restored child can be created before the host installs its root navigation.
         requireActivity().onBackPressedDispatcher.addCallback(returnBack)
         renderGoal(model.uiState.value, store.rewardAds.offers.value)

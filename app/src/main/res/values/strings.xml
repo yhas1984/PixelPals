@@ -604,7 +604,7 @@
     <string name="extra_clear">Show all</string>
     <string name="extra_unavailable">The extras catalogue could not be loaded.</string>
     <string name="extra_compare">Current look</string>
-    <string name="extra_compare_plain">No effect</string>
+    <string name="extra_compare_plain">Without this extra</string>
     <string name="extra_compare_try">Try extra</string>
     <string name="extra_shortfall">%1$s costs %2$d coins. Your balance is %3$d.</string>
     <string name="extra_action">%1$s · %2$s · %3$s</string>

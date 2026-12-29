@@ -40,7 +40,7 @@ internal class OutfitFitting(private val outfit: AtlasOutfit) {
             intArrayOf(24, 25, 26, 27), intArrayOf(36, 37, 38, 39, 39, 38, 37, 36))
     }
 
-    fun draw(canvas: Canvas, model: Bitmap, stage: PetStage, pose: Int, elapsed: Long?, width: Int, height: Int) {
+    fun draw(canvas: Canvas, model: Bitmap, stage: PetStage, pose: Int, elapsed: Long?, width: Int, height: Int, tint: android.graphics.ColorFilter?) {
         val clip: IntArray = clips[pose]
         val interval: Long = if (pose == 1) 145L else 220L
         val step: Int = if (elapsed == null) clip.size / 2 else (elapsed / interval % clip.size).toInt()
@@ -53,7 +53,9 @@ internal class OutfitFitting(private val outfit: AtlasOutfit) {
         val x: Float = (width - side) / 2f
         val y: Float = (height - side) / 2f
         target.set(x, y, x + side, y + side)
+        paint.colorFilter = tint
         canvas.drawBitmap(model, source, target, paint)
+        paint.colorFilter = null
     }
 
     companion object {

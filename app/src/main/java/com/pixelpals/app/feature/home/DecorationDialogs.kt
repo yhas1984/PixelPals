@@ -108,6 +108,9 @@ object DecorationDialogs {
         balance: Int?,
         scope: CoroutineScope,
         images: StoreRoomResources?,
+        earningHint: String? = null,
+        pinned: Boolean = false,
+        onDesktop: (() -> Unit)? = null,
         onClosed: (AlertDialog) -> Unit,
         onBuy: () -> Unit,
     ): AlertDialog {
@@ -120,6 +123,8 @@ object DecorationDialogs {
         }
         val column = HomeUi.column(context)
         column.addView(scene, -1, HomeUi.dp(context, 200))
+        column.addView(HomeUi.text(context, context.getString(
+            if (item.explorable) R.string.decor_scope_desktop else R.string.decor_scope_home), 14f))
         val row = StoreDecoration(item, room, owned, false, false, false)
         val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(context, R.style.PixelPalsStoreDialog)
             .setTitle(title)
@@ -128,6 +133,7 @@ object DecorationDialogs {
         if (row.forSale && balance != null) {
             val action = if (balance < item.price) {
                 column.addView(HomeUi.text(context, row.status(context), 15f))
+                earningHint?.let { column.addView(HomeUi.text(context, it, 14f)) }
                 context.getString(R.string.store_open_coins)
             } else {
                 column.addView(HomeUi.text(context, context.getString(R.string.checkout_after,
@@ -138,6 +144,11 @@ object DecorationDialogs {
         } else {
             val info = if (owned) context.getString(R.string.home_owned_place_hint) else row.status(context)
             column.addView(HomeUi.text(context, info, 15f))
+            if (owned && item.explorable && onDesktop != null) {
+                dialog.setPositiveButton(if (pinned) R.string.decor_unpin else R.string.home_desktop_object) { _, _ ->
+                    onDesktop()
+                }
+            }
         }
         val job = scope.launch {
             val sprite = if (images != null) images.sprite(room.pet, item.id)

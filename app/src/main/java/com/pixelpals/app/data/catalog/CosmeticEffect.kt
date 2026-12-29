@@ -1,5 +1,6 @@
 package com.pixelpals.app.data.catalog
 
+import com.pixelpals.app.core.domain.PetType
 import android.graphics.ColorMatrix
 import org.json.JSONObject
 
@@ -22,11 +23,14 @@ sealed class CosmeticEffect {
         /** Saturación: 1f = normal, 0f = gris. */
         val saturation: Float = 1f,
     ) : CosmeticEffect() {
-        fun toColorMatrix(): ColorMatrix {
+        fun toColorMatrix(pet: PetType? = null): ColorMatrix {
             val m = ColorMatrix()
             m.setSaturation(saturation)
             val scale = ColorMatrix()
-            scale.setScale(redScale, greenScale, blueScale, 1f)
+            // Preserve the shaded red midtones of Diablillo under cool tints.
+            val red = if (pet == PetType.DIABLILLO && blueScale > 1f && redScale < .8f)
+                .8f + .2f * redScale else redScale
+            scale.setScale(red, greenScale, blueScale, 1f)
             m.postConcat(scale)
             return m
         }

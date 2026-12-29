@@ -1,0 +1,97 @@
+id,mascota_ES,etapa,superficie,apariencia,producto_look,monedas_look,factor_crecimiento,poses_base_principales,frames_cuidado_base,webp_look_etapa,bytes_webp_look_etapa,tintes_disponibles,auras_disponibles,casillas_cosmetico,configuraciones_teoricas,decoraciones_posibles,tipo_objeto,accion_fija_inicio,aurora_temporal,alcance
+corgi,Corgi,Bebé,Inicio,Base,,,0.73,23,24,,,8,7,1,16,24,Habitación,Buscar el hueso de juguete,Sí,Código y recursos
+corgi,Corgi,Bebé,Inicio,Corgi Explorador,look_corgi_explorer,200,0.73,23,24,13,1516600,0,7,1,8,24,Habitación,Buscar el hueso de juguete,Sí,Código y recursos
+corgi,Corgi,Bebé,Escritorio,Base,,,0.73,23,24,,,8,7,1,16,20,Visita,,No,Código y recursos
+corgi,Corgi,Bebé,Escritorio,Corgi Explorador,look_corgi_explorer,200,0.73,23,24,13,1516600,0,7,1,8,20,Visita,,No,Código y recursos
+corgi,Corgi,Adulto,Inicio,Base,,,1,23,24,,,8,7,1,16,24,Habitación,Buscar el hueso de juguete,Sí,Código y recursos
+corgi,Corgi,Adulto,Inicio,Corgi Explorador,look_corgi_explorer,200,1,23,24,13,1344908,0,7,1,8,24,Habitación,Buscar el hueso de juguete,Sí,Código y recursos
+corgi,Corgi,Adulto,Escritorio,Base,,,1,23,24,,,8,7,1,16,20,Visita,,No,Código y recursos
+corgi,Corgi,Adulto,Escritorio,Corgi Explorador,look_corgi_explorer,200,1,23,24,13,1344908,0,7,1,8,20,Visita,,No,Código y recursos
+ginger,Ginger,Bebé,Inicio,Base,,,0.7,19,24,,,8,7,1,16,24,Habitación,Trepar,Sí,Código y recursos
+ginger,Ginger,Bebé,Inicio,Ginger Coquette,look_ginger_coquette,200,0.7,19,24,46,1030272,0,7,1,8,24,Habitación,Trepar,Sí,Código y recursos
+ginger,Ginger,Bebé,Escritorio,Base,,,0.7,19,24,,,8,7,1,16,20,Visita,,No,Código y recursos
+ginger,Ginger,Bebé,Escritorio,Ginger Coquette,look_ginger_coquette,200,0.7,19,24,46,1030272,0,7,1,8,20,Visita,,No,Código y recursos
+ginger,Ginger,Adulto,Inicio,Base,,,1,19,24,,,8,7,1,16,24,Habitación,Trepar,Sí,Código y recursos
+ginger,Ginger,Adulto,Inicio,Ginger Coquette,look_ginger_coquette,200,1,19,24,49,1007430,0,7,1,8,24,Habitación,Trepar,Sí,Código y recursos
+ginger,Ginger,Adulto,Escritorio,Base,,,1,19,24,,,8,7,1,16,20,Visita,,No,Código y recursos
+ginger,Ginger,Adulto,Escritorio,Ginger Coquette,look_ginger_coquette,200,1,19,24,49,1007430,0,7,1,8,20,Visita,,No,Código y recursos
+lumi,Lumi,Bebé,Inicio,Base,,,0.76,40,24,,,8,7,1,16,24,Habitación,Encender el árbol dorado,Sí,Código y recursos
+lumi,Lumi,Bebé,Inicio,Lumi Guardián Astral,look_lumi_guardian_astral,250,0.76,40,24,65,1019658,0,7,1,8,24,Habitación,Encender el árbol dorado,Sí,Código y recursos
+lumi,Lumi,Bebé,Escritorio,Base,,,0.76,40,24,,,8,7,1,16,20,Visita,,No,Código y recursos
+lumi,Lumi,Bebé,Escritorio,Lumi Guardián Astral,look_lumi_guardian_astral,250,0.76,40,24,65,1019658,0,7,1,8,20,Visita,,No,Código y recursos
+lumi,Lumi,Adulto,Inicio,Base,,,1,40,24,,,8,7,1,16,24,Habitación,Encender el árbol dorado,Sí,Código y recursos
+lumi,Lumi,Adulto,Inicio,Lumi Guardián Astral,look_lumi_guardian_astral,250,1,40,24,65,1037160,0,7,1,8,24,Habitación,Encender el árbol dorado,Sí,Código y recursos
+lumi,Lumi,Adulto,Escritorio,Base,,,1,40,24,,,8,7,1,16,20,Visita,,No,Código y recursos
+lumi,Lumi,Adulto,Escritorio,Lumi Guardián Astral,look_lumi_guardian_astral,250,1,40,24,65,1037160,0,7,1,8,20,Visita,,No,Código y recursos
+moki,Moki,Bebé,Inicio,Base,,,0.72,20,24,,,8,7,1,16,24,Habitación,Trepar al terrario,Sí,Código y recursos
+moki,Moki,Bebé,Inicio,Moki Ninja de Bambú,look_moki_ninja_bambu,250,0.72,20,24,48,683204,0,7,1,8,24,Habitación,Trepar al terrario,Sí,Código y recursos
+moki,Moki,Bebé,Escritorio,Base,,,0.72,20,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+moki,Moki,Bebé,Escritorio,Moki Ninja de Bambú,look_moki_ninja_bambu,250,0.72,20,24,48,683204,0,7,1,8,0,Sin selector,,No,Código y recursos
+moki,Moki,Adulto,Inicio,Base,,,1,20,24,,,8,7,1,16,24,Habitación,Trepar al terrario,Sí,Código y recursos
+moki,Moki,Adulto,Inicio,Moki Ninja de Bambú,look_moki_ninja_bambu,250,1,20,24,48,622438,0,7,1,8,24,Habitación,Trepar al terrario,Sí,Código y recursos
+moki,Moki,Adulto,Escritorio,Base,,,1,20,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+moki,Moki,Adulto,Escritorio,Moki Ninja de Bambú,look_moki_ninja_bambu,250,1,20,24,48,622438,0,7,1,8,0,Sin selector,,No,Código y recursos
+taro,Taro,Bebé,Inicio,Base,,,0.74,40,24,,,8,7,1,16,24,Habitación,Regar un brote,Sí,Código y recursos
+taro,Taro,Bebé,Inicio,Taro Jardinero,look_taro_jardinero,250,0.74,40,24,63,1066406,0,7,1,8,24,Habitación,Regar un brote,Sí,Código y recursos
+taro,Taro,Bebé,Escritorio,Base,,,0.74,40,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+taro,Taro,Bebé,Escritorio,Taro Jardinero,look_taro_jardinero,250,0.74,40,24,63,1066406,0,7,1,8,0,Sin selector,,No,Código y recursos
+taro,Taro,Adulto,Inicio,Base,,,1,40,24,,,8,7,1,16,24,Habitación,Regar un brote,Sí,Código y recursos
+taro,Taro,Adulto,Inicio,Taro Jardinero,look_taro_jardinero,250,1,40,24,63,1198234,0,7,1,8,24,Habitación,Regar un brote,Sí,Código y recursos
+taro,Taro,Adulto,Escritorio,Base,,,1,40,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+taro,Taro,Adulto,Escritorio,Taro Jardinero,look_taro_jardinero,250,1,40,24,63,1198234,0,7,1,8,0,Sin selector,,No,Código y recursos
+patito,Patito,Bebé,Inicio,Base,,,0.78,16,24,,,8,7,1,16,24,Habitación,Chapotear en el estanque,Sí,Código y recursos
+patito,Patito,Bebé,Inicio,Patito Marinero,look_patito_marinero,250,0.78,16,24,3,489378,0,7,1,8,24,Habitación,Chapotear en el estanque,Sí,Código y recursos
+patito,Patito,Bebé,Escritorio,Base,,,0.78,16,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+patito,Patito,Bebé,Escritorio,Patito Marinero,look_patito_marinero,250,0.78,16,24,3,489378,0,7,1,8,0,Sin selector,,No,Código y recursos
+patito,Patito,Adulto,Inicio,Base,,,1,16,24,,,8,7,1,16,24,Habitación,Chapotear en el estanque,Sí,Código y recursos
+patito,Patito,Adulto,Inicio,Patito Marinero,look_patito_marinero,250,1,16,24,3,512932,0,7,1,8,24,Habitación,Chapotear en el estanque,Sí,Código y recursos
+patito,Patito,Adulto,Escritorio,Base,,,1,16,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+patito,Patito,Adulto,Escritorio,Patito Marinero,look_patito_marinero,250,1,16,24,3,512932,0,7,1,8,0,Sin selector,,No,Código y recursos
+bloop,Bloop,Bebé,Inicio,Base,,,0.55,8,24,,,8,7,1,16,24,Habitación,Despertar la luz del farol,Sí,Código y recursos
+bloop,Bloop,Bebé,Inicio,Bloop Ilusionista,look_bloop_ilusionista,250,0.55,8,24,3,293336,0,7,1,8,24,Habitación,Despertar la luz del farol,Sí,Código y recursos
+bloop,Bloop,Bebé,Escritorio,Base,,,0.55,8,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+bloop,Bloop,Bebé,Escritorio,Bloop Ilusionista,look_bloop_ilusionista,250,0.55,8,24,3,293336,0,7,1,8,0,Sin selector,,No,Código y recursos
+bloop,Bloop,Adulto,Inicio,Base,,,1,8,24,,,8,7,1,16,24,Habitación,Despertar la luz del farol,Sí,Código y recursos
+bloop,Bloop,Adulto,Inicio,Bloop Ilusionista,look_bloop_ilusionista,250,1,8,24,3,349228,0,7,1,8,24,Habitación,Despertar la luz del farol,Sí,Código y recursos
+bloop,Bloop,Adulto,Escritorio,Base,,,1,8,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+bloop,Bloop,Adulto,Escritorio,Bloop Ilusionista,look_bloop_ilusionista,250,1,8,24,3,349228,0,7,1,8,0,Sin selector,,No,Código y recursos
+angel,Querubín,Bebé,Inicio,Base,,,0.73,16,24,,,8,7,1,16,24,Habitación,Pulsar las cuerdas del arpa,Sí,Código y recursos
+angel,Querubín,Bebé,Inicio,Ángel Mensajero Celestial,look_angel_mensajero,250,0.73,16,24,3,405908,0,7,1,8,24,Habitación,Pulsar las cuerdas del arpa,Sí,Código y recursos
+angel,Querubín,Bebé,Escritorio,Base,,,0.73,16,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+angel,Querubín,Bebé,Escritorio,Ángel Mensajero Celestial,look_angel_mensajero,250,0.73,16,24,3,405908,0,7,1,8,0,Sin selector,,No,Código y recursos
+angel,Querubín,Adulto,Inicio,Base,,,1,16,24,,,8,7,1,16,24,Habitación,Pulsar las cuerdas del arpa,Sí,Código y recursos
+angel,Querubín,Adulto,Inicio,Ángel Mensajero Celestial,look_angel_mensajero,250,1,16,24,3,464840,0,7,1,8,24,Habitación,Pulsar las cuerdas del arpa,Sí,Código y recursos
+angel,Querubín,Adulto,Escritorio,Base,,,1,16,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+angel,Querubín,Adulto,Escritorio,Ángel Mensajero Celestial,look_angel_mensajero,250,1,16,24,3,464840,0,7,1,8,0,Sin selector,,No,Código y recursos
+diablillo,Diablillo,Bebé,Inicio,Base,,,0.72,10,24,,,8,7,1,16,24,Habitación,Dar cuerda a la caja de sorpresas,Sí,Código y recursos
+diablillo,Diablillo,Bebé,Inicio,Diablillo Pirata de Brasas,look_diablillo_pirata,250,0.72,10,24,3,298762,0,7,1,8,24,Habitación,Dar cuerda a la caja de sorpresas,Sí,Código y recursos
+diablillo,Diablillo,Bebé,Escritorio,Base,,,0.72,10,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+diablillo,Diablillo,Bebé,Escritorio,Diablillo Pirata de Brasas,look_diablillo_pirata,250,0.72,10,24,3,298762,0,7,1,8,0,Sin selector,,No,Código y recursos
+diablillo,Diablillo,Adulto,Inicio,Base,,,1,10,24,,,8,7,1,16,24,Habitación,Dar cuerda a la caja de sorpresas,Sí,Código y recursos
+diablillo,Diablillo,Adulto,Inicio,Diablillo Pirata de Brasas,look_diablillo_pirata,250,1,10,24,3,366398,0,7,1,8,24,Habitación,Dar cuerda a la caja de sorpresas,Sí,Código y recursos
+diablillo,Diablillo,Adulto,Escritorio,Base,,,1,10,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+diablillo,Diablillo,Adulto,Escritorio,Diablillo Pirata de Brasas,look_diablillo_pirata,250,1,10,24,3,366398,0,7,1,8,0,Sin selector,,No,Código y recursos
+yuki,Yuki,Bebé,Inicio,Base,,,0.74,16,24,,,8,7,1,16,24,Habitación,Lanzarse en trineo,Sí,Código y recursos
+yuki,Yuki,Bebé,Inicio,Yuki Aviador Polar,look_yuki_aviador,250,0.74,16,24,3,399432,0,7,1,8,24,Habitación,Lanzarse en trineo,Sí,Código y recursos
+yuki,Yuki,Bebé,Escritorio,Base,,,0.74,16,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+yuki,Yuki,Bebé,Escritorio,Yuki Aviador Polar,look_yuki_aviador,250,0.74,16,24,3,399432,0,7,1,8,0,Sin selector,,No,Código y recursos
+yuki,Yuki,Adulto,Inicio,Base,,,1,16,24,,,8,7,1,16,24,Habitación,Lanzarse en trineo,Sí,Código y recursos
+yuki,Yuki,Adulto,Inicio,Yuki Aviador Polar,look_yuki_aviador,250,1,16,24,3,384908,0,7,1,8,24,Habitación,Lanzarse en trineo,Sí,Código y recursos
+yuki,Yuki,Adulto,Escritorio,Base,,,1,16,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+yuki,Yuki,Adulto,Escritorio,Yuki Aviador Polar,look_yuki_aviador,250,1,16,24,3,384908,0,7,1,8,0,Sin selector,,No,Código y recursos
+menta,Menta,Bebé,Inicio,Base,,,0.76,16,24,,,8,7,1,16,24,Habitación,Tomar el sol en la piedra,Sí,Código y recursos
+menta,Menta,Bebé,Inicio,Menta Princesa del Rocío,look_menta_princesa,250,0.76,16,24,3,289630,0,7,1,8,24,Habitación,Tomar el sol en la piedra,Sí,Código y recursos
+menta,Menta,Bebé,Escritorio,Base,,,0.76,16,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+menta,Menta,Bebé,Escritorio,Menta Princesa del Rocío,look_menta_princesa,250,0.76,16,24,3,289630,0,7,1,8,0,Sin selector,,No,Código y recursos
+menta,Menta,Adulto,Inicio,Base,,,1,16,24,,,8,7,1,16,24,Habitación,Tomar el sol en la piedra,Sí,Código y recursos
+menta,Menta,Adulto,Inicio,Menta Princesa del Rocío,look_menta_princesa,250,1,16,24,3,334440,0,7,1,8,24,Habitación,Tomar el sol en la piedra,Sí,Código y recursos
+menta,Menta,Adulto,Escritorio,Base,,,1,16,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+menta,Menta,Adulto,Escritorio,Menta Princesa del Rocío,look_menta_princesa,250,1,16,24,3,334440,0,7,1,8,0,Sin selector,,No,Código y recursos
+tela,Tela,Bebé,Inicio,Base,,,0.61,40,24,,,8,7,1,16,24,Habitación,Tejer en el telar,Sí,Código y recursos
+tela,Tela,Bebé,Inicio,Tela Costurera,look_tela_costurera,250,0.61,40,24,3,594082,0,7,1,8,24,Habitación,Tejer en el telar,Sí,Código y recursos
+tela,Tela,Bebé,Escritorio,Base,,,0.61,40,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+tela,Tela,Bebé,Escritorio,Tela Costurera,look_tela_costurera,250,0.61,40,24,3,594082,0,7,1,8,0,Sin selector,,No,Código y recursos
+tela,Tela,Adulto,Inicio,Base,,,1,40,24,,,8,7,1,16,24,Habitación,Tejer en el telar,Sí,Código y recursos
+tela,Tela,Adulto,Inicio,Tela Costurera,look_tela_costurera,250,1,40,24,3,592246,0,7,1,8,24,Habitación,Tejer en el telar,Sí,Código y recursos
+tela,Tela,Adulto,Escritorio,Base,,,1,40,24,,,8,7,1,16,0,Sin selector,,No,Código y recursos
+tela,Tela,Adulto,Escritorio,Tela Costurera,look_tela_costurera,250,1,40,24,3,592246,0,7,1,8,0,Sin selector,,No,Código y recursos

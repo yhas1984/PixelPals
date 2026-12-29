@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.data.catalog.CosmeticEquipment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -33,6 +34,7 @@ sealed interface CosmeticCatalogRow {
         val icon: android.graphics.Bitmap?,
         val balance: Int = 0,
         val temporary: Boolean = false,
+        val aura: Cosmetic? = null,
     ) : CosmeticCatalogRow {
         override val stableId = look.product
     }
@@ -46,6 +48,7 @@ sealed interface CosmeticCatalogRow {
         val balance: Int = 0,
         val portrait: android.graphics.Bitmap? = null,
         val pausedByLook: Boolean = false,
+        val preview: CosmeticEquipment = CosmeticEquipment().equip(cosmetic),
     ) : CosmeticCatalogRow {
         override val stableId: String = cosmetic.id
     }

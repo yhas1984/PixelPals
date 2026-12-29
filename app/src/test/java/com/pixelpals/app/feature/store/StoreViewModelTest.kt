@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.data.catalog.CosmeticEquipment
 import android.app.Activity
 import android.app.Application
 import com.pixelpals.app.core.domain.PetType
@@ -292,14 +293,14 @@ class StoreViewModelTest {
         viewModel.equipCosmetic(cosmetic)
         advanceUntilIdle()
         assertEquals(cosmetic.id, dataSource.equipped)
-        viewModel.unequipCosmetic()
+        viewModel.unequipCosmetic(cosmetic)
         advanceUntilIdle()
         assertNull(dataSource.equipped)
-        assertNull(viewModel.uiState.value.equippedCosmeticId)
+        assertNull(viewModel.uiState.value.equipment.animated?.id)
         assertTrue(cosmetic.productId in viewModel.uiState.value.ownedCosmeticIds)
         viewModel.equipCosmetic(cosmetic)
         advanceUntilIdle()
-        assertEquals(cosmetic.id, viewModel.uiState.value.equippedCosmeticId)
+        assertEquals(cosmetic.id, viewModel.uiState.value.equipment.animated?.id)
         assertEquals(1, dataSource.purchaseCalls)
         assertEquals(90, dataSource.balance)
         assertEquals(null, viewModel.uiState.value.activeOperation)
@@ -622,9 +623,9 @@ class StoreViewModelTest {
         private val ownedLooks = mutableSetOf<String>()
         var lookRequests = 0
 
-        override fun getEquippedCosmetic(petId: String): String? = null
+        override fun getCosmeticEquipment(petId: String) = CosmeticEquipment()
 
-        override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?) = Unit
+        override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String, equipped: Boolean) = Unit
 
         override suspend fun changeLook(pet: PetType, action: CosmeticAction, quote: CoinQuote?): CoinSpendResult {
             lookRequests++
@@ -667,10 +668,10 @@ class StoreViewModelTest {
         override fun getCosmetics() = listOf(cosmetic)
         override suspend fun getOwnedDecorations(): Set<String> = emptySet()
         override suspend fun purchaseDecoration(id: String, quote: CoinQuote) = CoinSpendResult.Failure("unused")
-        override fun getEquippedCosmetic(petId: String) = equipped
-        override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?) {
+        override fun getCosmeticEquipment(petId: String) = CosmeticEquipment(animated = equipped?.let { cosmetic })
+        override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String, equipped: Boolean) {
             if (failEquip) { failEquip = false; error("equip failed") }
-            equipped = cosmeticId
+            this.equipped = cosmeticId.takeIf { equipped }
         }
         override suspend fun changeLook(pet: PetType, action: CosmeticAction, quote: CoinQuote?) = CoinSpendResult.Failure("unused")
         override suspend fun purchasePet(petType: PetType) = CoinSpendResult.Failure("unused")

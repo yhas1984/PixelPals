@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.data.catalog.CosmeticEquipment
+import com.pixelpals.app.data.catalog.CosmeticEffect
 import com.pixelpals.app.core.motion.DisplayFrameClock
 import com.pixelpals.app.core.motion.FrameCadence
 import com.pixelpals.app.core.motion.GroundGait
@@ -226,15 +228,19 @@ class HomeSceneView(context: Context) : View(context) {
     var bond: Int = 0
         set(value) { field = value; refreshTraits() }
     private val cosmetics: SceneCosmeticPainter = SceneCosmeticPainter(context)
-    internal var previewCosmetics: Boolean = false
     private var cosmeticFilter: ColorFilter? = null
-    var cosmeticEffect: com.pixelpals.app.data.catalog.CosmeticEffect? = null
+    internal var equipment: CosmeticEquipment = CosmeticEquipment()
         set(value) {
             if (field == value) return
             field = value
-            cosmeticFilter = (value as? com.pixelpals.app.data.catalog.CosmeticEffect.TintEffect)?.let { ColorMatrixColorFilter(it.toColorMatrix()) }
+            applyEquipmentTint()
             invalidate()
         }
+    private fun applyEquipmentTint() {
+        cosmeticFilter = (equipment.tint?.effect as? CosmeticEffect.TintEffect)?.let {
+            ColorMatrixColorFilter(it.toColorMatrix(pet))
+        }
+    }
     var onObject: ((Decoration) -> Unit)? = null
     internal var onVisitBlocked: ((FurnitureBlock) -> Unit)? = null
     var onPet: (() -> Unit)? = null
@@ -1593,7 +1599,7 @@ class HomeSceneView(context: Context) : View(context) {
         }
     }
 
-    suspend fun loadPet(type: PetType, stage: PetStage = PetStageRegistry.stageOf(type)): Unit {
+    suspend fun loadPet(type: PetType, stage: PetStage = PetStageRegistry.stageOf(type), plainPreview: Boolean = false): Unit {
         instinct?.cancel()
         instinct = null
         clearInvitation()
@@ -1623,6 +1629,7 @@ class HomeSceneView(context: Context) : View(context) {
         }
         releaseSceneArt()
         pet = type
+        applyEquipmentTint()
         signatureSpot = SignatureSpot.find(placements, type)
         currentStage = stage
         encounter = HabitatEncounter(type, stage)
@@ -1647,7 +1654,7 @@ class HomeSceneView(context: Context) : View(context) {
         val preparedNight: Bitmap?
         val painter: SignalPainter?
         try {
-            walk = HomeLocomotion.load(context, type, stage, motionUse = use)
+            walk = HomeLocomotion.load(context, type, stage, motionUse = use, plainPortrait = plainPreview)
             if (generation != loadGeneration) return
             sceneArt = if (restPreview) null else Home3dArtwork.load(context, type, initialDecor)
             if (generation != loadGeneration) return
@@ -2193,7 +2200,7 @@ class HomeSceneView(context: Context) : View(context) {
         // Keep the room light behind the mechanism and the hand in front.
         if (harp != null || box != null || sled != null || stone != null) drawSignature(canvas)
         paint.color = Color.WHITE
-        val allowExtras = (sprites.explorer == null && sprites.coquette == null && sprites.astral == null && sprites.ninja == null && sprites.gardener == null) || previewCosmetics
+        val allowExtras = sprites.explorer == null && sprites.coquette == null && sprites.astral == null && sprites.ninja == null && sprites.gardener == null
         paint.colorFilter = cosmeticFilter?.takeIf { allowExtras } ?: if (night && !restPreview) palette.moonlight else palette.daylight
         canvas.save()
         if (pond != null) pondPainter.clipWater(canvas, pond)
@@ -2274,7 +2281,8 @@ class HomeSceneView(context: Context) : View(context) {
         }
         canvas.save()
         if (onWeb) canvas.rotate(webAngle, x, actorY - size * .4f)
-        if (allowExtras || cosmeticEffect is com.pixelpals.app.data.catalog.CosmeticEffect.AuraEffect)
+        val cosmeticEffect = equipment.animated?.effect
+        if (allowExtras || cosmeticEffect is CosmeticEffect.AuraEffect)
             cosmetics.draw(canvas, cosmeticEffect, actor, if (reduced) 0f else activeTime / 1000f)
         canvas.restore()
         if (visit == null && motion.activity == CompanionActivity.REST && !isEditing && (reduced || motion.elapsed >= 1.4f))

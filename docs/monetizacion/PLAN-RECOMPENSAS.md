@@ -4,6 +4,8 @@
 
 [Probar las doce mascotas](recompensas.html) · [Calcular ingresos y ritmo de desbloqueo](calculadora.html)
 
+> **Catálogo vigente.** El [inventario de la tienda](personalizacion/README.md) y la calculadora excluyen los 12 flotantes retirados. Los 51 productos disponibles por monedas suman 8.070. Las tablas de esta propuesta histórica incluyen 1.040 monedas de esos productos retirados.
+
 ## 1. Qué verá la persona que juega
 
 En **Tienda → Monedas**, colocar una sección estable de **Recompensas**. Al abrir la tienda la persona puede ver cuánto le falta para un objetivo que ha elegido y cómo conseguirlo. La misma oferta de monedas aparece en el probador cuando una sola recompensa basta para alcanzar el precio. Nadie tiene que salir del probador para cobrarla.

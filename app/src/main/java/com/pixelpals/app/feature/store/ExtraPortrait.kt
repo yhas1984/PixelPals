@@ -26,10 +26,10 @@ class ExtraPortrait(context: Context, attrs: AttributeSet?) : AppCompatImageView
     private var effect: CosmeticEffect? = null
 
     internal fun bind(row: CosmeticCatalogRow.Item): Unit {
-        val next = row.cosmetic.effect
-        effect = next
+        val next = row.preview.animated?.effect ?: row.cosmetic.effect
+        effect = row.preview.animated?.effect
         CompanionStyle(context, row.pet, row.stage).bindPortrait(this, row.portrait)
-        colorFilter = (next as? CosmeticEffect.TintEffect)?.let { ColorMatrixColorFilter(it.toColorMatrix()) }
+        colorFilter = (row.preview.tint?.effect as? CosmeticEffect.TintEffect)?.let { ColorMatrixColorFilter(it.toColorMatrix(row.pet)) }
         val inset = (resources.displayMetrics.density * when (next) {
             is CosmeticEffect.TintEffect -> 6f
             is CosmeticEffect.AuraEffect -> 15f

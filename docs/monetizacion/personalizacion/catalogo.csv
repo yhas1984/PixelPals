@@ -1,0 +1,71 @@
+grupo,id,producto,nombre_ES_base,nombre_EN_base,acceso,monedas_actuales,mascota,inicio,escritorio,compatibilidad
+Tinte,tint_golden,cos_tint_golden,Brillo Dorado,Golden Glow,Monedas,40,Todas,Sí,Sí,Casilla única. Solo sin look
+Tinte,tint_rose,cos_tint_rose,Tono Rosa,Rose Tint,Monedas,40,Todas,Sí,Sí,Casilla única. Solo sin look
+Tinte,tint_emerald,cos_tint_emerald,Tono Esmeralda,Emerald Tint,Monedas,40,Todas,Sí,Sí,Casilla única. Solo sin look
+Tinte,tint_ghost,cos_tint_ghost,Fantasma Pálido,Pale Ghost,Monedas,40,Todas,Sí,Sí,Casilla única. Solo sin look
+Aura,aura_stars,cos_aura_stars,Aura Estelar,Starry Aura,Monedas,60,Todas,Sí,Sí,Casilla única. Con y sin look
+Aura,aura_fire,cos_aura_fire,Fuego Infernal,Infernal Fire,Monedas,80,Todas,Sí,Sí,Casilla única. Con y sin look
+Aura,aura_bubbles,cos_aura_bubbles,Burbujas Dulces,Sweet Bubbles,Monedas,60,Todas,Sí,Sí,Casilla única. Con y sin look
+Flotante,float_crown,cos_float_crown,Corona Flotante,Floating Crown,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Flotante,float_wand,cos_float_wand,Varita Mágica,Magic Wand,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Flotante,float_umbrella,cos_float_umbrella,Paraguas,Umbrella,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Flotante,float_tophat,cos_float_tophat,Sombrero de Copa,Top Hat,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Flotante,float_bow,cos_float_bow,Lazo Rosa,Pink Bow,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Flotante,float_bone,cos_float_bone,Hueso de la Suerte,Lucky Bone,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Flotante,float_fish,cos_float_fish,Pececito Nadador,Swimming Fish,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Flotante,float_cloud,cos_float_cloud,Nubecita,Little Cloud,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Flotante,float_bolt,cos_float_bolt,Rayo Travieso,Mischievous Bolt,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Flotante,float_cherry,cos_float_cherry,Flor de Cerezo,Cherry Blossom,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Flotante,float_moon,cos_float_moon,Media Luna,Crescent Moon,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Flotante,float_balloon,cos_float_balloon,Globito,Little Balloon,Retirado,,Todas,Sí,Sí,Casilla única. Solo sin look. Solo propiedad anterior
+Aura,aura_butterflies,cos_aura_butterflies,Mariposas,Butterflies,Monedas,80,Todas,Sí,Sí,Casilla única. Con y sin look
+Aura,aura_hearts,cos_aura_hearts,Corazoncitos,Little Hearts,Monedas,60,Todas,Sí,Sí,Casilla única. Con y sin look
+Aura,aura_leaves,cos_aura_leaves,Hojas de Otoño,Autumn Leaves,Monedas,60,Todas,Sí,Sí,Casilla única. Con y sin look
+Aura,aura_snow,cos_aura_snow,Copos de Nieve,Snowflakes,Monedas,80,Todas,Sí,Sí,Casilla única. Con y sin look
+Tinte,tint_sunset,cos_tint_sunset,Atardecer,Sunset,Monedas,40,Todas,Sí,Sí,Casilla única. Solo sin look
+Tinte,tint_mystic,cos_tint_mystic,Místico,Mystic,Monedas,40,Todas,Sí,Sí,Casilla única. Solo sin look
+Tinte,tint_aqua,cos_tint_aqua,Aguamarina,Aquamarine,Monedas,40,Todas,Sí,Sí,Casilla única. Solo sin look
+Tinte,tint_pearl,cos_tint_pearl,Perlado,Pearl,Monedas,40,Todas,Sí,Sí,Casilla única. Solo sin look
+Look,look_corgi_explorer,look_corgi_explorer,Corgi Explorador,Explorer Corgi,Monedas,200,Corgi,Sí,Sí,Ambas etapas. Compatible con aura
+Look,look_ginger_coquette,look_ginger_coquette,Ginger Coquette,Ginger Coquette,Monedas,200,Ginger,Sí,Sí,Ambas etapas. Compatible con aura
+Look,look_lumi_guardian_astral,look_lumi_guardian_astral,Lumi Guardián Astral,Lumi Astral Guardian,Monedas,250,Lumi,Sí,Sí,Ambas etapas. Compatible con aura
+Look,look_moki_ninja_bambu,look_moki_ninja_bambu,Moki Ninja de Bambú,Moki Bamboo Ninja,Monedas,250,Moki,Sí,Sí,Ambas etapas. Compatible con aura
+Look,look_taro_jardinero,look_taro_jardinero,Taro Jardinero,Taro the Gardener,Monedas,250,Taro,Sí,Sí,Ambas etapas. Compatible con aura
+Look,look_patito_marinero,look_patito_marinero,Patito Marinero,Sailor Patito,Monedas,250,Patito,Sí,Sí,Ambas etapas. Compatible con aura
+Look,look_bloop_ilusionista,look_bloop_ilusionista,Bloop Ilusionista,Illusionist Bloop,Monedas,250,Bloop,Sí,Sí,Ambas etapas. Compatible con aura
+Look,look_angel_mensajero,look_angel_mensajero,Ángel Mensajero Celestial,Celestial Messenger Angel,Monedas,250,Querubín,Sí,Sí,Ambas etapas. Compatible con aura
+Look,look_diablillo_pirata,look_diablillo_pirata,Diablillo Pirata de Brasas,Ember Pirate Imp,Monedas,250,Diablillo,Sí,Sí,Ambas etapas. Compatible con aura
+Look,look_yuki_aviador,look_yuki_aviador,Yuki Aviador Polar,Polar Aviator Yuki,Monedas,250,Yuki,Sí,Sí,Ambas etapas. Compatible con aura
+Look,look_menta_princesa,look_menta_princesa,Menta Princesa del Rocío,Dewdrop Princess Menta,Monedas,250,Menta,Sí,Sí,Ambas etapas. Compatible con aura
+Look,look_tela_costurera,look_tela_costurera,Tela Costurera,Seamstress Tela,Monedas,250,Tela,Sí,Sí,Ambas etapas. Compatible con aura
+Hogar,linen_bed,,Cojín de lino,Linen cushion,Incluido,,Todas,Sí,"Visita de Corgi, Ginger o Lumi",BED
+Hogar,moss_bed,,Nido de musgo,Moss nest,Monedas,60,Todas,Sí,"Visita de Corgi, Ginger o Lumi",BED
+Hogar,cloud_bed,,Cojín nube,Cloud cushion,Monedas,90,Todas,Sí,"Visita de Corgi, Ginger o Lumi",BED
+Hogar,moon_bed,,Cama lunar,Moon bed,Expedición night,,Todas,Sí,"Visita de Corgi, Ginger o Lumi",BED
+Hogar,ball,,Pelota de miel,Honey ball,Incluido,,Todas,Sí,"Visita de Corgi, Ginger o Lumi",TOY
+Hogar,yarn,,Ovillo rosa,Rose yarn,Monedas,40,Todas,Sí,"Visita de Corgi, Ginger o Lumi",TOY
+Hogar,pinwheel,,Molinillo de brisa,Breeze pinwheel,Monedas,55,Todas,Sí,"Visita de Corgi, Ginger o Lumi",TOY
+Hogar,star_toy,,Estrella de bolsillo,Pocket star,Monedas,75,Todas,Sí,"Visita de Corgi, Ginger o Lumi",TOY
+Hogar,ceramic_bowl,,Cuenco de cerámica,Ceramic bowl,Incluido,,Todas,Sí,"Visita de Corgi, Ginger o Lumi",BOWL
+Hogar,wood_bowl,,Cuenco de madera,Wooden bowl,Monedas,35,Todas,Sí,"Visita de Corgi, Ginger o Lumi",BOWL
+Hogar,flower_bowl,,Cuenco floral,Flower bowl,Monedas,55,Todas,Sí,"Visita de Corgi, Ginger o Lumi",BOWL
+Hogar,moon_bowl,,Cuenco lunar,Moon bowl,Monedas,70,Todas,Sí,"Visita de Corgi, Ginger o Lumi",BOWL
+Hogar,fern,,Helecho pequeño,Little fern,Monedas,30,Todas,Sí,"Visita de Corgi, Ginger o Lumi",PLANT
+Hogar,sunflower,,Girasol,Sunflower,Monedas,45,Todas,Sí,"Visita de Corgi, Ginger o Lumi",PLANT
+Hogar,mushrooms,,Setas del bosque,Forest mushrooms,Expedición forest,,Todas,Sí,"Visita de Corgi, Ginger o Lumi",PLANT
+Hogar,wildflowers,,Flores silvestres,Wild flowers,Expedición meadow,,Todas,Sí,"Visita de Corgi, Ginger o Lumi",PLANT
+Hogar,oak_shelf,,Expositor de roble,Oak display,Incluido,,Todas,Sí,Sin visita,DISPLAY
+Hogar,glass_case,,Vitrina de cristal,Glass display,Monedas,80,Todas,Sí,Sin visita,DISPLAY
+Hogar,treasure_box,,Cofre de tesoros,Treasure chest,Monedas,60,Todas,Sí,Sin visita,DISPLAY
+Hogar,star_shelf,,Expositor estelar,Star display,Monedas,95,Todas,Sí,Sin visita,DISPLAY
+Hogar,paper_lamp,,Lámpara de papel,Paper lamp,Monedas,40,Todas,Sí,"Visita de Corgi, Ginger o Lumi",LAMP
+Hogar,lantern,,Farolillo cálido,Warm lantern,Monedas,60,Todas,Sí,"Visita de Corgi, Ginger o Lumi",LAMP
+Hogar,fireflies,,Tarro de luciérnagas,Firefly jar,Monedas,80,Todas,Sí,"Visita de Corgi, Ginger o Lumi",LAMP
+Hogar,moon_lamp,,Lámpara lunar,Moon lamp,Monedas,100,Todas,Sí,"Visita de Corgi, Ginger o Lumi",LAMP
+Mascota,angel,pet_angel_premium,Querubín,Cherub,Monedas,400,Querubín,Sí,Sí,Desbloqueo separado del look
+Mascota,diablillo,pet_diablillo_premium,Diablillo,Imp,Monedas,350,Diablillo,Sí,Sí,Desbloqueo separado del look
+Mascota,yuki,pet_yuki_premium,Yuki,Yuki,Monedas,500,Yuki,Sí,Sí,Desbloqueo separado del look
+Mascota,taro,pet_taro_premium,Taro,Taro,Monedas,450,Taro,Sí,Sí,Desbloqueo separado del look
+Mascota,menta,pet_menta_premium,Menta,Menta,Monedas,450,Menta,Sí,Sí,Desbloqueo separado del look
+Mascota,tela,pet_tela_premium,Tela,Tela,Monedas,550,Tela,Sí,Sí,Desbloqueo separado del look
+Mascota,lumi,pet_lumi_premium,Lumi,Lumi,Monedas,600,Lumi,Sí,Sí,Desbloqueo separado del look

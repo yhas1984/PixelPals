@@ -1,5 +1,8 @@
 package com.pixelpals.app.data.repository
 
+import com.pixelpals.app.data.catalog.CosmeticEquipment
+import com.pixelpals.app.data.prefs.CosmeticPreferences
+import com.pixelpals.app.data.catalog.CosmeticCatalog
 import android.content.Context
 import android.content.res.Configuration
 import android.app.LocaleManager
@@ -83,7 +86,7 @@ class PixelPalsRepository(
 ) {
     private val appContext: Context = context.applicationContext
     private val db = database ?: AppDatabase.getDatabase(appContext)
-    private val cosmeticPrefs = appContext.getSharedPreferences("pixelpals_cosmetics", Context.MODE_PRIVATE)
+    private val cosmeticPrefs = CosmeticPreferences(appContext)
     private val coinPrefs = appContext.getSharedPreferences("pixelpals_coins", Context.MODE_PRIVATE)
     /** Serializa la lectura/actualización de la guarda monótona de día (L17). */
     private val dailyClockLock = Any()
@@ -143,23 +146,21 @@ class PixelPalsRepository(
         PetType.LUMI to 600
     )
 
-    /** Cosmético equipado por petId (null = ninguno). */
-    fun getEquippedCosmetic(petId: String): String? =
-        cosmeticPrefs.getString(petId, null)?.takeIf { it.isNotBlank() }
+    fun getCosmeticEquipment(petId: String): CosmeticEquipment = cosmeticPrefs.read(petId)
 
-    /** Equipa (cosmeticId) o quita (null) el cosmético de un pet. */
-    suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?) {
+    suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?, equipped: Boolean = true) {
+        require(PetType.entries.any { it.name.lowercase() == petId })
         if (cosmeticId == null) {
-            cosmeticPrefs.edit().remove(petId).apply()
+            cosmeticPrefs.update(petId) { CosmeticEquipment() }
             return
         }
-        val cosmetic = com.pixelpals.app.data.catalog.CosmeticCatalog.findById(appContext, cosmeticId)
-            ?: throw IllegalArgumentException("Unknown cosmetic: $cosmeticId")
-        val owned: Boolean = db.withTransaction {
-            db.ownedProductDao().getByProductId(cosmetic.productId)?.let(::isEligibleEntitlement) == true
+        if (!equipped) {
+            cosmeticPrefs.update(petId) { it.remove(cosmeticId) }
+            return
         }
-        if (!owned) throw IllegalStateException("Cosmetic is not owned: $cosmeticId")
-        cosmeticPrefs.edit().putString(petId, cosmetic.id).apply()
+        val cosmetic = requireNotNull(CosmeticCatalog.findById(appContext, cosmeticId)) { "Unknown cosmetic" }
+        check(isCosmeticOwned(cosmetic.productId)) { "Cosmetic is not owned: $cosmeticId" }
+        cosmeticPrefs.update(petId) { it.equip(cosmetic) }
     }
 
     /** true si el cosmético (por productId) ya fue comprado. */

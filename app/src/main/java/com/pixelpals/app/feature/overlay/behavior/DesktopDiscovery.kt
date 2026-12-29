@@ -30,14 +30,43 @@ internal class DesktopDiscovery(
     val loaded: Boolean get() = art != null
     val hasTarget: Boolean get() = !box.isEmpty
 
-    fun select(id: String?, daily: DailyRoutine): Unit {
+    // Species with their own instinct controller only borrow an idle moment. Their movement
+    // and stories keep their original clock and never start a second autonomous routine.
+    private var wait = 5f
+    private var elapsed = 0f
+    val visiting: Boolean get() = elapsed > 0f
+
+    fun interrupt() {
+        if (visiting) wait = 18f
+        elapsed = 0f
+        box.setEmpty()
+    }
+
+    fun advance(delta: Float, allowed: Boolean): Boolean {
+        if (!loaded || !allowed) {
+            if (visiting) interrupt()
+            return false
+        }
+        val dt = delta.coerceIn(0f, .1f)
+        wait -= dt
+        if (wait > 0f) return false
+        elapsed += dt
+        if (elapsed >= 2.64f) {
+            interrupt()
+            wait = 55f
+        }
+        return visiting
+    }
+
+    fun select(id: String?, daily: DailyRoutine?): Unit {
         val next: Decoration? = id?.let(DecorationCatalog::find)?.takeIf { it.explorable }
         if (next == item) return
         loading?.cancel()
-        box.setEmpty()
+        interrupt()
+        wait = 5f
         art = null
         item = next
-        daily.hasSurroundings = next != null
+        daily?.hasSurroundings = next != null
         if (next != null) loading = scope.launch {
             val bitmap: Bitmap? = Home3dArtwork.loadPreview(context, pet, next.id)
             if (item == next) art = bitmap
@@ -48,15 +77,16 @@ internal class DesktopDiscovery(
 
     fun targetBounds(): RectF = RectF(box)
 
-    fun draw(canvas: Canvas, daily: DailyRoutine, size: Float, left: Boolean, baseline: Float): Unit {
+    fun draw(canvas: Canvas, daily: DailyRoutine?, size: Float, left: Boolean, baseline: Float): Unit {
         box.setEmpty()
-        if (!daily.showingDiscovery) return
-        val time: Float = daily.inspectionTime * .5f
+        if (daily?.showingDiscovery != true && !visiting) return
+        val time: Float = (daily?.inspectionTime ?: elapsed) * .5f
         val amount: Float = DiscoveryPainter.envelope(time)
         if (amount <= 0f) return
         val width: Float = size * .34f
         val side: Float = if (left) -1f else 1f
-        val x: Float = canvas.width / 2f + side * minOf(size * .435f, canvas.width / 2f - width / 2f - 2f)
+        val reach = if (daily == null) .54f else .435f
+        val x: Float = canvas.width / 2f + side * minOf(size * reach, canvas.width / 2f - width / 2f - 2f)
         val floor: Float = minOf(canvas.height / 2f + baseline, canvas.height - 3f)
         val bitmap: Bitmap? = art
         val selected: Decoration? = item

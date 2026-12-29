@@ -49,7 +49,14 @@ class CompanionRepositoryTest {
         assertTrue(repository.chooseObject(pet, "fern", true))
         assertFalse(repository.chooseObject(pet, "fern", false))
         assertFalse(repository.chooseObject(pet, "oak_shelf", true))
-        assertFalse(repository.chooseObject(PetType.TARO, "fern", true))
+        for (other in PetType.entries - setOf(pet, PetType.LUMI)) {
+            assertTrue(repository.chooseObject(other, "fern", true))
+            assertEquals("fern", createRepository().ensureHome(other).desktopObject)
+            assertFalse(repository.chooseObject(other, "oak_shelf", true))
+            assertFalse(repository.chooseObject(other, "fern", false))
+            repository.removeDesktopObject(other)
+            assertEquals("", repository.ensureHome(other).desktopObject)
+        }
         val home = requireNotNull(dao.getHome("ginger"))
         assertEquals("ball", home.favoriteObject)
         assertEquals("fern", home.desktopObject)
@@ -60,7 +67,10 @@ class CompanionRepositoryTest {
         assertEquals("", repository.ensureHome(PetType.CORGI).desktopObject)
         assertTrue(repository.chooseObject(PetType.CORGI, "ball", true))
         assertEquals("ball", createRepository().ensureHome(PetType.CORGI).desktopObject)
-        repository.removeDesktopObject(PetType.CORGI)
+        assertFalse(repository.changeDesktopObject(PetType.CORGI, "", ""))
+        assertFalse(repository.changeDesktopObject(PetType.CORGI, "ball", "fern"))
+        assertFalse(repository.changeDesktopObject(PetType.CORGI, "ball", "oak_shelf"))
+        assertTrue(repository.changeDesktopObject(PetType.CORGI, "ball", ""))
         assertEquals("", createRepository().ensureHome(PetType.CORGI).desktopObject)
         assertNotNull(repository.dao.getOwned("ball"))
         assertTrue(repository.dao.getPlacements("corgi").any { it.decorationId == "ball" })
@@ -136,7 +146,7 @@ class CompanionRepositoryTest {
         assertEquals(CoinSpendResult.Purchased,
             economy.purchaseCosmeticWithCoins("corgi", cosmetic.id))
         economy.setEquippedCosmetic("corgi", cosmetic.id)
-        assertEquals(cosmetic.id, economy.getEquippedCosmetic("corgi"))
+        assertEquals(cosmetic.id, economy.getCosmeticEquipment("corgi").selectedFor(cosmetic)?.id)
         val unowned = CosmeticCatalog.all(context).first { it.id != cosmetic.id }
         var rejected = false
         try {
@@ -146,9 +156,9 @@ class CompanionRepositoryTest {
         }
         assertTrue("An unowned cosmetic must be rejected", rejected)
         assertEquals("Rejecting an unowned cosmetic must preserve the current one",
-            cosmetic.id, economy.getEquippedCosmetic("corgi"))
+            cosmetic.id, economy.getCosmeticEquipment("corgi").selectedFor(cosmetic)?.id)
         economy.setEquippedCosmetic("corgi", null)
-        assertNull(economy.getEquippedCosmetic("corgi"))
+        assertNull(economy.getCosmeticEquipment("corgi").selectedFor(cosmetic)?.id)
     }
     @Test fun travelFreezesCareAndCanOnlyBeClaimedOnceAfterRecreation(): Unit = runBlocking {
         repository.ensureHome(PetType.CORGI)

@@ -1,5 +1,8 @@
 package com.pixelpals.app.data.backup
 
+import com.pixelpals.app.data.catalog.CosmeticEquipment
+import com.pixelpals.app.data.catalog.CosmeticEffect
+import com.pixelpals.app.data.prefs.CosmeticPreferences
 import android.content.Context
 import androidx.room.withTransaction
 import com.pixelpals.app.PetService
@@ -21,7 +24,6 @@ import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.database.TreasureCollectionStateEntity
 import com.pixelpals.app.database.TreasureItem
 import com.pixelpals.app.feature.home.CompanionPreferences
-import com.pixelpals.app.feature.home.CompanionBond
 import com.pixelpals.app.feature.home.DecorationCatalog
 import com.pixelpals.app.feature.home.DecorationKind
 import com.pixelpals.app.feature.home.ExpeditionDestination
@@ -48,7 +50,7 @@ class ProgressBackupManager(
 ) {
     private val appContext: Context = context.applicationContext
     private val repository = PixelPalsRepository(appContext, db)
-    private val cosmeticPrefs = appContext.getSharedPreferences("pixelpals_cosmetics", Context.MODE_PRIVATE)
+    private val cosmeticPrefs = CosmeticPreferences(appContext)
 
     suspend fun snapshot(): ProgressBackup = db.withTransaction {
         val progress = PetProgress(appContext)
@@ -311,7 +313,7 @@ class ProgressBackupManager(
             validObject(DEFAULT_FAVORITE_OBJECT)
         }
         val pet: PetType? = PetType.entries.firstOrNull { it.name.lowercase() == home.petId }
-        val desktop: String = if (pet != null && CompanionBond.supports(pet)) {
+        val desktop: String = if (pet != null) {
             home.desktopObject.takeIf { it in ownedIds && DecorationCatalog.find(it)?.explorable == true }.orEmpty()
         } else validObject(home.desktopObject)
         val selectedTreasure: String? = home.selectedTreasureId?.let { id ->
@@ -424,24 +426,25 @@ class ProgressBackupManager(
     }
 
     private fun equippedCosmeticsSnapshot(): List<EquippedCosmeticBackup> =
-        cosmeticPrefs.all.mapNotNull { (petId, value) ->
-            val cosmeticId = value as? String ?: return@mapNotNull null
-            if (petId.length > 500 || cosmeticId.isBlank() || cosmeticId.length > 500) return@mapNotNull null
-            if (PetType.entries.none { it.name.lowercase() == petId }) return@mapNotNull null
-            EquippedCosmeticBackup(petId, cosmeticId)
+        PetType.entries.mapNotNull { pet ->
+            val petId = pet.name.lowercase()
+            val selection = cosmeticPrefs.read(petId)
+            val primary = selection.animated ?: selection.tint ?: return@mapNotNull null
+            EquippedCosmeticBackup(petId, primary.id, selection.tint?.id?.takeIf { it != primary.id })
         }.sortedBy { it.petId }
 
     private suspend fun restoreEquippedCosmetics(entries: List<EquippedCosmeticBackup>?) {
-        // v1 files have no cosmetic data: leave the device's equipped choices untouched.
-        if (entries == null) return
-        val editor = cosmeticPrefs.edit().clear()
-        entries.forEach { entry ->
-            val cosmetic = CosmeticCatalog.findById(appContext, entry.cosmeticId) ?: return@forEach
-            if (repository.isCosmeticOwned(cosmetic.productId)) {
-                editor.putString(entry.petId, entry.cosmeticId)
-            }
+        if (entries == null) return // v1 predates the cosmetic selection.
+        val restored = entries.associate { entry ->
+            var selection = CosmeticEquipment()
+            val primary = CosmeticCatalog.findById(appContext, entry.cosmeticId)
+            val tint = entry.tintId?.let { CosmeticCatalog.findById(appContext, it) }
+            if (primary != null && repository.isCosmeticOwned(primary.productId)) selection = selection.equip(primary)
+            if (tint?.effect is CosmeticEffect.TintEffect && selection.tint == null &&
+                repository.isCosmeticOwned(tint.productId)) selection = selection.equip(tint)
+            entry.petId to selection
         }
-        editor.apply()
+        cosmeticPrefs.restore(restored)
     }
 
     private companion object {

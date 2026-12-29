@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.data.catalog.CosmeticEquipment
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
@@ -84,7 +85,7 @@ data class StoreUiState(
     val lockedPremiumPets: List<PetCatalogItem> = emptyList(),
     val cosmetics: List<Cosmetic> = emptyList(),
     val ownedCosmeticIds: Set<String> = emptySet(),
-    val equippedCosmeticId: String? = null,
+    val equipment: CosmeticEquipment = CosmeticEquipment(),
     val lookOwned: Boolean = false,
     val lookEquipped: Boolean = false,
     val isInitialLoading: Boolean = true,
@@ -106,8 +107,8 @@ interface StoreDataSource {
     suspend fun getCatalog(selectedPet: PetType): StoreCatalogSnapshot
     suspend fun getBalance(): Int
     fun getCosmetics(): List<Cosmetic>
-    fun getEquippedCosmetic(petId: String): String?
-    suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?)
+    fun getCosmeticEquipment(petId: String): CosmeticEquipment
+    suspend fun setEquippedCosmetic(petId: String, cosmeticId: String, equipped: Boolean)
     suspend fun changeLook(pet: PetType, action: CosmeticAction, quote: CoinQuote? = null): CoinSpendResult
     suspend fun purchasePet(petType: PetType): CoinSpendResult
     suspend fun purchaseCosmetic(petId: String, cosmeticId: String, quote: CoinQuote): CoinSpendResult
@@ -131,11 +132,11 @@ class RepositoryStoreDataSource(context: Context) : StoreDataSource {
 
     override fun getCosmetics(): List<Cosmetic> = CosmeticCatalog.all(applicationContext)
 
-    override fun getEquippedCosmetic(petId: String): String? =
-        repository.getEquippedCosmetic(petId)
+    override fun getCosmeticEquipment(petId: String): CosmeticEquipment =
+        repository.getCosmeticEquipment(petId)
 
-    override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String?) {
-        repository.setEquippedCosmetic(petId, cosmeticId)
+    override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String, equipped: Boolean) {
+        repository.setEquippedCosmetic(petId, cosmeticId, equipped)
     }
 
     override suspend fun changeLook(pet: PetType, action: CosmeticAction, quote: CoinQuote?): CoinSpendResult {
@@ -174,7 +175,7 @@ class StoreViewModel(
         val cosmetics: List<Cosmetic>,
         val balance: Int,
         val ownedCosmeticIds: Set<String>,
-        val equippedCosmeticId: String?,
+        val equipment: CosmeticEquipment,
         val lookOwned: Boolean,
         val ownedDecorations: Set<String>,
     )
@@ -341,7 +342,7 @@ class StoreViewModel(
             var equipFailure: Throwable? = null
             if (isOwned) {
                 runCatching {
-                    dataSource.setEquippedCosmetic(petId, cosmetic.id)
+                    dataSource.setEquippedCosmetic(petId, cosmetic.id, true)
                     petRefreshRequester()
                 }.onFailure { equipFailure = it }
             }
@@ -354,19 +355,19 @@ class StoreViewModel(
     }
 
     fun equipCosmetic(cosmetic: Cosmetic, onCompleted: () -> Unit = {}) {
-        updateEquippedCosmetic(cosmetic.id, onCompleted)
+        updateEquippedCosmetic(cosmetic.id, true, onCompleted)
     }
 
-    fun unequipCosmetic() {
-        updateEquippedCosmetic(null)
+    fun unequipCosmetic(cosmetic: Cosmetic) {
+        updateEquippedCosmetic(cosmetic.id, false)
     }
 
-    private fun updateEquippedCosmetic(cosmeticId: String?, onCompleted: () -> Unit = {}) {
-        if (!startOperation(ActiveStoreOperation.EquipCosmetic(cosmeticId ?: "unequip"))) return
+    private fun updateEquippedCosmetic(cosmeticId: String, equipped: Boolean, onCompleted: () -> Unit = {}) {
+        if (!startOperation(ActiveStoreOperation.EquipCosmetic(cosmeticId))) return
         viewModelScope.launch {
             val selectedPet: PetType = selectedPetProvider()
             runCatching {
-                dataSource.setEquippedCosmetic(selectedPet.name.lowercase(), cosmeticId)
+                dataSource.setEquippedCosmetic(selectedPet.name.lowercase(), cosmeticId, equipped)
                 petRefreshRequester()
                 refreshAfterOperation(selectedPet)
             }.onFailure { error ->
@@ -676,7 +677,7 @@ class StoreViewModel(
                         cosmetics = snapshot.cosmetics,
                         ownedCosmeticIds = snapshot.ownedCosmeticIds,
                         ownedDecorations = snapshot.ownedDecorations,
-                        equippedCosmeticId = snapshot.equippedCosmeticId,
+                        equipment = snapshot.equipment,
                         lookOwned = snapshot.lookOwned,
                         lookEquipped = snapshot.lookOwned && PetLook.forPet(snapshot.selectedPet)?.equipped() == true,
                         isInitialLoading = false,
@@ -712,7 +713,7 @@ class StoreViewModel(
             ownedDecorations = dataSource.getOwnedDecorations(),
             ownedCosmeticIds = ownedCosmeticIds,
             lookOwned = PetLook.forPet(selectedPet)?.let { it.product in catalog.ownedProductIds } == true,
-            equippedCosmeticId = dataSource.getEquippedCosmetic(selectedPet.name.lowercase()),
+            equipment = dataSource.getCosmeticEquipment(selectedPet.name.lowercase()),
         )
     }
 

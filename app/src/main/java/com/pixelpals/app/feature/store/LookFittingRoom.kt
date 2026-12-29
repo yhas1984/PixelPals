@@ -1,5 +1,8 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.data.catalog.CosmeticEquipment
+import com.pixelpals.app.data.catalog.CosmeticEffect
+import com.pixelpals.app.feature.home.SceneCosmeticPainter
 import com.pixelpals.app.core.visuals.AtlasOutfit
 import com.pixelpals.app.feature.home.HomeLocomotion
 import com.pixelpals.app.feature.home.HomeSpriteFrames
@@ -254,6 +257,7 @@ internal class LookFittingRoom(
         if (newState.balance != state.balance || newState.lookOwned || newState.activeOperation != null ||
             newState.isRefreshing) confirming = false
         state = newState
+        stageView.equipment = state.equipment.visible(dressed)
         val buy = state.lookAction == CosmeticAction.BUY
         val saving = state.activeOperation is ActiveStoreOperation.Wardrobe
         val gap = look.price - state.balance
@@ -337,12 +341,33 @@ internal fun loadFittingSheet(context: Context, look: PetLook, age: PetStage, dr
     }
 }
 
-internal sealed class LookModel(context: Context) : View(context) {
+internal sealed class LookModel(context: Context, private val species: com.pixelpals.app.core.domain.PetType) : View(context) {
+    private val extras = SceneCosmeticPainter(context)
+    protected var tint: android.graphics.ColorMatrixColorFilter? = null
+        private set
+    var equipment: CosmeticEquipment = CosmeticEquipment()
+        set(value) {
+            if (value == field) return
+            field = value
+            tint = (value.tint?.effect as? CosmeticEffect.TintEffect)?.let {
+                android.graphics.ColorMatrixColorFilter(it.toColorMatrix(species))
+            }
+            invalidate()
+        }
+
+    /** Reuse the fitting pose clock. No extra redraw loop for a stationary preview. */
+    protected fun drawEffects(canvas: Canvas, elapsed: Long) {
+        val effect = equipment.animated?.effect ?: return
+        val size = minOf(width, height) * .68f
+        extras.drawAt(canvas, effect, width * .5f, height * .5f, size, size,
+            width.toFloat(), height.toFloat(), elapsed / 1000f, 1f)
+    }
+
     abstract var pose: Int
     abstract fun clear(age: PetStage)
 }
 
-internal class FittingModel(context: Context, look: PetLook = PetLook.SAILOR) : LookModel(context) {
+internal class FittingModel(context: Context, look: PetLook = PetLook.SAILOR) : LookModel(context, look.pet) {
     override fun clear(age: PetStage): Unit = show(null, age)
     private val outfit = AtlasOutfit.forPet(look.pet)?.let { OutfitFitting(it) }
     private val bloop: BloopFitting? = if (look == PetLook.ILLUSIONIST) BloopFitting() else null
@@ -406,13 +431,14 @@ internal class FittingModel(context: Context, look: PetLook = PetLook.SAILOR) : 
         val now: Long = SystemClock.uptimeMillis()
         if (moving && last != 0L) elapsed += (now - last).coerceIn(0L, 80L)
         last = if (moving) now else 0
+        drawEffects(canvas, elapsed)
         if (bloop != null) {
-            bloop.draw(canvas, model, stage, dressed, pose, if (animated) elapsed else null, width, height)
+            bloop.draw(canvas, model, stage, dressed, pose, if (animated) elapsed else null, width, height, tint)
             if (moving) postInvalidateDelayed(40)
             return
         }
         if (outfit != null) {
-            outfit.draw(canvas, model, stage, pose, if (animated) elapsed else null, width, height)
+            outfit.draw(canvas, model, stage, pose, if (animated) elapsed else null, width, height, tint)
             if (moving) postInvalidateDelayed(40)
             return
         }
@@ -436,7 +462,9 @@ internal class FittingModel(context: Context, look: PetLook = PetLook.SAILOR) : 
         val top: Int = (index / 4) * cell
         source.set(left, top, left + cell, top + cell)
         target.set(x - side / 2, ground - side * .96f - lift, x + side / 2, ground + side * .04f - lift)
+        paint.colorFilter = tint
         canvas.drawBitmap(model, source, target, paint)
+        paint.colorFilter = null
         if (moving) postInvalidateDelayed(40)
     }
 

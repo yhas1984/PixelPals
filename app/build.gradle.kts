@@ -1,4 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.security.KeyFactory
+import java.security.spec.X509EncodedKeySpec
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -88,24 +91,31 @@ android {
         // Google Play Billing: firma de cada recibo verificada en local con la clave pública
         // RSA de Play Console. Si falta, la tienda falla cerrada (no vende ni restaura).
         // La clave pública no es secreta; se configura sin cabeceras PEM.
-        val configuredPlayPublicKey = (project.findProperty("pixelpals.play.publicKey") as String?)
+        val configuredPlayPublicKey = (project.findProperty("pixelpals.play.publicKey") as String?)?.takeIf { it.isNotBlank() }
             ?: System.getenv("PIXELPALS_PLAY_PUBLIC_KEY")
             ?: ""
         val normalizedPlayPublicKey = configuredPlayPublicKey
             .replace("-----BEGIN PUBLIC KEY-----", "")
             .replace("-----END PUBLIC KEY-----", "")
             .replace(Regex("\\s+"), "")
-        val escapedPlayPublicKey = normalizedPlayPublicKey
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-        buildConfigField("String", "PLAY_BILLING_PUBLIC_KEY", "\"$escapedPlayPublicKey\"")
-        if (normalizedPlayPublicKey.isBlank() &&
-            gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
-        ) {
-            logger.warn(
-                "Play receipt verification is not configured. Set pixelpals.play.publicKey " +
-                    "or PIXELPALS_PLAY_PUBLIC_KEY; release purchases will fail closed."
-            )
+        // Match PurchaseSignatureVerifier. Never emit a malformed value into generated sources.
+        val playIssue = when {
+            normalizedPlayPublicKey.isEmpty() -> "Missing Play public key in the current Gradle environment."
+            runCatching {
+                val encoded = Base64.getDecoder().decode(normalizedPlayPublicKey)
+                KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(encoded))
+            }.isFailure -> "Invalid Play public key. Expected Base64 X.509 RSA."
+            else -> null
+        }
+        val playKey = if (playIssue == null) normalizedPlayPublicKey else ""
+        buildConfigField("String", "PLAY_BILLING_PUBLIC_KEY", "\"$playKey\"")
+        if (playIssue != null && gradle.startParameter.taskNames.any { it.contains("Release", true) }) {
+            logger.warn("$playIssue Release purchases will fail closed. See tools/release/README.md")
+        }
+        tasks.register("checkPlayBillingRelease") {
+            group = "verification"
+            description = "Check that the configured Play public key can be used to verify receipts."
+            doLast { if (playIssue != null) error(playIssue) }
         }
     }
 
@@ -209,19 +219,45 @@ android {
             val releaseAdMobAppOpenId: String? = releaseAdsValue("pixelpals.admob.appOpenId", "PIXELPALS_ADMOB_APP_OPEN_ID")
             val releaseAdMobBannerId: String? = releaseAdsValue("pixelpals.admob.bannerId", "PIXELPALS_ADMOB_BANNER_ID")
             val rewardsEnabled = releaseAdsValue("pixelpals.admob.rewardsEnabled", "PIXELPALS_ADMOB_REWARDS_ENABLED") == "true"
+            val publisher = releaseAdMobAppId?.takeIf {
+                it.matches(Regex("ca-app-pub-[0-9]{16}~[0-9]{10}")) && !it.startsWith("ca-app-pub-3940256099942544~")
+            }?.substringBefore('~')
             val rewardIds = listOf("Coins", "Look", "Aurora").associateWith { kind ->
                 releaseAdsValue("pixelpals.admob.reward${kind}Id", "PIXELPALS_ADMOB_REWARD_${kind.uppercase()}_ID")
-                    ?.takeIf { id -> id.matches(Regex("ca-app-pub-[0-9]{16}/[0-9]{10}")) &&
-                        id.substringBefore('/') == releaseAdMobAppId?.substringBefore('~') &&
-                        !id.startsWith("ca-app-pub-3940256099942544/") }
+            }
+            fun unitIssue(id: String?): String? = when {
+                publisher == null -> "Invalid or missing AdMob production app ID."
+                id == null -> "Missing rewarded unit ID."
+                !id.matches(Regex("ca-app-pub-[0-9]{16}/[0-9]{10}")) ||
+                    id.substringBefore('/') != publisher -> "Invalid rewarded unit format or publisher."
+                id == releaseAdMobAppOpenId || id == releaseAdMobBannerId ||
+                    rewardIds.values.count { it == id } > 1 -> "Rewarded unit ID reused by another placement."
+                else -> null
             }
             val validRewards = rewardIds.mapValues { (_, id) ->
-                id?.takeIf { rewardsEnabled && rewardIds.values.count { other -> other == id } == 1 }.orEmpty()
+                id?.takeIf { rewardsEnabled && unitIssue(it) == null }.orEmpty()
             }
             validRewards.forEach { (kind, id) ->
                 buildConfigField("String", "REWARD_${kind.uppercase()}_ID", "\"${id}\"")
             }
             val offersEnabled = validRewards.values.any { it.isNotEmpty() }
+            val coinIssues = listOfNotNull(
+                unitIssue(rewardIds["Coins"]),
+                if (!rewardsEnabled) "Rewarded ads are not enabled." else null,
+            ).joinToString(" ")
+            if (coinIssues.isNotEmpty() && gradle.startParameter.taskNames.any { it.contains("release", true) }) {
+                logger.warn("Release coin video is disabled. $coinIssues See docs/monetizacion/RECOMPENSAS-ANDROID.md")
+            }
+            tasks.register("checkCoinVideoRelease") {
+                group = "verification"
+                description = "Verify release rewarded coins configuration without exposing ad identifiers."
+                doLast { check(coinIssues.isEmpty()) { coinIssues } }
+            }
+            tasks.register("checkMonetizationRelease") {
+                group = "verification"
+                description = "Check the release settings for Play Billing and rewarded coins."
+                dependsOn("checkCoinVideoRelease", "checkPlayBillingRelease")
+            }
             buildConfigField("boolean", "REWARDS_ENABLED", offersEnabled.toString())
             if (releaseAdMobAppId == null || (releaseAdMobAppOpenId == null && releaseAdMobBannerId == null && !offersEnabled)) {
                 logger.warn(

@@ -188,8 +188,28 @@ class DecorationsTabFragment : Fragment() {
         previewDialog?.dismiss()
         if (room.value?.pet != model.pet.value) render(model.world.value)
         openItem = item.id
+        val pet = model.pet.value
+        val selected = model.world.value.home?.takeIf { it.petId == pet.name.lowercase() }?.desktopObject
+        val pinned = selected == item.id
         previewDialog = DecorationDialogs.showStore(
+            pinned = pinned,
+            onDesktop = if (selected == null) null else ({
+                if (isResumed && model.pet.value == pet && shop?.rewardInProgress() != true) {
+                    val context = requireContext().applicationContext
+                    model.perform {
+                        val applied = model.repository.changeDesktopObject(pet, selected, if (pinned) "" else item.id)
+                        if (!applied) model.error.value = true
+                        else {
+                            val label = DecorationPresentation.title(context, item, pet)
+                            val message = if (pinned) context.getString(R.string.decor_removed)
+                                else context.getString(R.string.decor_pinned, label)
+                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }),
             balance = wallet?.takeIf { it.hasLoadedBalance }?.balance,
+            earningHint = wallet?.let { shop?.earningHint(item.price - it.balance) },
             context = requireContext(), item = item, owned = owned || item.id in wallet?.ownedDecorations.orEmpty(),
             rooms = room, scope = viewLifecycleOwner.lifecycleScope,
             images = shop?.roomResources,

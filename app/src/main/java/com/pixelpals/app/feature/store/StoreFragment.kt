@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.feature.rewards.CoinVideo
+import com.pixelpals.app.feature.rewards.RewardKind
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Bundle
@@ -78,6 +80,9 @@ class StoreFragment : Fragment() {
     private val isMobileAdsInitialized = AtomicBoolean(false)
     private var bannerWidthDp: Int? = null
     private var pendingSection: StoreSection? = null
+    internal var videoAvailable = false
+        private set
+    private var showEarnOnEntry = false
     private var trimPages: Job? = null
     // Allow time to read a price between taps. Keep the shorter retention on low-RAM devices.
     private val pageRetentionMs by lazy {
@@ -94,6 +99,7 @@ class StoreFragment : Fragment() {
     private val pageChangeCallback: ViewPager2.OnPageChangeCallback =
         object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
+                renderVideoEntry()
                 if (position == StoreSection.DECORATIONS.pageIndex) prepareRoom()
                 keepPagesDuringSwitch()
                 if (position != StoreSection.COINS.pageIndex && storeViewModel.uiState.value.notice?.type ==
@@ -102,6 +108,7 @@ class StoreFragment : Fragment() {
                 rewardAds.refresh()
                 syncBannerWithConsent()
                 if (position != StoreSection.COINS.pageIndex) {
+                    showEarnOnEntry = false
                     goal = null
                     itemGoal = null
                     childFragmentManager.fragments.filterIsInstance<CoinsTabFragment>().firstOrNull()?.showEarning()
@@ -166,13 +173,12 @@ class StoreFragment : Fragment() {
         rewardAds = RewardAds(this)
         ViewCompat.setAccessibilityHeading(binding.txtStoreTitle, true)
         binding.btnStoreOptions.setOnClickListener { showOptions() }
-        binding.storeWalletCard.setOnClickListener {
-            if (getCurrentSection() == StoreSection.COINS) {
-                binding.storePager.findViewById<View>(R.id.coinScroll)?.scrollTo(0, 0)
-            } else {
-                openCoinsTab()
-            }
+        binding.storeRoot.findViewById<android.widget.Button>(R.id.coinVideoEntry).apply {
+            text = getString(R.string.video_entry, RewardKind.COINS.amount)
+            setOnClickListener { openCoinsTab() }
         }
+        CoinVideo.observe(this, ::setVideoAvailable)
+        binding.storeWalletCard.setOnClickListener { openCoinsTab() }
         binding.configureStoreHeader()
         configurePager()
         binding.storePager.registerOnPageChangeCallback(pageChangeCallback)
@@ -232,6 +238,7 @@ class StoreFragment : Fragment() {
         trimPages = null
         tabPreparation = null
         pendingSection = getCurrentSection()
+        videoAvailable = false
         fittingOpen = false
         rewardAds.discard()
         options?.dismiss()
@@ -284,9 +291,34 @@ class StoreFragment : Fragment() {
         selectSection(StoreSection.COSMETICS)
     }
 
+    internal fun setVideoAvailable(available: Boolean) {
+        videoAvailable = available
+        renderVideoEntry()
+    }
+
+    private fun renderVideoEntry() {
+        val entry = bindingReference?.storeRoot?.findViewById<View>(R.id.coinVideoEntry) ?: return
+        entry.visibility = if (videoAvailable && getCurrentSection() != StoreSection.COINS) View.VISIBLE else View.GONE
+    }
+
+    internal fun earningHint(missing: Int): String {
+        if (!videoAvailable) return getString(R.string.store_insufficient_coins_detail)
+        val amount = RewardKind.COINS.amount
+        return getString(if (missing in 1..amount) R.string.video_afford else R.string.video_progress, amount)
+    }
+
     fun openCoinsTab() {
-        childFragmentManager.fragments.filterIsInstance<CoinsTabFragment>().firstOrNull()?.showEarning()
+        showEarnOnEntry = true
         selectSection(StoreSection.COINS)
+        childFragmentManager.fragments.filterIsInstance<CoinsTabFragment>().firstOrNull { it.isResumed }
+            ?.let { consumeEarnRequest(it) }
+    }
+
+    internal fun consumeEarnRequest(tab: CoinsTabFragment) {
+        if (showEarnOnEntry) {
+            showEarnOnEntry = false
+            tab.showEarning()
+        }
     }
 
     internal fun openCoinsForItem(id: String, origin: StoreSection) {

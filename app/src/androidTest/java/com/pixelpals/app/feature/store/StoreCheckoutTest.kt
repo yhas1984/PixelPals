@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.feature.rewards.RewardCenter
+import com.pixelpals.app.feature.rewards.RewardKind
 import android.app.Activity
 import android.view.View
 import android.view.ViewConfiguration
@@ -312,6 +314,15 @@ class StoreCheckoutTest {
         balance(74)
         capture("aura-owned")
         onView(withId(R.id.btnStoreRetry)).perform(click())
+        openYarn()
+        screen.recreate()
+        capture("toy-confirm")
+        onView(withId(android.R.id.button1)).perform(click())
+        balance(34)
+        capture("toy-owned")
+    }
+
+    private fun openYarn() {
         onView(withText(R.string.store_tab_home)).perform(click())
         await("initial furniture") { a, _ ->
             val list = a.findViewById<RecyclerView>(R.id.decorList) ?: return@await false
@@ -327,11 +338,46 @@ class StoreCheckoutTest {
                 !list.isAnimating && !list.hasPendingAdapterUpdates()
         }
         onView(withText(R.string.decor_yarn)).perform(click())
-        screen.recreate()
-        capture("toy-confirm")
-        onView(withId(android.R.id.button1)).perform(click())
-        balance(34)
-        capture("toy-owned")
+    }
+
+    @Test fun earnedCoinsReturnToTheToyAndDesktopSelectionCostsNothing() = visit(34) {
+        openYarn()
+        val dialog = androidx.test.espresso.matcher.RootMatchers.isDialog()
+        onView(withText(R.string.store_open_coins)).inRoot(dialog).perform(click())
+        await("yarn shortfall") { activity, _ ->
+            activity.store().itemGoal?.id == "yarn" && activity.findViewById<View>(R.id.coinGoal)?.isShown == true
+        }
+        runBlocking {
+            val token = requireNotNull(RewardCenter.reserve(RewardKind.COINS))
+            assertEquals(34, wallet.getCoinBalance(null))
+            RewardCenter.deliver(token, RewardKind.COINS)
+            RewardCenter.deliver(token, RewardKind.COINS)
+            assertFalse(RewardCenter.status(null).allows(RewardKind.COINS))
+        }
+        balance(40)
+        await("no automatic purchase") { a, state ->
+            a.store().itemGoal?.id == "yarn" && "yarn" !in state.ownedDecorations
+        }
+        returnToGoal()
+        onView(withId(android.R.id.button1)).inRoot(dialog).perform(click())
+        balance(0)
+        val household = AppServices.companions(context)
+        fun selected() = runBlocking { household.ensureHome(PetType.CORGI).desktopObject }
+        assertEquals("", selected())
+        await("owned toy") { a, state ->
+            val list = a.findViewById<RecyclerView>(R.id.decorList) ?: return@await false
+            "yarn" in state.ownedDecorations && !list.isAnimating && !list.hasPendingAdapterUpdates()
+        }
+        onView(withText(R.string.decor_yarn)).perform(click())
+        onView(withText(R.string.home_desktop_object)).inRoot(dialog).perform(click())
+        for (tick in 1..100) { if (selected() == "yarn") break else Thread.sleep(30) }
+        assertEquals("yarn", selected())
+        balance(0)
+        onView(withText(R.string.decor_yarn)).perform(click())
+        onView(withText(R.string.decor_unpin)).inRoot(dialog).perform(click())
+        for (tick in 1..100) { if (selected().isEmpty()) break else Thread.sleep(30) }
+        assertEquals("", selected())
+        balance(0)
     }
 
     /** Test-only transport. The actual Room transaction handles a redelivered receipt. */
