@@ -1,0 +1,12 @@
+
+com.pixelpals.app.core.motion.DisplayFrameClockTest:...
+com.pixelpals.app.feature.home.TelaHomeWebFlowTest:
+com.pixelpals.app.feature.home.TelaHomeWebFlowTest:
+com.pixelpals.app.feature.home.TelaLoomRenderingTest:..
+com.pixelpals.app.feature.home.AngelHarpRenderingTest:.
+com.pixelpals.app.feature.home.GingerTreeHandoffTest:.
+com.pixelpals.app.feature.home.GingerTreeRenderingTest:.
+
+Time: 18,806
+
+OK (9 tests)

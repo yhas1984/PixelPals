@@ -1,1 +1,1 @@
-PixelPals 2.7.34: ajustes de fluidez y microanimaciones en algunos conjuntos adultos (Corgi Bombero, Ginger Pintora, Ángel Mensajero y Tela Relojera) para que se muevan con una cadencia más estable en Inicio y en el escritorio. También actualizamos los informes de rendimiento de los 24 looks. Gracias por acompañarnos.
+En Inicio, Ángel Mensajero Celestial vuela con más suavidad y Ginger Pintora camina con pasos más fluidos. Estos cambios se aplican cuando son adultos y mantienen el ritmo propio de cada mascota.

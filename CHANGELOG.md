@@ -2,6 +2,14 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.35] — 2026-12-31
+
+### Fixed
+- Ángel Mensajero Celestial y Ginger Pintora en etapa adulta usan en Inicio un umbral de dibujo adaptado a la velocidad de cada especie. Así el vuelo normal de Ángel activa la cadencia rápida y la marcha de Ginger se ve más fluida sin acelerar su recorrido.
+
+### Verificación
+- Añadimos una prueba de los umbrales de velocidad y un recorrido con destino fijo. El [informe del OnePlus](docs/monetizacion/personalizacion/coleccion-02/oneplus-24/adultos/README.md) compara los ajustes con la 2.7.33 y documenta el coste de CPU durante el movimiento sostenido. Las mediciones se hicieron antes de subir el número de versión.
+
 ## [2.7.34] — 2026-12-31
 
 Ajustes de cadencia y alineación en looks adultos; revalidación de los 24 looks.

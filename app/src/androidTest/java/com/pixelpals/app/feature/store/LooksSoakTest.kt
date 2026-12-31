@@ -30,6 +30,7 @@ import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.feature.care.CareScenePanel
+import com.pixelpals.app.feature.home.CompanionMotion
 import com.pixelpals.app.feature.home.CompanionPreferences
 import com.pixelpals.app.feature.home.HomeLocomotion
 import com.pixelpals.app.feature.home.HomeSceneView
@@ -87,6 +88,7 @@ class LooksSoakTest {
         args.getString("disposablePackage") == context.packageName && com.pixelpals.app.BuildConfig.DEBUG
     private var metrics: LookWindowMetrics? = null
     private val adultFour get() = collection && args.getString("focus") == "adult-four"
+    private val crossing = args.getString("route") == "crossing"
     private val profileHome: Boolean get() = collection && homeOnly && args.getString("focus") == "clockmaker"
     private val recordWindowStages get() = profileHome || adultFour
     private val resumable = args.getString("pauseOnFocusLoss") == "yes"
@@ -181,7 +183,8 @@ class LooksSoakTest {
         val looks = when (args.getString("focus")) {
             "adult-four" -> {
                 require(adultFour && !homeOnly && metrics != null && resumable)
-                val targets = listOf(PetLook.SEAMSTRESS, PetLook.MESSENGER, PetLook.PAINTER, PetLook.FIREFIGHTER)
+                val targets = if (crossing) listOf(PetLook.MESSENGER, PetLook.PAINTER)
+                    else listOf(PetLook.SEAMSTRESS, PetLook.MESSENGER, PetLook.PAINTER, PetLook.FIREFIGHTER)
                 args.getString("product")?.let { id -> listOf(targets.single { it.product == id }) } ?: targets
             }
             "clockmaker" -> {
@@ -326,11 +329,18 @@ class LooksSoakTest {
                         previousFrames.removeAll { it.get() == null || it.get() in homeImages }
                     }
                     if (transition) roomKiB = roomImages(room).sumOf { it.allocationByteCount.toLong() } / 1024
+                    // For paired movement measurements start the same crossing on both builds.
+                    // Keep the normal acceleration, gait, drawing clock and real window.
+                    val path = if (adultFour && crossing) (field(room, "motion") as CompanionMotion).apply {
+                        finishExcursion(false, 140f, 650f)
+                        visitPoint(860f, 650f)
+                    } else null
                     if (recordWindowStages) metrics?.listen(activity.window)
                     if (!desktopReplay && !steady) observe(key, room, desktop) {
                         check(room.pet == pet && field(room, "currentStage") == stage && room.showPet && room.hasWindowFocus())
                         homeSize(room, look)
                     }
+                    if (path != null) check(path.x > 490f) { "$key crossing did not advance: ${path.x}" }
                     if (transition) {
                         roomImages(room).forEach { previousRoom.add(WeakReference(it)) }
                         roomKiB = 0L

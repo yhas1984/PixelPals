@@ -1,5 +1,6 @@
 """Compare complete adult-four runs with the same ABBA route on the OnePlus."""
 
+import argparse
 import csv
 import sys
 from pathlib import Path
@@ -9,7 +10,7 @@ from clockmaker_profile import read, summarize_case
 LOOKS = ("SEAMSTRESS", "MESSENGER", "PAINTER", "FIREFIGHTER")
 
 
-def summarize(path, rounds):
+def summarize(path, rounds, *, crossing=False):
     if "OK (1 test)" not in (path / "results.log").read_text().splitlines():
         raise ValueError(f"Unfinished instrumentation in {path}")
     tables = {
@@ -17,10 +18,11 @@ def summarize(path, rounds):
         for tag in ("timing", "power", "soak", "render", "display", "pauses")
     }
     pid = tables["timing"][0]["pid"]
+    looks = ("MESSENGER", "PAINTER") if crossing else LOOKS
     expected = [
         (str(n), look, "ADULT", host)
         for n in range(1, rounds + 1)
-        for look in (LOOKS[::-1] if n % 4 in (2, 3) else LOOKS)
+        for look in (looks[::-1] if n % 4 in (2, 3) else looks)
         for host in (("home", "desktop") if look == "FIREFIGHTER" else ("home",))
     ]
     ends = [r for r in tables["soak"] if r["look"] == "ALL"]
@@ -64,9 +66,16 @@ def summarize(path, rounds):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        raise SystemExit("Pass result directories from five rounds of -e focus adult-four.")
-    results = [r for folder in sys.argv[1:] for r in summarize(Path(folder), 5)]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rounds", type=int, default=5, choices=range(3, 11))
+    parser.add_argument("--crossing", action="store_true")
+    parser.add_argument("folders", nargs="+", type=Path)
+    args = parser.parse_args()
+    results = [
+        r
+        for folder in args.folders
+        for r in summarize(folder, args.rounds, crossing=args.crossing)
+    ]
     out = csv.DictWriter(sys.stdout, fieldnames=results[0], lineterminator="\n")
     out.writeheader()
     out.writerows(results)
