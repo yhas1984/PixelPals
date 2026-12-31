@@ -1,1 +1,1 @@
-On the Home screen, Celestial Messenger Angel glides more smoothly and Ginger the Painter takes smoother steps. These changes apply to their adult looks and keep each pet moving at its own pace.
+Fixed an issue that could block your daily reward in the store. If the privacy check fails, you can retry it in the Earn tab without losing your chance to earn 6 coins. You’ll also see when there’s a connection problem or no videos are available.

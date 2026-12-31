@@ -19,7 +19,14 @@
     <string name="coin_video_label">Daily reward</string>
     <string name="coin_video_prepare">Prepare video</string>
     <string name="coin_video_hint">The ad is optional. Watch it in full to earn the coins.</string>
-    <string name="coin_video_unavailable">Reward currently unavailable</string>
+    <string name="coin_video_checking">Checking privacy settings…</string>
+    <string name="coin_video_consent_retry">We couldn’t check your privacy settings. You can still earn today’s reward.</string>
+    <string name="coin_video_options">You can review your privacy options for videos.</string>
+    <string name="coin_video_restricted">Videos are disabled for this session.</string>
+    <string name="coin_video_busy">Wait until the purchase or ad has finished.</string>
+    <string name="coin_video_network">Couldn’t connect to the video service. Try again in a moment.</string>
+    <string name="coin_video_empty">No videos are available right now. You can still try again today.</string>
+    <string name="coin_video_mismatch">We couldn’t verify the video reward. You can still try again today.</string>
     <string name="coin_video_received">Reward collected · Come back tomorrow</string>
     <string name="coin_video_retry">Video unavailable. Try again in a moment.</string>
     <string name="coin_pass_title">Temporary passes</string>

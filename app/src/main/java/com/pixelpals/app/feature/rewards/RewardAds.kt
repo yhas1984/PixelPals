@@ -13,10 +13,12 @@ import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.PetService
 import com.pixelpals.app.R
 import com.pixelpals.app.core.ads.AppOpenAdController
+import com.pixelpals.app.core.ads.ConsentAccess
 import com.pixelpals.app.core.ads.GoogleMobileAdsConsentManager
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.feature.store.StoreFragment
+import com.pixelpals.app.navigation.StoreSection
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,9 +38,23 @@ internal data class OfferState(
     val failed: RewardKind? = null,
     val presenting: Boolean = false,
     val offline: Boolean = false,
+    val access: ConsentAccess = ConsentAccess.CHECKING,
+    val otherFlow: Boolean = false,
+    val coinFailure: VideoFailure? = null,
 )
 
+internal enum class VideoFailure { NETWORK, NO_FILL, UNEXPECTED_REWARD, LOAD }
+
 private val blockedUnits = mutableSetOf<RewardKind>()
+private const val VIDEO_RETRY_MS: Long = 30_000L
+
+// Discard the mismatched ad. A future coin request must validate its own reward from scratch.
+private fun rejectUnit(kind: RewardKind): Unit {
+    if (kind == RewardKind.COINS) {
+        CoinVideo.unavailableUntil(SystemClock.elapsedRealtime() + VIDEO_RETRY_MS, VideoFailure.UNEXPECTED_REWARD)
+    } else blockedUnits.add(kind)
+}
+
 internal val RewardKind.configured: Boolean get() = BuildConfig.ADS_ENABLED && BuildConfig.REWARDS_ENABLED &&
     unitId.isNotBlank() && this !in blockedUnits
 
@@ -58,6 +74,7 @@ internal class RewardAds(private val store: StoreFragment) {
     private var validated: PetLook? = null
 
     private var connected = false
+    private var wasOnline: Boolean = false
 
     fun networkChanged(online: Boolean) {
         if (connected == online && mutable.value.offline == !online) return
@@ -65,12 +82,35 @@ internal class RewardAds(private val store: StoreFragment) {
         // Discard a pending load when the route disappears. A presented ad owns its reward callback.
         if (!online && !mutable.value.presenting) discard()
         mutable.value = mutable.value.copy(offline = !online)
-        refresh()
+        val reconnected: Boolean = online && wasOnline
+        if (online) wasOnline = true
+        refresh(reconnected)
     }
 
+    private val otherFlow: Boolean get() = PetService.isBillingFlowActive || open.isShowingAd
+
     private fun permitted(): Boolean = connected && BuildConfig.REWARDS_ENABLED && BuildConfig.ADS_ENABLED &&
-        consent.canLoadAds && consent.isConsentUpdateStarted && !consent.isGatheringConsent &&
-        !consent.isShowingPrivacyOptions && !PetService.isBillingFlowActive && !open.isShowingAd
+        consent.rewardAccess == ConsentAccess.READY && !otherFlow
+
+    private fun earningActivity(): Activity? {
+        if (!connected || !store.isResumed || store.getCurrentSection() != StoreSection.COINS ||
+            otherFlow || PetService.isRewardAdActive ||
+            mutable.value.presenting || mutable.value.loading != null || RewardCenter.saving.value > 0) return null
+        val earning: View = store.view?.findViewById(R.id.earnContent) ?: return null
+        if (!earning.isShown || !earning.hasWindowFocus()) return null
+        return store.activity?.takeUnless { it.isFinishing || it.isDestroyed }
+    }
+
+    /** A privacy action must never prepare or present an ad, even on an immediate success. */
+    fun recoverPrivacy(): Unit {
+        val activity: Activity = earningActivity() ?: return
+        when (consent.rewardAccess) {
+            ConsentAccess.RETRY -> consent.gatherConsent(activity) {}
+            ConsentAccess.OPTIONS -> consent.showPrivacyOptionsForm(activity) {}
+            else -> Unit
+        }
+        refresh()
+    }
 
     fun discard() {
         generation++
@@ -79,7 +119,7 @@ internal class RewardAds(private val store: StoreFragment) {
         mutable.value = OfferState(status = mutable.value.status, offline = !connected)
     }
 
-    fun refresh() {
+    fun refresh(reconnected: Boolean = false) {
         if (!store.isResumed || store.view == null || !store.suppressBanner()) return
         val current = store.rewardLook(store.getStoreViewModel().uiState.value)
         if (look != current) {
@@ -90,6 +130,10 @@ internal class RewardAds(private val store: StoreFragment) {
         statusJob?.cancel()
         statusJob = store.viewLifecycleOwner.lifecycleScope.launch {
             val state = try { RewardCenter.status(current) } catch (_: android.database.SQLException) { return@launch }
+            if (consent.rewardAccess == ConsentAccess.RETRY && RewardKind.COINS.configured &&
+                state.allows(RewardKind.COINS)) {
+                earningActivity()?.let { consent.retryIfNeeded(it, reconnected) }
+            }
             val enabled = RewardKind.entries.filter { it.configured && permitted() }.toMutableSet()
             if (RewardKind.LOOK in enabled && current != null && state.canTryLook && validated != current) {
                 if (withContext(Dispatchers.IO) { current.prepare(app.assets) }) validated = current
@@ -97,8 +141,10 @@ internal class RewardAds(private val store: StoreFragment) {
             }
             val now = SystemClock.elapsedRealtime()
             if (now >= validUntil) ad = null
-            mutable.value = mutable.value.copy(status = state, enabled = enabled,
-                failed = if (CoinVideo.waiting()) RewardKind.COINS else mutable.value.failed?.takeIf { now < retryAt },
+            val failure: VideoFailure? = CoinVideo.failure()
+            mutable.value = mutable.value.copy(status = state, enabled = enabled, access = consent.rewardAccess,
+                otherFlow = otherFlow, coinFailure = failure,
+                failed = if (failure != null) RewardKind.COINS else mutable.value.failed?.takeIf { now < retryAt },
                 ready = mutable.value.ready?.takeIf { ad != null && it in enabled })
         }
     }
@@ -160,7 +206,13 @@ internal class RewardAds(private val store: StoreFragment) {
                 }
                 RewardedAd.load(app, kind.unitId, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
                     override fun onAdFailedToLoad(error: LoadAdError) {
-                        if (ticket == generation) fail(kind)
+                        if (ticket != generation) return
+                        val reason: VideoFailure = when (error.code) {
+                            AdRequest.ERROR_CODE_NETWORK_ERROR -> VideoFailure.NETWORK
+                            AdRequest.ERROR_CODE_NO_FILL -> VideoFailure.NO_FILL
+                            else -> VideoFailure.LOAD
+                        }
+                        fail(kind, reason)
                     }
 
                     override fun onAdLoaded(loaded: RewardedAd) {
@@ -173,8 +225,7 @@ internal class RewardAds(private val store: StoreFragment) {
                         // Google's sample has a fixed unrelated reward. Production units must match exactly.
                         if (loaded.adUnitId != kind.unitId || (!BuildConfig.DEBUG &&
                                 (item.amount != kind.amount || item.type != kind.currency))) {
-                            blockedUnits.add(kind)
-                            fail(kind)
+                            fail(kind, VideoFailure.UNEXPECTED_REWARD)
                             return
                         }
                         // Keep the action disabled throughout the double-tap guard. The first
@@ -196,12 +247,13 @@ internal class RewardAds(private val store: StoreFragment) {
         }
     }
 
-    private fun fail(kind: RewardKind) {
+    private fun fail(kind: RewardKind, reason: VideoFailure = VideoFailure.LOAD) {
         generation++
-        retryAt = SystemClock.elapsedRealtime() + 30_000L
-        if (kind == RewardKind.COINS) CoinVideo.unavailableUntil(retryAt)
-        mutable.value = mutable.value.copy(loading = null, failed = kind)
-        AppServices.analytics(app).track("reward_unavailable", mapOf("kind" to kind.name))
+        retryAt = SystemClock.elapsedRealtime() + VIDEO_RETRY_MS
+        if (reason == VideoFailure.UNEXPECTED_REWARD) rejectUnit(kind)
+        else if (kind == RewardKind.COINS) CoinVideo.unavailableUntil(retryAt, reason)
+        mutable.value = mutable.value.copy(loading = null, failed = kind, coinFailure = CoinVideo.failure())
+        AppServices.analytics(app).track("reward_unavailable", mapOf("kind" to kind.name, "reason" to reason.name))
         refresh()
     }
 }
@@ -220,7 +272,7 @@ private class AdPresentation(val app: Context, val kind: RewardKind, val token: 
                 if (!closed && !earned) {
                     earned = true
                     if (!BuildConfig.DEBUG && (item.amount != kind.amount || item.type != kind.currency)) {
-                        blockedUnits.add(kind)
+                        rejectUnit(kind)
                     }
                     AppServices.applicationScope.launch { RewardCenter.deliver(token, kind) }
                 }

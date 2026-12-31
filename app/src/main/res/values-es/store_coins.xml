@@ -19,7 +19,14 @@
     <string name="coin_video_label">Recompensa diaria</string>
     <string name="coin_video_prepare">Preparar vídeo</string>
     <string name="coin_video_hint">El anuncio es opcional. Míralo completo para ganar las monedas.</string>
-    <string name="coin_video_unavailable">Recompensa no disponible por ahora</string>
+    <string name="coin_video_checking">Comprobando las opciones de privacidad…</string>
+    <string name="coin_video_consent_retry">No pudimos consultar tus opciones de privacidad. Conservas tu intento de hoy.</string>
+    <string name="coin_video_options">Puedes consultar tus opciones de privacidad para los vídeos.</string>
+    <string name="coin_video_restricted">Los vídeos están desactivados en esta sesión.</string>
+    <string name="coin_video_busy">Espera a que termine la compra o el anuncio en curso.</string>
+    <string name="coin_video_network">No se pudo conectar con el servicio de vídeos. Vuelve a intentarlo en unos instantes.</string>
+    <string name="coin_video_empty">Ahora mismo no hay vídeos. Conservas tu oportunidad de hoy.</string>
+    <string name="coin_video_mismatch">No hemos podido verificar el premio del vídeo. Conservas tu oportunidad de hoy.</string>
     <string name="coin_video_received">Recompensa recibida · Vuelve mañana</string>
     <string name="coin_video_retry">Vídeo no disponible. Inténtalo en unos instantes.</string>
     <string name="coin_pass_title">Pases temporales</string>
