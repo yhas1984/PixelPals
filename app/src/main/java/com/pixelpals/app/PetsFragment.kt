@@ -1,5 +1,6 @@
 package com.pixelpals.app
 
+import com.pixelpals.app.feature.rewards.DAILY_COIN_VIDEOS
 import com.pixelpals.app.feature.rewards.RewardKind
 import com.pixelpals.app.feature.rewards.CoinVideo
 import android.content.Intent
@@ -158,7 +159,7 @@ class PetsFragment : Fragment() {
     }
 
     private fun videoTip(): String = if (CoinVideo.configured)
-        "\n\n" + getString(R.string.video_explain, RewardKind.COINS.amount) else ""
+        "\n\n" + getString(R.string.video_explain, RewardKind.COINS.amount, DAILY_COIN_VIDEOS) else ""
 
     private fun showLockedPetDialog(item: PetCatalogItem) {
         val price: Int = item.coinPrice ?: 0

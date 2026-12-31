@@ -159,9 +159,8 @@ class CoinSectionsTest {
         screen.onActivity {
             assertFalse(it.findViewById<View>(R.id.coinVideoEntry).isShown)
             assertNull(it.store().rewardAds.offers.value.loading)
-            assertNull(it.store().rewardAds.offers.value.ready)
             assertFalse(it.store().rewardAds.offers.value.presenting)
-            val open = RewardStatus(false, false, false, 0, 0, 0, null, false, true)
+            val open = RewardStatus(false, 0, false, 0, 0, 0, null, false, true)
             it.panel().render(it.store().getStoreViewModel().uiState.value, OfferState(open, setOf(RewardKind.COINS)))
         }
         captureContent("earn")
@@ -222,21 +221,25 @@ class CoinSectionsTest {
         await("return goal after recreation") { it.findViewById<View>(R.id.coinList)?.isShown == true &&
             it.findViewById<TextView>(R.id.coinGoalLabel)?.text?.contains("Corgi") == true }
         onView(withId(R.id.earnCoins)).perform(click())
-        val status = RewardStatus(false, false, false, 0, 0, 0, null, false, true)
+        val status = RewardStatus(false, 0, false, 0, 0, 0, null, false, true)
         val ads = OfferState(status, setOf(RewardKind.COINS, RewardKind.LOOK, RewardKind.AURORA))
         showFixture("earn", ads)
-        showFixture("preparing", ads.copy(loading = RewardKind.COINS))
-        showFixture("ready", ads.copy(ready = RewardKind.COINS))
         screen.onActivity {
             val button = it.findViewById<MaterialButton>(R.id.coinRewardAction)
             val coins = it.getString(R.string.reward_coins, RewardKind.COINS.amount)
             assertEquals(it.getString(R.string.reward_watch, coins), button.text.toString())
             assertNotNull(button.icon)
             assertTrue(button.isEnabled)
-            assertTrue(it.store().rewardAds.offers.value.ready == null)
+            assertFalse(it.store().rewardAds.offers.value.presenting)
+        }
+        showFixture("opening", ads.copy(loading = RewardKind.COINS))
+        screen.onActivity {
+            val button = it.findViewById<MaterialButton>(R.id.coinRewardAction)
+            assertFalse(button.isEnabled)
+            assertEquals(it.getString(R.string.reward_loading), button.text.toString())
         }
         showFixture("unavailable", ads.copy(failed = RewardKind.COINS))
-        showFixture("cooldown", ads.copy(status = status.copy(coinsTaken = true, pause = 5 * MINUTE, invited = true)))
+        showFixture("cooldown", ads.copy(status = status.copy(coinVideosEarned = 1, pause = 5 * MINUTE, invited = true)))
         screen.onActivity {
             assertFalse(it.findViewById<View>(R.id.coinRewardAction).isShown)
             assertFalse(it.findViewById<View>(R.id.inviteRewardAction).contentDescription.contains("+10"))
@@ -245,7 +248,6 @@ class CoinSectionsTest {
             state = "PAID", wall = 0, elapsed = 0, boot = 1)
         showFixture("active", ads.copy(status = status.copy(experienceTaken = true, remaining = 17 * MINUTE, active = record)), bottom = true)
         showFixture("passes", ads, expand = true)
-        showFixture("look-ready", ads.copy(ready = RewardKind.LOOK), expand = true)
         screen.onActivity {
             assertNotNull(it.findViewById<MaterialButton>(R.id.passLookAction).icon)
             assertNotNull(it.findViewById<MaterialButton>(R.id.passAuroraAction).icon)
@@ -375,7 +377,7 @@ class CoinSectionsTest {
             val state: StoreUiState = store.getStoreViewModel().uiState.value
             val privacy: Button = panel.findViewById(R.id.coinPrivacyAction)
             val video: Button = panel.findViewById(R.id.coinRewardAction)
-            val status = RewardStatus(false, false, false, 0, 0, 0, null, false, true)
+            val status = RewardStatus(false, 0, false, 0, 0, 0, null, false, true)
             val retry = OfferState(status, access = ConsentAccess.RETRY)
             panel.render(state, retry)
             assertTrue(privacy.isShown && privacy.isEnabled)
@@ -385,7 +387,7 @@ class CoinSectionsTest {
             assertEquals(activity.getString(R.string.store_privacy_options), privacy.text.toString())
             for (blocked in listOf(
                 retry.copy(offline = true), retry.copy(otherFlow = true),
-                retry.copy(status = status.copy(coinsTaken = true)),
+                retry.copy(status = status.copy(coinVideosEarned = DAILY_COIN_VIDEOS)),
                 retry.copy(status = status.copy(pause = MINUTE)),
                 retry.copy(access = ConsentAccess.CHECKING), retry.copy(access = ConsentAccess.RESTRICTED)
             )) {
@@ -405,18 +407,77 @@ class CoinSectionsTest {
         }
     }
 
-    @Test fun onlyPrepareGoogleSampleOnExplicitAction() = visit {
-        prepareSample()
+    @Test fun dailyProgressPausesBetweenRewardsAndShowsTheTotalAtTheLimit() = visit {
+        onView(withId(R.id.storeWalletCard)).perform(click())
+        awaitEarning()
+        val open = RewardStatus(false, 0, false, 0, 0, 0, null, false, true)
+        val ads = OfferState(open, setOf(RewardKind.COINS), access = ConsentAccess.READY)
+        fun checkOffer(name: String, status: RewardStatus, expected: String, available: Boolean) {
+            showFixture(name, ads.copy(status = status))
+            screen.onActivity { activity ->
+                val labels = arrayListOf<View>()
+                activity.panel().findViewsWithText(labels, expected, View.FIND_VIEWS_WITH_TEXT)
+                assertTrue(expected, labels.any { it.isShown })
+                assertEquals(available, activity.findViewById<View>(R.id.coinRewardAction).isShown)
+                assertFalse(activity.findViewById<View>(R.id.coinPrivacyAction).isShown)
+            }
+        }
+        for (earned in 0 until DAILY_COIN_VIDEOS) {
+            val partial = open.copy(coinVideosEarned = earned)
+            if (earned > 0) {
+                checkOffer("wait-$earned", partial.copy(pause = AD_PAUSE),
+                    context.getString(R.string.coin_video_pause, earned, DAILY_COIN_VIDEOS, AD_PAUSE / MINUTE), false)
+            }
+            checkOffer("offer-$earned", partial,
+                context.getString(R.string.coin_video_label, earned, DAILY_COIN_VIDEOS), true)
+        }
+        val total = context.getString(R.string.reward_coins, DAILY_COIN_VIDEOS * RewardKind.COINS.amount)
+        checkOffer("complete", open.copy(coinVideosEarned = DAILY_COIN_VIDEOS, pause = AD_PAUSE),
+            context.getString(R.string.coin_video_total, total), false)
+    }
+
+    @Test fun openingEarnAloneNeverRequestsAVideo() = visit {
+        openSampleOffer()
+        screen.onActivity {
+            val offers = it.store().rewardAds.offers.value
+            assertNull(offers.loading)
+            assertFalse(offers.presenting)
+            assertFalse(com.pixelpals.app.PetService.isRewardAdActive)
+        }
+    }
+
+    @Test fun switchingToBuyCancelsThePendingVideo() {
+        assumeTrue(BuildConfig.UMP_FLOW_ENABLED && InstrumentationRegistry.getArguments().getString("watchSample") == "true")
+        visit {
+            assertTrue(openSampleOffer())
+            screen.onActivity { activity ->
+                // Navigate in the same main-thread turn, before the SDK can finish loading.
+                val offers = activity.store().rewardAds.offers
+                assertTrue(activity.findViewById<View>(R.id.coinRewardAction).performClick())
+                assertEquals(RewardKind.COINS, offers.value.loading)
+                assertTrue(activity.findViewById<View>(R.id.buyCoins).performClick())
+                assertNull(offers.value.loading)
+                assertFalse(offers.value.presenting)
+            }
+            await("buy after cancelling") { it.findViewById<View>(R.id.buyContent).isShown }
+            onView(withId(R.id.earnCoins)).perform(click())
+            await("fresh opt-in") {
+                val offers = it.store().rewardAds.offers.value
+                offers.loading == null && !offers.presenting && offers.status?.coinVideosEarned == 0 &&
+                    it.findViewById<Button>(R.id.coinRewardAction).let { button -> button.isShown && button.isEnabled }
+            }
+            assertFalse(com.pixelpals.app.PetService.isRewardAdActive)
+        }
     }
 
     @Test fun earnWithGoogleSample() {
         assumeTrue(BuildConfig.UMP_FLOW_ENABLED && InstrumentationRegistry.getArguments().getString("watchSample") == "true")
         visit(expected = 194 + RewardKind.COINS.amount) {
-            assertTrue(prepareSample())
+            assertTrue(openSampleOffer())
             assertEquals(194, runBlocking { wallet.getCoinBalance(null) })
             onView(withId(R.id.coinRewardAction)).perform(click())
             runBlocking {
-                kotlinx.coroutines.withTimeout(10_000) {
+                kotlinx.coroutines.withTimeout(25_000) {
                     while (!com.pixelpals.app.PetService.isRewardAdActive) kotlinx.coroutines.delay(80)
                 }
             }
@@ -433,55 +494,33 @@ class CoinSectionsTest {
             }
             await("back to earning", 600) {
                 !com.pixelpals.app.PetService.isRewardAdActive && it.store().isResumed &&
-                    it.store().rewardAds.offers.value.status?.coinsTaken == true &&
+                    it.store().rewardAds.offers.value.status?.let { status -> status.coinVideosEarned == 1 && status.pause > 0 } == true &&
                     it.findViewById<TextView>(R.id.txtStoreWallet).text.toString() == "200"
             }
             capture("sdk-earned")
         }
     }
 
-    private fun prepareSample(): Boolean {
+    private fun openSampleOffer(): Boolean {
         assumeTrue(BuildConfig.UMP_FLOW_ENABLED)
         onView(withId(R.id.storeWalletCard)).perform(click())
         awaitEarning()
         val consent = GoogleMobileAdsConsentManager.getInstance(context)
         await("consent result", 1000) { !consent.isGatheringConsent }
         Thread.sleep(800)
-        var canPrepare = false
+        var canWatch = false
         screen.onActivity {
             val offers = it.store().rewardAds.offers.value
-            assertNull(offers.ready)
             assertNull(offers.loading)
-            canPrepare = RewardKind.COINS in offers.enabled && offers.status?.allows(RewardKind.COINS) == true
-            report("resolved=${consent.isConsentResolved} allowed=${consent.canLoadAds} available=$canPrepare")
-            if (canPrepare) {
+            canWatch = RewardKind.COINS in offers.enabled && offers.status?.allows(RewardKind.COINS) == true
+            report("resolved=${consent.isConsentResolved} allowed=${consent.canLoadAds} available=$canWatch")
+            if (canWatch) {
                 assertTrue(it.findViewById<View>(R.id.coinRewardAction).isShown)
                 assertFalse(it.findViewById<View>(R.id.coinVideoEntry).isShown)
             }
         }
         capture("sdk-earn")
-        if (canPrepare) {
-            onView(withId(R.id.coinRewardAction)).perform(click())
-            await("ad result", 680) {
-                val offers = it.store().rewardAds.offers.value
-                offers.ready == RewardKind.COINS || offers.failed == RewardKind.COINS
-            }
-            screen.onActivity {
-                val offers = it.store().rewardAds.offers.value
-                assertFalse(offers.presenting)
-                report("prepared=${offers.ready} failed=${offers.failed}")
-            }
-            capture("sdk-result")
-            return runBlocking { !RewardCenter.status(null).coinsTaken } &&
-                screenReady()
-        }
-        return false
-    }
-
-    private fun screenReady(): Boolean {
-        var ready = false
-        screen.onActivity { ready = it.store().rewardAds.offers.value.ready == RewardKind.COINS }
-        return ready
+        return canWatch
     }
 
     private fun report(value: String) {

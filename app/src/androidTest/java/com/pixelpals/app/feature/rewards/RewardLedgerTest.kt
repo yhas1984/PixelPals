@@ -13,6 +13,7 @@ import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.core.visuals.TrialAppearance
 import com.pixelpals.app.data.repository.PixelPalsRepository
 import com.pixelpals.app.database.AppDatabase
+import com.pixelpals.app.database.RewardRecord
 import com.pixelpals.app.status.CareAction
 import java.time.LocalDate
 import java.time.ZoneId
@@ -68,13 +69,46 @@ class RewardLedgerTest {
         reopened.recover()
         reopened.recover()
         assertEquals(6, wallet.getCoinBalance(null))
-        assertFalse(reopened.status(null).coinsTaken)
+        assertEquals(0, reopened.status(null).coinVideosEarned)
         assertNull(reopened.reserve(RewardKind.COINS))
         advance(AD_PAUSE)
         pay(RewardKind.COINS)
         advance(AD_PAUSE)
-        assertNull(ledger.reserve(RewardKind.COINS))
+        assertEquals(1, ledger.status(null).coinVideosEarned)
+        assertTrue(ledger.status(null).allows(RewardKind.COINS))
         assertEquals(12, wallet.getCoinBalance(null))
+    }
+
+    @Test fun upgradeCooldownCancellationAndRestartShareOneCoinLimit(): Unit = runBlocking {
+        advance(2 * MINUTE)
+        val day = time.day(null)
+        db.rewardDao().insert(RewardRecord("legacy", "coins:$day", day, "COINS", null, 6,
+            state = "PAID", wall = time.wall, elapsed = time.elapsed, boot = time.boot))
+        wallet.grantCoins(null, 6)
+        for (paid in 1 until DAILY_COIN_VIDEOS) {
+            assertEquals(paid, ledger.status(PetLook.EXPLORER).coinVideosEarned)
+            advance(AD_PAUSE - 1)
+            assertNull(ledger.reserve(RewardKind.COINS))
+            advance(1)
+            val cancelled = requireNotNull(ledger.reserve(RewardKind.COINS))
+            ledger.cancel(cancelled)
+            assertEquals(paid, ledger.status(null).coinVideosEarned)
+            val winner = (1..4).map { async { ledger.reserve(RewardKind.COINS) } }.awaitAll().filterNotNull().single()
+            assertTrue(ledger.confirm(winner, RewardKind.COINS))
+            ledger = RewardLedger(db, wallet) { time }
+            ledger.recover()
+            assertNull(ledger.settle(winner))
+        }
+        advance(AD_PAUSE)
+        assertTrue(ledger.status(PetLook.COQUETTE).coinLimitReached)
+        assertNull(ledger.reserve(RewardKind.COINS))
+        assertEquals(30, wallet.getCoinBalance(null))
+        assertTrue(ledger.status(null).allows(RewardKind.INVITE))
+        assertTrue(ledger.status(null).allows(RewardKind.AURORA))
+        advance(25 * 60 * MINUTE)
+        assertEquals(0, ledger.status(null).coinVideosEarned)
+        pay(RewardKind.COINS)
+        assertEquals(36, wallet.getCoinBalance(null))
     }
 
     @Test fun inviteIsSingleUseEvenDuringCooldownOrAfterRestart(): Unit = runBlocking {

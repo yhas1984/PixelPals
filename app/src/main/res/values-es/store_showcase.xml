@@ -41,8 +41,8 @@
     <string name="extra_save">Comprar y guardar</string>
     <string name="extra_keep">Guardar sin equipar</string>
     <string name="extra_reduced">Movimiento reducido activo. La muestra es breve y estática.</string>
-    <string name="extra_gap_after">La recompensa diaria suma %1$d monedas. Después de comprar te quedarán %2$d.</string>
-    <string name="extra_gap_more">La recompensa diaria suma %1$d monedas. Aún te faltarán %2$d. También puedes ganar monedas con los cuidados.</string>
+    <string name="extra_gap_after">Este vídeo suma %1$d monedas. Después de comprar te quedarán %2$d.</string>
+    <string name="extra_gap_more">Este vídeo suma %1$d monedas. Aún te faltarán %2$d. También puedes ganar monedas con los cuidados.</string>
     <string name="extra_home_preview">Inicio</string>
     <string name="extra_desk_preview">Escritorio</string>
     <string name="extra_wishes">Deseos</string>

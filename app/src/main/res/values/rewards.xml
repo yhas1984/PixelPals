@@ -6,9 +6,8 @@
     <string name="reward_duration">Starts as soon as you earn it. Time continues outside the app. You can try the same look again after 7 days.</string>
     <string name="reward_look">%1$s · 30 min</string>
     <string name="reward_aurora">Aurora at Home · 60 min</string>
-    <string name="reward_prepare">Prepare video · %1$s</string>
     <string name="reward_watch">Watch video · %1$s</string>
-    <string name="reward_loading">Preparing video…</string>
+    <string name="reward_loading">Opening video…</string>
     <string name="reward_unavailable">No video available right now. You can try again later.</string>
     <string name="reward_cancelled">Video closed without a reward. You can still try again.</string>
     <string name="reward_saving">Saving your reward…</string>
