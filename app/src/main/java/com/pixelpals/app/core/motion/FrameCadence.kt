@@ -22,6 +22,11 @@ internal object FrameCadence {
         return (intervalMs - 9 - (now - last).coerceAtLeast(0L) / NS_PER_MS).coerceAtLeast(0L)
     }
 
+    // CompanionMotion cruises at 85 * tempo. A fixed 60 threshold would miss the
+    // messenger's normal glide (85 * 0.7), even at full speed.
+    fun calmTravel(speed: Float, tempo: Float, detailedTravel: Boolean): Boolean =
+        speed <= if (detailedTravel) 60f * tempo else 160f
+
     fun homeInterval(quietDelay: Long, interacting: Boolean, calm: Boolean,
                      restingOnWeb: Boolean = false, animateWebPause: Boolean = false): Long = when {
         interacting -> ACTIVE

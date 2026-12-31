@@ -4,6 +4,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class FrameCadenceTest {
+    @Test fun flightAndWalkingUseTheSameFractionOfTheirOwnCruiseSpeed() {
+        for (tempo in listOf(.7f, .95f)) {
+            assertTrue(FrameCadence.calmTravel(0f, tempo, true))
+            assertTrue(FrameCadence.calmTravel(60f * tempo, tempo, true))
+            assertFalse(FrameCadence.calmTravel(85f * tempo, tempo, true))
+            assertTrue(FrameCadence.calmTravel(85f * tempo, tempo, false))
+            assertFalse(FrameCadence.calmTravel(161f, tempo, false))
+        }
+    }
+
     @Test fun noDoubleDrawOnFastDisplays() {
         for (hz in listOf(60, 90, 120)) {
             var last = 0L

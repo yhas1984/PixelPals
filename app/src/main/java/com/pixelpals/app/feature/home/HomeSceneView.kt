@@ -2923,7 +2923,7 @@ class HomeSceneView(context: Context) : View(context) {
                     motion.activity == CompanionActivity.PLAY || motion.activity == CompanionActivity.WAKE ||
                     expressionClip != null || instinct?.active == true
                 // Keep the start of the greeting, turns and rapid movement at full cadence.
-                val calm = pet == PetType.TELA || (motion.speed <= (if (detailedTravel) 60f else 160f) &&
+                val calm = pet == PetType.TELA || (FrameCadence.calmTravel(motion.speed, profile.tempo, detailedTravel) &&
                     (motion.activity != CompanionActivity.GREET || motion.elapsed >= .55f))
                 // Between edges only the wings and the idle pose change. Never slow a turn or a hunt.
                 val restingOnWeb = pet == PetType.TELA && web.atRestingNode && !restPreview &&
