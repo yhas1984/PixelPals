@@ -128,7 +128,10 @@ class CoinsTabFragment : Fragment() {
             button.setTextColor(requireContext().getColor(if (button.isSelected) R.color.on_brand else R.color.text_primary))
         }
         views.coinScroll.scrollTo(0, 0)
-        if (purchase) model.loadCoinCatalog()
+        if (purchase) {
+            if (isResumed) store.rewardAds.cancelPending()
+            model.loadCoinCatalog()
+        }
     }
 
     private fun renderGoal(state: StoreUiState, offers: OfferState) {

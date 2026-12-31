@@ -1,1 +1,1 @@
-Fixed an issue that could block your daily reward in the store. If the privacy check fails, you can retry it in the Earn tab without losing your chance to earn 6 coins. You’ll also see when there’s a connection problem or no videos are available.
+Earn up to 30 coins a day in Store → Coins → Earn. Tap once to watch an optional video and get 6 coins when you finish. You can earn up to 5 rewards a day across all your pets, with 10 minutes between rewards. The store shows your progress and when you can earn more. If a video fails to load, it won't count toward your daily limit.

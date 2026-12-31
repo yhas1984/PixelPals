@@ -54,7 +54,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
     private val videoCopy = videoRow.group(weight = true)
     private val coinReward = context.getString(R.string.reward_coins, RewardKind.COINS.amount)
     private val benefit = videoCopy.label(bold = true, size = 20).apply { text = coinReward }
-    private val videoCaption = videoCopy.label(R.string.coin_video_label)
+    private val videoCaption = videoCopy.label()
     private val coin = video.action(RewardKind.COINS, R.id.coinRewardAction)
     private val privacy = MaterialButton(context).apply {
         id = R.id.coinPrivacyAction
@@ -157,7 +157,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
 
     private fun renderCoins(status: RewardStatus, offers: OfferState, showAd: Boolean, interactive: Boolean) {
         val configured = BuildConfig.ADS_ENABLED && BuildConfig.REWARDS_ENABLED && RewardKind.COINS.unitId.isNotBlank()
-        video.isVisible = if (compact) showAd else configured || status.coinsTaken || showAd
+        video.isVisible = if (compact) showAd else configured || status.coinLimitReached || showAd
         val failed = offers.failed == RewardKind.COINS
         coin.isVisible = showAd && !failed
         val options: Boolean = offers.access == ConsentAccess.OPTIONS
@@ -167,11 +167,16 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
         privacy.setText(if (options) R.string.store_privacy_options else R.string.store_retry)
         // Keep the opt-in condition visible even when the fitting room hides the header.
         videoHint.isVisible = coin.isVisible
-        benefit.setTextColor(context.getColor(if (status.coinsTaken) R.color.brand_primary else R.color.price_text))
+        benefit.text = if (status.coinLimitReached) {
+            val total = context.getString(R.string.reward_coins, status.coinVideosEarned * RewardKind.COINS.amount)
+            context.getString(R.string.coin_video_total, total)
+        } else coinReward
+        benefit.setTextColor(context.getColor(if (status.coinLimitReached) R.color.brand_primary else R.color.price_text))
         videoCaption.text = when {
-            status.coinsTaken -> context.getString(R.string.coin_video_received)
+            status.coinLimitReached -> context.getString(R.string.coin_video_received)
             status.busy -> context.getString(R.string.reward_saving)
-            status.pause > 0 -> context.getString(R.string.reward_pause, minutes(status.pause))
+            status.pause > 0 -> context.getString(R.string.coin_video_pause, status.coinVideosEarned,
+                DAILY_COIN_VIDEOS, minutes(status.pause))
             offers.offline -> context.getString(R.string.coin_video_offline)
             failed -> context.getString(when (offers.coinFailure) {
                 VideoFailure.NO_FILL -> R.string.coin_video_empty
@@ -187,7 +192,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
                 ConsentAccess.RESTRICTED -> R.string.coin_video_restricted
                 ConsentAccess.READY -> R.string.coin_video_mismatch
             })
-            else -> context.getString(R.string.coin_video_label)
+            else -> context.getString(R.string.coin_video_label, status.coinVideosEarned, DAILY_COIN_VIDEOS)
         }
         bind(coin, offers, RewardKind.COINS, coinReward, interactive)
     }
@@ -247,10 +252,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
     private fun bind(button: Button, offers: OfferState, kind: RewardKind, reward: String, interactive: Boolean) {
         button.text = when {
             offers.loading == kind -> context.getString(R.string.reward_loading)
-            offers.ready == kind -> context.getString(R.string.reward_watch, reward)
-            kind == RewardKind.COINS && compact -> context.getString(R.string.video_entry, kind.amount)
-            kind == RewardKind.COINS -> context.getString(R.string.coin_video_prepare)
-            else -> context.getString(R.string.reward_prepare, reward)
+            else -> context.getString(R.string.reward_watch, reward)
         }
         button.isEnabled = interactive && button.isVisible && !offers.offline && offers.failed != kind
         button.alpha = if (button.isEnabled) 1f else .65f

@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.feature.rewards.DAILY_COIN_VIDEOS
 import com.pixelpals.app.feature.rewards.RewardCenter
 import com.pixelpals.app.feature.rewards.RewardKind
 import android.app.Activity
@@ -382,12 +383,6 @@ class StoreCheckoutTest {
                 val request = activity.findViewById<Button>(R.id.coinRewardAction)
                 request != null && request.isShown && request.isEnabled && request.performClick()
             }
-            await("show rewarded sample") { activity, _ ->
-                val request = activity.findViewById<Button>(R.id.coinRewardAction)
-                request != null && request.isShown && request.isEnabled &&
-                    activity.store().rewardAds.offers.value.ready == com.pixelpals.app.feature.rewards.RewardKind.COINS &&
-                    request.performClick()
-            }
             val deadline = android.os.SystemClock.elapsedRealtime() + 85_000
             var closed = false
             while (android.os.SystemClock.elapsedRealtime() < deadline) {
@@ -531,10 +526,10 @@ class StoreCheckoutTest {
             }
             panel.render(state, available)
             check(shown())
-            hide(available.copy(offline = true, ready = RewardKind.COINS))
+            hide(available.copy(offline = true))
             hide(available.copy(enabled = emptySet()))
             hide(available.copy(failed = RewardKind.COINS))
-            hide(available.copy(status = status.copy(coinsTaken = true)))
+            hide(available.copy(status = status.copy(coinVideosEarned = DAILY_COIN_VIDEOS)))
             hide(available.copy(status = status.copy(pause = 30_000L)))
             hide(available.copy(status = status.copy(busy = true)))
             panel.render(state, available)
@@ -718,7 +713,7 @@ class StoreCheckoutTest {
             }
         } else {
             assertFalse(status.busy)
-            assertEquals(earned, status.coinsTaken)
+            assertEquals(if (earned) 1 else 0, status.coinVideosEarned)
         }
         val section = if (step == "reserve") StoreSection.COSMETICS else StoreSection.COINS
         val intent = MainActivity.createIntent(context, PixelPalsDestination.STORE, section)

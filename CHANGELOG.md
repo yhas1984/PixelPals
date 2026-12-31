@@ -2,6 +2,15 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.37] — 2027-01-01
+
+### Changed
+- En Tienda → Monedas → Ganar, cada vídeo opcional completado suma 6 monedas. Se pueden cobrar hasta cinco premios al día entre todas las mascotas, con 10 minutos entre premios publicitarios. El contador indica cuántos se han cobrado y cuándo estará disponible el siguiente.
+- Un toque en «Ver vídeo» solicita el anuncio y lo reproduce cuando está disponible. Si sales durante la carga, se cancela la solicitud pendiente. Los intentos fallidos no consumen cupo y se conserva el premio ya cobrado antes de actualizar.
+
+### Verificación
+- Las pruebas del monedero cubren el quinto premio, el bloqueo del sexto, la recuperación tras reiniciar y el cambio de día. En un emulador Android 13 con una copia aislada se verificaron la cancelación al cambiar de pestaña y el abono de seis monedas con el anuncio de muestra de Google antes de cambiar el número de versión.
+
 ## [2.7.36] — 2026-12-31
 
 ### Fixed

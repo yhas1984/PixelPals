@@ -66,7 +66,7 @@ internal object CoinVideo {
                                 .atStartOfDay(now.zone)).toMillis()
                             val next = when {
                                 status == null -> MINUTE
-                                status.coinsTaken -> midnight
+                                status.coinLimitReached -> midnight
                                 status.busy -> 15_000L
                                 else -> maxOf(status.pause, retryIn).takeIf { it > 0 } ?: midnight
                             }

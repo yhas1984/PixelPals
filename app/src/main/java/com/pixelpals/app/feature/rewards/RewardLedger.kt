@@ -34,7 +34,7 @@ internal class RewardLedger(
         val left = if (purchased) 0L else remaining
         return RewardStatus(
             invited = dao.claimed(RewardKind.INVITE.slot(day)),
-            coinsTaken = dao.claimed(RewardKind.COINS.slot(day)),
+            coinVideosEarned = dao.claimedCount((0 until DAILY_COIN_VIDEOS).map { RewardKind.COINS.slot(day, it) }),
             experienceTaken = dao.claimed(RewardKind.LOOK.slot(day)),
             pause = now.remaining(previous, AD_PAUSE),
             remaining = left,
@@ -48,11 +48,12 @@ internal class RewardLedger(
     suspend fun reserve(kind: RewardKind, look: PetLook? = null): String? = db.withTransaction {
         val now = clock()
         val previous = dao.lastAd()
-        if (!readStatus(look, now, previous).allows(kind)) return@withTransaction null
+        val status: RewardStatus = readStatus(look, now, previous)
+        if (!status.allows(kind)) return@withTransaction null
         if (kind == RewardKind.INVITE) dao.replaceInvitation()
         val day = now.day(previous)
         val token = UUID.randomUUID().toString()
-        dao.insert(RewardRecord(token, kind.slot(day), day, kind.name,
+        dao.insert(RewardRecord(token, kind.slot(day, status.coinVideosEarned), day, kind.name,
             look?.product?.takeIf { kind == RewardKind.LOOK }, kind.amount,
             wall = now.wall, elapsed = now.elapsed, boot = now.boot))
         token

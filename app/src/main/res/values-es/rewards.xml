@@ -6,9 +6,8 @@
     <string name="reward_duration">El tiempo empieza al ganar el premio y sigue fuera de la app. Puedes repetir el mismo look tras 7 días.</string>
     <string name="reward_look">%1$s · 30 min</string>
     <string name="reward_aurora">Aurora en Inicio · 60 min</string>
-    <string name="reward_prepare">Preparar vídeo · %1$s</string>
     <string name="reward_watch">Ver vídeo · %1$s</string>
-    <string name="reward_loading">Preparando vídeo…</string>
+    <string name="reward_loading">Abriendo vídeo…</string>
     <string name="reward_unavailable">Ahora mismo no hay vídeos disponibles. Conservas tu oportunidad.</string>
     <string name="reward_cancelled">Vídeo cerrado sin recompensa. Puedes volver a intentarlo.</string>
     <string name="reward_saving">Guardando tu recompensa…</string>

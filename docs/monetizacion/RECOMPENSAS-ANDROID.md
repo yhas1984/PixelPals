@@ -12,7 +12,7 @@ En release, las ofertas publicitarias requieren el identificador de app de AdMob
 
 | Variable de entorno | Tipo en AdMob | Cantidad | Límite |
 |---|---|---:|---|
-| `PIXELPALS_ADMOB_REWARD_COINS_ID` | `coins` | 6 | Una al día |
+| `PIXELPALS_ADMOB_REWARD_COINS_ID` | `coins` | 6 | Hasta 5 premios al día, 30 monedas en total |
 | `PIXELPALS_ADMOB_REWARD_LOOK_ID` | `look_minutes` | 30 | Una experiencia al día entre ambas opciones |
 | `PIXELPALS_ADMOB_REWARD_AURORA_ID` | `aurora_minutes` | 60 | Mismo cupo que el pase |
 
@@ -25,6 +25,10 @@ Para revisar también las compras en la misma ejecución, usar `./gradlew :app:c
 El selector de invitaciones funciona independientemente de los anuncios. Otorga 10 monedas una vez por instalación al seleccionar una aplicación de destino. La selección no acredita el envío. El acceso desde Inicio permite conservar la opción de compartir solo una postal.
 
 ## Persistencia y casos límite
+
+El límite de monedas es diario y se comparte en la instalación entre todas las mascotas, edades, looks y pantallas. El primer premio conserva la clave de las versiones anteriores. Si ya se había cobrado antes de actualizar, quedan cuatro. La reserva de cada premio consulta los cobros dentro de la misma transacción. Los intentos fallidos no gastan cupo y la pausa entre premios sigue vigente al cruzar la medianoche.
+
+Los accesos de Inicio y de la cabecera de la tienda abren Ganar. Solo el botón «Ver vídeo» del premio inicia la solicitud y la reproducción con un toque. Si falla la carga, pasan 20 segundos sin respuesta, se abandona la oferta o se pierde el permiso, el anuncio pendiente no se muestra más tarde. Una nueva visualización requiere otra pulsación. La recuperación de privacidad tampoco solicita un anuncio.
 
 Room 12 añade la tabla local `reward_record`. El intento reserva el día inicial. La confirmación del SDK o del selector deja la operación pendiente y una segunda transacción acredita el saldo o activa la experiencia. Los intentos publicitarios sin confirmar se descartan al arrancar. La app recupera los premios confirmados. Una caída antes de registrar la señal, borrar datos, reinstalar o adelantar el reloj son límites de la verificación local. Los pases no crean productos adquiridos. El anuncio de apertura y el banner se separan de las ofertas voluntarias.
 
@@ -60,4 +64,4 @@ adb shell am instrument -w -e watchSample true \
   com.pixelpals.app.debug.backupqarewards.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-La prueba comprueba la preparación bajo demanda, el inicio del anuncio, el abono de seis monedas y el retorno a Ganar con el cupo consumido. Para medir la primera pulsación disponible, ejecutarla sin capturas. Retirar al terminar ambos paquetes temporales.
+La prueba parte de un día sin premios de vídeo. Comprueba que abrir Ganar no inicia la carga, que un solo toque reproduce el anuncio de muestra y que se abonan seis monedas. Al regresar se ve el primer premio de cinco con la pausa activa. Las pruebas de `RewardLedgerTest` comprueban el límite completo con un reloj controlado, sin generar impresiones de pago. Retirar al terminar ambos paquetes temporales.

@@ -41,8 +41,8 @@
     <string name="extra_save">Buy and save</string>
     <string name="extra_keep">Save without equipping</string>
     <string name="extra_reduced">Reduced motion is on. The preview is brief and static.</string>
-    <string name="extra_gap_after">The daily reward adds %1$d coins. You’ll have %2$d left after buying.</string>
-    <string name="extra_gap_more">The daily reward adds %1$d coins. You’ll still need %2$d. Daily care also earns coins.</string>
+    <string name="extra_gap_after">This video adds %1$d coins. You’ll have %2$d left after buying.</string>
+    <string name="extra_gap_more">This video adds %1$d coins. You’ll still need %2$d. Daily care also earns coins.</string>
     <string name="extra_home_preview">Home</string>
     <string name="extra_desk_preview">Desktop</string>
     <string name="extra_wishes">Wish list</string>

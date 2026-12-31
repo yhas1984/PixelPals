@@ -47,6 +47,9 @@ interface RewardDao {
     @Query("SELECT EXISTS(SELECT 1 FROM reward_record WHERE slot=:slot AND state!='RESERVED')")
     suspend fun claimed(slot: String): Boolean
 
+    @Query("SELECT COUNT(*) FROM reward_record WHERE slot IN (:slots) AND state!='RESERVED'")
+    suspend fun claimedCount(slots: List<String>): Int
+
     @Query("SELECT EXISTS(SELECT 1 FROM reward_record WHERE kind!='INVITE' AND state!='PAID')")
     suspend fun busy(): Boolean
 
