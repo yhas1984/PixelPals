@@ -70,6 +70,8 @@ class CorgiBehavior(
 
     private var mode = Mode.WALK
     internal val isBowing: Boolean get() = mode == Mode.PLAY_BOW && bridge.state == PetState.IDLE
+    internal val awakeFirefighter: Boolean
+        get() = firefighterReverse != null && bridge.petStage == PetStage.ADULT && mode != Mode.REST
     private var modeTimer = 0f
     private val temperament: CorgiTemperament = CorgiTemperament(bridge.petStage, random)
     private val idle: CorgiIdle = CorgiIdle(bridge.petStage)

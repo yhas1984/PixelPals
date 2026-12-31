@@ -2,7 +2,7 @@
 
 [Abrir el comparador del OnePlus](index.html) · [Diseños y animaciones](../index.html) · [Informes por mascota](../README.md)
 
-[Cuatro vueltas completas en el OnePlus](fluidez/README.md) · [Panel de memoria y fluidez](fluidez/index.html) · [Intentos anteriores](prolongada/README.md). El 31 de diciembre de 2026 se completaron 384 visitas en un mismo proceso.
+[Últimas cuatro vueltas en el OnePlus](revalidacion/README.md) · [Comparar las 96 variantes](revalidacion/index.html) · [Referencia anterior](fluidez/README.md) · [Primeros ensayos](prolongada/README.md). El 31 de diciembre de 2026 se repitieron las 384 visitas tras el ajuste de Tela Relojera adulta.
 
 PixelPals 2.7.32-debug (67) incluye 24 conjuntos para 12 mascotas. Cada compra cubre las dos edades de una mascota. Se puede volver al original o elegir cualquiera de sus dos trajes comprados. El cambio no consume monedas.
 

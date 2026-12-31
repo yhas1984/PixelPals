@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.34] — 2026-12-31
+
+Ajustes de cadencia y alineación en looks adultos; revalidación de los 24 looks.
+
+### Fixed
+- **Corgi Bombero adulto:** cadencia de reposo a 66 ms mientras la animación sigue activa y margen de desplazamiento local compartido con Corgi Explorador bebé, con alineación ambiental al moverse.
+- **Tela Relojera y Tela Costurera adultas:** pausa animada de la telaraña a 66 ms solo despierta y fuera de reposo; alineación de ventana y cadencia en Inicio ampliadas a ambas variantes.
+- **Ángel Mensajero y Ginger Pintora adultas:** cadencia suave de 25 ms en tránsito tranquilo (tres pulsos a 120 Hz y dos a 60/90 Hz) con alineación al refresco de Android cuando corresponde.
+- **Instrumental y documentación:** nuevo perfil `adult-four` para medir los cuatro looks adultos, unificación de `corgiStrideLimit`, `FrameCadence.smoothTravel` y pruebas nuevas. Se actualizó la revalidación de los 24 looks en OnePlus (384 visitas, 64 min 54 s, 96 variantes comparadas).
+
+### Verificación
+- 851 tests JVM debug y 839 release, sin fallos; `lintDebug`, `lintRelease`, `assembleDebug` y `assembleDebugAndroidTest` correctos. Release 2.7.34/69 verificada.
+
 ## [2.7.33] — 2026-12-31
 
 Segunda colección de looks «Cuando crezca»: 24 conjuntos en total.

@@ -616,7 +616,7 @@ class PetView(
         invalidate()
         val moving = dx != 0 || dy != 0
         frameClock.schedule(nextFrameDelayMs(moving, quick),
-            alignAmbient = (moving && explorerPuppy) || equippedCosmetic?.pilot == true ||
+            alignAmbient = (moving && wideStride) || equippedCosmetic?.pilot == true ||
                 accents.motion.active(now / 1_000_000L))
     }
 
@@ -684,6 +684,7 @@ class PetView(
             ambient = !quick && bubbleTimer <= bubbleDurationMs - 350f &&
                 !fallbackCareActive && instinctExpression == null && lumiStar?.active != true,
             hasPauseGesture = pauseRoutine?.gesture != null,
+            animatedIdle = awakeFirefighter,
         )
     )
 
@@ -716,7 +717,10 @@ class PetView(
     private var localMoveX: Int = 0
     private var localMoveY: Int = 0
     private val hasLocalMove: Boolean get() = localMoveX != 0 || localMoveY != 0
-    private val explorerPuppy: Boolean get() = (behaviorLazy as? CorgiBehavior)?.explorerPuppy == true
+    private val awakeFirefighter: Boolean get() = (behaviorLazy as? CorgiBehavior)?.awakeFirefighter == true
+    private val wideStride: Boolean get() = (behaviorLazy as? CorgiBehavior)?.let {
+        it.explorerPuppy || it.awakeFirefighter
+    } == true
 
     private val pilotMotion: Boolean
         get() = equippedCosmetic?.pilot ?: (accents.motion.touch != null || accents.motion.trail != null)
@@ -781,8 +785,8 @@ class PetView(
         if (dx == 0 && dy == 0) return
         if (allowLocalMove && canMoveLocally(dy) &&
             (PetFramePacingPolicy.fitsLocalMove(dx, dy, inset, petSpriteSize) ||
-                dy == 0 && bubbleTimer <= 0f && !pilotMotion && explorerPuppy &&
-                abs(dx) <= PetFramePacingPolicy.puppyStrideLimit(inset, petSpriteSize))) {
+                dy == 0 && bubbleTimer <= 0f && !pilotMotion && wideStride &&
+                abs(dx) <= PetFramePacingPolicy.corgiStrideLimit(inset, petSpriteSize))) {
             localMoveX = dx
             localMoveY = dy
             return

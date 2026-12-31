@@ -45,7 +45,7 @@ internal class DesktopMotionProbe(private val view: PetView) {
         return local
     }
 
-    fun verify(puppyStride: Boolean = false): Unit {
+    fun verify(extendedStride: Boolean = false): Unit {
         check(limit > 0 && view.state == PetState.IDLE) { label }
         val real = view.layoutParams as WindowManager.LayoutParams
         val originX = real.x + inset
@@ -70,11 +70,11 @@ internal class DesktopMotionProbe(private val view: PetView) {
             place(dx, dy)
             verifyTranslation(center, pixels(), dx, dy)
         }
-        val stride = if (puppyStride) {
+        val stride = if (extendedStride) {
             view.hideBubble()
             place(0, 0)
             val plain = pixels()
-            val span = PetFramePacingPolicy.puppyStrideLimit(inset, view.petSpriteSize)
+            val span = PetFramePacingPolicy.corgiStrideLimit(inset, view.petSpriteSize)
             check(span > limit)
             for (dx in listOf(-span, span)) {
                 place(dx, 0)

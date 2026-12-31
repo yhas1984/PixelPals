@@ -1,6 +1,7 @@
 package com.pixelpals.app.feature.home
 
 import com.pixelpals.app.core.visuals.AtlasOutfit
+import com.pixelpals.app.core.visuals.PetLook
 
 import com.pixelpals.app.core.visuals.FirefighterLeap
 
@@ -582,7 +583,7 @@ class HomeSceneView(context: Context) : View(context) {
         if (onInvitation == null) return
         if (isPaused || isEditing || isTravelling || !showPet || restPreview || loadingPet || !isPetLoaded ||
             requestedToy != null ||
-            (isAttachedToWindow && (!hasWindowFocus() || !getLocalVisibleRect(visibleArea) || visibleArea.top > 0))) {
+            (isAttachedToWindow && (!hasWindowFocus() || !roomIsVisible() || visibleArea.top > 0))) {
             if (isAttachedToWindow && !hasWindowFocus() && !isEditing && !isTravelling) controller.handOff()
             clearInvitation()
             return
@@ -673,7 +674,7 @@ class HomeSceneView(context: Context) : View(context) {
         val actor: ContextReactions = reactions ?: return
         if (!canPlayInRoom() || motion.activity == CompanionActivity.REST || motion.activity == CompanionActivity.WAKE ||
             motion.activity == CompanionActivity.APPROACH_BED || requestedToy != null ||
-            (isAttachedToWindow && !getLocalVisibleRect(visibleArea))) {
+            (isAttachedToWindow && !roomIsVisible())) {
             actor.leave()
             return
         }
@@ -1035,7 +1036,26 @@ class HomeSceneView(context: Context) : View(context) {
     val isRestPreviewMode: Boolean get() = restPreview
     /** True once the rest preview has actually reached the official REST state. */
     val isRestingPreview: Boolean get() = restPreview && motion.activity == CompanionActivity.REST
-    private val isMotionReduced: Boolean get() = previewReducedMotion || preferences.reducedMotion || !ValueAnimator.areAnimatorsEnabled()
+    // A single traversal checks visibility for memory, invitations, reactions and routines.
+    // Outside that traversal (including touch events) always query the current hierarchy.
+    private var frameVisible: Boolean? = null
+    private var frameReduced: Boolean? = null
+    private fun roomIsVisible(): Boolean = frameVisible ?: getLocalVisibleRect(visibleArea).also {
+        if (frameReduced != null) frameVisible = it
+    }
+    private fun reducedMotion(): Boolean = previewReducedMotion || preferences.reducedMotion || !ValueAnimator.areAnimatorsEnabled()
+    private val isMotionReduced: Boolean get() = frameReduced ?: reducedMotion()
+
+    private inline fun withFrameInputs(block: () -> Unit) {
+        if (frameReduced != null) return block()
+        frameReduced = reducedMotion()
+        try {
+            block()
+        } finally {
+            frameReduced = null
+            frameVisible = null
+        }
+    }
     private var describedDream: Boolean? = null
     private var lastFrame: Long = 0L
     private var isPaused: Boolean = false
@@ -1095,7 +1115,7 @@ class HomeSceneView(context: Context) : View(context) {
     private val frameClock = DisplayFrameClock(::onDisplayFrame)
     internal val frameScheduled get() = frameClock.queued
 
-    private fun onDisplayFrame(frameNanos: Long) {
+    private fun onDisplayFrame(frameNanos: Long): Unit = withFrameInputs {
         if (isPaused || !isAttachedToWindow || windowVisibility != VISIBLE || !isShown) {
             lastFrame = 0
             return
@@ -1289,7 +1309,7 @@ class HomeSceneView(context: Context) : View(context) {
     internal fun advanceScene(delta: Long): Unit {
         val step: Long = if (restPreview) CompanionRestPreview.previewDeltaMs(delta) else delta
         val visibleRoom = !isPaused && !restPreview && isPetLoaded && !loadingPet && !isTravelling && showPet &&
-            (!isAttachedToWindow || isShown && hasWindowFocus() && getLocalVisibleRect(visibleArea) && visibleArea.top == 0)
+            (!isAttachedToWindow || isShown && hasWindowFocus() && roomIsVisible() && visibleArea.top == 0)
         if (memory?.pet == pet && visibleRoom) memory?.visit(step / 1000f)
         activeTime += step.coerceIn(0, 100)
         settlingToy?.let { play ->
@@ -1599,7 +1619,7 @@ class HomeSceneView(context: Context) : View(context) {
     private fun canStartInstinct(bedtime: Boolean): Boolean =
         !bedtime && !isDrawingPostcard && energy >= 45 && canPlayInRoom() && requestedToy == null &&
                 visibility == VISIBLE && (invitationStatus?.let { InstinctExpression.eligible(pet, it) } ?: true) &&
-                (!isAttachedToWindow || isShown && hasWindowFocus() && getLocalVisibleRect(visibleArea) &&
+                (!isAttachedToWindow || isShown && hasWindowFocus() && roomIsVisible() &&
                     visibleArea.top == 0 && visibleArea.bottom >= height * .9f)
 
     private fun canPointTo(item: HomeDecorationEntity): Boolean {
@@ -1671,7 +1691,7 @@ class HomeSceneView(context: Context) : View(context) {
         val allowed = status != null && initiative?.canInvite(status) == true && signals?.need(status) == null &&
             memory?.pet == pet && memory?.greetingDue == false && initiative?.presenting != true && reactions?.active == null &&
             requestedToy == null && !stroking && visibility == VISIBLE && canPlayInRoom() && (!isAttachedToWindow || hasWindowFocus() &&
-                getLocalVisibleRect(visibleArea) && visibleArea.top == 0)
+                roomIsVisible() && visibleArea.top == 0)
         if (pet == PetType.LUMI) daily.trackPosition(delta, (motion.x - 140f) / 720f,
             motion.activity == CompanionActivity.REST || motion.activity == CompanionActivity.WAKE ||
                 motion.activity == CompanionActivity.APPROACH_BED || energy < 50 || !canPlayInRoom())
@@ -1858,7 +1878,7 @@ class HomeSceneView(context: Context) : View(context) {
 
     private fun objectBounds(item: HomeDecorationEntity): RectF = gridBounds[(item.row * HomeGrid.COLUMNS + item.column).coerceIn(0, gridBounds.lastIndex)]
 
-    override fun onDraw(canvas: Canvas): Unit {
+    override fun onDraw(canvas: Canvas): Unit = withFrameInputs {
         super.onDraw(canvas)
         if (width == 0 || height == 0) return
         if (restPreview) {
@@ -2888,7 +2908,10 @@ class HomeSceneView(context: Context) : View(context) {
     }
     private fun schedule() {
         if (isPaused || !isAttachedToWindow || windowVisibility != VISIBLE || !isShown) return
-        val clockmaker = currentStage == PetStage.ADULT && locomotion?.atlasOutfit == AtlasOutfit.CLOCKMAKER
+        val adult = currentStage == PetStage.ADULT
+        val outfit = locomotion?.atlasOutfit
+        val dressedSpider = adult && (outfit == AtlasOutfit.CLOCKMAKER || outfit == AtlasOutfit.SEAMSTRESS)
+        val detailedTravel = adult && (outfit == AtlasOutfit.MESSENGER || locomotion?.coquette?.look == PetLook.PAINTER)
         val interval = when {
             !showPet -> 60_000L
             isMotionReduced || isTravelling || isEditing -> 1000L
@@ -2900,7 +2923,7 @@ class HomeSceneView(context: Context) : View(context) {
                     motion.activity == CompanionActivity.PLAY || motion.activity == CompanionActivity.WAKE ||
                     expressionClip != null || instinct?.active == true
                 // Keep the start of the greeting, turns and rapid movement at full cadence.
-                val calm = pet == PetType.TELA || (motion.speed <= 160f &&
+                val calm = pet == PetType.TELA || (motion.speed <= (if (detailedTravel) 60f else 160f) &&
                     (motion.activity != CompanionActivity.GREET || motion.elapsed >= .55f))
                 // Between edges only the wings and the idle pose change. Never slow a turn or a hunt.
                 val restingOnWeb = pet == PetType.TELA && web.atRestingNode && !restPreview &&
@@ -2908,10 +2931,10 @@ class HomeSceneView(context: Context) : View(context) {
                     signals?.action == null && memory?.active == null && returningPet == null
                 FrameCadence.homeInterval(quietFrameDelayMs(), interacting, calm,
                     restingOnWeb && !accents.motion.active(extraTime),
-                    animateWebPause = clockmaker && motion.activity != CompanionActivity.REST)
+                    animateWebPause = dressedSpider && motion.activity != CompanionActivity.REST)
             }
         }
-        frameClock.schedule(interval, alignAmbient = clockmaker || equipment.animated?.pilot == true ||
+        frameClock.schedule(interval, alignAmbient = dressedSpider || equipment.animated?.pilot == true ||
             accents.motion.active(extraTime))
     }
     override fun onAttachedToWindow(): Unit { super.onAttachedToWindow(); schedule() }

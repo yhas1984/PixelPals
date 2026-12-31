@@ -86,7 +86,9 @@ class LooksSoakTest {
     private val collection get() = context.packageName == "com.pixelpals.app.backupqacollection2" &&
         args.getString("disposablePackage") == context.packageName && com.pixelpals.app.BuildConfig.DEBUG
     private var metrics: LookWindowMetrics? = null
+    private val adultFour get() = collection && args.getString("focus") == "adult-four"
     private val profileHome: Boolean get() = collection && homeOnly && args.getString("focus") == "clockmaker"
+    private val recordWindowStages get() = profileHome || adultFour
     private val resumable = args.getString("pauseOnFocusLoss") == "yes"
     private val pauses by lazy { File(context.filesDir, "looks-pauses.csv") }
     private class LostFocus(message: String) : IllegalStateException(message)
@@ -128,9 +130,10 @@ class LooksSoakTest {
             metrics = LookWindowMetrics(context)
         }
         if (resumable) {
-            require(metrics != null && (args.getString("focus") == null || profileHome) && args.getString("capture") != "yes")
+            require(metrics != null && (args.getString("focus") == null || recordWindowStages))
+            require(args.getString("capture") != "yes" || (adultFour && rounds == 1))
             pauses.writeText("pid,round,look,stage,reason,discard_from_ms,interrupted_ms,resumed_ms\n")
-            if (profileHome) File(context.filesDir, "looks-render.csv").writeText("")
+            if (recordWindowStages) File(context.filesDir, "looks-render.csv").writeText("")
         }
         if (endurance != null) {
             require(products && !homeOnly && args.getString("effects") == "max" &&
@@ -176,6 +179,11 @@ class LooksSoakTest {
             fixedFrames.writeText("pid,round,look,stage,epoch,mode,ms,cpu_ms,draws,requested\n")
         }
         val looks = when (args.getString("focus")) {
+            "adult-four" -> {
+                require(adultFour && !homeOnly && metrics != null && resumable)
+                val targets = listOf(PetLook.SEAMSTRESS, PetLook.MESSENGER, PetLook.PAINTER, PetLook.FIREFIGHTER)
+                args.getString("product")?.let { id -> listOf(targets.single { it.product == id }) } ?: targets
+            }
             "clockmaker" -> {
                 require(profileHome && metrics != null && resumable)
                 listOf(PetLook.CLOCKMAKER)
@@ -190,7 +198,7 @@ class LooksSoakTest {
             null -> PetLook.entries
             else -> error("Unknown look sequence")
         }
-        val cases = if (profileHome) listOf(PetLook.CLOCKMAKER to PetStage.ADULT)
+        val cases = if (recordWindowStages) looks.map { it to PetStage.ADULT }
             else looks.flatMap { look -> PetStage.entries.map { look to it } }
         val ordered = if (args.getString("order") == "reverse") cases.asReversed() else cases
         for (round in 1..rounds) {
@@ -210,7 +218,7 @@ class LooksSoakTest {
     // Retry only a focus loss. Never mask a failed assertion, a timeout or a stopped service.
     private suspend fun visitWhenFree(round: Int, look: PetLook, stage: PetStage) {
         val files = listOf(report, timing, File(context.filesDir, "looks-power.csv"),
-            File(context.filesDir, "looks-display.csv")) + if (profileHome)
+            File(context.filesDir, "looks-display.csv")) + if (recordWindowStages)
                 listOf(File(context.filesDir, "looks-render.csv")) else emptyList()
         while (true) {
             val offsets = files.associateWith { it.length() }
@@ -279,7 +287,7 @@ class LooksSoakTest {
         check(look.equipped() && repo.isPetUnlocked(pet))
         try {
             val intent = MainActivity.createIntent(context, PixelPalsDestination.HOME)
-            if (profileHome) checkLauncher()
+            if (recordWindowStages) checkLauncher()
             ActivityScenario.launch<MainActivity>(intent).use { screen ->
                 lateinit var activity: MainActivity
                 screen.onActivity { activity = it; if (!homeOnly) PetService.requestPetChange(it, pet) }
@@ -318,7 +326,7 @@ class LooksSoakTest {
                         previousFrames.removeAll { it.get() == null || it.get() in homeImages }
                     }
                     if (transition) roomKiB = roomImages(room).sumOf { it.allocationByteCount.toLong() } / 1024
-                    if (profileHome) metrics?.listen(activity.window)
+                    if (recordWindowStages) metrics?.listen(activity.window)
                     if (!desktopReplay && !steady) observe(key, room, desktop) {
                         check(room.pet == pet && field(room, "currentStage") == stage && room.showPet && room.hasWindowFocus())
                         homeSize(room, look)
@@ -329,7 +337,8 @@ class LooksSoakTest {
                     }
                 }
             }
-            if (homeOnly) return
+            // Keep the real service hidden during Home. Only Corgi needs a timed launcher visit.
+            if (homeOnly || (adultFour && look != PetLook.FIREFIGHTER)) return
             withContext(Dispatchers.Main) {
                 await("$key desktop") {
                     !PetService.isOwnAppForeground && windows().singleOrNull()?.let { it.isShown && isAnimating(it) } == true
@@ -346,10 +355,16 @@ class LooksSoakTest {
                     desktopSize(actor, look, stage)
                 }
                 if (desktopReplay && args.getString("probe") == "yes") DesktopMotionProbe(desktop).verify()
+                if (adultFour && args.getString("probe") == "firefighter" && rounds == 1) {
+                    check(look == PetLook.FIREFIGHTER && stage == PetStage.ADULT && actor.firefighterReverse != null)
+                    File(context.filesDir, "looks-geometry.csv")
+                        .writeText("pet,stage,dx,dy,visible,changed,mean_channel_error,max_channel_error\n")
+                    DesktopMotionProbe(desktop).verify(extendedStride = true)
+                }
                 if (collection && args.getString("probe") == "puppy" && look == PetLook.EXPLORER &&
                     stage == PetStage.BABY && args.getString("focus") == "product") {
                     check(actor.explorerPuppy)
-                    DesktopMotionProbe(desktop).verify(puppyStride = true)
+                    DesktopMotionProbe(desktop).verify(extendedStride = true)
                 }
                 checkLauncher()
                 val cells = (field(actor, "lookCells", BaseBehavior::class.java) as? List<*>)?.filterIsInstance<Bitmap>()

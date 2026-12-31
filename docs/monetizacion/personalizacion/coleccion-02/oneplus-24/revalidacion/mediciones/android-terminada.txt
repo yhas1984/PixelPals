@@ -1,0 +1,8 @@
+Thu Dec 31 15:12:11 CET 2026
+  AC powered: false
+  USB powered: true
+  Wireless powered: false
+  status: 3
+  level: 81
+  voltage: 4098
+  temperature: 284

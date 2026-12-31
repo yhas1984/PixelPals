@@ -38,9 +38,12 @@ internal class LookWindowMetrics(private val context: Context) {
     private var window: Window? = null
     private val stages = ArrayList<FrameMetrics>()
     private var lost: Int = 0
-    private val listener = Window.OnFrameMetricsAvailableListener { _, data, dropped ->
-        lost += dropped
-        stages.add(FrameMetrics(data))
+    private var visit = 0L
+    private val listener = Window.OnFrameMetricsAvailableListener { source, data, dropped ->
+        if (source === window) {
+            lost += dropped
+            stages.add(FrameMetrics(data))
+        }
     }
 
     /** Only the targeted Home test records window stages alongside SurfaceControl. */
@@ -49,8 +52,6 @@ internal class LookWindowMetrics(private val context: Context) {
         if (!render.exists() || render.length() == 0L) {
             render.writeText("pid,round,look,stage,host,vsync,wait_ns,animation_ns,layout_ns,draw_ns,sync_ns,issue_ns,swap_ns,gpu_ns,total_ns,budget_ns,lost\n")
         }
-        stages.clear()
-        lost = 0
         window = target
     }
 
@@ -92,16 +93,21 @@ internal class LookWindowMetrics(private val context: Context) {
 
     suspend fun begin(host: View) {
         frameTimes.clear()
+        // Overlay visits have no Activity window. Never reuse the preceding Home timings.
+        stages.clear()
+        lost = 0
         initial = withContext(Dispatchers.IO) { snapshot() }
         startCpu = Process.getElapsedCpuTime()
         startMs = SystemClock.elapsedRealtime()
+        val current = ++visit
         registration = checkNotNull(host.rootSurfaceControl).registerOnJankDataListener(context.mainExecutor) {
-            frameTimes.addAll(it)
+            if (current == visit) frameTimes.addAll(it)
         }
         window?.addOnFrameMetricsAvailableListener(listener, Handler(Looper.getMainLooper()))
     }
 
     fun close() {
+        visit++
         window?.removeOnFrameMetricsAvailableListener(listener)
         window = null
         registration?.removeAfter(0L)
@@ -125,18 +131,21 @@ internal class LookWindowMetrics(private val context: Context) {
             battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE),
             battery.getLongProperty(BatteryManager.BATTERY_PROPERTY_ENERGY_COUNTER)).joinToString(",")
         val records = frameTimes.toList()
+        // A callback already queued at removal can still arrive while the IO worker writes.
+        val windowFrames = stages.toList()
+        val dropped = lost
         withContext(Dispatchers.IO) {
             val prefix = "${Process.myPid()},$key"
-            if (stages.isNotEmpty()) {
+            if (windowFrames.isNotEmpty()) {
                 val fields = intArrayOf(FrameMetrics.FRAME_TIMELINE_VSYNC_ID, FrameMetrics.UNKNOWN_DELAY_DURATION,
                     FrameMetrics.ANIMATION_DURATION, FrameMetrics.LAYOUT_MEASURE_DURATION, FrameMetrics.DRAW_DURATION,
                     FrameMetrics.SYNC_DURATION, FrameMetrics.COMMAND_ISSUE_DURATION, FrameMetrics.SWAP_BUFFERS_DURATION,
                     FrameMetrics.GPU_DURATION, FrameMetrics.TOTAL_DURATION, FrameMetrics.DEADLINE)
                 render.appendText(buildString {
-                    for (data in stages) {
+                    for (data in windowFrames) {
                         append(prefix)
                         for (id in fields) append(',').append(data.getMetric(id))
-                        append(',').append(lost).append('\n')
+                        append(',').append(dropped).append('\n')
                     }
                 })
             }
