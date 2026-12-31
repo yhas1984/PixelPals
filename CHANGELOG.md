@@ -2,6 +2,19 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.33] — 2026-12-31
+
+Segunda colección de looks «Cuando crezca»: 24 conjuntos en total.
+
+### Added
+- **Doce conjuntos nuevos, uno por mascota:** Corgi Bombero (250 monedas), Ginger Pintora (280), Lumi del Alba (320), Moki Guardabosques (300), Taro Cartógrafo (300), Patito de Lluvia (260), Bloop Heladero (270), Ángel Director de Orquesta (320), Diablillo Estrella de Rock (300), Yuki Guía de Montaña (300), Menta Bailarina de Seda (320) y Tela Relojera (330). Cada compra cubre bebé y adulto y convive con el conjunto anterior de la misma mascota, que conserva su precio y su compra independiente.
+- **Armario multiprenda:** cada producto tiene su propio atlas, retrato y caché; se puede elegir entre los 24 conjuntos (12 anteriores + 12 nuevos) en Tienda → Extras, el probador, Inicio, escritorio, cuidados, evolución y retratos de valoración. El probador permite probar cada conjunto en ambas edades y en Inicio/escritorio, con gestos y poses propias.
+- **Integración artística:** arte por pose y etapa para los 12 nuevos looks, gestos específicos (por ejemplo, dirigir con el arpa o abrir la caja), con sus documentos de arte, pruebas y validación en OnePlus por mascota.
+- **Piloto en debug (no a la venta en release):** seis productos nuevos (Pétalos al roce, Aro de lluvia, Pasos de miel, Cola de cometa, Farolitos de papel y Prisma de luz), ambientes H01 y juguetes de estudio quedan disponibles solo en debug/pruebas; `ExtraSales` los oculta y bloquea su venta en distribución.
+
+### Verificación
+- 849 tests JVM debug y 838 release, sin fallos; `lintDebug`, `lintRelease`, `assembleDebug` y `assembleDebugAndroidTest` correctos. La documentación de la colección recoge 208 pruebas JVM seleccionadas en 39 clases en el OnePlus, compras simultáneas, evolución, reinicio, memoria y estabilidad con los 24 looks; el piloto de debug documenta sus propias matrices y pruebas. Release 2.7.33/68 verificada. La validación de descarga artística del piloto de distribución sigue pendiente.
+
 ## [2.7.32] — 2026-12-29
 
 Personalización independiente, objetos de escritorio y vídeo de monedas.
