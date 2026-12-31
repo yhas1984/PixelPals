@@ -21,6 +21,7 @@ import com.google.android.material.button.MaterialButton
 import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.MainActivity
 import com.pixelpals.app.R
+import com.pixelpals.app.core.ads.ConsentAccess
 import com.pixelpals.app.core.ads.GoogleMobileAdsConsentManager
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
@@ -362,6 +363,45 @@ class CoinSectionsTest {
         await("prices restored") {
             val list = it.findViewById<RecyclerView>(R.id.coinList)
             (list.adapter as CoinPackAdapter).currentList.count { row -> row.isEnabled } == 4
+        }
+    }
+
+    @Test fun privacyRetryIsSeparateFromVideoAndNeverOverridesTheDailyLimit() = visit {
+        onView(withId(R.id.storeWalletCard)).perform(click())
+        awaitEarning()
+        screen.onActivity { activity ->
+            val store: StoreFragment = activity.store()
+            val panel: RewardPanel = activity.panel()
+            val state: StoreUiState = store.getStoreViewModel().uiState.value
+            val privacy: Button = panel.findViewById(R.id.coinPrivacyAction)
+            val video: Button = panel.findViewById(R.id.coinRewardAction)
+            val status = RewardStatus(false, false, false, 0, 0, 0, null, false, true)
+            val retry = OfferState(status, access = ConsentAccess.RETRY)
+            panel.render(state, retry)
+            assertTrue(privacy.isShown && privacy.isEnabled)
+            assertEquals(activity.getString(R.string.store_retry), privacy.text.toString())
+            assertFalse(video.isShown)
+            panel.render(state, retry.copy(access = ConsentAccess.OPTIONS))
+            assertEquals(activity.getString(R.string.store_privacy_options), privacy.text.toString())
+            for (blocked in listOf(
+                retry.copy(offline = true), retry.copy(otherFlow = true),
+                retry.copy(status = status.copy(coinsTaken = true)),
+                retry.copy(status = status.copy(pause = MINUTE)),
+                retry.copy(access = ConsentAccess.CHECKING), retry.copy(access = ConsentAccess.RESTRICTED)
+            )) {
+                panel.render(state, blocked)
+                assertFalse(privacy.isShown || video.isShown)
+            }
+            val available = OfferState(status, setOf(RewardKind.COINS), access = ConsentAccess.READY)
+            panel.render(state, available)
+            assertTrue(video.isShown && video.isEnabled)
+            assertFalse(privacy.isShown)
+            for (reason in VideoFailure.entries) {
+                panel.render(state, available.copy(failed = RewardKind.COINS, coinFailure = reason))
+                assertFalse(privacy.isShown || video.isShown)
+            }
+            assertNull(store.rewardAds.offers.value.loading)
+            assertFalse(store.rewardAds.offers.value.presenting)
         }
     }
 

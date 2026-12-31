@@ -2,6 +2,15 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.36] — 2026-12-31
+
+### Fixed
+- Al entrar en Tienda → Monedas → Ganar, un fallo temporal al consultar la privacidad podía dejar bloqueada la recompensa diaria. Ahora se conserva la decisión anterior solo si Google sigue autorizando las solicitudes. Si la consulta falla sin una decisión válida, la tienda permite reintentarla y puede repetirla automáticamente una vez.
+- La tienda distingue los problemas de conexión, la falta de vídeos y los errores de verificación del premio. Una consulta fallida no consume el intento diario. El vídeo sigue siendo opcional.
+
+### Verificación
+- Añadimos pruebas de los estados de privacidad, los reintentos y el límite diario. En una copia aislada en el OnePlus reprodujimos el bloqueo, verificamos la recuperación y comprobamos que un vídeo de prueba de Google entregaba las seis monedas una sola vez. Las pruebas del dispositivo se hicieron antes de subir el número de versión.
+
 ## [2.7.35] — 2026-12-31
 
 ### Fixed

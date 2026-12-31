@@ -2,6 +2,7 @@ package com.pixelpals.app.core.ads
 
 import android.app.Activity
 import android.content.Context
+import android.os.SystemClock
 import androidx.annotation.MainThread
 import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.ConsentInformation
@@ -16,9 +17,8 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
     private val listeners: ConsentStateListeners = ConsentStateListeners()
     internal var isShowingPrivacyOptions: Boolean = false
         private set
-    internal var isGatheringConsent: Boolean = false
-        private set
-    private var hasCompletedConsentUpdate: Boolean = false
+    private val update: ConsentUpdate = ConsentUpdate()
+    internal val isGatheringConsent: Boolean get() = update.gathering
     private val pendingConsentCallbacks: MutableList<(FormError?) -> Unit> = mutableListOf()
 
     val canRequestAds: Boolean
@@ -42,7 +42,18 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
      * happens, even when a previous session left [canLoadAds] true.
      */
     val isConsentUpdateStarted: Boolean
-        get() = isGatheringConsent || hasCompletedConsentUpdate
+        get() = update.started
+
+    internal val rewardAccess: ConsentAccess
+        get() = if (!BuildConfig.UMP_FLOW_ENABLED) ConsentAccess.RESTRICTED
+            else update.access(canLoadAds, isShowingPrivacyOptions, isPrivacyOptionsRequired)
+
+    @MainThread
+    internal fun retryIfNeeded(activity: Activity, reconnected: Boolean): Unit {
+        if (update.claimRetry(rewardAccess, SystemClock.elapsedRealtime(), reconnected)) {
+            gatherConsent(activity) {}
+        }
+    }
 
     val isPrivacyOptionsRequired: Boolean
         get() = consentInformation.privacyOptionsRequirementStatus ==
@@ -75,13 +86,13 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
         // UMP guidance requires requesting an update on every app launch
         // (consent may have expired or the privacy form may be needed again).
         // A cached "canRequestAds" must not short-circuit that refresh.
-        if (hasCompletedConsentUpdate) {
+        if (update.completed) {
             onComplete(null)
             return
         }
         pendingConsentCallbacks += onComplete
         if (isGatheringConsent) return
-        isGatheringConsent = true
+        update.begin()
         val parametersBuilder = ConsentRequestParameters.Builder()
         if (BuildConfig.DEBUG) {
             val debugSettingsBuilder = ConsentDebugSettings.Builder(activity)
@@ -108,8 +119,7 @@ class GoogleMobileAdsConsentManager private constructor(context: Context) {
 
     @MainThread
     private fun completeConsent(error: FormError?) {
-        isGatheringConsent = false
-        if (error == null) hasCompletedConsentUpdate = true
+        update.finish(error == null, SystemClock.elapsedRealtime())
         // Avisar primero a los consumidores (banner/App Open) para que retiren
         // o ajusten anuncios antes de que los callbacks de gatherConsent carguen.
         notifyConsentListeners()

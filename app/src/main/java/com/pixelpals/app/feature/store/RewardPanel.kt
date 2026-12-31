@@ -7,6 +7,7 @@ import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.pixelpals.app.R
+import com.pixelpals.app.core.ads.ConsentAccess
 import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.feature.rewards.*
 
@@ -55,6 +56,17 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
     private val benefit = videoCopy.label(bold = true, size = 20).apply { text = coinReward }
     private val videoCaption = videoCopy.label(R.string.coin_video_label)
     private val coin = video.action(RewardKind.COINS, R.id.coinRewardAction)
+    private val privacy = MaterialButton(context).apply {
+        id = R.id.coinPrivacyAction
+        isAllCaps = false
+        isVisible = false
+        cornerRadius = coinDp(18)
+        minHeight = coinDp(50)
+        backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.brand_primary))
+        setTextColor(context.getColor(R.color.on_brand))
+        setOnClickListener { store.rewardAds.recoverPrivacy() }
+        video.addView(this, LayoutParams(-1, -2).apply { topMargin = coinDp(8) })
+    }
     private val videoHint = video.label(R.string.coin_video_hint, size = 13).apply {
         setPadding(0, coinDp(8), 0, 0)
     }
@@ -148,6 +160,11 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
         video.isVisible = if (compact) showAd else configured || status.coinsTaken || showAd
         val failed = offers.failed == RewardKind.COINS
         coin.isVisible = showAd && !failed
+        val options: Boolean = offers.access == ConsentAccess.OPTIONS
+        privacy.isVisible = !compact && configured && !showAd && !offers.offline && !offers.otherFlow &&
+            !failed && status.allows(RewardKind.COINS) && (options || offers.access == ConsentAccess.RETRY)
+        privacy.isEnabled = interactive
+        privacy.setText(if (options) R.string.store_privacy_options else R.string.store_retry)
         // Keep the opt-in condition visible even when the fitting room hides the header.
         videoHint.isVisible = coin.isVisible
         benefit.setTextColor(context.getColor(if (status.coinsTaken) R.color.brand_primary else R.color.price_text))
@@ -156,8 +173,20 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
             status.busy -> context.getString(R.string.reward_saving)
             status.pause > 0 -> context.getString(R.string.reward_pause, minutes(status.pause))
             offers.offline -> context.getString(R.string.coin_video_offline)
-            failed -> context.getString(R.string.coin_video_retry)
-            !showAd -> context.getString(R.string.coin_video_unavailable)
+            failed -> context.getString(when (offers.coinFailure) {
+                VideoFailure.NO_FILL -> R.string.coin_video_empty
+                VideoFailure.NETWORK -> R.string.coin_video_network
+                VideoFailure.UNEXPECTED_REWARD -> R.string.coin_video_mismatch
+                else -> R.string.coin_video_retry
+            })
+            !showAd && offers.otherFlow -> context.getString(R.string.coin_video_busy)
+            !showAd -> context.getString(when (offers.access) {
+                ConsentAccess.CHECKING -> R.string.coin_video_checking
+                ConsentAccess.RETRY -> R.string.coin_video_consent_retry
+                ConsentAccess.OPTIONS -> R.string.coin_video_options
+                ConsentAccess.RESTRICTED -> R.string.coin_video_restricted
+                ConsentAccess.READY -> R.string.coin_video_mismatch
+            })
             else -> context.getString(R.string.coin_video_label)
         }
         bind(coin, offers, RewardKind.COINS, coinReward, interactive)
