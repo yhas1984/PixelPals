@@ -1,0 +1,22 @@
+Thu Dec 31 15:11:44 CET 2026
+7779
+Stats since: 1787707942099342ns
+Total frames rendered: 232685
+Janky frames: 31003 (13.32%)
+50th percentile: 12ms
+90th percentile: 16ms
+95th percentile: 18ms
+99th percentile: 24ms
+Number Missed Vsync: 404
+Number Slow UI thread: 30876
+Number Slow bitmap uploads: 178
+Number Slow issue draw commands: 14429
+Number Frame deadline missed: 31003
+Number Frame deadline missed (legacy): 79605
+  AC powered: false
+  USB powered: true
+  Wireless powered: false
+  status: 3
+  level: 81
+  voltage: 4098
+  temperature: 284

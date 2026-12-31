@@ -1,0 +1,3 @@
+com.pixelpals.app.debug 2.7.32-debug (67)
+SHA-256 antes   086ff970d935cb6d6e7be43aa7f1d457785e3ee069728f9c44c9c17f0384ef06
+SHA-256 después 086ff970d935cb6d6e7be43aa7f1d457785e3ee069728f9c44c9c17f0384ef06
