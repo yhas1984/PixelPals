@@ -9,12 +9,25 @@ import org.junit.Test
  * reacción a tesoro pendientes.
  */
 class PetFramePacingPolicyTest {
+    @Test fun awakeIdleAnimationYieldsToRestInputAndMovement() {
+        val idle = input().copy(animatedIdle = true)
+        fun delay(value: PetFramePacingPolicy.Input) = PetFramePacingPolicy.nextFrameDelayMs(value)
+        assertEquals(66L, delay(idle))
+        assertEquals(83L, delay(idle.copy(animatedIdle = false)))
+        assertEquals(100L, delay(idle.copy(isReducedMotion = true)))
+        assertEquals(100L, delay(idle.copy(isScheduledSleeping = true)))
+        assertEquals(16L, delay(idle.copy(hasUserTouch = true)))
+        assertEquals(16L, delay(idle.copy(isDesktopCareActive = true)))
+        assertEquals(16L, delay(idle.copy(hasBubble = true)))
+        assertEquals(16L, delay(idle.copy(isIdle = false)))
+        assertEquals(33L, delay(idle.copy(ambient = true, hasWindowMoved = true)))
+    }
 
-    @Test fun explorerPuppyKeepsHalfTheHorizontalMarginAndCapsAtFivePercent() {
-        assertEquals(0, PetFramePacingPolicy.puppyStrideLimit(0, 240))
-        assertEquals(7, PetFramePacingPolicy.puppyStrideLimit(15, 240))
-        assertEquals(12, PetFramePacingPolicy.puppyStrideLimit(30, 240))
-        assertEquals(12, PetFramePacingPolicy.puppyStrideLimit(100, 240))
+    @Test fun corgiStrideKeepsHalfTheHorizontalMarginAndCapsAtFivePercent() {
+        assertEquals(0, PetFramePacingPolicy.corgiStrideLimit(0, 240))
+        assertEquals(7, PetFramePacingPolicy.corgiStrideLimit(15, 240))
+        assertEquals(12, PetFramePacingPolicy.corgiStrideLimit(30, 240))
+        assertEquals(12, PetFramePacingPolicy.corgiStrideLimit(100, 240))
     }
 
     @Test fun smallTranslationsStayInsideTheExistingMarginOnBothAxes() {

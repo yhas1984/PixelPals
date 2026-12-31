@@ -28,6 +28,11 @@ def summarize(path):
     datasets = {
         t: read(path, t) for t in ["power", "soak", "display", "render", "timing"]
     }
+    yield from summarize_case(path, datasets, "CLOCKMAKER", "home")
+
+
+def summarize_case(path, datasets, look, host):
+    """One adult look and host. Only Activity windows expose FrameMetrics."""
     timings = datasets["timing"]
     if len(timings) < 3 or [int(row["round"]) for row in timings] != list(
         range(1, len(timings) + 1)
@@ -43,11 +48,7 @@ def summarize(path):
                 raise ValueError("Process change")
             if tag == "soak" and row["look"] == "ALL":
                 continue
-            if (row["look"], row["stage"], row["host"]) != (
-                "CLOCKMAKER",
-                "ADULT",
-                "home",
-            ):
+            if (row["look"], row["stage"], row["host"]) != (look, "ADULT", host):
                 raise ValueError("Wrong scene")
     for visit in rounds + ["all"]:
 
@@ -55,7 +56,7 @@ def summarize(path):
             return [
                 r
                 for r in datasets[tag]
-                if r["host"] == "home" and (visit == "all" or r["round"] == visit)
+                if r["host"] == host and (visit == "all" or r["round"] == visit)
             ]
 
         package, window, draws, memory, power = map(
@@ -64,7 +65,7 @@ def summarize(path):
         if not (
             len(memory) == 4 * len(draws)
             and len(draws) == len(power)
-            and len(window) > 80
+            and (len(window) > 80 if host == "home" else not window)
             and len(package) > 80
         ):
             raise ValueError("Incomplete samples")
@@ -91,14 +92,14 @@ def summarize(path):
             if any(row[k] != old[k] for k in row if k not in ("budget_ns", "lost")):
                 raise ValueError(f"Inconsistent phase durations for {key}")
         window = list(matched.values())
-        if len(window) < len(frames) * 0.95:
+        if host == "home" and len(window) < len(frames) * 0.95:
             raise ValueError("Insufficient window coverage")
         stats = dict(
             version=path.name,
             visit=visit,
             frames=len(frames),
             render=len(window),
-            lost=max(int(r["lost"]) for r in window),
+            lost=max((int(r["lost"]) for r in window), default=None),
         )
         stats["app_pct"] = round(
             sum(bool(int(r["mask"]) & 2) for r in frames) * 100 / len(frames), 2

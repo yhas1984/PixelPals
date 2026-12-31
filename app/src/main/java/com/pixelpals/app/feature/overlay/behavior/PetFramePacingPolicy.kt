@@ -28,8 +28,8 @@ object PetFramePacingPolicy {
         return limit > 0 && dx in -limit..limit && dy in -limit..limit
     }
 
-    // Keep at least half the horizontal margin on the smaller Explorer puppy.
-    internal fun puppyStrideLimit(inset: Int, spriteSize: Int): Int =
+    // Keep at least half the horizontal margin on the tested Corgi outfits.
+    internal fun corgiStrideLimit(inset: Int, spriteSize: Int): Int =
         minOf(inset / 2, spriteSize / 20)
 
     data class Input(
@@ -47,6 +47,7 @@ object PetFramePacingPolicy {
         val ambient: Boolean = false,
         val gentlyHanging: Boolean = false,
         val stationaryFade: Boolean = false,
+        val animatedIdle: Boolean = false,
     )
 
     fun nextFrameDelayMs(input: Input): Long {
@@ -83,6 +84,7 @@ object PetFramePacingPolicy {
             return ACTIVE_INTERVAL_MS
         }
         if (input.hasAnimatedCosmetic || input.hasPauseGesture) return COSMETIC_INTERVAL_MS
+        if (input.animatedIdle) return 66L
         return IDLE_INTERVAL_MS
     }
 }
