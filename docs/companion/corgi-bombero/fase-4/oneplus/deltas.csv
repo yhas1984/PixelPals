@@ -1,0 +1,13 @@
+stage,pack,metric,minKiB,medianKiB,maxKiB
+BABY,png,pss,31576,32661,32696
+BABY,png,graphics,14608,14636,14724
+BABY,png,native,19676,20809,20941
+BABY,webp,pss,12552,12620,12636
+BABY,webp,graphics,1640,1688,1700
+BABY,webp,native,4846,4872,4933
+ADULT,png,pss,31388,32312,32340
+ADULT,png,graphics,14604,14632,14652
+ADULT,png,native,20817,20839,21005
+ADULT,webp,pss,16132,16156,16160
+ADULT,webp,graphics,2200,2220,2252
+ADULT,webp,native,6475,6495,6497

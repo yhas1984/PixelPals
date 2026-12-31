@@ -61,6 +61,41 @@
             android:backgroundTint="@color/surface_warm" />
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/equippedMotion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/equippedTouch"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:minHeight="54dp"
+            android:paddingHorizontal="6dp"
+            android:textSize="13sp"
+            android:textColor="@color/text_primary"
+            android:backgroundTint="@color/surface_tinted" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/equippedTrail"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:minHeight="54dp"
+            android:paddingHorizontal="6dp"
+            android:textSize="13sp"
+            android:textColor="@color/text_primary"
+            android:backgroundTint="@color/surface_warm" />
+    </LinearLayout>
+
     <Button
         android:id="@+id/activeCategory"
         style="@style/Widget.Material3.Button.TextButton"

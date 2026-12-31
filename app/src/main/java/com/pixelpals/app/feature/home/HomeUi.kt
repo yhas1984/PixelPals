@@ -62,11 +62,16 @@ object HomeUi {
         }
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 12) }
     }
-    fun row(context: Context, vararg views: View): LinearLayout = object : LinearLayout(context) {
+    fun row(context: Context, vararg views: View, fitLabels: Boolean = false): LinearLayout = object : LinearLayout(context) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val visibleCount: Int = (0 until childCount).count { getChildAt(it).visibility != View.GONE }
             val available: Int = View.MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
-            val minimumCell: Float = dp(context, 144) * resources.configuration.fontScale.coerceAtLeast(1f)
+            val minimumCell = if (fitLabels) {
+                views.filterIsInstance<TextView>().maxOfOrNull {
+                    android.text.Layout.getDesiredWidth(it.text, it.paint) +
+                        it.compoundPaddingLeft + it.compoundPaddingRight + dp(context, 2)
+                } ?: 0f
+            } else dp(context, 144) * resources.configuration.fontScale.coerceAtLeast(1f)
             val visibleMargins: Int = (0 until childCount).sumOf { index: Int ->
                 val child: View = getChildAt(index)
                 if (child.visibility == View.GONE) 0

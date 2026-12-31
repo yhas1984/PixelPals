@@ -16,7 +16,10 @@ import org.junit.Test
 
 class TelaLoomRenderingTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val record = context.packageName == "com.pixelpals.app.backupqatelaloom"
+    private val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+    private val outfit = if (collection) AtlasOutfit.CLOCKMAKER else AtlasOutfit.SEAMSTRESS
+    private val record = collection || context.packageName == "com.pixelpals.app.backupqatelaloom"
     private val movie = record && InstrumentationRegistry.getArguments().getString("renderLoom") == "true"
     private val edges = listOf("oak_shelf", "fern", "linen_bed", "ball", "ceramic_bowl", "mushrooms")
         .mapIndexed { i, id -> HomeDecorationEntity("tela", id, i % 2 * 4, i / 2) }
@@ -35,8 +38,9 @@ class TelaLoomRenderingTest {
                 AtlasOutfit.restore(isolated)
                 try {
                     for (look in listOf(false, true)) {
-                        AtlasOutfit.SEAMSTRESS.saveSelection(look)
+                        outfit.saveSelection(look)
                         scene.loadPet(PetType.TELA, stage)
+                        check(scene.atlasOutfit == if (look) outfit else null)
                         val key = "$stage-" + if (look) "LOOK" else "BASE"
                         exercise(scene, image, key, count, look)
                     }
@@ -70,8 +74,11 @@ class TelaLoomRenderingTest {
                     reviewSeed = 376
                     reviewHour = 14
                 }
+                AtlasOutfit.restore(isolated)
                 try {
+                    outfit.saveSelection(collection)
                     scene.loadPet(PetType.TELA, stage)
+                    check(scene.atlasOutfit == if (collection) outfit else null)
                     check(scene.useSignature())
                     val play: TelaLoomPlay = checkNotNull(scene.signatureVisit?.loom)
                     var ticks: Int = 0
@@ -88,6 +95,7 @@ class TelaLoomRenderingTest {
                     check(requested == 2)
                     check(!scene.performAccessibilityAction(com.pixelpals.app.R.id.companionRoomPlay, null))
                 } finally {
+                    AtlasOutfit.restore(context)
                     scene.releasePet()
                     isolated.clearPreferences()
                 }
@@ -109,7 +117,7 @@ class TelaLoomRenderingTest {
         tap(scene, spot.x, spot.floor - .40f * spot.width, 0L)
         val visit = checkNotNull(scene.signatureVisit) { "$key $count loom tap" }
         val play = checkNotNull(visit.loom)
-        check(play.seamstress == look) { "$key wardrobe" }
+        check(play.seamstress == (look && !collection) && play.clockmaker == (look && collection)) { "$key wardrobe" }
         val folder = if (movie) File(context.filesDir, "loom/$key").apply { mkdirs() } else null
         val rows = StringBuilder("n,ms,phase,pose,time,x,y,stitch,sag,lift,roll,offering,answered,reply\n")
         val times: FloatArray = floatArrayOf(.41f, 1.80f, 3.42f, 5.55f, 6.61f, 6.97f)
@@ -143,7 +151,7 @@ class TelaLoomRenderingTest {
                 n++
             }
             if (checkpoint) {
-                if (record && !movie) save(image, File(context.cacheDir, "tela-$key-$count-$sample.jpg"))
+                if (record && !movie && (!collection || look)) save(image, File(context.cacheDir, "tela-$key-$count-$sample.jpg"))
                 if (sample == 5) {
                     tap(scene, 500f, play.jewelY, ms)
                     check(!play.answered && opened == 0 && scene.signatureVisit === visit)

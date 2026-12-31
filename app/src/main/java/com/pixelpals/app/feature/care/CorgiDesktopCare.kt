@@ -70,7 +70,9 @@ class CorgiDesktopCare(
                     finish(initial.result)
                     return@launch
                 }
-                val loaded: CarePosePack = CarePoseLoader.load(context.assets, PetType.CORGI, stage)
+                val loaded: CarePosePack = CarePoseLoader.load(context.assets, PetType.CORGI, stage,
+                    // The launcher uses the first row for the running catch.
+                    if (action == CareSceneAction.PLAY) CareSceneAction.FEED else action)
                 if (PetCare3dPreview.enabled(PetType.CORGI)) {
                     renderer.preview3d = PetCare3dPreview.load(context, PetType.CORGI)
                 }

@@ -1,0 +1,9 @@
+
+com.pixelpals.app.feature.home.GingerClimbReviewTest:.
+com.pixelpals.app.feature.home.GingerYarnPlayRenderingTest:.
+
+Time: 10,465
+
+OK (2 tests)
+
+

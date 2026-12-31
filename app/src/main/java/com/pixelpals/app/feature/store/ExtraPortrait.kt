@@ -24,14 +24,20 @@ import com.pixelpals.app.feature.home.SceneCosmeticPainter
 class ExtraPortrait(context: Context, attrs: AttributeSet?) : AppCompatImageView(context, attrs) {
     private val painter = SceneCosmeticPainter(context)
     private var effect: CosmeticEffect? = null
+    private val sample = com.pixelpals.app.feature.home.ExtraMotionPainter()
+    private var pet = PetType.CORGI
 
     internal fun bind(row: CosmeticCatalogRow.Item): Unit {
         val next = row.preview.animated?.effect ?: row.cosmetic.effect
         effect = row.preview.animated?.effect
+        pet = row.pet
+        sample.configure(com.pixelpals.app.data.catalog.CosmeticEquipment().equip(row.cosmetic))
+        sample.motion.touch?.let { sample.motion.trigger(it.trigger, false, 0) }
         CompanionStyle(context, row.pet, row.stage).bindPortrait(this, row.portrait)
         colorFilter = (row.preview.tint?.effect as? CosmeticEffect.TintEffect)?.let { ColorMatrixColorFilter(it.toColorMatrix(row.pet)) }
         val inset = (resources.displayMetrics.density * when (next) {
             is CosmeticEffect.TintEffect -> 6f
+            is CosmeticEffect.TouchEffect, is CosmeticEffect.TrailEffect -> 13f
             is CosmeticEffect.AuraEffect -> 15f
             is CosmeticEffect.FloatEffect -> 13f
         }).toInt()
@@ -40,10 +46,21 @@ class ExtraPortrait(context: Context, attrs: AttributeSet?) : AppCompatImageView
     }
 
     override fun onDraw(canvas: Canvas): Unit {
-        super.onDraw(canvas)
         val size = (width - paddingLeft - paddingRight).toFloat()
-        painter.drawAt(canvas, effect, width * .5f, height * .5f, size, size,
-            width.toFloat(), height.toFloat(), 0f, 1f)
+        val cx = width * .5f
+        val cy = height * .5f
+        if (effect is CosmeticEffect.AuraEffect)
+            painter.drawAt(canvas, effect, cx, cy, size, size, width.toFloat(), height.toFloat(), 0f, 1f)
+        if (sample.motion.trail != null && size > 0) {
+            sample.motion.clearTrail()
+            val base = cy + size * .42f
+            for (i in 3 downTo 1) sample.motion.sample(cx - size * .105f * i, base, size, 100L - i * 30L)
+            sample.behind(canvas, pet, cx, base, size, 100, false)
+        }
+        super.onDraw(canvas)
+        if (effect is CosmeticEffect.FloatEffect)
+            painter.drawAt(canvas, effect, cx, cy, size, size, width.toFloat(), height.toFloat(), 0f, 1f)
+        sample.front(canvas, cx + size * .21f, cy + size * .10f, size, 260L, false)
     }
 }
 

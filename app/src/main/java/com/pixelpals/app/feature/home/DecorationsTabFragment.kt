@@ -36,9 +36,13 @@ class DecorationsTabFragment : Fragment() {
     private var openItem: String? = null
     private var purchaseStatus: TextView? = null
     private var filter: DecorationKind? = null
+    private var selectedTheme: RoomTheme? = null
+    private var filters: StoreFilters? = null
+    private var themeShelf: RoomThemeShelf? = null
+    private var sprites: DecorationSprites? = null
     private var list: RecyclerView? = null
     private val room = MutableStateFlow<StoreRoomArt?>(null)
-    private var roomKey: Triple<PetType, PetStage, Boolean>? = null
+    private var roomKey: Triple<PetType, PetStage, PetLook?>? = null
     private var roomJob: Job? = null
     private var resetScroll = false
     private val store: StoreFragment? get() = parentFragment as? StoreFragment
@@ -47,10 +51,13 @@ class DecorationsTabFragment : Fragment() {
         super.onCreate(savedInstanceState)
         filter = DecorationKind.entries.find { it.name == savedInstanceState?.getString("roomFilter") }
         returnItem = savedInstanceState?.getString("reviewDecor")
+        selectedTheme = savedInstanceState?.getString("reviewTheme")?.let(RoomThemes::find)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        themeShelf?.rememberOffset()
+        outState.putString("reviewTheme", selectedTheme?.product)
         outState.putString("roomFilter", filter?.name)
         outState.putString("reviewDecor", openItem ?: returnItem)
     }
@@ -71,9 +78,16 @@ class DecorationsTabFragment : Fragment() {
             column.addView(StoreFilters(context).apply {
                 setPadding(0, HomeUi.dp(context, 5), 0, HomeUi.dp(context, 5))
                 insetChoices(margin)
-                val labels = listOf(R.string.extra_all) + DecorationKind.entries.map { it.storeLabel }
-                setChoices(labels, filter?.ordinal?.plus(1) ?: 0) { index ->
-                    filter = DecorationKind.entries.getOrNull(index - 1)
+                filters = this
+                val themes = RoomThemes.catalogue
+                val offset = if (themes.isEmpty()) 1 else 2
+                val lead = if (themes.isEmpty()) listOf(R.string.extra_all)
+                    else listOf(R.string.room_theme_objects, R.string.room_theme_themes)
+                val labels = lead + DecorationKind.entries.map { it.storeLabel }
+                val current = if (selectedTheme != null) 1 else filter?.ordinal?.plus(offset) ?: 0
+                setChoices(labels, current) { index ->
+                    selectedTheme = if (index == 1) themes.firstOrNull() else null
+                    filter = DecorationKind.entries.getOrNull(index - offset)
                     resetScroll = true
                     render(model.world.value)
                 }
@@ -111,6 +125,7 @@ class DecorationsTabFragment : Fragment() {
             returnItem = result.getString("item")
         }
         val resources = store?.roomResources ?: StoreRoomResources(requireContext(), viewLifecycleOwner.lifecycleScope)
+        sprites = resources
         list?.setRecycledViewPool(resources.cards)
         val adapter = StoreDecorationAdapter(viewLifecycleOwner.lifecycleScope, resources, ::preview).apply {
             stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
@@ -121,9 +136,10 @@ class DecorationsTabFragment : Fragment() {
                 launch { model.world.collect { render(it) } }
                 launch { store?.getStoreViewModel()?.uiState?.collect { state ->
                     updatePurchaseState(state.activeOperation is ActiveStoreOperation.PurchaseDecoration)
+                    themeShelf?.renderWallet()
                     resumeReview()
                 } }
-                launch { TrialAppearance.pet.collect { render(model.world.value) } }
+                launch { TrialAppearance.changes.collect { render(model.world.value) } }
                 launch { model.error.collect { if (it) {
                     Toast.makeText(requireContext(), R.string.home_error, Toast.LENGTH_LONG).show()
                     model.error.value = false
@@ -139,7 +155,7 @@ class DecorationsTabFragment : Fragment() {
     private fun render(world: CompanionWorld) {
         val pet = model.pet.value
         val stage = PetStageRegistry.stageOf(pet)
-        val key = Triple(pet, stage, PetLook.forPet(pet)?.equipped() == true)
+        val key = Triple(pet, stage, PetLook.allFor(pet).singleOrNull { it.equipped() })
         val environment = HomeEnvironment.entries.find { it.name == world.home?.environment } ?: HomeEnvironment.COZY
         if (key != roomKey) {
             roomKey = key
@@ -154,6 +170,7 @@ class DecorationsTabFragment : Fragment() {
                 }
                 val art = store?.portraits?.load(pet, stage, key.third)
                 val background = backdrop.await()
+                if (roomKey != key) return@launch
                 room.value = room.value?.copy(portrait = art, backdrop = background, loading = false)
                 render(model.world.value)
             }
@@ -162,6 +179,23 @@ class DecorationsTabFragment : Fragment() {
         room.value = scene
         val catalogue = list ?: return
         val adapter = catalogue.adapter as? StoreDecorationAdapter ?: return
+        val theme = selectedTheme
+        val parent = store
+        if (theme != null && parent != null) {
+            if (!isResumed) return
+            catalogue.visibility = View.GONE
+            val shelf = themeShelf ?: RoomThemeShelf(requireContext(), parent, theme, parent.roomTrial,
+                viewLifecycleOwner.lifecycleScope, checkNotNull(sprites)) {
+                    isResumed && selectedTheme == theme && model.pet.value == parent.roomTrial.pet
+                }.also {
+                    themeShelf = it
+                    body?.addView(it, LinearLayout.LayoutParams(-1, 0, 1f))
+                }
+            shelf.bind(scene, world.placements, key.third)
+            return
+        }
+        removeShelf()
+        catalogue.visibility = View.VISIBLE
         adapter.submitList(StoreDecoration.rows(world, scene, filter)) {
             if (resetScroll && catalogue === list) {
                 catalogue.scrollToPosition(0)
@@ -176,6 +210,13 @@ class DecorationsTabFragment : Fragment() {
         if (!isResumed || wallet.isInitialLoading || wallet.isRefreshing || !wallet.hasLoadedBalance ||
             wallet.activeOperation != null || wallet.selectedPet != model.pet.value) return
         returnItem = null
+        RoomThemes.find(id)?.let { offer ->
+            selectedTheme = offer
+            filter = null
+            filters?.select(1)
+            render(model.world.value)
+            return
+        }
         val item = DecorationCatalog.find(id) ?: return
         preview(item, id in wallet.ownedDecorations || item in DecorationCatalog.starters)
     }
@@ -193,7 +234,7 @@ class DecorationsTabFragment : Fragment() {
         val pinned = selected == item.id
         previewDialog = DecorationDialogs.showStore(
             pinned = pinned,
-            onDesktop = if (selected == null) null else ({
+            onDesktop = if (selected == null || !item.use.desktop) null else ({
                 if (isResumed && model.pet.value == pet && shop?.rewardInProgress() != true) {
                     val context = requireContext().applicationContext
                     model.perform {
@@ -240,7 +281,20 @@ class DecorationsTabFragment : Fragment() {
         // The first collector creates the model, which performs its own initial refresh.
         if (companionModel.isInitialized()) model.refresh()
     }
+    private fun removeShelf() {
+        themeShelf?.let { it.release(); body?.removeView(it) }
+        themeShelf = null
+    }
+
+    override fun onPause() {
+        removeShelf()
+        super.onPause()
+    }
+
     override fun onDestroyView(): Unit {
+        removeShelf()
+        sprites = null
+        filters = null
         previewDialog?.dismiss()
         previewDialog = null
         purchaseStatus = null

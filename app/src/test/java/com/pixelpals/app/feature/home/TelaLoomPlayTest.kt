@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.stage.PetStage
@@ -29,9 +31,9 @@ class TelaLoomPlayTest {
 
     @Test fun twoBabyBouncesOrOneAdultFlipReturnToTheOriginalNode() {
         for (stage: PetStage in PetStage.entries) for (spot: SignatureSpot in rooms)
-            for (outfit: Boolean in listOf(false, true)) for (at: Float in listOf(6.51f, 9.07f))
+            for (outfit in listOf(null, AtlasOutfit.SEAMSTRESS, AtlasOutfit.CLOCKMAKER)) for (at: Float in listOf(6.51f, 9.07f))
                 exercise(SignatureVisit(PetType.TELA, stage, spot, SignatureRhythm.LIVELY,
-                    FurnitureMemory(4, CompanionEmotion.EXCITED), seamstress = outfit), stage, at)
+                    FurnitureMemory(4, CompanionEmotion.EXCITED), loomOutfit = outfit), stage, at)
     }
 
     @Test fun weaveAndRewindWithoutInputAtEveryPace() {

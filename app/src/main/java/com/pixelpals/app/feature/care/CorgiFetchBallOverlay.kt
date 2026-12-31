@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.visuals.BomberoSheets
+
 import com.pixelpals.app.core.motion.CorgiArtworkScale
 import android.content.Context
 import android.graphics.Canvas
@@ -33,8 +35,10 @@ data class CorgiFetchFrame(
             // below and ahead of the muzzle without letting the ball sink into the floor.
             val floor = pose.petY + plan.rollingCenterY
             val lift = (floor - mouth.y).coerceAtLeast(0f)
-            val gripX = mouth.x + plan.direction * lift * .24f
-            val gripY = floor - lift * .65f
+            val gripX = mouth.x + plan.direction * if (plan.firefighter)
+                plan.bodySize * (if (pose.careFrame == 0) .16f else .094f) - lift * .14f
+            else lift * .24f
+            val gripY = floor - if (plan.firefighter) (lift - plan.bodySize * .04f).coerceAtLeast(0f) else lift * .65f
             val pickup: Float = if (held) 1f else pose.pickupProgress
             val ball: CarePoint = CarePoint(
                 pose.ballX + (gripX - pose.ballX) * pickup,
@@ -60,7 +64,7 @@ class CorgiFetchBallOverlay(context: Context, windowManager: WindowManager, spri
         contentDescription = context.getString(com.pixelpals.app.R.string.desktop_bounce_ball)
     }
     private val window = DesktopToyWindow(windowManager, view,
-        (spriteSize * .30f).roundToInt().coerceAtLeast(1), spriteSize * .18f)
+        (spriteSize * if (BomberoSheets.equipped(com.pixelpals.app.core.domain.PetType.CORGI)) .226f else .30f).roundToInt().coerceAtLeast(1), spriteSize * .18f)
 
     fun render(frame: CorgiFetchFrame?): Boolean {
         if (frame == null) { close(); return true }

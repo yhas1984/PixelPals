@@ -1,0 +1,16 @@
+<resources>
+    <string name="room_theme_objects">Objects</string>
+    <string name="room_theme_themes">Themes</string>
+    <string name="room_theme_morning">Morning</string>
+    <string name="room_theme_dusk">Evening</string>
+    <string name="room_theme_night">Night</string>
+    <string name="room_theme_scope">Home only · All 12 pets at both ages</string>
+    <string name="room_theme_compare">Show %1$s</string>
+    <string name="room_theme_back">Back to theme</string>
+    <string name="room_theme_apply">Use with %1$s</string>
+    <string name="room_theme_remove">Restore %1$s</string>
+    <string name="room_theme_active">In use with %1$s</string>
+    <string name="room_theme_preview">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="room_theme_pay">Balance after purchase · %1$s\nAll 12 pets</string>
+    <string name="room_theme_unavailable">Theme unavailable. Your home and coins are unchanged.</string>
+</resources>

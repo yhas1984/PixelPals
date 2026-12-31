@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "poses-adulto.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 1964133,
+      "color_count": ">65535",
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "transparent_pixels": 1094571,
+      "content_bounds": [
+        25,
+        19,
+        1504,
+        991
+      ],
+      "problems": []
+    },
+    {
+      "path": "poses-bebe.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2057772,
+      "color_count": ">65535",
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "transparent_pixels": 1046435,
+      "content_bounds": [
+        0,
+        29,
+        1512,
+        1024
+      ],
+      "problems": []
+    }
+  ]
+}

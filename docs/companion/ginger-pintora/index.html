@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ginger Pintora · Prueba de vestuario</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;background:#fff9ee;color:#153e41;margin:0}main{max-width:980px;margin:auto;padding:28px 20px}h1{font-size:clamp(2rem,4vw,3rem);margin:.1em 0;letter-spacing:-.04em}p{margin:0 0 1em}section{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}figure{background:#26334a;border-radius:22px;margin:0;text-align:center;padding:14px 0;color:#fffbef}figure.light{background:#e2eee8;color:#153e41}canvas{width:100%;max-width:390px;display:block;margin:auto}button{background:white;border:1px solid #6b918a;border-radius:12px;padding:8px 13px;font:inherit;cursor:pointer;color:inherit}button[aria-pressed=true]{color:white;background:#066b69}nav,aside{display:flex;flex-flow:row wrap;gap:8px;margin:18px 0}aside{align-items:center}small{color:#17665f;font-weight:650}output{min-width:80px;text-align:center}input{flex:1;min-width:80px;accent-color:#066b69}
+</style>
+<main><small>CUANDO CREZCA &nbsp; / &nbsp; 02</small>
+<h1>Ginger Pintora</h1>
+<p>Compara las dos edades con las mismas imágenes de la app. Puedes pausar y recorrer cada gesto fotograma a fotograma.</p>
+<nav aria-label="Gestos"></nav>
+<section><figure class="light"><figcaption>Bebé</figcaption><canvas width="384" height="384"></canvas></figure><figure><figcaption>Adulta</figcaption><canvas width="384" height="384"></canvas></figure></section>
+<aside><button id="pause">Pausa</button><input id="pos" type="range" min="0" max="3" value="0" aria-label="Fotograma"><output></output><button id="bg">Cambiar fondo</button></aside>
+<p>El visor reproduce las poses en el sitio. Las pruebas de desplazamiento, salto y contacto con el mobiliario están en el <a href="README.md">informe del OnePlus</a>.</p></main>
+<script src="poses.js"></script>
+<script>
+const root='../../../app/src/main/assets/looks/ginger_pintora/'
+const clips={'Saludo':[350,0,16,17,18,17,16,0],'Marcha':[135,4,5,6,7],'Giro':[225,18,22,23,22,18],'Acecho':[190,8,9,10],'Salto':[145,10,11,12,13,14],'Aseo':[360,0,1,0],'Despertar':[280,2,3,0]}
+;['Comer','Ovillo','Caricia','Baño','Descanso','Medicina'].forEach((title,i)=>clips[title]=[350,...[0,1,2,3].map(n=>'C'+(4*i+n))])
+const el=s=>document.querySelector(s), pause=el('#pause'),pos=el('#pos'),buttons=[],imgs={},ages=['bebe','adulta']
+const canvases=[...document.querySelectorAll('canvas')]
+let running=!matchMedia('(prefers-reduced-motion: reduce)').matches,timer,index=0,frames=[],ms,clip
+function animate(){
+ clearTimeout(timer)
+ const code=frames[index]
+ ages.forEach((stage,i)=>{
+ const key=typeof code==='number'?(stage==='bebe'&&code>=22?'T':'M')+code:code
+ const p=bank[stage][key], image=imgs[stage+key],ctx=canvases[i].getContext('2d')
+ ctx.setTransform(1,0,0,1,0,0)
+ ctx.clearRect(0,0,384,384)
+ if(stage==='bebe'){ctx.translate(192*.30,368*.30);ctx.scale(.70,.70)}
+ if(clip==='Giro' && index>=3){ctx.translate(384,0);ctx.scale(-1,1)}
+ if(key[0]==='C')ctx.scale(1.5,1.5)
+ ctx.drawImage(image,p.x,p.y,p.w,p.h)
+ })
+ el('output').textContent=(index+1)+' / '+frames.length
+ pause.textContent=running?'Pausa':'Reproducir';pos.value=index
+ if(running)timer=setTimeout(()=>{index=(index+1)%frames.length;animate()},ms)
+}
+function select(name){
+ clip=name;[ms,...frames]=clips[name];index=0;pos.max=frames.length-1
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===name)))
+ animate()
+}
+Promise.all(ages.flatMap(stage=>Object.keys(bank[stage]).map(key=>{
+ const img=new Image();imgs[stage+key]=img;img.src=root+stage+'-'+key+'.webp';return img.decode()
+}))).then(()=>{
+ Object.keys(clips).forEach(name=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>select(name);buttons.push(b);el('nav').append(b)})
+ pause.onclick=()=>{running=!running;animate()}
+ pos.oninput=()=>{running=false;index=Number(pos.value);animate()}
+ el('#bg').onclick=()=>document.querySelectorAll('figure').forEach(f=>f.classList.toggle('light'))
+ select('Marcha')
+})
+</script></html>

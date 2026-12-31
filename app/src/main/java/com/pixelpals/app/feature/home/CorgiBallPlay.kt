@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.FirefighterLeap
+
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.CorgiGait
@@ -10,7 +12,8 @@ import kotlin.math.abs
 import kotlin.math.min
 
 /** The toy rebounds past the dog in the foreground. He runs around it and rolls it back to its slot. */
-internal class CorgiBallPlay(val slotX: Float, val slotY: Float, stage: PetStage) {
+internal class CorgiBallPlay(val slotX: Float, val slotY: Float, stage: PetStage,
+                             val leap: FirefighterLeap? = null) {
     private val inward: Float = if (slotX < 500f) 1f else -1f
     private val startX: Float = standX(slotX, stage)
     private val wallX: Float = if (inward > 0f) BALL_RADIUS else 1000f - BALL_RADIUS
@@ -23,7 +26,12 @@ internal class CorgiBallPlay(val slotX: Float, val slotY: Float, stage: PetStage
     private val bounce: Float = hit + outwardSeconds
     private val turn: Float = bounce + abs(wallX - slotX) / 660f
     private val run: Float = turn + CorgiTurnMotion.DURATION_SECONDS
-    private val intercept: Float = maxOf(run + GroundGait.duration(chase, 520f, .8f), bounce + reboundSeconds)
+    private val intercept: Float = maxOf(run + (leap?.clock?.duration ?: GroundGait.duration(chase, 520f, .8f)), bounce + reboundSeconds)
+    val jumpTime: Float get() = seconds - run
+    private var takeoff = false
+    val jumping: Boolean get() = takeoff && seconds in run..<intercept
+    private val progress: Float get() = if (jumping) checkNotNull(leap).clock.travel(jumpTime)
+        else GroundGait.progress(seconds - run, intercept - run)
     private val nose: Float = intercept + CorgiTurnMotion.DURATION_SECONDS
     private val push: Float = nose + .28f
     private val follow: Float = push + .18f
@@ -43,12 +51,12 @@ internal class CorgiBallPlay(val slotX: Float, val slotY: Float, stage: PetStage
     val facingLeft: Boolean get() = (inward > 0f) xor (seconds in run..<nose) xor
         (isTurning && CorgiTurnMotion.poseAt(turnSeconds).mirrored)
     val x: Float get() {
-        val travel = GroundGait.progress(seconds - run, intercept - run) - GroundGait.progress(seconds - follow, stop - follow)
+        val travel = progress - GroundGait.progress(seconds - follow, stop - follow)
         return startX + inward * chase * travel.coerceIn(0f, 1f)
     }
     // The chase passes behind the ball. Both crossings begin and end on the same floor plane.
     val y: Float get() {
-        val t: Float = GroundGait.progress(seconds - run, intercept - run).coerceIn(0f, 1f)
+        val t: Float = progress.coerceIn(0f, 1f)
         val floor = slotY + FLOOR_OFFSET
         return floor - 4f * t * (1f - t) * min(55f, floor - 430f)
     }
@@ -82,7 +90,10 @@ internal class CorgiBallPlay(val slotX: Float, val slotY: Float, stage: PetStage
 
     fun advance(delta: Float): Unit {
         bounceOnTap.advance(delta)
+        val previous = seconds
         seconds = (seconds + delta.coerceIn(0f, .1f)).coerceAtMost(duration)
+        if (previous < run && seconds >= run) takeoff = leap?.ready == true
+        if (previous < intercept && seconds >= intercept) leap?.close()
     }
 
     companion object {

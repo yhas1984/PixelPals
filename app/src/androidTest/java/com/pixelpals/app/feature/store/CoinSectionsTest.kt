@@ -17,6 +17,7 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import com.google.android.material.button.MaterialButton
 import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.MainActivity
 import com.pixelpals.app.R
@@ -138,14 +139,18 @@ class CoinSectionsTest {
     @Test fun earnEntriesLeadToEarningWithoutLoadingOrPlayingAds() = visit {
         assumeTrue(!BuildConfig.UMP_FLOW_ENABLED)
         val amount = RewardKind.COINS.amount
-        val entry = context.getString(R.string.video_entry, amount)
+        fun verifyEntry(button: Button) {
+            assertEquals(button.context.getString(R.string.video_entry, amount), button.text.toString())
+            assertEquals(button.context.getString(R.string.video_entry_description, amount), button.contentDescription)
+            assertNotNull(button.compoundDrawablesRelative[0])
+        }
         screen.onActivity { activity ->
             val store = activity.store()
             assertFalse(activity.findViewById<View>(R.id.coinVideoEntry).isShown)
             store.setVideoAvailable(true)
-            assertEquals(entry, activity.findViewById<Button>(R.id.coinVideoEntry).text.toString())
-            assertEquals(context.getString(R.string.video_afford, amount), store.earningHint(amount))
-            assertEquals(context.getString(R.string.video_progress, amount), store.earningHint(amount + 1))
+            verifyEntry(activity.findViewById(R.id.coinVideoEntry))
+            assertEquals(activity.getString(R.string.extra_gap_after, amount, 0), store.earningHint(amount))
+            assertEquals(activity.getString(R.string.extra_gap_more, amount, 2), store.earningHint(amount + 2))
         }
         captureContent("store")
         onView(withId(R.id.coinVideoEntry)).perform(click())
@@ -172,9 +177,10 @@ class CoinSectionsTest {
             if (!home.isResumed) return@await false
             home.setVideoAvailable(true)
             val button = activity.findViewById<Button>(R.id.homeCoinVideo)
-            button?.isShown == true && button.text.toString() == entry &&
+            button?.isShown == true &&
                 activity.findViewById<com.pixelpals.app.feature.home.HomeSceneView>(R.id.companionScene)?.isPetLoaded == true
         }
+        screen.onActivity { verifyEntry(it.findViewById(R.id.homeCoinVideo)) }
         captureContent("home")
         screen.onActivity { check(it.findViewById<Button>(R.id.homeCoinVideo).performClick()) }
         awaitEarning()
@@ -221,8 +227,10 @@ class CoinSectionsTest {
         showFixture("preparing", ads.copy(loading = RewardKind.COINS))
         showFixture("ready", ads.copy(ready = RewardKind.COINS))
         screen.onActivity {
-            val button = it.findViewById<Button>(R.id.coinRewardAction)
-            assertTrue(button.text.toString().contains("+6"))
+            val button = it.findViewById<MaterialButton>(R.id.coinRewardAction)
+            val coins = it.getString(R.string.reward_coins, RewardKind.COINS.amount)
+            assertEquals(it.getString(R.string.reward_watch, coins), button.text.toString())
+            assertNotNull(button.icon)
             assertTrue(button.isEnabled)
             assertTrue(it.store().rewardAds.offers.value.ready == null)
         }
@@ -237,6 +245,10 @@ class CoinSectionsTest {
         showFixture("active", ads.copy(status = status.copy(experienceTaken = true, remaining = 17 * MINUTE, active = record)), bottom = true)
         showFixture("passes", ads, expand = true)
         showFixture("look-ready", ads.copy(ready = RewardKind.LOOK), expand = true)
+        screen.onActivity {
+            assertNotNull(it.findViewById<MaterialButton>(R.id.passLookAction).icon)
+            assertNotNull(it.findViewById<MaterialButton>(R.id.passAuroraAction).icon)
+        }
     }
 
     /** Exercise the real widgets with deterministic availability. No SDK callbacks or ad requests. */

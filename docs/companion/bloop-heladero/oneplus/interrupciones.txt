@@ -1,0 +1,6 @@
+12-31 01:14:38.716 28965 28988 E AndroidRuntime: FATAL EXCEPTION: Instr: androidx.test.runner.AndroidJUnitRunner
+12-31 01:14:38.716 28965 28988 E AndroidRuntime: Process: com.pixelpals.app.backupqacollection2, PID: 28965
+12-31 01:14:38.716 28965 28988 E AndroidRuntime: java.lang.RuntimeException: Error while disconnecting UiAutomation@47f5551[id=-1, displayId=0, flags=0]
+12-31 01:14:38.716 28965 28988 E AndroidRuntime: 	at android.app.UiAutomation.disconnect(UiAutomation.java:456)
+12-31 01:14:38.716 28965 28988 E AndroidRuntime: Caused by: android.os.DeadObjectException
+12-31 01:14:38.716 28965 28988 E AndroidRuntime: 	at android.app.UiAutomation.disconnect(UiAutomation.java:454)

@@ -1,0 +1,3 @@
+pid,round,look,stage,reason,discard_from_ms,interrupted_ms,resumed_ms
+10217,3,ROCKSTAR,BABY,Home lost focus,2089858,2093166,3124776
+10217,4,PIRATE,ADULT,A different activity is in the foreground,4298662,4318660,4512162

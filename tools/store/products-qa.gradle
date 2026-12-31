@@ -1,0 +1,142 @@
+// Opt in using -I tools/store/products-qa.gradle. Never alter the user's debug install.
+allprojects { project ->
+    project.plugins.withId('com.android.application') {
+        project.androidComponents.finalizeDsl { dsl ->
+            if (project.path != ':app' || dsl.defaultConfig.applicationId != 'com.pixelpals.app') {
+                throw new GradleException('Unexpected application for the PixelPals pilot')
+            }
+            def debug = dsl.sourceSets.getByName('debug')
+            def source = debug.manifest.srcFile.getText('UTF-8')
+            if (!source.contains('<application>')) {
+                throw new GradleException('Review the debug application label before running the pilot')
+            }
+            def manifest = project.layout.buildDirectory.file('products-qa/AndroidManifest.xml').get().asFile
+            manifest.parentFile.mkdirs()
+            def updated = source.replace('<application>',
+                '<application xmlns:tools="http://schemas.android.com/tools" ' +
+                'android:label="PixelPals Pruebas · Tienda 60" tools:replace="android:label">')
+            if (!manifest.isFile() || manifest.getText('UTF-8') != updated) manifest.setText(updated, 'UTF-8')
+            debug.manifest.srcFile(manifest)
+            dsl.buildTypes.getByName('debug').applicationIdSuffix = '.backupqaproducts'
+            // The optional disposable build exercises *known* products before their art is approved.
+            // Copy only source code. The normal application has no lookup hook for phantom inventory.
+            def toys = project.findProperty('productsToyStudy') == 'true'
+            def rooms = project.findProperty('productsRoomStudy') == 'true'
+            def gestures = project.findProperty('productsGestureStudy') == 'true'
+            // TOUCHEFFECT / TRAIL / AURA in that order. Never mix a pause with invented products.
+            def sales = project.findProperty('productsFamilies')
+            if (sales != null && (!(sales ==~ /[01]{3}/) || toys || rooms || gestures)) {
+                throw new GradleException('Use productsFamilies=000..111 alone (touch, trail, aura)')
+            }
+            if (toys || rooms || gestures || sales != null) {
+                def requested = project.gradle.startParameter.taskNames.collect { it.tokenize(':').last() }
+                if (!requested || !requested.every { it in ['assembleDebug','assembleDebugAndroidTest'] }) {
+                    throw new GradleException('Store studies only support isolated debug application and test APKs')
+                }
+                def main = dsl.sourceSets.getByName('main')
+                def study = project.layout.buildDirectory.dir("products-qa/study-${toys}-${rooms}-${gestures}-${sales}").get().asFile
+                def sources = new File(study, 'java')
+                project.sync {
+                    from project.file('src/main/java')
+                    include '**/*.java', '**/*.kt'
+                    into sources
+                }
+                main.java.setSrcDirs([sources])
+                def resources = new File(study, 'res')
+                if (sales != null) {
+                    def file = new File(sources, 'com/pixelpals/app/data/catalog/ExtraSales.kt')
+                    def code = file.getText('UTF-8')
+                    def gate = 'if (BuildConfig.DEBUG) Family.entries.toSet() else emptySet()'
+                    if (code.count(gate) != 1) throw new GradleException('Review the sales policy before testing updates')
+                    // Keep the actual fallback for a full pause. Only vary the set in the test build.
+                    def active = (0..2).findAll { sales[it] == '1' }.collect {
+                        'Family.' + ['TOUCH', 'TRAIL', 'AURA'][it]
+                    }
+                    def policy = active.empty ? gate.replace('BuildConfig.DEBUG', 'false') :
+                        gate.replace('Family.entries.toSet()', 'setOf(' + active.join(', ') + ')')
+                    file.setText(code.replace(gate, policy), 'UTF-8')
+                }
+                if (gestures) {
+                    // Only the disposable APK can lend its existing idle cell to the instrumented rig.
+                    // Per-actor attachment: no singleton, inventory, frame replacement or input listener.
+                    def insert = { String src, String before, String hook ->
+                        def file = new File(sources, 'com/pixelpals/app/' + src + '.kt')
+                        def code = file.getText('UTF-8')
+                        if (code.count(before) != 1) throw new GradleException('Review the gesture camera in ' + src)
+                        file.setText(code.replace(before, hook + before), 'UTF-8')
+                    }
+                    insert('core/visuals/BodyLanguage', '    private var frame: Int = -1', '''
+    internal var gestureStudyPose: ((Canvas, Bitmap, RectF, Paint) -> Unit)? = null
+    internal fun drawStudy(canvas: Canvas, cell: RectF, paint: Paint): Boolean {
+        val pose = gestureStudyPose ?: return false
+        val texture = cells[0] ?: return false
+        pose(canvas, texture, cell, paint)
+        return true
+    }
+''')
+                    insert('feature/home/HomeLocomotion', '        if (ninja != null && planted && poseClip == null', '''
+        if (body?.gestureStudyPose != null && planted && poseClip == null) {
+            val checkpoint = canvas.save()
+            if (nativeFacesLeft || lumiStage != null) canvas.scale(-1f, 1f, target.centerX(), target.bottom)
+            sprites.cellBounds(target, 0, standingCell)
+            val shown = body.drawStudy(canvas, standingCell, paint)
+            canvas.restoreToCount(checkpoint)
+            if (shown) return
+        }
+''')
+                    insert('feature/overlay/behavior/BaseBehavior', '        drawAtlasUnderlay(canvas, halfSize, drawnFrame)', '''
+        if (bodyLanguage?.gestureStudyPose != null && drawnFrame == 0 && bridge.state == PetState.IDLE &&
+            !bridge.needsQuiet && bridge.petStatus.energy > 25 && needPose == null && pauseRoutine?.gesture == null &&
+            (bridge as? com.pixelpals.app.PetView)?.isMotionReduced == false &&
+            android.animation.ValueAnimator.areAnimatorsEnabled() &&
+            bodyLanguage?.drawStudy(canvas, spriteDestinationRect, paint) == true) {
+            canvas.restore()
+            return
+        }
+''')
+                }
+                if (rooms) {
+                    def folder = 'com/pixelpals/app/feature/home'
+                    def model = new File(sources, folder + '/RoomThemes.kt')
+                    def original = model.getText('UTF-8')
+                    def anchor = 'val catalogue: List<RoomTheme> = emptyList()'
+                    if (original.count(anchor) != 1 || original.contains('room_conservatory')) {
+                        throw new GradleException('Review the isolated room catalogue against the new application')
+                    }
+                    // Use the exact study renderer in the app process, under a distinct test-only name.
+                    def sketch = project.file("src/androidTest/java/${folder}/GlassWall.kt").getText('UTF-8')
+                    new File(sources, folder + '/QaGlassWall.kt').setText(
+                        sketch.replace('class GlassWall :', 'class QaGlassWall :'), 'UTF-8')
+                    model.setText(original.replace(anchor, 'val catalogue: List<RoomTheme> = listOf(' +
+                        'RoomTheme("room_conservatory", 200, com.pixelpals.app.R.string.qa_conservatory) { QaGlassWall() })'), 'UTF-8')
+                    ['values': 'Glass Conservatory', 'values-es': 'Invernadero de cristal'].each { locale, title ->
+                        def strings = new File(resources, locale + '/qa_rooms.xml')
+                        strings.parentFile.mkdirs()
+                        strings.setText('<resources><string name="qa_conservatory">' + title + '</string></resources>', 'UTF-8')
+                    }
+                }
+                if (toys) {
+                    def model = new File(sources, 'com/pixelpals/app/feature/home/HomeModels.kt')
+                    def original = model.getText('UTF-8')
+                    def anchor = '        Decoration("ball",'
+                    if (original.count(anchor) != 1 || original.contains('"toy_stage"') || original.contains('"toy_roly"') ||
+                            original.contains('"toy_spinner"')) {
+                        throw new GradleException('Review the isolated toy catalogue against the new application')
+                    }
+                    model.setText(original.replace(anchor,
+                        '        Decoration("toy_stage", R.string.qa_stage, DecorationKind.TOY, DecorationUse.PLAY_HOME, 0xFF684880L.toInt(), 200),\n' +
+                        '        Decoration("toy_roly", R.string.qa_roly, DecorationKind.TOY, DecorationUse.PLAY_BOTH, 0xFFC47943L.toInt(), 100, balanceToy = BalanceToy.ACORN),\n' +
+                        '        Decoration("toy_spinner", R.string.qa_spinner, DecorationKind.TOY, DecorationUse.PLAY_BOTH, 0xFF1A7375L.toInt(), 130, balanceToy = BalanceToy.TOP),\n' + anchor), 'UTF-8')
+                    ['values': ['Shadow Theatre', 'Acorn Wobbler', 'Wooden Top'], 'values-es': ['Teatro de sombras', 'Tentetieso de bellota', 'Peonza de madera']].each { locale, labels ->
+                        def strings = new File(resources, locale + '/qa_toys.xml')
+                        strings.parentFile.mkdirs()
+                        strings.setText('<resources><string name="qa_stage">' + labels[0] +
+                            '</string><string name="qa_roly">' + labels[1] +
+                            '</string><string name="qa_spinner">' + labels[2] + '</string></resources>', 'UTF-8')
+                    }
+                }
+                debug.res.srcDir(resources)
+            }
+        }
+    }
+}

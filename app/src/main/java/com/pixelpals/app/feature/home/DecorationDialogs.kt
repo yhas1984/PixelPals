@@ -12,6 +12,7 @@ import com.pixelpals.app.R
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.store.coinQuantity
+import com.pixelpals.app.feature.store.showStoreActions
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,12 +79,35 @@ class DecorationPreview(context: Context, private val item: Decoration, private 
     }
 }
 
+/** Reserve room for the usage and spending details before allocating the picture. */
+private class StorePreviewScroll(context: Context, private val scene: StoreDecorationStage) :
+    android.widget.ScrollView(context) {
+    private val preferred = HomeUi.dp(context, 200)
+    // A two-line product title plus two stacked actions can leave under 80 dp for the preview.
+    private val minimum = HomeUi.dp(context, if (resources.configuration.fontScale >= 1.3f) 76 else 96)
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        scene.layoutParams.height = preferred
+        getChildAt(0).forceLayout()
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val overflow = getChildAt(0).measuredHeight - measuredHeight
+        if (overflow > 0) {
+            // At large font sizes the rest is still reachable by scrolling.
+            scene.layoutParams.height = (preferred - overflow).coerceAtLeast(minimum)
+            getChildAt(0).forceLayout()
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }
+}
+
 object DecorationDialogs {
     fun show(context: Context, item: Decoration, world: CompanionWorld, pet: PetType, model: CompanionViewModel,
              onUse: ((CareSceneAction) -> Unit)? = null, onPlaceByTouch: (() -> Unit)? = null): Unit {
         val (dialog, column) = buildDialog(context, item, pet)
         column.addView(HomeUi.button(context, context.getString(R.string.home_place), true) {
-            dialog.dismiss(); if (onPlaceByTouch != null) onPlaceByTouch() else choosePosition(context, item, world, pet, model)
+            dialog.dismiss()
+            if (onPlaceByTouch != null && !HomeGrid.full(world.placements)) onPlaceByTouch()
+            else choosePosition(context, item, world, pet, model)
         })
         if (onPlaceByTouch != null) column.addView(HomeUi.button(context, context.getString(R.string.home_place_buttons)) {
             dialog.dismiss(); choosePosition(context, item, world, pet, model)
@@ -107,7 +131,7 @@ object DecorationDialogs {
         rooms: StateFlow<StoreRoomArt?>,
         balance: Int?,
         scope: CoroutineScope,
-        images: StoreRoomResources?,
+        images: DecorationSprites?,
         earningHint: String? = null,
         pinned: Boolean = false,
         onDesktop: (() -> Unit)? = null,
@@ -122,13 +146,22 @@ object DecorationDialogs {
             bind(room, item, null, true)
         }
         val column = HomeUi.column(context)
+        column.setPadding(column.paddingLeft, HomeUi.dp(context, 8), column.paddingRight, HomeUi.dp(context, 4))
         column.addView(scene, -1, HomeUi.dp(context, 200))
-        column.addView(HomeUi.text(context, context.getString(
-            if (item.explorable) R.string.decor_scope_desktop else R.string.decor_scope_home), 14f))
+        val ownedGame = owned && item.use.roomPlay && !item.isCareToy
+        val scopeText = when (item.use) {
+            DecorationUse.PLAY_BOTH -> if (owned) R.string.decor_visiting_game_owned else R.string.decor_scope_visiting_game
+            DecorationUse.PLAY_HOME -> if (owned) R.string.decor_room_game_owned else R.string.decor_scope_room_game
+            DecorationUse.DISPLAY -> R.string.decor_scope_home
+            else -> R.string.decor_scope_desktop
+        }
+        column.addView(HomeUi.text(context, context.getString(scopeText), 14f).apply {
+            setPadding(0, HomeUi.dp(context, 4), 0, 0)
+        })
         val row = StoreDecoration(item, room, owned, false, false, false)
         val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(context, R.style.PixelPalsStoreDialog)
             .setTitle(title)
-            .setView(android.widget.ScrollView(context).apply { addView(column) })
+            .setView(StorePreviewScroll(context, scene).apply { addView(column) })
             .setNegativeButton(if (row.forSale && balance != null) android.R.string.cancel else R.string.home_done, null)
         if (row.forSale && balance != null) {
             val action = if (balance < item.price) {
@@ -142,9 +175,11 @@ object DecorationDialogs {
             }
             dialog.setPositiveButton(action) { _, _ -> onBuy() }
         } else {
-            val info = if (owned) context.getString(R.string.home_owned_place_hint) else row.status(context)
-            column.addView(HomeUi.text(context, info, 15f))
-            if (owned && item.explorable && onDesktop != null) {
+            if (!ownedGame) {
+                val info = if (owned) context.getString(R.string.home_owned_place_hint) else row.status(context)
+                column.addView(HomeUi.text(context, info, 15f))
+            }
+            if (owned && item.use.desktop && onDesktop != null) {
                 dialog.setPositiveButton(if (pinned) R.string.decor_unpin else R.string.home_desktop_object) { _, _ ->
                     onDesktop()
                 }
@@ -163,7 +198,7 @@ object DecorationDialogs {
                 job.cancel()
                 onClosed(window)
             }
-            window.show()
+            window.showStoreActions()
         }
     }
 
@@ -181,7 +216,10 @@ object DecorationDialogs {
     private fun choosePosition(context: Context, item: Decoration, world: CompanionWorld, pet: PetType, model: CompanionViewModel): Unit {
         val positions: List<Pair<Int, Int>> = (0 until HomeGrid.ROWS).flatMap { row -> (0 until HomeGrid.COLUMNS).map { it to row } }
             .filter { (column, row) -> world.placements.none { it.decorationId != item.id && it.column == column && it.row == row } }
-        if (positions.isEmpty()) { Toast.makeText(context, R.string.home_occupied, Toast.LENGTH_LONG).show(); return }
+        if (positions.isEmpty()) {
+            FullRoomPlacement().show(context, pet, item, world.placements, model)
+            return
+        }
         AlertDialog.Builder(context).setTitle(R.string.home_place)
             .setItems(positions.map { context.getString(R.string.home_named_slot, context.resources.getStringArray(R.array.home_depth_names)[it.second], context.resources.getStringArray(R.array.home_side_names)[it.first]) }.toTypedArray()) { _, index ->
                 val position: Pair<Int, Int> = positions[index]

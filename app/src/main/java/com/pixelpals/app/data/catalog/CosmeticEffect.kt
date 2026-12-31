@@ -15,6 +15,21 @@ import org.json.JSONObject
  */
 sealed class CosmeticEffect {
 
+    enum class Trigger { STROKE, TAP, RELEASE }
+
+    enum class Touch(val id: String, val trigger: Trigger, val durationMs: Int) {
+        BLOOM("touch_bloom", Trigger.STROKE, 700),
+        RIPPLE("touch_ripple", Trigger.TAP, 550),
+    }
+
+    enum class Trail(val id: String, val durationMs: Int) {
+        HONEY("trail_honey", 550),
+        COMET("trail_comet", 450),
+    }
+
+    data class TouchEffect(val style: Touch) : CosmeticEffect()
+    data class TrailEffect(val style: Trail) : CosmeticEffect()
+
     data class TintEffect(
         /** Escala RGB aplicada al sprite (1f = sin cambio). */
         val redScale: Float = 1f,
@@ -67,6 +82,8 @@ sealed class CosmeticEffect {
     companion object {
         fun fromJson(json: JSONObject, artwork: String = ""): CosmeticEffect? {
             return when (json.optString("type")) {
+                "touch" -> Touch.entries.find { it.id == artwork }?.let(::TouchEffect)
+                "trail" -> Trail.entries.find { it.id == artwork }?.let(::TrailEffect)
                 "tint" -> TintEffect(
                     redScale = json.optDouble("redScale", 1.0).toFloat(),
                     greenScale = json.optDouble("greenScale", 1.0).toFloat(),
@@ -108,6 +125,9 @@ data class Cosmetic(
     val effect: CosmeticEffect,
     val coinPrice: Int? = null,
 ) {
+    val pilot: Boolean get() = effect is CosmeticEffect.TouchEffect || effect is CosmeticEffect.TrailEffect ||
+        id.startsWith("touch_") || id.startsWith("trail_") || PilotAura.find(id) != null
+
     /** Floating props stay resolvable for previous owners, including restored purchases. */
     val retired: Boolean get() = effect is CosmeticEffect.FloatEffect
 }

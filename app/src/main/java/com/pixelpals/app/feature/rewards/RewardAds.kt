@@ -35,6 +35,7 @@ internal data class OfferState(
     val ready: RewardKind? = null,
     val failed: RewardKind? = null,
     val presenting: Boolean = false,
+    val offline: Boolean = false,
 )
 
 private val blockedUnits = mutableSetOf<RewardKind>()
@@ -56,7 +57,18 @@ internal class RewardAds(private val store: StoreFragment) {
     private var look: PetLook? = null
     private var validated: PetLook? = null
 
-    private fun permitted(): Boolean = BuildConfig.REWARDS_ENABLED && BuildConfig.ADS_ENABLED &&
+    private var connected = false
+
+    fun networkChanged(online: Boolean) {
+        if (connected == online && mutable.value.offline == !online) return
+        connected = online
+        // Discard a pending load when the route disappears. A presented ad owns its reward callback.
+        if (!online && !mutable.value.presenting) discard()
+        mutable.value = mutable.value.copy(offline = !online)
+        refresh()
+    }
+
+    private fun permitted(): Boolean = connected && BuildConfig.REWARDS_ENABLED && BuildConfig.ADS_ENABLED &&
         consent.canLoadAds && consent.isConsentUpdateStarted && !consent.isGatheringConsent &&
         !consent.isShowingPrivacyOptions && !PetService.isBillingFlowActive && !open.isShowingAd
 
@@ -64,13 +76,16 @@ internal class RewardAds(private val store: StoreFragment) {
         generation++
         ad = null
         statusJob?.cancel()
-        mutable.value = OfferState(status = mutable.value.status)
+        mutable.value = OfferState(status = mutable.value.status, offline = !connected)
     }
 
     fun refresh() {
         if (!store.isResumed || store.view == null || !store.suppressBanner()) return
-        val current = PetLook.forPet(store.getStoreViewModel().uiState.value.selectedPet)
-        if (look != current) discard()
+        val current = store.rewardLook(store.getStoreViewModel().uiState.value)
+        if (look != current) {
+            discard()
+            mutable.value = OfferState(offline = !connected)
+        }
         look = current
         statusJob?.cancel()
         statusJob = store.viewLifecycleOwner.lifecycleScope.launch {
@@ -94,7 +109,7 @@ internal class RewardAds(private val store: StoreFragment) {
         val state = store.getStoreViewModel().uiState.value
         return state.activeOperation == null && !state.isInitialLoading && !state.isRefreshing &&
             kind in mutable.value.enabled && mutable.value.status?.allows(kind) == true &&
-            look?.pet == state.selectedPet
+            look != null && look == store.rewardLook(state)
     }
 
     fun tap(kind: RewardKind, source: View) {
@@ -149,7 +164,11 @@ internal class RewardAds(private val store: StoreFragment) {
                     }
 
                     override fun onAdLoaded(loaded: RewardedAd) {
-                        if (ticket != generation || !store.isResumed || !permitted()) return
+                        if (ticket != generation) return
+                        if (!store.isResumed || !permitted()) {
+                            discard()
+                            return
+                        }
                         val item = loaded.rewardItem
                         // Google's sample has a fixed unrelated reward. Production units must match exactly.
                         if (loaded.adUnitId != kind.unitId || (!BuildConfig.DEBUG &&

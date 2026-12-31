@@ -89,7 +89,7 @@ class StoreRosterTest {
                 val first = rows.firstOrNull() as? CosmeticCatalogRow.Look ?: return@await false
                 val extras = rows.filterIsInstance<CosmeticCatalogRow.Item>()
                 val state = a.store().getStoreViewModel().uiState.value
-                state.selectedPet == look.pet && state.lookEquipped == dressed && state.balance == 194 &&
+                state.selectedPet == look.pet && (state.equippedLook == look) == dressed && state.balance == 194 &&
                     first.look == look && first.stage == age && first.icon != null && first.enabled &&
                     extras.isNotEmpty() && extras.all { extra -> extra.portrait != null && !extra.cosmetic.retired } &&
                     (!dressed || extras.all { extra -> (extra.portrait === first.icon) == !extra.pausedByLook }) &&
@@ -100,7 +100,7 @@ class StoreRosterTest {
             screen.onActivity { a ->
                 val extras = a.findViewById<RecyclerView>(R.id.storeList).adapter as CosmeticCatalogAdapter
                 pose = requireNotNull(extras.currentList.filterIsInstance<CosmeticCatalogRow.Item>().first().portrait)
-                val owned = a.store().getStoreViewModel().uiState.value.lookOwned
+                val owned = look in a.store().getStoreViewModel().uiState.value.ownedLooks
                 if (!dressed && !owned && a.resources.configuration.fontScale > 1.3f &&
                     a.resources.configuration.screenHeightDp >= 640 && look.price > 194) {
                     for (field in listOf(R.id.lookStatus, R.id.lookGap)) {

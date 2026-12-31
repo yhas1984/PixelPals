@@ -1,18 +1,18 @@
 <resources>
     <string name="reward_title">Recompensas</string>
     <string name="reward_summary">Anuncios opcionales · Cada día puedes ganar monedas y elegir una experiencia. Hay 10 minutos de pausa entre premios.</string>
-    <string name="reward_coins">+6 monedas</string>
+    <string name="reward_coins">+%1$d monedas</string>
     <string name="reward_experience">Elige una experiencia</string>
     <string name="reward_duration">El tiempo empieza al ganar el premio y sigue fuera de la app. Puedes repetir el mismo look tras 7 días.</string>
     <string name="reward_look">%1$s · 30 min</string>
     <string name="reward_aurora">Aurora en Inicio · 60 min</string>
-    <string name="reward_prepare">Preparar anuncio · %1$s</string>
-    <string name="reward_watch">Ver anuncio · %1$s</string>
-    <string name="reward_loading">Preparando anuncio…</string>
-    <string name="reward_unavailable">Ahora mismo no hay anuncios disponibles. Conservas tu oportunidad.</string>
-    <string name="reward_cancelled">Anuncio cerrado sin premio. Puedes volver a intentarlo.</string>
+    <string name="reward_prepare">Preparar vídeo · %1$s</string>
+    <string name="reward_watch">Ver vídeo · %1$s</string>
+    <string name="reward_loading">Preparando vídeo…</string>
+    <string name="reward_unavailable">Ahora mismo no hay vídeos disponibles. Conservas tu oportunidad.</string>
+    <string name="reward_cancelled">Vídeo cerrado sin recompensa. Puedes volver a intentarlo.</string>
     <string name="reward_saving">Guardando tu recompensa…</string>
-    <string name="reward_pause">Próximo anuncio en %1$d min</string>
+    <string name="reward_pause">Próxima recompensa en %1$d min</string>
     <string name="reward_collected">Monedas recibidas hoy · Vuelve mañana</string>
     <string name="reward_active">%1$s · Quedan %2$d min</string>
     <string name="reward_aurora_name">Aurora en Inicio</string>

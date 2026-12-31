@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_desktop_discovery">Objeto para explorar en el escritorio</string>
+    <string name="home_toy_needs_space">Mueve el juguete a un lugar con espacio a los lados para que Corgi pueda acercarse.</string>
+    <string name="home_desktop_discovery">Objeto de escritorio</string>
     <string name="home_desktop_none">Sin objeto</string>
     <string name="home_desktop_selected">Escritorio · %1$s</string>
     <string name="home_explore_item">Explorar %1$s</string>
@@ -95,6 +96,16 @@
     <string name="home_decorate_treasure">Tesoro</string>
     <string name="home_decorate_shop">Tienda</string>
     <string name="home_decorate_selected_announcement">Seleccionado. Toca una zona libre para moverlo o pulsa Quitar.</string>
+    <string name="home_full_edit">Hogar lleno. Elige un objeto guardado para intercambiarlo o quita uno del hogar.</string>
+    <string name="home_full_selected">Pulsa Quitar para guardar el objeto seleccionado y liberar su sitio.</string>
+    <string name="home_full_title">Hogar lleno</string>
+    <string name="home_full_hint">Elige qué objeto guardar para colocar «%1$s». Conservarás ambos en tu inventario.</string>
+    <string name="home_keep_stored">Dejarlo en el inventario</string>
+    <string name="home_swap_title">¿Cambiar?</string>
+    <string name="home_swap_message">Guardas «%1$s».\nColocas «%2$s».\n%3$s</string>
+    <string name="home_swap_confirm">Cambiar</string>
+    <string name="home_swap_done">«%1$s» se ha guardado en tu inventario.</string>
+    <string name="home_layout_changed">El hogar ha cambiado. Revisa las posiciones antes de volver a intentarlo.</string>
     <string name="home_occupied">Ese espacio está ocupado. Elige uno libre.</string>
     <string name="home_object">%1$s. Toca para interactuar; arrastra en modo decoración.</string>
     <string name="home_desktop_object">Usar en el escritorio</string>

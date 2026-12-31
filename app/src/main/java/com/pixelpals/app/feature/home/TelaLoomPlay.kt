@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+
 import com.pixelpals.app.core.motion.GroundGait
 import kotlin.math.PI
 import kotlin.math.abs
@@ -8,7 +10,9 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /** One continuous piece of silk, from the shuttle to the last stitch at the top of the heart. */
-internal class TelaLoomPlay(private val visit: SignatureVisit, val seamstress: Boolean) {
+internal class TelaLoomPlay(private val visit: SignatureVisit, outfit: AtlasOutfit?) {
+    val seamstress = outfit == AtlasOutfit.SEAMSTRESS
+    val clockmaker = outfit == AtlasOutfit.CLOCKMAKER
     val spot: SignatureSpot = visit.spot
     private val side: Float = spot.direction
     val baby: Boolean = visit.baby

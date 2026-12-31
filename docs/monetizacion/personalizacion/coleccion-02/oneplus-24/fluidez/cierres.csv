@@ -1,0 +1,6 @@
+pid,elapsed_ms,round,look,stage,host,sample,wall_ms,draws,bitmap_kib,pss_kib,native_kib,graphics_kib,java_used_kib,old_home,old_desktop,hidden_tools_kib,signals_kib,previous_motion_kib,gc_count
+10217,975791,1,ALL,BOTH,settled,0,0,0,0,177520,50622,1908,9987,0,1,0,0,0,211
+10217,1948298,2,ALL,BOTH,settled,0,0,0,0,176105,45588,2024,8167,0,1,0,663,0,414
+10217,3954527,3,ALL,BOTH,settled,0,0,0,0,177976,48969,3032,8219,0,1,0,663,0,630
+10217,5140714,4,ALL,BOTH,settled,0,0,0,0,176031,44975,1452,10287,0,1,0,0,0,820
+10217,5142015,4,ALL,BOTH,released,0,0,0,0,169859,40545,1452,6546,0,0,0,0,0,822

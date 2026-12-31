@@ -9,19 +9,21 @@ import com.pixelpals.app.core.motion.GroundGait
 
 /** Local shoulder, elbow and palm weights for the side pose. The palm follows the
  * eccentric handle, the elbow takes part of the travel and the head stays still. */
-internal class ImpCrankArm(source: Pair<Bitmap, Rect>) {
+internal class ImpCrankArm(source: Pair<Bitmap, Rect>, rock: Boolean = false) {
     private val texture = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888)
     private val vertices = FloatArray(2 * 33 * 33)
     private val weights = FloatArray(33 * 33)
 
     init {
         Canvas(texture).drawBitmap(source.first, source.second, Rect(0, 0, 192, 192), Paint(Paint.FILTER_BITMAP_FLAG))
+        // In the rocker jacket the adult reaches above the zipper. Bend the cuff, not the wing tip.
+        val palmY = if (!rock) 114f else if (source.second.height() == 176) 117f else 101f
         for (i in weights.indices) {
             val x = i % 33 * 6f
             val y = i / 33 * 6f
             vertices[2 * i] = x
-            weights[i] = GroundGait.progress(x - 100f, 42f) *
-                GroundGait.progress(y - 93f, 14f) * (1f - GroundGait.progress(y - 124f, 16f))
+            weights[i] = GroundGait.progress(x - (if (rock) 124f else 100f), if (rock) 28f else 42f) *
+                GroundGait.progress(y - palmY + 21f, 14f) * (1f - GroundGait.progress(y - palmY - 10f, 16f))
         }
     }
 

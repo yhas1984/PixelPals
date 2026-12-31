@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corgi Bombero · Uniforme de rescate · PixelPals</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f6f1;color:#18263f;font:15px/1.45 system-ui,sans-serif}
+main{width:min(94%,1220px);margin:28px auto}
+header,nav,footer,figcaption,.choices{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+b{color:#983324;font-size:12px;letter-spacing:.13em;text-transform:uppercase}
+b:before{content:"";display:inline-block;width:24px;height:10px;transform:skewX(-20deg);background:linear-gradient(90deg,#ffb800 44%,transparent 44% 56%,#ffb800 56%);margin:0 10px 0 2px}
+h1{font:700 clamp(38px,5vw,62px)/1.12 Georgia,serif;letter-spacing:-.045em;margin:4px 0}
+p{margin:6px 0;color:#575366}
+a{color:#92311e;font-weight:650;text-underline-offset:3px}
+nav{margin:20px 0 16px}
+.choices{gap:4px;padding:4px;border-radius:14px;background:#eae5da}
+button{color:inherit;cursor:pointer;background:transparent;font:600 14px system-ui;border:none;border-radius:10px;padding:9px 13px}
+button[aria-pressed=true]{color:white;background:#18263f}
+button:focus-visible,a:focus-visible{outline:3px solid #d9482c;outline-offset:3px}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+figure{min-width:0;margin:0;background:white;box-shadow:0 2px 6px #4023160a,0 0 0 1px #e1dbd0;border-radius:18px;overflow:hidden}
+figcaption button{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:16px;padding:11px 16px}
+figcaption button:hover{background:#ffefb9}
+figcaption button:focus-visible{outline-offset:-4px}
+figcaption code:after{content:" ↗";color:#973b21;font-size:16px}
+code{font:600 13px ui-monospace,monospace;color:#736c7f}
+.frame{container-type:inline-size;position:relative;overflow:hidden;aspect-ratio:1.75;background:#fffdfa}
+.dark .frame{background:#24253b}
+.home .frame{background:center/cover url(../../../app/src/main/assets/home3d/backdrops/corgi_cozy.webp);aspect-ratio:1000/760}
+.frame+.frame{border-top:1px solid #8886}
+.frame small{position:absolute;top:7px;left:9px;border-radius:8px;font-size:11px;font-weight:600;line-height:1.4;padding:2px 7px;background:#fffcf0ea;color:#534534}
+.slot{position:absolute;--unit:51cqw;left:72%;bottom:12%;width:calc(var(--unit) * var(--s));aspect-ratio:1;transform:translate(-50%,var(--sink))}
+.slot:first-of-type{left:28%}
+.home .slot{--unit:29cqw;bottom:22%;left:63%}
+.home .slot:first-of-type{left:37%}
+.small .frame{height:128px;aspect-ratio:auto}
+.small .slot{--unit:80px;bottom:18%;left:calc(50% + 50px)}
+.small .slot:first-of-type{left:calc(50% - 50px)}
+.cell{position:absolute;overflow:hidden;aspect-ratio:1}
+.cell img{position:absolute;width:300%;height:200%}
+.flipped .slot{transform:translate(-50%,var(--sink)) scaleX(-1)}
+dialog{width:min(94%,940px);max-height:94dvh;padding:0;outline:none;border:none;border-radius:20px;color:inherit}
+dialog::backdrop{background:#101b30d9}
+dialog .frame{aspect-ratio:1.75}
+dialog section{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:8px}
+dialog button{background:#f4efe4}
+dialog .frame small{left:12px;top:10px}
+dialog h2{margin:0;font:700 clamp(20px,4vw,28px) Georgia,serif}
+body:has(dialog[open]){overflow:hidden}
+.point{display:none;position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;border:2px solid #0cf;border-radius:50%;box-shadow:0 0 0 1px #192839,inset 0 0 0 1px #192839}
+.show .point{display:block}
+footer{padding:16px 0 0;color:#575366;font-size:13px}
+label{cursor:pointer;display:flex;align-items:center;gap:6px}
+input{accent-color:#252538;width:17px;height:17px}
+@media(min-width:1500px){main{width:min(96%,2100px)}}
+@media(max-width:980px){#grid{grid-template-columns:1fr 1fr}}
+@media(max-width:660px){#grid{grid-template-columns:1fr}main{margin:18px auto}button{padding:9px 10px;font-size:13px}nav{gap:8px}header{gap:6px}}
+@media(max-width:540px){
+ b{font-size:11px;letter-spacing:.08em}
+ dialog .frame{aspect-ratio:1/1.36}
+ dialog .slot{--unit:88cqw;left:50%;bottom:7%}
+ dialog .slot:first-of-type{left:50%;bottom:58%}
+ dialog section{padding:8px}
+}
+</style>
+<main>
+<header><div><b>PixelPals &nbsp; / &nbsp; Vestuario · Fase 1</b>
+<h1>Corgi Bombero</h1>
+<p>Chaleco y pañuelo para el bebé. Chaqueta y linterna para el adulto. Los dos duermen sin casco.</p></div>
+<a href="concepto-rescate.png">Ver uniforme de referencia ↗</a></header>
+<nav aria-label="Comparador de poses">
+<div class="choices" role="group" aria-label="Vestuario">
+<button data-look="fire" aria-pressed="true">Bombero</button><button data-look="base" aria-pressed="false">Original</button><button data-look="both" aria-pressed="false">Comparar</button>
+</div>
+<div class="choices" role="group" aria-label="Fondo y escala">
+<button data-mode="light" aria-pressed="false">Claro</button><button data-mode="dark" aria-pressed="true">Oscuro</button><button data-mode="home" aria-pressed="false">Hogar</button><button data-mode="dark small" aria-pressed="false">80 dp</button>
+</div>
+<label><input type="checkbox" id="flip">Mirar a la izquierda</label>
+<label><input type="checkbox" id="jaw">Anclaje del hueso</label>
+</nav>
+<div id="grid" class="dark"></div>
+<footer><span id="note"></span><span>Izquierda · Bebé &nbsp; / &nbsp; Derecha · Adulto</span></footer>
+</main>
+<dialog id="detail" aria-labelledby="pose-name">
+<section><h2 id="pose-name"></h2><button id="close" autofocus>Cerrar</button></section>
+<div id="enlarged"></div>
+<section><button id="prev">← Anterior</button><span id="counter"></span><button id="next">Siguiente →</button></section>
+</dialog>
+<script src="medidas-rescate.js"></script>
+<script>
+const grid = document.getElementById('grid');
+const jaw = document.getElementById('jaw');
+const flip = document.getElementById('flip');
+const detail = document.getElementById('detail');
+const enlarged = document.getElementById('enlarged');
+const labels = {M0:'En alerta', M20:'Medio giro', M22:'De frente', M11:'En marcha', M3:'Olfateo', C19:'Descanso'};
+// CorgiBonePlay.kt, en píxeles de las celdas originales. El círculo no sigue el nuevo hocico.
+const jaws = {bebe:[[176,170],[157,174],[134,172],[185,156],[162,244]],adulto:[[186,160],[169,164],[130,159],[210,137],[187,229]]};
+let look='fire', mode='dark', selected=0;
+function actor(stage, pose, i, original) {
+ const base = original ? 256 : 512;
+ const [s,x,y] = original ? [1,0,0] : medidas[stage].poses[pose].visor;
+ const src = original ? '../corgi-explorador/base-'+stage+'.png' : medidas[stage].archivo;
+ const name = stage==='bebe' ? 'Bebé' : 'Adulto';
+ const scale = (stage==='bebe' ? .73 : 1) * (pose==='C19' ? .96 : .996) * (pose==='M11' ? .84 : 1);
+ const pos = jaws[stage][i];
+ const anchor = pos ? '<span class="point" style="left:'+pos[0]/2.56+'%;top:'+pos[1]/2.56+'%"></span>' : '';
+ return '<div class="slot" style="--s:'+scale+';--sink:'+(pose==='C19'?7:100*28/768)+'%">'+
+  '<div class="cell" style="left:'+x/2.56+'%;top:'+y/2.56+'%;width:'+base*s/2.56+'%">'+
+  '<img src="'+src+'" alt="'+name+(original?' original':' bombero')+'" style="left:'+(-100*(i%3))+'%;top:'+(-100*Math.floor(i/3))+'%"></div>'+anchor+'</div>';
+}
+function render() {
+ grid.className = mode+(jaw.checked?' show':'')+(flip.checked?' flipped':'');
+ grid.innerHTML = Object.entries(labels).map(([pose,title],i)=>{
+  const frames = (look==='both'?[true,false]:[look==='base']).map(orig=>
+   '<div class="frame">'+(look==='both'?'<small>'+(orig?'Original':'Bombero')+'</small>':'')+
+    actor('bebe',pose,i,orig)+actor('adulto',pose,i,orig)+'</div>').join('');
+  return '<figure>'+frames+'<figcaption><button aria-haspopup="dialog" aria-label="Ampliar '+title+'">'+title+'<code>'+pose+'</code></button></figcaption></figure>';
+ }).join('');
+ const text = mode==='home' ? 'Simulación de Inicio sobre el fondo de Corgi. Escena de 1000 × 760.' :
+  mode==='dark small' ? 'Simulación de escritorio a 1 píxel CSS por dp. Base de 80 dp.' : 'Comparación ampliada. Misma proporción de crecimiento que en la app.';
+ document.getElementById('note').textContent = text+(jaw.checked?' El círculo marca el agarre original antes de mover la mandíbula.':'');
+}
+function zoom(index) {
+ const poses=Object.keys(labels);
+ selected=(index+poses.length)%poses.length;
+ const pose=poses[selected];
+ document.getElementById('pose-name').textContent=labels[pose]+' · '+pose;
+ document.getElementById('counter').textContent=(selected+1)+' / '+poses.length;
+ enlarged.className=grid.className.replace(' small','').replace('home','light');
+ enlarged.replaceChildren(...Array.from(grid.children[selected].querySelectorAll('.frame'),frame=>frame.cloneNode(true)));
+ detail.scrollTop=0;
+ if(!detail.open) detail.showModal();
+}
+grid.addEventListener('click',event=>{
+ const card=event.target.closest('figure');
+ if(card) zoom([...grid.children].indexOf(card));
+});
+document.getElementById('prev').onclick=()=>zoom(selected-1);
+document.getElementById('next').onclick=()=>zoom(selected+1);
+document.getElementById('close').onclick=()=>detail.close();
+detail.onkeydown=event=>{
+ if(event.key==='ArrowLeft') zoom(selected-1);
+ if(event.key==='ArrowRight') zoom(selected+1);
+};
+detail.onclose=()=>enlarged.replaceChildren();
+document.querySelectorAll('.choices button').forEach(button=>button.onclick=()=>{
+ for (const other of button.parentElement.children) other.setAttribute('aria-pressed', other===button);
+ if(button.dataset.look) look=button.dataset.look;
+ if(button.dataset.mode) mode=button.dataset.mode;
+ render();
+});
+jaw.onchange=flip.onchange=render;
+render();
+</script>
+</html>

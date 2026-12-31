@@ -21,22 +21,22 @@ internal class OutfitFitting(private val outfit: AtlasOutfit) {
     private val source = Rect()
     private val target = RectF()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val columns: Int = when (outfit) {
-        AtlasOutfit.PIRATE -> 5
-        AtlasOutfit.SEAMSTRESS -> 8
+    private val columns: Int = when (outfit.layout) {
+        AtlasOutfit.Layout.DIABLILLO -> 5
+        AtlasOutfit.Layout.TELA -> 8
         else -> 4
     }
 
-    private val clips = when (outfit) {
-        AtlasOutfit.MESSENGER -> arrayOf(intArrayOf(0, 1, 2, 3, 2, 1), intArrayOf(4, 5, 6, 7),
+    private val clips = when (outfit.layout) {
+        AtlasOutfit.Layout.ANGEL -> arrayOf(intArrayOf(0, 1, 2, 3, 2, 1), intArrayOf(4, 5, 6, 7),
             intArrayOf(8, 9, 9, 8), intArrayOf(10, 11, 10))
-        AtlasOutfit.PIRATE -> arrayOf(intArrayOf(0, 1), intArrayOf(2, 3),
+        AtlasOutfit.Layout.DIABLILLO -> arrayOf(intArrayOf(0, 1), intArrayOf(2, 3),
             intArrayOf(4, 5, 6, 5), intArrayOf(7, 8, 9, 8))
-        AtlasOutfit.AVIATOR -> arrayOf(intArrayOf(0, 1, 2, 1, 0, 3), intArrayOf(4, 5, 6, 7),
+        AtlasOutfit.Layout.YUKI -> arrayOf(intArrayOf(0, 1, 2, 1, 0, 3), intArrayOf(4, 5, 6, 7),
             intArrayOf(8, 9, 10, 11), intArrayOf(14, 13, 12, 12, 13, 14))
-        AtlasOutfit.PRINCESS -> arrayOf(intArrayOf(0, 1, 2, 1, 0, 3), intArrayOf(4, 5, 6, 7),
+        AtlasOutfit.Layout.MENTA -> arrayOf(intArrayOf(0, 1, 2, 1, 0, 3), intArrayOf(4, 5, 6, 7),
             intArrayOf(8, 9, 10, 11), intArrayOf(12, 13, 14, 15))
-        AtlasOutfit.SEAMSTRESS -> arrayOf(intArrayOf(0, 1, 2, 3), intArrayOf(4, 5, 6, 7, 8, 9, 10, 11),
+        AtlasOutfit.Layout.TELA -> arrayOf(intArrayOf(0, 1, 2, 3), intArrayOf(4, 5, 6, 7, 8, 9, 10, 11),
             intArrayOf(24, 25, 26, 27), intArrayOf(36, 37, 38, 39, 39, 38, 37, 36))
     }
 
@@ -44,7 +44,7 @@ internal class OutfitFitting(private val outfit: AtlasOutfit) {
         val clip: IntArray = clips[pose]
         val interval: Long = if (pose == 1) 145L else 220L
         val step: Int = if (elapsed == null) clip.size / 2 else (elapsed / interval % clip.size).toInt()
-        val frame: Int = clip[step] + if (outfit == AtlasOutfit.SEAMSTRESS && pose == 3 && stage == PetStage.ADULT) 3 else 0
+        val frame: Int = clip[step] + if (outfit.layout == AtlasOutfit.Layout.TELA && pose == 3 && stage == PetStage.ADULT) 3 else 0
         val cell: Int = model.width / columns
         val left: Int = frame % columns * cell
         val top: Int = frame / columns * cell
@@ -59,26 +59,27 @@ internal class OutfitFitting(private val outfit: AtlasOutfit) {
     }
 
     companion object {
-        fun labels(look: PetLook): IntArray = when (requireNotNull(AtlasOutfit.forPet(look.pet))) {
-            AtlasOutfit.MESSENGER -> intArrayOf(R.string.outfit_hover, R.string.outfit_flap, R.string.outfit_grace, R.string.outfit_prayer)
-            AtlasOutfit.PIRATE -> intArrayOf(R.string.outfit_hover, R.string.outfit_flap, R.string.outfit_climb, R.string.outfit_fire)
-            AtlasOutfit.AVIATOR -> intArrayOf(R.string.outfit_idle, R.string.outfit_leap, R.string.outfit_smile, R.string.outfit_melt)
-            AtlasOutfit.PRINCESS -> intArrayOf(R.string.outfit_idle, R.string.outfit_right, R.string.outfit_left, R.string.outfit_glide)
-            AtlasOutfit.SEAMSTRESS -> intArrayOf(R.string.outfit_idle, R.string.explorer_walk, R.string.outfit_hang, R.string.outfit_rest)
+        fun labels(look: PetLook): IntArray = when (requireNotNull(AtlasOutfit.forLook(look)).layout) {
+            AtlasOutfit.Layout.ANGEL -> intArrayOf(R.string.outfit_hover, R.string.outfit_flap,
+                if (look == PetLook.CONDUCTOR) R.string.conductor_direct else R.string.outfit_grace, R.string.outfit_prayer)
+            AtlasOutfit.Layout.DIABLILLO -> intArrayOf(R.string.outfit_hover, R.string.outfit_flap, R.string.outfit_climb, R.string.outfit_fire)
+            AtlasOutfit.Layout.YUKI -> intArrayOf(R.string.outfit_idle, R.string.outfit_leap, R.string.outfit_smile, R.string.outfit_melt)
+            AtlasOutfit.Layout.MENTA -> intArrayOf(R.string.outfit_idle, R.string.outfit_right, R.string.outfit_left, R.string.outfit_glide)
+            AtlasOutfit.Layout.TELA -> intArrayOf(R.string.outfit_idle, R.string.explorer_walk, R.string.outfit_hang, R.string.outfit_rest)
         }
 
         fun load(context: Context, look: PetLook, age: PetStage, dressed: Boolean): Bitmap? {
-            val outfit = requireNotNull(AtlasOutfit.forPet(look.pet))
+            val outfit = requireNotNull(AtlasOutfit.forLook(look))
             if (dressed) return outfit.motion(context.assets, age)
-            val file = when (outfit) {
-                AtlasOutfit.MESSENGER -> "angel_sheet_v4.png"
-                AtlasOutfit.PIRATE -> if (age == PetStage.ADULT) return originalImp(context) else "diablillo_frames.png"
-                AtlasOutfit.AVIATOR -> "yuki_sheet_v1.png"
-                AtlasOutfit.PRINCESS -> "menta_sheet_v1.png"
-                AtlasOutfit.SEAMSTRESS -> if (age == PetStage.ADULT) "tela_rest_v2.png" else "tela_motion_v2.png"
+            val file = when (outfit.layout) {
+                AtlasOutfit.Layout.ANGEL -> "angel_sheet_v4.png"
+                AtlasOutfit.Layout.DIABLILLO -> if (age == PetStage.ADULT) return originalImp(context) else "diablillo_frames.png"
+                AtlasOutfit.Layout.YUKI -> "yuki_sheet_v1.png"
+                AtlasOutfit.Layout.MENTA -> "menta_sheet_v1.png"
+                AtlasOutfit.Layout.TELA -> if (age == PetStage.ADULT) "tela_rest_v2.png" else "tela_motion_v2.png"
             }
             val folder: String = PetStageVisuals.assetFolder(look.pet, age)
-            val sample: Int = if (outfit == AtlasOutfit.AVIATOR || outfit == AtlasOutfit.PRINCESS) 1 else 2
+            val sample: Int = if (outfit.layout == AtlasOutfit.Layout.YUKI || outfit.layout == AtlasOutfit.Layout.MENTA) 1 else 2
             return PetMotionAtlas.decode(context.assets, "$folder/$file", sample)
         }
 

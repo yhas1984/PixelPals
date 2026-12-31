@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+
 import androidx.annotation.StringRes
 import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetType
@@ -72,7 +74,8 @@ internal class SignatureVisit(
     impReach: ImpReach? = null,
     aviator: Boolean = false,
     mentaFit: MentaFit? = null,
-    seamstress: Boolean = false,
+    loomOutfit: AtlasOutfit? = null,
+    firefighter: FirefighterArt? = null,
 ) : RoomInvitation {
     enum class Phase { APPROACH, BOARD, ACTION, DISMOUNT, RETURN, DONE }
 
@@ -89,8 +92,8 @@ internal class SignatureVisit(
     val tree = if (pet == PetType.LUMI)
         LumiTreePlay(stage, spot, pose, lumiReach, (rhythm?.amplitude ?: 1f) * accent) else null
     val bone: CorgiBonePlay? = if (pet == PetType.CORGI)
-        CorgiBonePlay(stage, spot, pose, (rhythm?.amplitude ?: 1f) * accent) else null
-    val loom: TelaLoomPlay? = if (pet == PetType.TELA) TelaLoomPlay(this, seamstress) else null
+        CorgiBonePlay(stage, spot, pose, (rhythm?.amplitude ?: 1f) * accent, firefighter) else null
+    val loom: TelaLoomPlay? = if (pet == PetType.TELA) TelaLoomPlay(this, loomOutfit) else null
     private var originNode: Int = 0
     private var originX: Float = 0f
     private var originY: Float = 0f

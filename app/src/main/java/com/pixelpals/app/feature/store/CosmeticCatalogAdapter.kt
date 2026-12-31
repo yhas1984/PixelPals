@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import androidx.core.view.isVisible
+import androidx.constraintlayout.widget.ConstraintSet
 import com.pixelpals.app.feature.home.CompanionStyle
 import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
@@ -24,6 +25,8 @@ sealed interface CosmeticCatalogRow {
     data class Header(
         override val stableId: String,
         val titleResource: Int,
+        val pet: PetType? = null,
+        val total: Int = 0,
     ) : CosmeticCatalogRow
 
     data class Look(
@@ -58,6 +61,7 @@ class CosmeticCatalogAdapter(
     private val onAction: (Cosmetic) -> Unit,
     private val onPreview: (Cosmetic) -> Unit,
     private val onLook: (PetLook, PetStage) -> Unit = { _, _ -> },
+    private val onHeader: (CosmeticCatalogRow.Header) -> Unit = {},
 ) : ListAdapter<CosmeticCatalogRow, RecyclerView.ViewHolder>(DIFF_CALLBACK) {
     companion object {
         private const val VIEW_TYPE_HEADER: Int = 0
@@ -101,7 +105,7 @@ class CosmeticCatalogAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val row: CosmeticCatalogRow = getItem(position)) {
             is CosmeticCatalogRow.Look -> (holder as LookHolder).bind(row, onLook)
-            is CosmeticCatalogRow.Header -> (holder as HeaderViewHolder).bind(row)
+            is CosmeticCatalogRow.Header -> (holder as HeaderViewHolder).bind(row, onHeader)
             is CosmeticCatalogRow.Item -> (holder as CosmeticViewHolder).bind(row, onAction, onPreview)
         }
     }
@@ -170,8 +174,18 @@ class CosmeticCatalogAdapter(
     class HeaderViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val title: TextView = itemView.findViewById(R.id.storeCategoryTitle)
 
-        fun bind(row: CosmeticCatalogRow.Header) {
-            title.setText(row.titleResource)
+        fun bind(row: CosmeticCatalogRow.Header, onHeader: (CosmeticCatalogRow.Header) -> Unit) {
+            val context = title.context
+            val actionable = row.total > 3 || row.stableId == "reset"
+            title.text = if (row.pet != null) {
+                context.getString(R.string.extra_new_for, context.getString(row.pet.displayNameResId)) +
+                    if (actionable) context.getString(R.string.extra_see_all, row.total) else ""
+            } else context.getString(row.titleResource)
+            title.setTextColor(context.getColor(if (actionable) R.color.brand_primary else R.color.text_primary))
+            title.minHeight = if (actionable) (48 * context.resources.displayMetrics.density).toInt() else 0
+            title.setOnClickListener(if (actionable) View.OnClickListener { onHeader(row) } else null)
+            title.isClickable = actionable
+            title.isFocusable = actionable
         }
     }
 
@@ -183,6 +197,19 @@ class CosmeticCatalogAdapter(
         private val preview: Button = itemView.findViewById(R.id.btnCosmeticPreview)
         private val action: Button = itemView.findViewById(R.id.btnCosmeticAction)
 
+        init {
+            val config = itemView.resources.configuration
+            if (config.fontScale > 1.3f || config.fontScale > 1.1f && config.screenWidthDp <= 360) {
+                val constraints = ConstraintSet()
+                val parent = itemView as androidx.constraintlayout.widget.ConstraintLayout
+                constraints.clone(parent)
+                constraints.connect(preview.id, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END, 0)
+                constraints.connect(action.id, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START, 0)
+                constraints.connect(action.id, ConstraintSet.TOP, preview.id, ConstraintSet.BOTTOM)
+                constraints.applyTo(parent)
+            }
+        }
+
         fun bind(row: CosmeticCatalogRow.Item, onAction: (Cosmetic) -> Unit, onPreview: (Cosmetic) -> Unit) {
             val context = itemView.context
             val cosmetic: Cosmetic = row.cosmetic
@@ -190,27 +217,15 @@ class CosmeticCatalogAdapter(
             preview.contentDescription = context.getString(R.string.store_preview_cosmetic_named, cosmetic.displayName)
             preview.setOnClickListener { onPreview(cosmetic) }
             title.text = cosmetic.displayName
-            subtitle.isVisible = row.pausedByLook
-            subtitle.setText(R.string.look_pauses_effect)
-            val cost = cosmetic.coinPrice
-            val missing = ((cost ?: 0) - row.balance).coerceAtLeast(0)
-            price.text = when (row.action) {
-                CosmeticAction.EQUIPPED -> context.getString(R.string.store_equipped_button)
-                CosmeticAction.EQUIP -> context.getString(R.string.store_owned_state)
-                CosmeticAction.BUY -> when {
-                    cost == null -> context.getString(R.string.store_catalog_unavailable)
-                    missing > 0 -> context.resources.getQuantityString(R.plurals.extra_gap, missing, cost, missing)
-                    else -> context.coinQuantity(cost)
-                }
-            }
-            price.showCoinIcon(row.action == CosmeticAction.BUY && cost != null)
+            subtitle.isVisible = row.pausedByLook || cosmetic.pilot
+            subtitle.setText(if (row.pausedByLook) R.string.look_pauses_effect else R.string.extra_all_pets)
+            val offer = context.extraActionText(cosmetic, row.action, row.balance)
+            price.text = offer.price
+            price.showCoinIcon(row.action == CosmeticAction.BUY && cosmetic.coinPrice != null)
             price.setTextColor(context.getColor(if (row.action == CosmeticAction.BUY) R.color.price_text else R.color.brand_primary))
-            action.setText(when (row.action) {
-                CosmeticAction.BUY -> if (missing > 0) R.string.extra_get_coins else R.string.store_buy_button
-                CosmeticAction.EQUIP -> R.string.store_equip_button
-                CosmeticAction.EQUIPPED -> R.string.store_unequip_button
-            })
-            action.contentDescription = context.getString(R.string.extra_action, action.text, cosmetic.displayName, price.text)
+            action.text = offer.label
+            action.contentDescription = offer.description +
+                if (subtitle.isVisible) ". " + subtitle.text else ""
             action.isEnabled = row.isActionEnabled
             action.alpha = if (action.isEnabled) 1f else 0.55f
             action.setOnClickListener { onAction(cosmetic) }

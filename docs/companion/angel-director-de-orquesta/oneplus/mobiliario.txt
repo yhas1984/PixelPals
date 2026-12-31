@@ -1,0 +1,8 @@
+
+com.pixelpals.app.feature.home.AngelHarpRenderingTest:.
+
+Time: 4,444
+
+OK (1 test)
+
+

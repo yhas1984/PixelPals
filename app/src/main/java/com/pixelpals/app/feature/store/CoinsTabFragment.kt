@@ -12,6 +12,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.pixelpals.app.PetService
+import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.R
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.data.catalog.CoinProduct
@@ -32,6 +37,8 @@ class CoinsTabFragment : Fragment() {
     private val adapter = CoinPackAdapter(::purchasePack)
     private val retry = MutableStateFlow(0)
     private var buying = false
+    private var switchPrompt: AlertDialog? = null
+    private var returning: kotlinx.coroutines.Job? = null
     private var rewards: RewardPanel? = null
     private var passesExpanded = false
     private val returnBack = object : androidx.activity.OnBackPressedCallback(false) {
@@ -104,6 +111,8 @@ class CoinsTabFragment : Fragment() {
     }
 
     override fun onPause() {
+        switchPrompt?.dismiss()
+        returning?.cancel()
         returnBack.remove()
         returnBack.isEnabled = false
         super.onPause()
@@ -123,23 +132,84 @@ class CoinsTabFragment : Fragment() {
     }
 
     private fun renderGoal(state: StoreUiState, offers: OfferState) {
-        val look = store.goal?.first?.takeIf { it.pet == state.selectedPet && !state.lookOwned }
-        val item = store.itemGoal
-        val product = look?.let { getString(it.title) to it.price } ?: item?.resolve(requireContext(), state)
+        val look = store.goal?.first?.takeIf { it.pet == state.selectedPet && it !in state.ownedLooks }
+        val direct = store.itemGoal?.takeIf { it.pet == state.selectedPet }
+        val previous = if (look == null && direct == null) store.wishes.previous(state) else null
+        val item = direct ?: previous ?: store.wishes.goal(state)
+        val product = when {
+            look != null -> getString(look.title) to look.price
+            previous != null -> state.cosmetics.find { it.id == previous.id }?.let { extra ->
+                val label = getString(R.string.checkout_previous_item, extra.displayName,
+                    getString(previous.pet.displayNameResId))
+                extra.coinPrice?.let { label to it }
+            }
+            else -> item?.resolve(requireContext(), state)
+        }
         binding.coinGoal.isVisible = product != null && state.hasLoadedBalance
-        returnBack.isEnabled = binding.coinGoal.isVisible && isResumed
+        returnBack.isEnabled = binding.coinGoal.isVisible && isResumed && (look != null || direct != null)
         if (product == null || !state.hasLoadedBalance) return
         val (name, price) = product
         val gap = price - state.balance
         binding.coinGoalLabel.text = if (gap <= 0) getString(R.string.coin_goal_ready, name)
             else getString(R.string.coin_goal_label, name, resources.getQuantityString(R.plurals.store_short_by, gap, gap))
         binding.coinGoalReturn.apply {
-            isEnabled = !offers.presenting && state.activeOperation == null && !state.isRefreshing
-            setText(if (look == null) R.string.checkout_return else R.string.reward_return)
+            isEnabled = !offers.presenting && !state.savingReward && state.activeOperation == null && !state.isRefreshing
+            setText(when {
+                previous != null -> R.string.checkout_resume
+                look != null -> R.string.reward_return
+                else -> R.string.checkout_return
+            })
             setOnClickListener {
-                if (look != null) store.returnToFitting() else item?.let { store.returnToItem(it) }
+                when {
+                    previous != null -> confirmReturn(previous, state.selectedPet)
+                    look != null -> store.returnToFitting()
+                    item != null -> store.returnToItem(item)
+                }
             }
         }
+    }
+
+    private fun canReturn(target: CoinItemGoal, from: PetType): Boolean {
+        if (!isResumed || bindingReference == null || store.rewardInProgress() ||
+            store.goal != null || store.itemGoal != null) return false
+        val state = model.uiState.value
+        return state.selectedPet == from && !state.isInitialLoading && !state.isRefreshing &&
+            state.activeOperation == null && !state.savingReward &&
+            SelectedPetStore(requireContext()).load() == from && store.wishes.previous(state) == target
+    }
+
+    private fun confirmReturn(target: CoinItemGoal, from: PetType) {
+        if (switchPrompt != null || returning?.isActive == true || !canReturn(target, from)) return
+        val pet = getString(target.pet.displayNameResId)
+        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.PixelPalsStoreDialog)
+            .setTitle(getString(R.string.checkout_switch_title, pet))
+            .setMessage(getString(R.string.checkout_switch_message, pet))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.checkout_forget_return) { _, _ ->
+                store.wishes.returned(target.pet, target.id)
+                renderGoal(model.uiState.value, store.rewardAds.offers.value)
+            }
+            .setPositiveButton(R.string.checkout_switch_confirm) { _, _ ->
+                returning = viewLifecycleOwner.lifecycleScope.launch {
+                    if (!canReturn(target, from)) return@launch
+                    val unlocked = try {
+                        AppServices.repository(requireContext()).isPetUnlocked(target.pet)
+                    } catch (_: SQLException) {
+                        false
+                    }
+                    if (!unlocked || !canReturn(target, from)) {
+                        if (isResumed) model.refresh()
+                        return@launch
+                    }
+                    PetService.selectCompanion(requireContext(), target.pet)
+                    if (model.refreshAfterSelection(target.pet) && isResumed && !store.rewardInProgress()) {
+                        store.returnToItem(target)
+                    }
+                }
+            }.create()
+        switchPrompt = dialog
+        dialog.setOnDismissListener { if (switchPrompt === dialog) switchPrompt = null }
+        dialog.showStoreActions()
     }
 
     private suspend fun collectProgress() {

@@ -1,0 +1,8 @@
+
+com.pixelpals.app.feature.store.AllLooksTest:.
+
+Time: 37,586
+
+OK (1 test)
+
+

@@ -17,4 +17,10 @@
     <string name="checkout_extra">Comprar y equipar</string>
     <string name="checkout_return">Ver artículo</string>
     <string name="checkout_confirm_item">Comprar por %1$s</string>
+    <string name="checkout_previous_item">%1$s · %2$s</string>
+    <string name="checkout_resume">Retomar</string>
+    <string name="checkout_switch_title">¿Volver a %1$s?</string>
+    <string name="checkout_switch_message">%1$s se verá en Inicio y en el escritorio si está activo. Cambiar es gratis.</string>
+    <string name="checkout_switch_confirm">Cambiar y revisar</string>
+    <string name="checkout_forget_return">Quitar recordatorio</string>
 </resources>

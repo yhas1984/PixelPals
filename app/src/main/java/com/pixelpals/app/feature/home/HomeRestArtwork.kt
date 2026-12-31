@@ -1,7 +1,9 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.BomberoSheets
+
 import com.pixelpals.app.core.visuals.AtlasOutfit
-import com.pixelpals.app.core.visuals.PatitoSailor
+import com.pixelpals.app.core.visuals.PatitoSheets
 import android.content.Context
 import android.graphics.*
 import com.pixelpals.app.core.visuals.ExplorerArt
@@ -45,21 +47,33 @@ internal class HomeRestArtwork(
     companion object {
         fun load(context: Context, pet: PetType, stage: PetStage = PetStageRegistry.stageOf(pet),
                  explorer: ExplorerArt? = PetStageVisuals.explorer(context.assets, pet, stage),
-                 sailor: Boolean = PatitoSailor.use(context.assets, pet)): HomeRestArtwork? {
+                 duck: PatitoSheets? = PatitoSheets.resolve(context.assets, pet),
+                 firefighter: Boolean = BomberoSheets.equipped(pet),
+                 outfit: AtlasOutfit? = AtlasOutfit.resolve(context.assets, pet)): HomeRestArtwork? {
             val sequence: List<Int> = when (pet) {
                 PetType.CORGI -> listOf(16, 17, 18, 19)
                 PetType.PATITO, PetType.BLOOP, PetType.MOKI, PetType.MENTA -> listOf(16, 17, 18)
-                PetType.DIABLILLO -> listOf(3, 17, 9)
+                PetType.DIABLILLO -> if (outfit == AtlasOutfit.ROCKSTAR) listOf(16, 17, 18, 19) else listOf(3, 17, 9)
                 else -> return null
             }
-            val folder: String = AtlasOutfit.resolve(context.assets, pet)?.folder(stage)
-                ?: if (sailor) PatitoSailor.folder(stage) else PetStageVisuals.assetFolder(pet, stage)
+            val folder: String = if (firefighter) BomberoSheets.folder(stage) else outfit?.folder(stage)
+                ?: duck?.folder(stage) ?: PetStageVisuals.assetFolder(pet, stage)
             if ("care_v1.json" !in context.assets.list(folder).orEmpty()) return null
             val metadata: JSONObject = context.assets.open("$folder/care_v1.json").bufferedReader().use {
                 JSONObject(it.readText())
             }
             val spec: PetAtlasSpec = PetAtlasSpec.fromJson(metadata)
             val atlasPath: String = PetStageVisuals.stageAssetPath(pet, stage, spec.atlasPath)
+            if (firefighter) {
+                val strip = SailorRegion.read(context.assets, spec, 16, 4)
+                if (strip != null) {
+                    val side = spec.frameWidth
+                    val frames = List(4) { i -> strip to Rect(i * side, 0, (i + 1) * side, side) }
+                    return HomeRestArtwork(HomeSpriteFrames(frames, PointF(side * .5f, side * .93f),
+                        com.pixelpals.app.core.motion.CorgiArtworkScale.SEATED_CARE_CELL),
+                        sequence.indices.toList(), false, privateImage = strip)
+                }
+            }
             if (explorer != null) {
                 val row: Bitmap = explorer.rest
                 require(spec.columns == sequence.size && row.width == spec.frameWidth * spec.columns &&
@@ -71,13 +85,13 @@ internal class HomeRestArtwork(
                     com.pixelpals.app.core.motion.CorgiArtworkScale.SEATED_CARE_CELL)
                 return HomeRestArtwork(frames, sequence.indices.toList(), false)
             }
-            if ((SailorRegion.supports(spec) || SailorRegion.isOutfit(spec)) && sequence == listOf(16, 17, 18)) {
+            if ((SailorRegion.supports(spec) || SailorRegion.isOutfit(spec)) && sequence.first() == 16) {
                 val strip: Bitmap? = SailorRegion.read(context.assets, spec, sequence.first(), sequence.size)
                 if (strip != null) {
                     val frames = sequence.indices.map { index ->
                         strip to Rect(index * spec.frameWidth, 0, (index + 1) * spec.frameWidth, spec.frameHeight)
                     }
-                    val scale: Float? = if (sailor) .94f * com.pixelpals.app.core.motion.PetArtworkScale.stageArtworkScale(pet, stage) else null
+                    val scale: Float? = if (duck != null) .94f * com.pixelpals.app.core.motion.PetArtworkScale.stageArtworkScale(pet, stage) else null
                     return HomeRestArtwork(HomeSpriteFrames(frames, cellScale = scale), sequence.indices.toList(), false,
                         privateImage = strip)
                 }
@@ -97,7 +111,7 @@ internal class HomeRestArtwork(
                     else -> null
                 },
                 referenceBounds = null, frameGroundY = null),
-                sequence, pet == PetType.DIABLILLO, privateImage = bitmap)
+                sequence, pet == PetType.DIABLILLO && outfit != AtlasOutfit.ROCKSTAR, privateImage = bitmap)
         }
     }
 }

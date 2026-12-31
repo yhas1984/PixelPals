@@ -216,6 +216,74 @@
       "productId": "cos_tint_pearl",
       "effect": { "type": "tint", "redScale": 1.1, "greenScale": 1.1, "blueScale": 1.15 },
       "coinPrice": 40
+    },
+    {
+      "id": "touch_bloom",
+      "displayName": "Pétalos al roce",
+      "description": "Acaricia a tu mascota y brotarán tres pétalos de cerezo.",
+      "productId": "cos_touch_bloom",
+      "effect": {
+        "type": "touch"
+      },
+      "coinPrice": 60
+    },
+    {
+      "id": "touch_ripple",
+      "displayName": "Aro de lluvia",
+      "description": "Toca a tu mascota para crear dos ondas de agua.",
+      "productId": "cos_touch_ripple",
+      "effect": {
+        "type": "touch"
+      },
+      "coinPrice": 80
+    },
+    {
+      "id": "trail_honey",
+      "displayName": "Pasos de miel",
+      "description": "Deja marcas de miel al avanzar, diferentes según la especie.",
+      "productId": "cos_trail_honey",
+      "effect": {
+        "type": "trail"
+      },
+      "coinPrice": 80
+    },
+    {
+      "id": "trail_comet",
+      "displayName": "Cola de cometa",
+      "description": "El movimiento dibuja una curva índigo con punta de luz.",
+      "productId": "cos_trail_comet",
+      "effect": {
+        "type": "trail"
+      },
+      "coinPrice": 100
+    },
+    {
+      "id": "aura_lanterns",
+      "displayName": "Farolitos de papel",
+      "description": "Dos farolitos de papel se mecen detrás de tu mascota.",
+      "productId": "cos_aura_lanterns",
+      "effect": {
+        "type": "aura",
+        "count": 2,
+        "radiusRatio": 0.65,
+        "sizeRatio": 0.26,
+        "speed": 1.570796
+      },
+      "coinPrice": 70
+    },
+    {
+      "id": "aura_prism",
+      "displayName": "Prisma de luz",
+      "description": "Tres prismas de luz giran y reflejan destellos de color.",
+      "productId": "cos_aura_prism",
+      "effect": {
+        "type": "aura",
+        "count": 3,
+        "radiusRatio": 0.65,
+        "sizeRatio": 0.24,
+        "speed": 0.66
+      },
+      "coinPrice": 100
     }
   ]
 }

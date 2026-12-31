@@ -1,6 +1,6 @@
 package com.pixelpals.app.feature.overlay.behavior
 
-import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.core.visuals.BloopWardrobe
 import com.pixelpals.app.core.visuals.FlightFrames
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
@@ -30,8 +30,9 @@ class BloopBehavior(bridge: PetViewBridge, override val random: PetRandom) : Fly
     override val resourceIds: List<Int> = FlightFrames.bloop(bridge.petStage)
 
     init {
-        if (BloopIllusionist.selected(PetType.BLOOP))
-            loadSpriteSheetAssetAsync(BloopIllusionist.folder(bridge.petStage) + "/bloop_motion_v2.json")
+        val garment = BloopWardrobe.active(PetType.BLOOP)
+        if (garment != null)
+            loadSpriteSheetAssetAsync(garment.folder(bridge.petStage) + "/bloop_motion_v2.json")
         else loadFramesAsync()
     }
 

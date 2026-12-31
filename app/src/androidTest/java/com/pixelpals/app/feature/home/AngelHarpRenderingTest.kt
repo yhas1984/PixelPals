@@ -16,7 +16,10 @@ import org.junit.Test
 
 class AngelHarpRenderingTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val record = context.packageName == "com.pixelpals.app.backupqaangelarpa"
+    private val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+    private val outfit = if (collection) AtlasOutfit.CONDUCTOR else AtlasOutfit.MESSENGER
+    private val record = collection || context.packageName == "com.pixelpals.app.backupqaangelarpa"
     private val movie = record && InstrumentationRegistry.getArguments().getString("renderHarp") == "true"
     private val edges = listOf("oak_shelf", "fern", "linen_bed", "ball", "ceramic_bowl", "mushrooms")
         .mapIndexed { i, id -> HomeDecorationEntity("angel", id, i % 2 * 4, i / 2) }
@@ -35,8 +38,9 @@ class AngelHarpRenderingTest {
                 AtlasOutfit.restore(isolated)
                 try {
                     for (look in listOf(false, true)) {
-                        AtlasOutfit.MESSENGER.saveSelection(look)
+                        outfit.saveSelection(look)
                         scene.loadPet(PetType.ANGEL, stage)
+                        check(scene.atlasOutfit == if (look) outfit else null)
                         val key = "$stage-" + if (look) "LOOK" else "BASE"
                         exercise(scene, image, key, count, look)
                     }
@@ -103,7 +107,7 @@ class AngelHarpRenderingTest {
                 n++
             }
             if (checkpoint) {
-                if (record && !movie) save(image, File(context.cacheDir, "angel-$key-$count-$sample.jpg"))
+                if (record && !movie && (!collection || look)) save(image, File(context.cacheDir, "angel-$key-$count-$sample.jpg"))
                 if (sample == 5) {
                     tap(scene, play.stringX(2), play.stringY(2), ms)
                     check(!play.answered && opened == 0 && scene.signatureVisit === visit)

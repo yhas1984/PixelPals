@@ -37,6 +37,9 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
             cornerRadius = coinDp(18)
             backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.brand_primary))
             setTextColor(context.getColor(R.color.on_brand))
+            setIconResource(R.drawable.ic_earn_video)
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            iconTint = ColorStateList.valueOf(context.getColor(R.color.on_brand))
             setPadding(coinDp(10), coinDp(10), coinDp(10), coinDp(10))
             setOnClickListener { store.rewardAds.tap(kind, it) }
             this@action.addView(this, LayoutParams(-1, -2).apply { topMargin = coinDp(8) })
@@ -48,13 +51,10 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
         isVisible = !compact
     }
     private val videoCopy = videoRow.group(weight = true)
-    private val benefit = videoCopy.label(R.string.reward_coins, true, 20)
+    private val coinReward = context.getString(R.string.reward_coins, RewardKind.COINS.amount)
+    private val benefit = videoCopy.label(bold = true, size = 20).apply { text = coinReward }
     private val videoCaption = videoCopy.label(R.string.coin_video_label)
-    private val coin = video.action(RewardKind.COINS, R.id.coinRewardAction).apply {
-        setIconResource(R.drawable.ic_earn_video)
-        iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-        iconTint = ColorStateList.valueOf(context.getColor(R.color.on_brand))
-    }
+    private val coin = video.action(RewardKind.COINS, R.id.coinRewardAction)
     private val videoHint = video.label(R.string.coin_video_hint, size = 13).apply {
         setPadding(0, coinDp(8), 0, 0)
     }
@@ -101,7 +101,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
 
     fun render(state: StoreUiState, offers: OfferState) {
         val status = offers.status
-        val look = PetLook.forPet(state.selectedPet)
+        val look = store.rewardLook(state)
         if (status == null || look == null || state.isInitialLoading) {
             isVisible = false
             return
@@ -109,21 +109,23 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
         val gap = look.price - state.balance
         val interactive = !state.isRefreshing && state.activeOperation == null &&
             !offers.presenting && offers.loading == null && !status.busy && !state.savingReward
-        val showAd = RewardKind.COINS in offers.enabled && status.allows(RewardKind.COINS) &&
+        val showAd = !offers.offline && RewardKind.COINS in offers.enabled && status.allows(RewardKind.COINS) &&
             (!compact || gap <= RewardKind.COINS.amount && offers.failed != RewardKind.COINS)
         renderCoins(status, offers, showAd, interactive)
-        if (videoHint.isVisible) {
-            val target = store.goal?.first?.takeIf { it == look && !state.lookOwned }
-                ?.let { context.getString(it.title) to it.price } ?: store.itemGoal?.resolve(context, state)
+        if (!compact && videoHint.isVisible) {
+            val target = store.goal?.first?.takeIf { it == look && look !in state.ownedLooks }
+                ?.let { context.getString(it.title) to it.price } ?: (store.itemGoal ?: store.wishes.goal(state))?.resolve(context, state)
             val missing = target?.second?.minus(state.balance) ?: 0
             val after = missing - RewardKind.COINS.amount
             val detail = when {
-                target == null || missing <= 0 -> context.getString(R.string.coin_video_hint)
+                target == null || missing <= 0 -> null
                 after <= 0 -> context.getString(R.string.coin_video_closes_gap, target.first)
                 after == 1 -> context.getString(R.string.video_remaining_one)
                 else -> context.getString(R.string.video_remaining, after)
             }
-            videoHint.text = detail + " " + context.getString(R.string.coin_wait_note)
+            videoHint.text = listOfNotNull(
+                context.getString(R.string.coin_video_hint), detail, context.getString(R.string.coin_wait_note)
+            ).joinToString(" ")
         }
         invite.isVisible = !compact || !showAd && !status.invited
         inviteTitle.setText(if (status.invited) R.string.coin_invite_again else R.string.invite_title)
@@ -138,7 +140,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
             else -> ""
         }
         notice.isVisible = !compact && notice.text.isNotEmpty()
-        isVisible = !compact || !state.lookOwned && gap in 1..RewardKind.INVITE.amount && (showAd || invite.isVisible)
+        isVisible = !compact || look !in state.ownedLooks && gap in 1..RewardKind.INVITE.amount && (showAd || invite.isVisible)
     }
 
     private fun renderCoins(status: RewardStatus, offers: OfferState, showAd: Boolean, interactive: Boolean) {
@@ -146,17 +148,19 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
         video.isVisible = if (compact) showAd else configured || status.coinsTaken || showAd
         val failed = offers.failed == RewardKind.COINS
         coin.isVisible = showAd && !failed
-        videoHint.isVisible = !compact && coin.isVisible
+        // Keep the opt-in condition visible even when the fitting room hides the header.
+        videoHint.isVisible = coin.isVisible
         benefit.setTextColor(context.getColor(if (status.coinsTaken) R.color.brand_primary else R.color.price_text))
         videoCaption.text = when {
             status.coinsTaken -> context.getString(R.string.coin_video_received)
             status.busy -> context.getString(R.string.reward_saving)
             status.pause > 0 -> context.getString(R.string.reward_pause, minutes(status.pause))
+            offers.offline -> context.getString(R.string.coin_video_offline)
             failed -> context.getString(R.string.coin_video_retry)
             !showAd -> context.getString(R.string.coin_video_unavailable)
             else -> context.getString(R.string.coin_video_label)
         }
-        bind(coin, offers, RewardKind.COINS, context.getString(R.string.reward_coins), interactive)
+        bind(coin, offers, RewardKind.COINS, coinReward, interactive)
     }
 
     private fun renderPasses(status: RewardStatus, offers: OfferState, look: PetLook, interactive: Boolean) {
@@ -168,7 +172,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
         passes.isVisible = available
         if (!available) return
         passName.text = when {
-            active != null -> context.getString(PetLook.entries.find { it.product == active.product }?.title ?: R.string.reward_aurora_name)
+            active != null -> context.getString(PetLook.byProduct(active.product)?.title ?: R.string.reward_aurora_name)
             status.experienceTaken -> context.getString(R.string.coin_pass_taken)
             else -> context.getString(R.string.coin_pass_title)
         }
@@ -215,10 +219,11 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
         button.text = when {
             offers.loading == kind -> context.getString(R.string.reward_loading)
             offers.ready == kind -> context.getString(R.string.reward_watch, reward)
-            kind == RewardKind.COINS && !compact -> context.getString(R.string.coin_video_prepare)
+            kind == RewardKind.COINS && compact -> context.getString(R.string.video_entry, kind.amount)
+            kind == RewardKind.COINS -> context.getString(R.string.coin_video_prepare)
             else -> context.getString(R.string.reward_prepare, reward)
         }
-        button.isEnabled = interactive && offers.failed != kind
+        button.isEnabled = interactive && button.isVisible && !offers.offline && offers.failed != kind
         button.alpha = if (button.isEnabled) 1f else .65f
     }
 

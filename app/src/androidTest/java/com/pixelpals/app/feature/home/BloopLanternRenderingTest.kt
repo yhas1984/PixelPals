@@ -8,6 +8,8 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.HomeDecorationEntity
 import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.core.visuals.BloopIceCream
+import com.pixelpals.app.core.visuals.BloopWardrobe
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -16,12 +18,25 @@ import org.junit.Test
 
 class BloopLanternRenderingTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val record = context.packageName == "com.pixelpals.app.backupqabloopleft"
+    private val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+    private val garment = if (collection) BloopIceCream else BloopIllusionist
+    private val record = collection || context.packageName == "com.pixelpals.app.backupqabloopleft"
     private val movie = record && InstrumentationRegistry.getArguments().getString("renderLantern") == "true"
     private val edges = listOf("oak_shelf", "fern", "linen_bed", "ball", "ceramic_bowl", "mushrooms")
         .mapIndexed { i, id -> HomeDecorationEntity("bloop", id, i % 2 * 4, i / 2) }
 
     @Test fun hideInTheGlassAndCallBothAgesBackWithAndWithoutTheHat() = runBlocking {
+        val prior = if (collection) BloopWardrobe.active(PetType.BLOOP) else null
+        try {
+            prior?.saveSelection(false)
+            renderBothStages()
+        } finally {
+            prior?.saveSelection(true)
+        }
+    }
+
+    private suspend fun renderBothStages() {
         withContext(Dispatchers.Main) {
             for (stage in PetStage.entries) for (count in (if (movie) listOf(0) else listOf(0, 1, 2, 6))) {
                 val isolated = IsolatedHomeContext(context)
@@ -34,13 +49,13 @@ class BloopLanternRenderingTest {
                 val image = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
                 try {
                     for (look in listOf(false, true)) {
-                        BloopIllusionist.preview(look)
+                        garment.preview(look)
                         scene.loadPet(PetType.BLOOP, stage)
                         val key = "$stage-" + if (look) "LOOK" else "BASE"
                         exercise(scene, image, key, count, look)
                     }
                 } finally {
-                    BloopIllusionist.preview(false)
+                    garment.preview(false)
                     scene.releasePet()
                     image.recycle()
                     isolated.clearPreferences()
@@ -72,6 +87,7 @@ class BloopLanternRenderingTest {
         tap(scene, spot.x, spot.floor - .40f * spot.width, 0L)
         val visit = checkNotNull(scene.signatureVisit) { "$key $count lantern tap" }
         check(visit.illusionist == look)
+        if (collection) check(scene.ghostLook == if (look) garment.look else null)
         val play = checkNotNull(visit.lantern)
         val folder = if (movie) File(context.filesDir, "lantern/$key").apply { mkdirs() } else null
         val rows = StringBuilder("n,ms,phase,pose,time,x,y,inside,scale,tilt,offering,answered,reply\n")
@@ -101,7 +117,7 @@ class BloopLanternRenderingTest {
                 n++
             }
             if (checkpoint) {
-                if (record && !movie) save(image, File(context.cacheDir, "bloop-$key-$count-$sample.jpg"))
+                if (record && !movie && (!collection || look)) save(image, File(context.cacheDir, "bloop-$key-$count-$sample.jpg"))
                 if (sample == 5) {
                     tap(scene, play.glassX, play.glassY, ms)
                     check(!play.answered && opened == 0 && scene.signatureVisit === visit)

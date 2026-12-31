@@ -152,6 +152,17 @@ class PetService : Service() {
             runCatching { context.startService(intent) }.onFailure { Log.w(TAG, "Overlay reload failed", it) }
         }
 
+        /** A confirmed pet selection preserves an active desktop and never enables a disabled one. */
+        internal fun selectCompanion(context: Context, petType: PetType) {
+            val selection = SelectedPetStore(context)
+            if (selection.isPetEnabled() && (android.provider.Settings.canDrawOverlays(context) || isRunning)) {
+                requestPetChange(context, petType)
+            } else {
+                stopPet(context)
+                selection.save(petType)
+            }
+        }
+
         fun requestPetChange(context: Context, petType: PetType) {
             val selectedPetStore = SelectedPetStore(context)
             selectedPetStore.save(petType)
@@ -1058,7 +1069,7 @@ class PetService : Service() {
             screenStateGeneration += 1
             isScreenOn = on
             if (on) {
-                if (com.pixelpals.app.core.visuals.TrialAppearance.pet.value != null) {
+                if (com.pixelpals.app.core.visuals.TrialAppearance.changes.value.look != null) {
                     com.pixelpals.app.feature.rewards.RewardCenter.resume()
                 }
                 // Hasta confirmar con KeyguardManager, tratar la pantalla como bloqueada

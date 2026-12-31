@@ -8,8 +8,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.Log
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
@@ -22,6 +20,7 @@ import java.security.MessageDigest
 
 /** The two hosts borrow the same CPU-readable cells for meshes, drawing and alpha masks. */
 internal class AstralArt(
+    val look: PetLook,
     val motion: List<Bitmap>,
     val portrait: Bitmap,
     val orbs: List<LumiOrb?>,
@@ -49,33 +48,38 @@ internal class AstralArt(
 
 internal data class AstralCare(val sheet: Bitmap, val frames: List<Int>, val side: Int, val mouth: List<CarePoint>, val head: List<CarePoint>)
 
-/** The phase 5 debug switch never grants a purchase or an equipped look. */
-internal object LumiAstral {
+internal object LumiAstral : LumiSheets(PetLook.ASTRAL, "82bbf1730d25a0d72becab00db4df232629a7ea1d25b74fb7ebb3d0085f2e8c5")
+internal object LumiDawn : LumiSheets(PetLook.DAWN, "da084ef854f0363115c0e69ae236c842b760e861af6f4ee2fb234ca69ca59d6b")
+
+/** Each garment owns its reader and weak references. Previews never change the selected garment. */
+internal sealed class LumiSheets(private val look: PetLook, private val manifest: String) {
+    companion object {
+        fun forLook(look: PetLook): LumiSheets = when (look) {
+            PetLook.ASTRAL -> LumiAstral
+            PetLook.DAWN -> LumiDawn
+            else -> error("Expected a Lumi outfit")
+        }
+
+        fun active(pet: PetType?): LumiSheets? = when {
+            pet != PetType.LUMI -> null
+            LumiDawn.equipped(pet) -> LumiDawn
+            LumiAstral.equipped(pet) -> LumiAstral
+            else -> null
+        }
+    }
+
     private val frames = MotionSheetCache.Cells()
-    private const val PREFS = "pixelpals_wardrobe"
-    private const val KEY = "lumi_guardian_astral"
-    private val selected = MutableStateFlow(false)
-    val selection = selected.asStateFlow()
     val previewFrames: List<Int> = listOf(0) + (4..15) + (36..39)
     @Volatile private var unavailable = false
     private var reader: AstralReader? = null
     private val cache = mutableMapOf<PetStage, WeakReference<AstralArt>>()
 
-    fun equipped(pet: PetType?): Boolean = pet == PetType.LUMI && (selected.value || TrialAppearance.wears(pet)) && !unavailable
+    fun equipped(pet: PetType?): Boolean = pet == PetType.LUMI && !unavailable &&
+        TrialAppearance.visible(look, look.saved())
 
-    fun restore(context: Context) {
-        selected.value = context.getSharedPreferences(PREFS, 0).getBoolean(KEY, false)
-    }
-
-    @Synchronized
-    fun saveSelection(context: Context, active: Boolean) {
-        check(!active || !unavailable)
-        val prefs = context.getSharedPreferences(PREFS, 0)
-        if (!prefs.edit().putBoolean(KEY, active).commit()) {
-            prefs.edit().putBoolean(KEY, selected.value).apply()
-            error("wardrobe")
-        }
-        selected.value = active
+    fun saveSelection(context: Context, enabled: Boolean) {
+        check(!enabled || !unavailable)
+        LumiWardrobe.save(context, look, enabled)
     }
 
     @Synchronized
@@ -107,7 +111,7 @@ internal object LumiAstral {
     private fun <T> read(assets: AssetManager, block: (AstralReader) -> T): T? {
         if (unavailable) return null
         return try {
-            block(reader ?: AstralReader(assets).also { reader = it })
+            block(reader ?: AstralReader(assets, look, manifest).also { reader = it })
         } catch (failure: Exception) {
             unavailable = true
             Log.w("LumiAstral", "Using base artwork", failure)
@@ -131,14 +135,17 @@ internal object LumiAstral {
         read(assets) { it.evolution(PetStage.BABY) to it.evolution(PetStage.ADULT) }
 }
 
-private class AstralReader(private val assets: AssetManager) {
+private class AstralReader(private val assets: AssetManager, private val look: PetLook, digest: String) {
+    private val name = look.product.removePrefix("look_")
+    private val root = "looks/$name/"
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val manifest = JSONObject(String(checked("manifest.json", MANIFEST)))
+    private val manifest = JSONObject(String(checked("manifest.json", digest)))
     private val aliases = manifest.getJSONObject("aliases")
     private val keys = (0..39).map { aliases.optString("M$it", "M$it") } + listOf("S0", "S1", "M13")
     private val careKeys = (0..23).map { "C$it" }
 
     init {
+        require(manifest.getInt("version") == 1 && manifest.getString("look") == name)
         // Validate both ages together. A missing texture must not change the look during growth.
         for (stage in PetStage.entries) {
             for (key in keys.distinct() + careKeys + "P0") {
@@ -153,7 +160,7 @@ private class AstralReader(private val assets: AssetManager) {
         manifest.getJSONObject("stages").getJSONObject(age(stage)).getJSONObject(key)
 
     private fun checked(file: String, hash: String): ByteArray {
-        val data = assets.open(ROOT + file).use { it.readBytes() }
+        val data = assets.open(root + file).use { it.readBytes() }
         val digest = MessageDigest.getInstance("SHA-256").digest(data)
         require(digest.joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') } == hash)
         return data
@@ -164,7 +171,7 @@ private class AstralReader(private val assets: AssetManager) {
         val scale = side.toFloat() / meta.getInt("side")
         val left = x + meta.getInt("x") * scale
         val top = y + meta.getInt("y") * scale
-        val image = assets.open(ROOT + file(stage, key)).use { requireNotNull(BitmapFactory.decodeStream(it)) }
+        val image = assets.open(root + file(stage, key)).use { requireNotNull(BitmapFactory.decodeStream(it)) }
         try {
             require(image.width == meta.getInt("w") && image.height == meta.getInt("h"))
             val dst = RectF(left, top, left + image.width * scale, top + image.height * scale)
@@ -178,7 +185,7 @@ private class AstralReader(private val assets: AssetManager) {
     private fun square(side: Int) = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
 
     // Share by texture key so M12/M15, M13/turn-out and M34/M35 never duplicate pixels.
-    // All reads are serialized by LumiAstral. Only views keep strong references to pixels.
+    // All reads are serialized by the owning LumiSheets. Only views keep strong references to pixels.
     private val cells = mutableMapOf<String, WeakReference<Bitmap>>()
 
     private fun image(stage: PetStage, key: String, side: Int): Bitmap {
@@ -202,7 +209,7 @@ private class AstralReader(private val assets: AssetManager) {
     fun motion(stage: PetStage): AstralArt {
         val poses = keys.indices.map { cell(stage, it) }
         val orbs = keys.indices.map { if (it == 14) null else orb(stage, it) }
-        return AstralArt(poses, portrait(stage), orbs)
+        return AstralArt(look, poses, portrait(stage), orbs)
     }
 
     fun care(stage: PetStage, row: Int?): AstralCare {
@@ -232,8 +239,6 @@ private class AstralReader(private val assets: AssetManager) {
     }
 
     private companion object {
-        const val ROOT = "looks/lumi_guardian_astral/"
-        const val MANIFEST = "82bbf1730d25a0d72becab00db4df232629a7ea1d25b74fb7ebb3d0085f2e8c5"
         const val CARE = 192
     }
 }

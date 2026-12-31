@@ -16,7 +16,10 @@ import org.junit.Test
 
 class MentaStoneRenderingTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val record = context.packageName == "com.pixelpals.app.backupqamentastone"
+    private val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+    private val outfit = if (collection) AtlasOutfit.SILK_DANCER else AtlasOutfit.PRINCESS
+    private val record = collection || context.packageName == "com.pixelpals.app.backupqamentastone"
     private val movie = record && InstrumentationRegistry.getArguments().getString("renderStone") == "true"
     private val edges = listOf("oak_shelf", "fern", "linen_bed", "ball", "ceramic_bowl", "mushrooms")
         .mapIndexed { i, id -> HomeDecorationEntity("menta", id, i % 2 * 4, i / 2) }
@@ -35,8 +38,9 @@ class MentaStoneRenderingTest {
                 AtlasOutfit.restore(isolated)
                 try {
                     for (look in listOf(false, true)) {
-                        AtlasOutfit.PRINCESS.saveSelection(look)
+                        outfit.saveSelection(look)
                         scene.loadPet(PetType.MENTA, stage)
+                        check(scene.atlasOutfit == if (look) outfit else null)
                         val key = "$stage-" + if (look) "LOOK" else "BASE"
                         exercise(scene, image, key, count, look)
                     }
@@ -103,7 +107,7 @@ class MentaStoneRenderingTest {
                 n++
             }
             if (checkpoint) {
-                if (record && !movie) save(image, File(context.cacheDir, "menta-$key-$count-$sample.jpg"))
+                if (record && !movie && (!collection || look)) save(image, File(context.cacheDir, "menta-$key-$count-$sample.jpg"))
                 if (sample == 5) {
                     tap(scene, play.butterflyX, play.butterflyY, ms)
                     check(!play.answered && opened == 0 && scene.signatureVisit === visit)

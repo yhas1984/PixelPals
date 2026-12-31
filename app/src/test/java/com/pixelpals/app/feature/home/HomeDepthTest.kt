@@ -4,11 +4,29 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HomeDepthTest {
+    @Test fun stationaryBallLeavesCorgiVisibleOnItsOwnRowOnly() {
+        val floor = HomeGrid.centerY(2) + 72.5f - 30f
+        assertTrue(HomeDepth.parkedBallBehindCorgi(floor, 650f))
+        assertTrue(HomeDepth.parkedBallBehindCorgi(floor, 611f))
+        assertFalse(HomeDepth.parkedBallBehindCorgi(floor, 595f))
+        assertFalse(HomeDepth.parkedBallBehindCorgi(floor, 548f))
+    }
+
     @Test fun bowlOnArrivalPlaneDoesNotCoverThePet() {
         val bowlGround: Float = HomeGrid.centerY(2) + 72.5f - 30f
-        assertTrue(HomeDepth.isBehindPet(bowlGround, 650f, bowl = true))
-        assertFalse(HomeDepth.isBehindPet(bowlGround, 548f, bowl = true))
+        assertTrue(HomeDepth.isBehindPet(bowlGround, 650f, DecorationKind.BOWL))
+        assertFalse(HomeDepth.isBehindPet(bowlGround, 548f, DecorationKind.BOWL))
         assertFalse(HomeDepth.isBehindPet(bowlGround, 650f))
+    }
+
+    @Test fun uprightObjectsLeaveThePetVisibleOnArrivalWithoutFlatteningDepth() {
+        val front = HomeGrid.centerY(2) + 72.5f - 30f
+        for (kind in listOf(DecorationKind.PLANT, DecorationKind.LAMP, DecorationKind.DISPLAY)) {
+            assertTrue(HomeDepth.isBehindPet(front, 650f, kind))
+            assertFalse(HomeDepth.isBehindPet(front, 548f, kind))
+        }
+        assertFalse(HomeDepth.isBehindPet(front, 650f, DecorationKind.TOY))
+        assertFalse(HomeDepth.isBehindPet(front, 650f, DecorationKind.BED))
     }
 
     @Test fun bedDoesNotCoverPetAtContact() {

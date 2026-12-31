@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.core.visuals.BomberoSheets
+
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
@@ -10,6 +12,8 @@ import android.os.SystemClock
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.CorgiGait
+import com.pixelpals.app.core.motion.CorgiLeap
+import com.pixelpals.app.core.motion.CorgiArtworkScale
 import com.pixelpals.app.core.motion.CorgiTurnMotion
 import com.pixelpals.app.core.motion.GingerTurnMotion
 import com.pixelpals.app.core.motion.MokiHunt
@@ -36,6 +40,7 @@ internal class FrameFittingModel(context: Context, private val look: PetLook) : 
     private val animated = ValueAnimator.areAnimatorsEnabled() && !CompanionPreferences(context).reducedMotion
     private var art: HomeSpriteFrames? = null
     private var stage = PetStage.ADULT
+    private var leap = CorgiLeap(stage)
     private var elapsed = 0L
     private var last = 0L
     var running = false
@@ -64,6 +69,7 @@ internal class FrameFittingModel(context: Context, private val look: PetLook) : 
     fun show(model: HomeSpriteFrames?, age: PetStage, wearing: Boolean = false) {
         dressed = wearing
         art = model
+        if (age != stage) leap = CorgiLeap(age)
         stage = age
         running = model != null
     }
@@ -75,14 +81,17 @@ internal class FrameFittingModel(context: Context, private val look: PetLook) : 
         val now = SystemClock.uptimeMillis()
         if (moving && last != 0L) elapsed += (now - last).coerceIn(0L, 80L)
         last = if (moving) now else 0
+        val firefighter = look == PetLook.FIREFIGHTER && dressed
+        val jump = firefighter && pose == 3
         val zoom = when (look) {
-            PetLook.COQUETTE -> 1.27f
-            PetLook.GARDENER -> 1f
+            PetLook.FIREFIGHTER -> if (jump) .86f else 1.02f
+            PetLook.COQUETTE, PetLook.PAINTER -> 1.27f
+            PetLook.GARDENER, PetLook.CARTOGRAPHER -> 1f
             else -> 1.05f
         }
         val side = minOf(width * .86f, height * zoom) * PetArtworkScale.growthScale(look.pet, stage)
         val ground = height * .88f
-        val x = width * .5f - if (look == PetLook.GARDENER && pose == 4) side * .14f else 0f
+        val x = width * .5f - if (look.pet == PetType.TARO && pose == 4) side * .14f else 0f
         target.set(x - side / 2, ground - side * .96f, x + side / 2, ground + side * .04f)
         drawEffects(canvas, elapsed)
         paint.colorFilter = null
@@ -91,17 +100,26 @@ internal class FrameFittingModel(context: Context, private val look: PetLook) : 
         paint.color = android.graphics.Color.WHITE
         paint.colorFilter = tint
         canvas.save()
-        if (look == PetLook.ASTRAL || look == PetLook.NINJA || look == PetLook.GARDENER) {
+        if (look.pet == PetType.LUMI || look.pet == PetType.MOKI || look.pet == PetType.TARO) {
             when (look) {
-                PetLook.GARDENER -> drawTaro(canvas, model)
-                PetLook.NINJA -> drawMoki(canvas, model)
+                PetLook.GARDENER, PetLook.CARTOGRAPHER -> drawTaro(canvas, model)
+                PetLook.NINJA, PetLook.RANGER -> drawMoki(canvas, model)
                 else -> drawLumi(canvas, model)
             }
             canvas.restore()
             if (moving) postInvalidateDelayed(40)
             return
         }
-        val frame = if (look == PetLook.COQUETTE) {
+        if (jump) {
+            val t = if (animated) (elapsed % 2000L) / 1000f else .55f + leap.flight / 2f
+            target.offset(0f, side * (CorgiArtworkScale.ORIGINAL_GROUND - 238f / 256f - leap.lift(t)))
+            model.draw(canvas, paint, target, BomberoSheets.jumpStart + leap.frame(t))
+            canvas.restore()
+            if (moving) postInvalidateDelayed(40)
+            return
+        }
+        var opposite = -1
+        val frame = if (look.pet == PetType.GINGER) {
             when (pose) {
                 1 -> 4 + ((elapsed / 135) % 4).toInt()
                 2 -> {
@@ -118,12 +136,19 @@ internal class FrameFittingModel(context: Context, private val look: PetLook) : 
             1 -> CorgiGait.frameAt((elapsed % 640) * .44f * side / 640f, side)
             2 -> {
                 val turn = CorgiTurnMotion.poseAt(if (animated) (elapsed % 1100) / 1000f else .26f)
-                if (turn.mirrored != (elapsed / 1100 % 2 == 1L)) canvas.scale(-1f, 1f, x, ground)
+                if (turn.mirrored != (elapsed / 1100 % 2 == 1L)) {
+                    if (firefighter) opposite = BomberoSheets.reverseFrames.indexOf(turn.frame)
+                    if (!firefighter || turn.frame != 21 && turn.frame != 22) canvas.scale(-1f, 1f, x, ground)
+                }
                 turn.frame
             }
             else -> 0
         }
-        val index = if (look == PetLook.COQUETTE) GingerCoquette.previewIndex(frame) else CorgiExplorer.previewIndex(frame)
+        val index = when {
+            look.pet == PetType.GINGER -> GingerCoquette.previewIndex(frame)
+            opposite >= 0 -> CorgiExplorer.previewFrames.size + opposite
+            else -> CorgiExplorer.previewIndex(frame)
+        }
         model.draw(canvas, paint, target, index)
         canvas.restore()
         if (moving) postInvalidateDelayed(40)
@@ -218,8 +243,8 @@ internal class FrameFittingModel(context: Context, private val look: PetLook) : 
                 }
                 draw(chase.frame)
                 model.cellBounds(target, frames.indexOf(14), cell)
-                val x = cell.left + cell.width() * fly.tipU
-                val y = cell.top + cell.height() * (fly.tipV + model.mokiStrikeOffset)
+                val x = cell.left + cell.width() * (model.mokiTip?.x ?: fly.tipU)
+                val y = cell.top + cell.height() * (model.mokiTip?.y ?: fly.tipV)
                 val clearance = if (dressed) x else target.centerX() + target.width() * .43f
                 fly.draw(canvas, chase, x, y, cell.width(), clearance)
             }

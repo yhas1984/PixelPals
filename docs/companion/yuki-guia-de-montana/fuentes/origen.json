@@ -1,0 +1,102 @@
+{
+  "concept": "docs/monetizacion/personalizacion/coleccion-02/laminas/10-yuki-guia-de-montana.png",
+  "poses": "app/src/main/assets/looks/yuki_aviador",
+  "grid": "4x4",
+  "geometry": "238x238+6+6",
+  "order": [
+    "baby",
+    "adult"
+  ],
+  "sheets": [
+    {
+      "file": "01.png",
+      "frames": [
+        "M0",
+        null,
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my original snowman character in all 16 poses of the game sheet IMAGE 1. Follow the design, clothing and identities of IMAGE 2 exactly. A square 4 by 4 sprite atlas with FOUR ROWS of FOUR centered, fully visible individual snowmen with generous transparent gutters around each. True transparent background. No gridlines, text, props, floor, shadows, snowflakes in air or scenery. High detail softly shaded 3D storybook art. Yuki has a pure white snowball base without legs or feet, white face, small orange carrot nose, blue shiny eyes, rosy cheeks, two short brown twig arms only, three black buttons. Red and ivory striped knitted scarf tucked beneath chin with short fringed end, cream pompom knit beanie with red ribbed brim, single gold-orange reflective ski visor with navy frame strapped ON TOP of hat ABOVE EYES, never obscuring face. No brown pilot hat, ear flaps, round glasses, blue scarf or boots. TOP TWO ROWS depict the smaller BABY with big head, little round snowball torso in short red puffer vest with snowflake embroidered over chest. BOTTOM TWO ROWS depict the taller ADULT with longer torso and smaller head in red diamond quilted vest with navy piping, horizontal ivory stripe and dark circular mountain badge like IMAGE 2. Maintain consistent proportions and white rounded base BELOW vest in every pose. All facing viewer, happy. Row 1 baby and row 3 adult are four relaxed standing poses with small twig arms lowered by sides. 1 straight and level smiling looking at viewer. 2 tilt head to screen LEFT, 3 tilt head to screen RIGHT, 4 upright smiling with eyes CLOSED. Row 2 baby and row 4 adult show movement. 1 waddling tilt whole head and body left while arms sway out, 2 waddling tilt RIGHT, 3 jumping for joy with both arms raised high into V and delighted open smile, 4 landing both arms spread horizontally. Do NOT draw legs, feet, boots or shoes on any snowman, even while jumping. Center all 16 sprites in separate cells, with clear transparent space between all twig tips and hat pompoms."
+    },
+    {
+      "file": "02.png",
+      "frames": [
+        "M8",
+        "M9",
+        "M10",
+        "M11",
+        "M12",
+        "M13",
+        "M14",
+        "M15"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my original snowman character in all 16 poses of the game sheet IMAGE 1. Follow the design, clothing and identities of IMAGE 2 exactly. A square 4 by 4 sprite atlas with FOUR ROWS of FOUR centered, fully visible individual snowmen with generous transparent gutters around each. True transparent background. No gridlines, text, props, floor, shadows, snowflakes in air or scenery. High detail softly shaded 3D storybook art. Yuki has a pure white snowball base without legs or feet, white face, small orange carrot nose, blue shiny eyes, rosy cheeks, two short brown twig arms only, three black buttons. Red and ivory striped knitted scarf tucked beneath chin with short fringed end, cream pompom knit beanie with red ribbed brim, single gold-orange reflective ski visor with navy frame strapped ON TOP of hat ABOVE EYES, never obscuring face. No brown pilot hat, ear flaps, round glasses, blue scarf or boots. TOP TWO ROWS depict the smaller BABY with big head, little round snowball torso in short red puffer vest with snowflake embroidered over chest. BOTTOM TWO ROWS depict the taller ADULT with longer torso and smaller head in red diamond quilted vest with navy piping, horizontal ivory stripe and dark circular mountain badge like IMAGE 2. Maintain consistent proportions and white rounded base BELOW vest in every pose. FRONT VIEW. Row 1 baby and row 3 adult, four emotive poses: 1 raises both arms straight up in V laughing, 2 tilts and waves one twig on screen right, 3 calm gentle closed smile arms tucked, 4 mouth is surprised O arms out. Row 2 baby and row 4 adult depict three stages of melting and one sleep pose. 1 FIRST column of these rows the snowman has MELTED COMPLETELY, only a red and ivory beanie with gold ski goggles lying on a red striped scarf on a wide shallow white puddle of snow, NO HEAD NO FACE NO BODY. 2 Half-melted snowman with head and tiny vest sunk into a very wide flat white slushy puddle, extending arms smiling. 3 Normal snowman fully recovered, arms wide. 4 Sound asleep with eyes shut sitting upright head bowed down and twig hands resting on stomach. Ensure visible white rounded base below jacket. No additional objects. 4x4 square grid. Leave TRANSPARENT margins around all 16 poses."
+    },
+    {
+      "file": "03.png",
+      "frames": [
+        "C0",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my original snowman character in all 16 poses of the game sheet IMAGE 1. Follow the design, clothing and identities of IMAGE 2 exactly. A square 4 by 4 sprite atlas with FOUR ROWS of FOUR centered, fully visible individual snowmen with generous transparent gutters around each. True transparent background. No gridlines, text, props, floor, shadows, snowflakes in air or scenery. High detail softly shaded 3D storybook art. Yuki has a pure white snowball base without legs or feet, white face, small orange carrot nose, blue shiny eyes, rosy cheeks, two short brown twig arms only, three black buttons. Red and ivory striped knitted scarf tucked beneath chin with short fringed end, cream pompom knit beanie with red ribbed brim, single gold-orange reflective ski visor with navy frame strapped ON TOP of hat ABOVE EYES, never obscuring face. No brown pilot hat, ear flaps, round glasses, blue scarf or boots. TOP TWO ROWS depict the smaller BABY with big head, little round snowball torso in short red puffer vest with snowflake embroidered over chest. BOTTOM TWO ROWS depict the taller ADULT with longer torso and smaller head in red diamond quilted vest with navy piping, horizontal ivory stripe and dark circular mountain badge like IMAGE 2. Maintain consistent proportions and white rounded base BELOW vest in every pose. Exactly 4x4, all full body. Row 1 baby and row 3 adult: FOUR EATING poses. 1 lean deeply toward screen right looking DOWN to right with mouth open, both arms down, 2 looks front smiling OPEN MOUTH and both twig hands close to chin, 3 closed eyes, arms resting on belly closed smiling mouth, 4 upright open eyes arms lowered content smile. Row 2 baby and row 4 adult: FOUR PLAY poses. 1 BENDING LOW over floor toward right with both arms lowered toward ground looking down right, 2 in three-quarter view lifting extended arms reaching to screen RIGHT eyes wide smiling, 3 tilted left looking up to right with both twig arms opened wide and joyful grin, 4 throws both arms high, laughing eyes shut. Nothing in hands, no props, no additional effects. Keep full silhouettes including hat, twig arms and white snow base well separated from edges and other sprites."
+    },
+    {
+      "file": "04.png",
+      "frames": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my original snowman character in all 16 poses of the game sheet IMAGE 1. Follow the design, clothing and identities of IMAGE 2 exactly. A square 4 by 4 sprite atlas with FOUR ROWS of FOUR centered, fully visible individual snowmen with generous transparent gutters around each. True transparent background. No gridlines, text, props, floor, shadows, snowflakes in air or scenery. High detail softly shaded 3D storybook art. Yuki has a pure white snowball base without legs or feet, white face, small orange carrot nose, blue shiny eyes, rosy cheeks, two short brown twig arms only, three black buttons. Red and ivory striped knitted scarf tucked beneath chin with short fringed end, cream pompom knit beanie with red ribbed brim, single gold-orange reflective ski visor with navy frame strapped ON TOP of hat ABOVE EYES, never obscuring face. No brown pilot hat, ear flaps, round glasses, blue scarf or boots. TOP TWO ROWS depict the smaller BABY with big head, little round snowball torso in short red puffer vest with snowflake embroidered over chest. BOTTOM TWO ROWS depict the taller ADULT with longer torso and smaller head in red diamond quilted vest with navy piping, horizontal ivory stripe and dark circular mountain badge like IMAGE 2. Maintain consistent proportions and white rounded base BELOW vest in every pose. Four distinct poses per row, ALL FACING FRONT. Row 1 baby and row 3 adult, being petted with head leaning to their right, toward viewer LEFT. 1 TOP OF HAT TILTED TOWARD SCREEN LEFT, open eyes and warm smile, arms down close to body. 2 leaning into caress, eyes shut with a gentle smile. 3 hugging own belly closed eyes, getting comfy. 4 eyes happy crescents, blushing and laughing mouth open. Row 2 baby and row 4 adult at bath time fully dressed. 1 eyes open looking up, both twig hands down and wide, 2 calm eyes closed bringing arms in 3 leaning over to side spreading arms wide shake off water, smiling eyes shut 4 upright looking to viewer eyes wide, joyful. No props. All wear red mountain vests, ALWAYS show full round white base below vests. No drawn hand petting the characters. Generous transparent margins between all sixteen sprites."
+    },
+    {
+      "file": "05.png",
+      "frames": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my original snowman character in all 16 poses of the game sheet IMAGE 1. Follow the design, clothing and identities of IMAGE 2 exactly. A square 4 by 4 sprite atlas with FOUR ROWS of FOUR centered, fully visible individual snowmen with generous transparent gutters around each. True transparent background. No gridlines, text, props, floor, shadows, snowflakes in air or scenery. High detail softly shaded 3D storybook art. Yuki has a pure white snowball base without legs or feet, white face, small orange carrot nose, blue shiny eyes, rosy cheeks, two short brown twig arms only, three black buttons. Red and ivory striped knitted scarf tucked beneath chin with short fringed end, cream pompom knit beanie with red ribbed brim, single gold-orange reflective ski visor with navy frame strapped ON TOP of hat ABOVE EYES, never obscuring face. No brown pilot hat, ear flaps, round glasses, blue scarf or boots. TOP TWO ROWS depict the smaller BABY with big head, little round snowball torso in short red puffer vest with snowflake embroidered over chest. BOTTOM TWO ROWS depict the taller ADULT with longer torso and smaller head in red diamond quilted vest with navy piping, horizontal ivory stripe and dark circular mountain badge like IMAGE 2. Maintain consistent proportions and white rounded base BELOW vest in every pose. IMPORTANT: row 1 and row 3 are sleep sequences on the ground, changing from upright to lying DOWN exactly like Image 1. Row 1 baby and row 3 adult, 1 sleepy half shut eyes crouching low resting hands low, 2 eyes closed head lowered down close to chest body lowered more, 3 body reclining LEFT on ground DIAGONALLY on his side with eyes shut, head to left, base to right, 4 completely lying down HORIZONTALLY on side sleeping, head on the ground at left, white base far right, eyes closed. Keep full hat pompom and torso. No bed, no shadow. Row 2 baby and row 4 adult: all upright, FRONT view, taking medicine without props in four steps: 1 sad eyes and tiny frown touching scarf; 2 eyes looking up with mouth WIDE OPEN saying 'Ah'; 3 tightly squeezed shut eyes, pursed lips gulping down; 4 eyes open joyful smile. No props, no words. Equal spaced isolated 4 x 4 grid with generous transparent margins between all sixteen sprites."
+    },
+    {
+      "file": "04.png",
+      "frames": [
+        "M1",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "alpha": 23,
+      "reason": "Opposing lean to M2, open eyes and the same raised goggles."
+    }
+  ]
+}

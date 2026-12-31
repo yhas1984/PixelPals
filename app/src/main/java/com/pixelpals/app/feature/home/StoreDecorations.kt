@@ -74,8 +74,12 @@ internal data class StoreDecoration(
     }
 }
 
+internal fun interface DecorationSprites {
+    suspend fun sprite(pet: PetType, id: String): Bitmap?
+}
+
 /** Scoped to one visit to the store. A swipe back can reuse the same uploaded textures. */
-internal class StoreRoomResources(context: Context, private val scope: CoroutineScope) {
+internal class StoreRoomResources(context: Context, private val scope: CoroutineScope) : DecorationSprites {
     private val app = context.applicationContext
     val cards = RecyclerView.RecycledViewPool().apply {
         setMaxRecycledViews(R.layout.item_store_room, 1)
@@ -118,7 +122,7 @@ internal class StoreRoomResources(context: Context, private val scope: Coroutine
         if (thumbnails.get(key) == null) request(key)
     }
 
-    suspend fun sprite(pet: PetType, id: String): Bitmap? {
+    override suspend fun sprite(pet: PetType, id: String): Bitmap? {
         val key = pet to id
         return thumbnails.get(key) ?: request(key).await()
     }

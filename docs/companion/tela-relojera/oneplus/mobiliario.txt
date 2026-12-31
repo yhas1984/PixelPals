@@ -1,0 +1,9 @@
+
+com.pixelpals.app.feature.home.TelaLoomRenderingTest:..
+com.pixelpals.app.TelaSleepContinuityTest:....
+
+Time: 6,294
+
+OK (6 tests)
+
+

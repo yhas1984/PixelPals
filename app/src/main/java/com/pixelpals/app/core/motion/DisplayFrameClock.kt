@@ -8,28 +8,36 @@ internal class DisplayFrameClock(private val advance: (Long) -> Unit) : Choreogr
     var queued = false
         private set
     private var last = 0L
+    private var anchor = 0L
+    private var aligned = false
     private var interval = 0L
 
-    fun schedule(intervalMs: Long = 0L) {
+    fun schedule(intervalMs: Long = 0L, alignAmbient: Boolean = false) {
         if (queued) return
+        val sync = alignAmbient && intervalMs == FrameCadence.AMBIENT
+        if (sync != aligned) anchor = last
+        aligned = sync
         interval = intervalMs
         queued = true
         post()
     }
 
     private fun post() {
-        // Request the vsync just before the target, accounting for work already done in this frame.
-        val delay = FrameCadence.delayMs(interval, last, System.nanoTime())
+        // For continuous motion, follow display pulses instead of arming a timer
+        // close to the next pulse. Only the due frame advances physics or redraws.
+        // Quiet poses, sleep and reduced motion continue to use delayed callbacks.
+        val delay = if (aligned) 0L else FrameCadence.delayMs(interval, anchor, System.nanoTime())
         if (delay == 0L) frames.postFrameCallback(this) else frames.postFrameCallbackDelayed(this, delay)
     }
 
     override fun doFrame(frameTimeNanos: Long) {
         if (!queued) return
-        if (!FrameCadence.due(interval, last, frameTimeNanos)) {
+        if (!FrameCadence.due(interval, anchor, frameTimeNanos)) {
             post()
             return
         }
         queued = false
+        anchor = if (aligned) FrameCadence.ambientAnchor(anchor, frameTimeNanos) else frameTimeNanos
         last = frameTimeNanos
         advance(frameTimeNanos)
     }
@@ -38,6 +46,7 @@ internal class DisplayFrameClock(private val advance: (Long) -> Unit) : Choreogr
     fun expedite() {
         if (!queued || interval <= FrameCadence.ACTIVE) return
         frames.removeFrameCallback(this)
+        aligned = false
         interval = 0L
         post()
     }
@@ -46,5 +55,7 @@ internal class DisplayFrameClock(private val advance: (Long) -> Unit) : Choreogr
         if (queued) frames.removeFrameCallback(this)
         queued = false
         last = 0L
+        anchor = 0L
+        aligned = false
     }
 }

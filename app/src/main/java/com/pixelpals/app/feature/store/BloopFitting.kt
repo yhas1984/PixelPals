@@ -10,7 +10,7 @@ import android.graphics.RectF
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.stage.PetStage
-import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.core.visuals.BloopWardrobe
 import com.pixelpals.app.core.visuals.BloopSheet
 import com.pixelpals.app.core.visuals.FlightFrames
 import com.pixelpals.app.core.visuals.FlightGesturePainter
@@ -74,9 +74,9 @@ internal class BloopFitting {
         private val stills: IntArray = intArrayOf(0, 2, 2, 2)
         private const val CELL: Int = 192
 
-        fun load(context: Context, age: PetStage, dressed: Boolean): Bitmap {
+        fun load(context: Context, age: PetStage, dressed: Boolean, garment: BloopWardrobe): Bitmap {
             if (dressed) return BloopSheet.motion(context.assets,
-                BloopIllusionist.folder(age) + "/ilusionista_motion_v2.webp")
+                garment.motionPath(age))
             // Reuse the same masks as Home, decoding only one reduced original at a time.
             val sheet: Bitmap = Bitmap.createBitmap(CELL * 4, CELL * 2, Bitmap.Config.ARGB_8888)
             val canvas: Canvas = Canvas(sheet)

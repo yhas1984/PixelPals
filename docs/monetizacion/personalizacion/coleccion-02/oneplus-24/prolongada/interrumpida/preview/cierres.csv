@@ -1,0 +1,2 @@
+pid,elapsed_ms,round,look,stage,host,sample,wall_ms,draws,bitmap_kib,pss_kib,native_kib,graphics_kib,java_used_kib,old_home,old_desktop,hidden_tools_kib,signals_kib,previous_motion_kib,gc_count
+32464,975215,1,ALL,BOTH,settled,0,0,0,0,171277,45330,1908,7703,0,1,0,0,0,199

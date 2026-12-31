@@ -8,8 +8,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.Log
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
@@ -22,6 +20,8 @@ import java.security.MessageDigest
 import org.json.JSONObject
 
 internal class GardenerArt(
+    val look: PetLook,
+    val puff: CarePoint,
     val motion: List<Bitmap>,
     val portrait: Bitmap,
 ) {
@@ -38,13 +38,27 @@ internal class GardenerArt(
 
 internal data class GardenerCare(val sheet: Bitmap, val frames: List<Int>, val anchors: List<CarePoseAnchors>)
 
-/** Wardrobe selection is independent of the retired debug preview. */
-internal object TaroGardener {
+internal object TaroGardener : TaroSheets(PetLook.GARDENER, "8295daca3ab378a7ad9409b7edb3e130fa8b5dc578e67406270a4a2e0014c8a3")
+internal object TaroCartographer : TaroSheets(PetLook.CARTOGRAPHER, "d95a8d70a8bacdd902776e54ba59f87479f5d4590220adb2fe747c6873a77a33")
+
+/** Each garment owns its reader and weak references. Previews never change the selected garment. */
+internal sealed class TaroSheets(private val look: PetLook, private val manifest: String) {
+    companion object {
+        fun forLook(look: PetLook): TaroSheets = when (look) {
+            PetLook.GARDENER -> TaroGardener
+            PetLook.CARTOGRAPHER -> TaroCartographer
+            else -> error("Expected a Taro outfit")
+        }
+
+        fun active(pet: PetType?): TaroSheets? = when {
+            pet != PetType.TARO -> null
+            TaroCartographer.equipped(pet) -> TaroCartographer
+            TaroGardener.equipped(pet) -> TaroGardener
+            else -> null
+        }
+    }
+
     private val frames = MotionSheetCache.Cells()
-    private const val PREFS = "pixelpals_wardrobe"
-    private const val KEY = "taro_jardinero"
-    private val selected = MutableStateFlow(false)
-    val selection = selected.asStateFlow()
     val previewFrames = listOf(0) + (4..13) + (16..24) + (36..39)
     @Volatile private var unavailable = false
     private var reader: GardenerReader? = null
@@ -52,21 +66,12 @@ internal object TaroGardener {
 
     private val homeCache = mutableMapOf<PetStage, WeakReference<List<Bitmap>>>()
 
-    fun equipped(pet: PetType?): Boolean = pet == PetType.TARO && (selected.value || TrialAppearance.wears(pet)) && !unavailable
+    fun equipped(pet: PetType?): Boolean = pet == PetType.TARO && !unavailable &&
+        TrialAppearance.visible(look, look.saved())
 
-    fun restore(context: Context) {
-        selected.value = context.getSharedPreferences(PREFS, 0).getBoolean(KEY, false)
-    }
-
-    @Synchronized
-    fun saveSelection(context: Context, active: Boolean) {
-        check(!active || !unavailable)
-        val prefs = context.getSharedPreferences(PREFS, 0)
-        if (!prefs.edit().putBoolean(KEY, active).commit()) {
-            prefs.edit().putBoolean(KEY, selected.value).apply()
-            error("wardrobe")
-        }
-        selected.value = active
+    fun saveSelection(context: Context, enabled: Boolean) {
+        check(!enabled || !unavailable)
+        TaroWardrobe.save(context, look, enabled)
     }
 
     @Synchronized
@@ -114,7 +119,7 @@ internal object TaroGardener {
     private fun <T> read(assets: AssetManager, block: (GardenerReader) -> T): T? {
         if (unavailable) return null
         return try {
-            block(reader ?: GardenerReader(assets).also { reader = it })
+            block(reader ?: GardenerReader(assets, look, manifest).also { reader = it })
         } catch (failure: Exception) {
             unavailable = true
             Log.w("TaroGardener", "Using base artwork", failure)
@@ -123,14 +128,16 @@ internal object TaroGardener {
     }
 }
 
-private class GardenerReader(private val assets: AssetManager) {
+private class GardenerReader(private val assets: AssetManager, private val look: PetLook, digest: String) {
+    private val name = look.product.removePrefix("look_")
+    private val root = "looks/$name/"
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val manifest = JSONObject(String(checked("manifest.json", MANIFEST)))
+    private val manifest = JSONObject(String(checked("manifest.json", digest)))
     private val keys = (0..39).map { "M$it" }
     private val careKeys = (0..23).map { "C$it" }
 
     init {
-        require(manifest.getString("look") == "taro_jardinero")
+        require(manifest.getInt("version") == 1 && manifest.getString("look") == name)
         for (stage in PetStage.entries) {
             for (key in manifest.getJSONObject("stages").getJSONObject(age(stage)).keys()) {
                 checked(file(stage, key), entry(stage, key).getString("sha256"))
@@ -144,7 +151,7 @@ private class GardenerReader(private val assets: AssetManager) {
         manifest.getJSONObject("stages").getJSONObject(age(stage)).getJSONObject(key)
 
     private fun checked(file: String, hash: String): ByteArray {
-        val data = assets.open(ROOT + file).use { it.readBytes() }
+        val data = assets.open(root + file).use { it.readBytes() }
         val digest = MessageDigest.getInstance("SHA-256").digest(data)
         require(digest.joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') } == hash)
         return data
@@ -155,7 +162,7 @@ private class GardenerReader(private val assets: AssetManager) {
         val scale = side.toFloat() / meta.getInt("side")
         val left = x + meta.getInt("x") * scale
         val top = y + meta.getInt("y") * scale
-        val image = assets.open(ROOT + file(stage, key)).use { requireNotNull(BitmapFactory.decodeStream(it)) }
+        val image = assets.open(root + file(stage, key)).use { requireNotNull(BitmapFactory.decodeStream(it)) }
         try {
             require(image.width == meta.getInt("w") && image.height == meta.getInt("h"))
             val dst = RectF(left, top, left + image.width * scale, top + image.height * scale)
@@ -194,7 +201,14 @@ private class GardenerReader(private val assets: AssetManager) {
                 canvas.drawBitmap(bitmap, 0f, 0f, null)
             }
         }
-        return GardenerArt(poses, image(stage, "P0", 128))
+        val puff = when {
+            look == PetLook.CARTOGRAPHER -> entry(stage, "M16").getJSONArray("puff").let {
+                CarePoint(it.getDouble(0).toFloat(), it.getDouble(1).toFloat())
+            }
+            stage == PetStage.BABY -> CarePoint(.825f, .612f)
+            else -> CarePoint(.904f, .596f)
+        }
+        return GardenerArt(look, puff, poses, image(stage, "P0", 128))
     }
 
     fun care(stage: PetStage, action: CareSceneAction?, base: List<CarePoseAnchors>): GardenerCare {
@@ -228,10 +242,5 @@ private class GardenerReader(private val assets: AssetManager) {
     fun evolution(stage: PetStage): Bitmap {
         val side = if (stage == PetStage.BABY) 519 else 384
         return square(side).also { draw(Canvas(it), stage, "M0", (side - 384) / 2f, side - 384f, 384) }
-    }
-
-    private companion object {
-        const val ROOT = "looks/taro_jardinero/"
-        const val MANIFEST = "8295daca3ab378a7ad9409b7edb3e130fa8b5dc578e67406270a4a2e0014c8a3"
     }
 }

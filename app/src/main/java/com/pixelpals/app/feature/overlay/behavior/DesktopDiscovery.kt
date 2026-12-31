@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.feature.home.BalanceToyPainter
 import com.pixelpals.app.feature.home.DailyRoutine
 import com.pixelpals.app.feature.home.Decoration
 import com.pixelpals.app.feature.home.DecorationCatalog
@@ -23,11 +24,12 @@ internal class DesktopDiscovery(
 ) {
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val box: RectF = RectF()
+    private var balance: BalanceToyPainter? = null
     private var art: Bitmap? = null
     private var loading: Job? = null
     var item: Decoration? = null
         private set
-    val loaded: Boolean get() = art != null
+    val loaded: Boolean get() = art != null || balance != null
     val hasTarget: Boolean get() = !box.isEmpty
 
     // Species with their own instinct controller only borrow an idle moment. Their movement
@@ -59,7 +61,7 @@ internal class DesktopDiscovery(
     }
 
     fun select(id: String?, daily: DailyRoutine?): Unit {
-        val next: Decoration? = id?.let(DecorationCatalog::find)?.takeIf { it.explorable }
+        val next: Decoration? = id?.let(DecorationCatalog::desktop)
         if (next == item) return
         loading?.cancel()
         interrupt()
@@ -67,7 +69,8 @@ internal class DesktopDiscovery(
         art = null
         item = next
         daily?.hasSurroundings = next != null
-        if (next != null) loading = scope.launch {
+        balance = if (next?.balanceToy != null) BalanceToyPainter() else null
+        if (next != null && balance == null) loading = scope.launch {
             val bitmap: Bitmap? = Home3dArtwork.loadPreview(context, pet, next.id)
             if (item == next) art = bitmap
         }
@@ -80,7 +83,8 @@ internal class DesktopDiscovery(
     fun draw(canvas: Canvas, daily: DailyRoutine?, size: Float, left: Boolean, baseline: Float): Unit {
         box.setEmpty()
         if (daily?.showingDiscovery != true && !visiting) return
-        val time: Float = (daily?.inspectionTime ?: elapsed) * .5f
+        val seconds = daily?.inspectionTime ?: elapsed
+        val time: Float = seconds * .5f
         val amount: Float = DiscoveryPainter.envelope(time)
         if (amount <= 0f) return
         val width: Float = size * .34f
@@ -90,7 +94,12 @@ internal class DesktopDiscovery(
         val floor: Float = minOf(canvas.height / 2f + baseline, canvas.height - 3f)
         val bitmap: Bitmap? = art
         val selected: Decoration? = item
-        if (bitmap != null && selected != null) {
+        val toy = selected?.balanceToy
+        if (toy != null) {
+            box.set(x - width * .5f, floor - width, x + width * .5f, floor)
+            balance?.visit(canvas, box, toy, seconds, side, amount)
+            if (amount < .5f) box.setEmpty()
+        } else if (bitmap != null && selected != null) {
             val scale: Float = width / maxOf(bitmap.width, bitmap.height)
             val radius: Float = bitmap.width * scale * .5f
             box.set(x - radius, floor - bitmap.height * scale, x + radius, floor)

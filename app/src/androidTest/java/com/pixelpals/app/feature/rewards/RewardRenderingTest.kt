@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.rewards
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -27,7 +29,10 @@ class RewardRenderingTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test fun auroraOnlyChangesTheRoomDuringItsLifetime(): Unit = runBlocking {
-        assumeTrue(context.packageName.endsWith(".backupqarewards"))
+        assumeTrue(context.packageName.endsWith(".backupqarewards") ||
+            com.pixelpals.app.BuildConfig.DEBUG && context.packageName in setOf("com.pixelpals.app.backupqaproducts",
+                "com.pixelpals.app.backupqabombero6") &&
+                androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName)
         RewardCenter.status(null)
         val effect = com.pixelpals.app.feature.home.HomeAmbience()
         fun render(): Bitmap {
@@ -53,8 +58,11 @@ class RewardRenderingTest {
     }
 
     @Test fun passesReachBothRenderersWithoutPurchases(): Unit = runBlocking {
-        assumeTrue(context.packageName.endsWith(".backupqarewards"))
-        val sheet = Bitmap.createBitmap(1200, 12 * 310, Bitmap.Config.ARGB_8888)
+        assumeTrue(context.packageName.endsWith(".backupqarewards") ||
+            com.pixelpals.app.BuildConfig.DEBUG && context.packageName in setOf("com.pixelpals.app.backupqaproducts",
+                "com.pixelpals.app.backupqabombero6") &&
+                androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName)
+        val sheet = Bitmap.createBitmap(1200, PetLook.entries.size * 310, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(sheet)
         canvas.drawColor(Color.rgb(38, 38, 58))
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
@@ -64,20 +72,21 @@ class RewardRenderingTest {
         try {
             for ((row, look) in PetLook.entries.withIndex()) {
                 for ((column, stage) in PetStage.entries.withIndex()) {
-                    TrialAppearance.show(look.pet, false, 30 * MINUTE)
+                    TrialAppearance.show(look, false, 30 * MINUTE)
                     val x = column * 600f
                     val y = row * 310f
                     canvas.drawText("${look.pet} · $stage · Home / Desktop", x + 12, y + 24, paint)
                     val home = HomeLocomotion.load(context, look.pet, stage)
                     assertTrue("$look $stage", when (look) {
+                        PetLook.FIREFIGHTER -> home.firefighter != null
                         PetLook.EXPLORER -> home.explorer != null
-                        PetLook.COQUETTE -> home.coquette != null
-                        PetLook.ASTRAL -> home.astral != null
-                        PetLook.NINJA -> home.ninja != null
-                        PetLook.GARDENER -> home.gardener != null
-                        PetLook.SAILOR -> home.sailor
-                        PetLook.ILLUSIONIST -> home.illusionist
-                        else -> home.outfitSheet != null
+                        PetLook.COQUETTE, PetLook.PAINTER -> home.coquette?.look == look
+                        PetLook.ASTRAL, PetLook.DAWN -> home.astral?.look == look
+                        PetLook.NINJA, PetLook.RANGER -> home.ninja?.look == look
+                        PetLook.GARDENER, PetLook.CARTOGRAPHER -> home.gardener?.look == look
+                        PetLook.SAILOR, PetLook.RAINCOAT -> home.duckOutfit?.look == look
+                        PetLook.ILLUSIONIST, PetLook.ICE_CREAM -> home.ghostOutfit?.look == look
+                        else -> home.outfitSheet != null && home.atlasOutfit == AtlasOutfit.forLook(look)
                     })
                     home.draw(canvas, paint, RectF(x+20,y+38,x+280,y+298), CompanionMotion(), true)
                     home.releasePrivateRest()

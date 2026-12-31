@@ -31,4 +31,27 @@
     <string name="extra_slot_choose">Elegir</string>
     <string name="extra_slot_paused">%1$s en pausa</string>
     <string name="extra_compare_saved">Ver guardado</string>
+    <string name="extra_touches">Al tocar</string>
+    <string name="extra_trails">Estelas</string>
+    <string name="extra_latest">Novedades</string>
+    <string name="extra_all_pets">12 mascotas · Bebé y adulto</string>
+    <string name="extra_try_stroke">Acariciar</string>
+    <string name="extra_try_tap">Tocar</string>
+    <string name="extra_try_walk">Pasear</string>
+    <string name="extra_save">Comprar y guardar</string>
+    <string name="extra_keep">Guardar sin equipar</string>
+    <string name="extra_reduced">Movimiento reducido activo. La muestra es breve y estática.</string>
+    <string name="extra_gap_after">La recompensa diaria suma %1$d monedas. Después de comprar te quedarán %2$d.</string>
+    <string name="extra_gap_more">La recompensa diaria suma %1$d monedas. Aún te faltarán %2$d. También puedes ganar monedas con los cuidados.</string>
+    <string name="extra_home_preview">Inicio</string>
+    <string name="extra_desk_preview">Escritorio</string>
+    <string name="extra_wishes">Deseos</string>
+    <string name="extra_wish">Guardar como meta en Monedas</string>
+    <string name="extra_unwish">Quitar de mis deseos</string>
+    <string name="extra_new_for">Novedades para %1$s</string>
+    <string name="extra_see_all">" · Ver las %1$d"</string>
+    <string name="extra_reset">Restablecer apariencia</string>
+    <string name="extra_reset_body">¿Quitar el look guardado y los efectos de %1$s? Conservarás tus compras y los pases activos.</string>
+    <string name="store_extra_unavailable">No se pudo cargar el efecto. No se gastaron monedas.</string>
+    <string name="coin_video_offline">Conéctate a internet para ver vídeos. También puedes ganar monedas con los cuidados diarios.</string>
 </resources>

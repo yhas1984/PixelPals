@@ -1,0 +1,102 @@
+{
+  "concept": "docs/monetizacion/personalizacion/coleccion-02/laminas/06-patito-de-lluvia.png",
+  "poses": "app/src/main/assets/looks/patito_marinero",
+  "grid": "4x4",
+  "geometry": "238x238+6+6",
+  "order": [
+    "baby",
+    "adult"
+  ],
+  "sheets": [
+    {
+      "file": "01.png",
+      "frames": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ],
+      "alpha": 19,
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Patito duck. Keep all SIXTEEN original individual poses, limb directions and facial expressions, replace the clothing in all cells with IMAGE 2 lime raincoat. Precise format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Tidy polished painted app game style. Bright warm yellow duckling, orange webbed feet and bill, tuft of feathers on BARE head, round shiny dark brown eyes, rosy cheeks, soft directional detail. No hats, no sailor elements, no ribbons or shirts. Vibrant shiny lime green sleeveless raincoat with thin dark green piping, folded hood on the BACK of neck with blue white gingham lining, yellow feathered wings free outside it. Top TWO rows are the round short BABY with huge head, short raincoat with only ONE round gold clasp and no pockets. Bottom TWO rows are ADULT: noticeably longer torso and neck, proportionally smaller head, longer lime green raincoat with TWO gold toggles, a side pocket, and slit side at hem. Clean alpha no background no ground shadows no grids no text. Keep consistent sizes within each age. Rows 1 and 3 SWIM to the RIGHT, include tight thin aqua water ripples around belly and droplets within each cell exactly as in reference. Four beats: 1) smiling high on wave, 2) eyes closed tail pumping, 3) eyes open, 4) plunging bill into water with eyes shut. Rows 2 and 4 ONLY flying and landing, NO water on these rows. Step 1 both wings held UP while feet trail behind. Step 2 wings swept slightly out, feet trail. Step 3 eyes closed, both wings wide and both feet extended forward for landing. Step 4 landed sitting on bottom, feet visible in front and folded wings. Mirror nothing."
+    },
+    {
+      "file": "02.png",
+      "frames": [
+        "M8",
+        "M9",
+        "M10",
+        "M11",
+        "M12",
+        "M13",
+        "M14",
+        "M15"
+      ],
+      "alpha": 19,
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Patito duck. Keep all SIXTEEN original individual poses, limb directions and facial expressions, replace the clothing in all cells with IMAGE 2 lime raincoat. Precise format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Tidy polished painted app game style. Bright warm yellow duckling, orange webbed feet and bill, tuft of feathers on BARE head, round shiny dark brown eyes, rosy cheeks, soft directional detail. No hats, no sailor elements, no ribbons or shirts. Vibrant shiny lime green sleeveless raincoat with thin dark green piping, folded hood on the BACK of neck with blue white gingham lining, yellow feathered wings free outside it. Top TWO rows are the round short BABY with huge head, short raincoat with only ONE round gold clasp and no pockets. Bottom TWO rows are ADULT: noticeably longer torso and neck, proportionally smaller head, longer lime green raincoat with TWO gold toggles, a side pocket, and slit side at hem. Clean alpha no background no ground shadows no grids no text. Keep consistent sizes within each age. Keep facing RIGHT 3/4 in every frame. All 16 feather tufts visible. Every duck has exactly two orange webbed feet. Preserve legs and alternating strides in the same postures as IMAGE 1. Each age has 8 frames in reading order. 1) Idle both feet planted, 2) FLYING with BOTH wings out straight almost horizontal swinging DOWN and feet trailing behind in air, 3-8) a six step WALK with wings folded: nearest foot raised behind tail, now far foot lifted straight out in front extending orange toes, then long stride with both feet on floor, far foot behind lifted and near foot planted, near foot kicks straight out, long stride touching down. Consistent head shape, make six distinct steps. No water. Babies smile open bill, adults smile closed bill except in flight."
+    },
+    {
+      "file": "03.png",
+      "frames": [
+        "C0",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "alpha": 19,
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Patito duck. Keep all SIXTEEN original individual poses, limb directions and facial expressions, replace the clothing in all cells with IMAGE 2 lime raincoat. Precise format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Tidy polished painted app game style. Bright warm yellow duckling, orange webbed feet and bill, tuft of feathers on BARE head, round shiny dark brown eyes, rosy cheeks, soft directional detail. No hats, no sailor elements, no ribbons or shirts. Vibrant shiny lime green sleeveless raincoat with thin dark green piping, folded hood on the BACK of neck with blue white gingham lining, yellow feathered wings free outside it. Top TWO rows are the round short BABY with huge head, short raincoat with only ONE round gold clasp and no pockets. Bottom TWO rows are ADULT: noticeably longer torso and neck, proportionally smaller head, longer lime green raincoat with TWO gold toggles, a side pocket, and slit side at hem. Clean alpha no background no ground shadows no grids no text. Keep consistent sizes within each age. Facing RIGHT. Reproduce the exact different poses in IMAGE 1. Row 1 feeding BABY: bend over eating beak wide open down; tilt deeply beak reaching floor; stand upright smiling eyes shut; smile eyes open. Row 2 playing BABY: leaning with eyes up; running feet apart; both wings up in joyous jump; lands on bottom with feet visible and both wings raised. Row 3 feeding ADULT: leans way down beak open looking down; stands upright cheeks puffed closed mouth; licks bill with eyes shut; standing content. Row 4 playing ADULT: leans far forward beak open tail high; runs both wings reaching forward together; stands on one foot both wings extended; stands on two feet celebrating both wings up. No food, water, props or effects. Keep positions of bills and feet like the source.",
+      "skip": [
+        9
+      ]
+    },
+    {
+      "file": "04.png",
+      "frames": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ],
+      "alpha": 19,
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Patito duck. Keep all SIXTEEN original individual poses, limb directions and facial expressions, replace the clothing in all cells with IMAGE 2 lime raincoat. Precise format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Tidy polished painted app game style. Bright warm yellow duckling, orange webbed feet and bill, tuft of feathers on BARE head, round shiny dark brown eyes, rosy cheeks, soft directional detail. No hats, no sailor elements, no ribbons or shirts. Vibrant shiny lime green sleeveless raincoat with thin dark green piping, folded hood on the BACK of neck with blue white gingham lining, yellow feathered wings free outside it. Top TWO rows are the round short BABY with huge head, short raincoat with only ONE round gold clasp and no pockets. Bottom TWO rows are ADULT: noticeably longer torso and neck, proportionally smaller head, longer lime green raincoat with TWO gold toggles, a side pocket, and slit side at hem. Clean alpha no background no ground shadows no grids no text. Keep consistent sizes within each age. Every duck stands on its TWO orange webbed feet in 3/4 facing RIGHT, same baseline, no water props or effects, no visible hands. Copy poses closely from IMAGE 1. Rows 1 & 3 reaction to affection: 1) looking up sweetly, 2) bows head eyes gently closed, 3) raises wing caressing own cheek head tilted smiling eyes squinted joyfully, 4) lifts face in bliss eyes shut wing down. Rows 2 & 4 self-grooming: 1) looking right alert, 2) closing eyes and bending head slightly, 3) ruffling and fluffing all head feathers out shaken eyes shut leaning slightly forward tail up, 4) tidy again happy smile eyes open. Same garment in every frame."
+    },
+    {
+      "file": "05.png",
+      "frames": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ],
+      "alpha": 19,
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Patito duck. Keep all SIXTEEN original individual poses, limb directions and facial expressions, replace the clothing in all cells with IMAGE 2 lime raincoat. Precise format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Tidy polished painted app game style. Bright warm yellow duckling, orange webbed feet and bill, tuft of feathers on BARE head, round shiny dark brown eyes, rosy cheeks, soft directional detail. No hats, no sailor elements, no ribbons or shirts. Vibrant shiny lime green sleeveless raincoat with thin dark green piping, folded hood on the BACK of neck with blue white gingham lining, yellow feathered wings free outside it. Top TWO rows are the round short BABY with huge head, short raincoat with only ONE round gold clasp and no pockets. Bottom TWO rows are ADULT: noticeably longer torso and neck, proportionally smaller head, longer lime green raincoat with TWO gold toggles, a side pocket, and slit side at hem. Clean alpha no background no ground shadows no grids no text. Keep consistent sizes within each age. Facing right three quarter like IMAGE 1. Rows 1 & 3 sleepy sequence: 1) standing drowsy heavy lids 2) sitting low with feet tucked and eyes closing 3) lying asleep in a ball feathers folded head on the floor bill down and eyes closed 4) same sleeping curled up eyes shut gentle breath. Rows 2 & 4 taking medicine: 1) tired worried face 2) chin slightly up with wide OPEN bill 3) eyes shut head tilted back swallowing bill closed 4) smiling happily. In row four columns one and two sit upright with both webbed feet out forward. NO props or effects or food. Allow plenty of transparent margin, no ground shadow."
+    },
+    {
+      "file": "06.png",
+      "grid": "1x1",
+      "ages": [
+        "adult"
+      ],
+      "frames": [
+        "C1"
+      ],
+      "reference": "adult C0",
+      "prompt": "Edit my original duck game sprite for a single adjacent animation keyframe. Draw the EXACT SAME full-body ADULT Patito yellow duck, same cute face, same short lime-green hooded raincoat with its hood down, blue check lining, two golden toggle buttons on front and a little pocket on the side. Same shape, same warm crisp polished game shading, facing three-quarter towards screen right. Change pose only. Now leaning ALL THE WAY DOWN TO PECK THE FLOOR like a duck feeding on tiny grains between the toes and ahead of them, with the very tip of the orange bill contacting the ground at the exact same height as the bottom of both orange webbed feet. His eyes look down. Body pitched forward almost horizontal. Head lower than the rump, tail slightly up and to the left, right-facing bill touching the floor. TWO feet firmly planted at bottom, wings snug in the coat. A single isolated complete character centered entirely within the square image with a generous clear margin, genuine fully transparent background. No drawing of the ground, no grains, no food, no bowl, no other object, no shadow, no outline sticker, no letters."
+    }
+  ]
+}

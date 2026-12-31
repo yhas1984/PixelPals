@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PixelPals · Laboratorio de tienda</title>
+<style>
+*{box-sizing:border-box} :root{font:16px/1.5 system-ui,sans-serif;--ink:#203b33;--muted:#52655e;--green:#22604b;--cream:#f7f6ef;--border:#d9e1d8;--gold:#805014;--sun:#ffdf91;color:var(--ink);background:var(--cream)}
+body{margin:0}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer} :focus-visible{outline:3px solid #176a9b;outline-offset:3px}
+main,.head{width:min(1200px,93%);margin:auto}header{background:#173f34;color:white}
+.head{padding:27px 0 0}.brand,.row,nav,.switch,.metrics{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.brand{justify-content:space-between;font-size:.81rem;font-weight:650;letter-spacing:.065em}.brand span:first-child{color:#ffdc94}.brand span:last-child{font-weight:500;letter-spacing:.01em;color:#d0dfd6}
+h1,h2,h3,p{margin:0}h1{font:600 clamp(2.15rem,4.7vw,3.8rem)/1.07 Georgia,serif;letter-spacing:-.034em;margin:19px 0 14px}h2{font-size:1.55rem;letter-spacing:-.035em}h3{font-size:1.1rem;line-height:1.3}header p{max-width:760px;color:#dfede5}nav{margin-top:24px;gap:22px}
+nav button{background:none;color:#dae9e1;border:0;border-bottom:4px solid transparent;padding:8px 0 11px;font-weight:650}nav button[aria-pressed=true]{color:white;border-color:var(--sun)}
+main{padding:26px 0 50px}.layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(295px,1fr);gap:22px;align-items:start}
+.panel,article{background:#fff;border:1px solid var(--border);border-radius:20px;padding:20px}.panel+.panel{margin-top:15px}.small,small,summary{font-size:.875rem;line-height:1.5;color:var(--muted)}
+.row{justify-content:space-between}.panel h2+p,.panel h3+p,.panel>p,.panel>.row+.small{margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.filters{display:grid;grid-template-columns:1.14fr 1fr 1fr;gap:9px;margin:12px 0}
+input,select{width:100%;min-height:44px;background:white;border:1px solid #bdcfc5;padding:8px;border-radius:11px;min-width:0}label{display:block;font-weight:600;font-size:.86rem}label input,label select{display:block;margin-top:5px;font-weight:450;font-size:1rem}
+.action,.secondary{padding:9px 14px;background:var(--green);font-weight:650;border:1px solid var(--green);border-radius:12px;color:white;font-size:.9rem;min-height:44px}
+.secondary,.action[aria-pressed=true]{color:#235841;background:#ecf6ed;border-color:#b9d7c6}
+button:hover{filter:brightness(.94)}.price{color:var(--gold);background:#fff3d4;border-radius:10px;font-weight:700;padding:5px 9px;white-space:nowrap;font-size:.9rem}
+article{display:flex;flex-direction:column;gap:11px;padding:17px;border-top:4px solid #5a9079}
+article[data-k=R],article[data-k=G]{border-top-color:#c67864}article[data-k=A],article[data-k=T]{border-top-color:#937cbf}article[data-k=H],article[data-k=J]{border-top-color:#be8b31}
+article p{font-size:.94rem}article .action{margin-top:auto}summary{cursor:pointer;font-weight:600}details p{padding:7px 0}
+.aside{position:sticky;top:14px}.total{font-weight:750;font-size:2rem;color:#204e3f;letter-spacing:-.04em}
+#out{background:#f9f4e3;padding:13px;border-radius:14px;margin-top:13px}#out strong{color:#744207}#chosen{display:flex;gap:5px;flex-wrap:wrap;max-height:138px;overflow:auto;padding:5px 0;margin-top:6px}
+#chosen button{background:#eff3ef;border:0;border-radius:8px;padding:7px;font-size:.84rem;text-align:left}.metrics{align-items:stretch;margin-top:14px}.metrics div{background:#f1f5ef;border-radius:13px;padding:12px;flex:1;min-width:124px}
+.metrics b{display:block;font-size:1.38rem;line-height:1.25;color:#194d37}.metrics small{display:block;margin-top:6px}
+.fieldset{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:15px 0}.muted{color:var(--muted)}
+hr{border:0;border-top:1px solid var(--border);margin:16px 0}.switch{gap:7px}.switch select{flex:1;min-width:155px}
+#count{margin:15px 0;font-weight:600;color:var(--muted);font-size:.93rem}.link{border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-size:.88rem;color:#365f52;padding:6px}
+footer{padding-top:25px}a{color:var(--green)}#revenue .layout{grid-template-columns:1fr 1fr}#contribution{background:#173f34;color:#fff;padding:22px;border-radius:16px}#contribution .total{color:var(--sun)}#contribution small{color:#d8e6dd}
+[hidden]{display:none!important}.warning{font-weight:600;color:#8a491a}
+@media(max-width:900px){.layout,#revenue .layout{grid-template-columns:1fr}.aside{position:static;grid-row:1}.filters{grid-template-columns:1fr 1fr}.filters label:last-child{grid-column:span 2}.panel{padding:15px}.head{padding-top:18px}}
+@media(max-width:530px){.grid{grid-template-columns:1fr}.fieldset{gap:10px}nav{gap:15px}nav button{font-size:.9rem}.brand span:last-child{font-size:.76rem}#chosen{max-height:114px}.switch select{flex-basis:100%}.filters label{font-size:.84rem}}
+#colecciones{--tone:#7e3746;--tint:#fff0eb}
+#colecciones[data-theme="2"]{--tone:#146077;--tint:#e1f4f4}
+#colecciones[data-theme="3"]{--tone:#524385;--tint:#f0ebff}
+#colecciones[data-theme="4"]{--tone:#305485;--tint:#e7f2ff}
+#editions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px}
+#editions button{padding:10px 12px;border:1px solid var(--border);border-radius:13px;font-weight:650;background:white;min-height:48px}
+#editions button[aria-pressed=true]{color:white;background:var(--tone);border-color:var(--tone)}
+#pieces,.collection-body{min-width:0}
+.collection-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding:16px 0}
+.collection-row:last-child{padding-bottom:0;border-bottom:0}
+.collection-row details{flex:1 1 270px;min-width:0}
+.collection-row summary{font-size:1.04rem;min-height:42px;color:var(--ink);padding:8px 0}
+.collection-row label{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}
+.collection-row input{width:24px;height:24px;min-height:0;margin:0;accent-color:var(--green)}
+.collection-row label:has(:checked){color:var(--green)}
+#collectionInfo{background:var(--tint);border-radius:15px;padding:20px}
+#collectionInfo h2{color:var(--tone);font-family:Georgia,serif;font-weight:500;line-height:1.1;font-size:clamp(1.7rem,3vw,2.4rem)}
+#collectionInfo p{margin-top:8px}
+#collectionQuote progress{display:block;width:100%;height:13px;accent-color:var(--tone);margin:14px 0}
+#collectionQuote .action{width:100%;margin-top:12px}
+#collectionQuote .total{display:block;color:var(--tone);font-size:1.78rem}
+#compatibility{margin-top:18px}
+#compatibility h3{margin:0 0 7px}
+#compatibility label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
+#compatibility input{width:22px;height:22px;min-height:0;accent-color:var(--green);margin:0}
+#compatibility ul{padding-left:20px;margin-bottom:0;font-size:.92rem}
+#compatibility li+li{margin-top:8px}
+@media(max-width:900px){#editions{grid-template-columns:1fr 1fr}#collectionQuote{grid-row:1}}
+@media(max-width:530px){#editions button{font-size:.9rem;padding:8px}#collectionInfo{padding:14px}
+#colecciones .panel{padding:14px}.collection-row{gap:4px 12px;justify-content:space-between}
+#colecciones .layout{gap:12px}nav{gap:4px 15px}}
+</style></head>
+<body>
+<header><div class="head"><div class="brand"><span>PIXELPALS &nbsp; / &nbsp; ESTUDIO DE TIENDA</span><span>Propuesta · 12 mascotas · Bebé y adulto</span></div>
+<h1>¿Qué merece la pena crear?</h1>
+<p>Explora 60 propuestas, elige una lista y compara el tiempo de ahorro. Los precios se expresan en monedas y los ingresos en euros.</p>
+<nav aria-label="Secciones"><button id="tabShop" aria-pressed="true" aria-controls="shop">Catálogo y ahorro</button><button id="tabSets" aria-pressed="false" aria-controls="colecciones">Colecciones</button><button id="tabMoney" aria-pressed="false" aria-controls="revenue">Ingresos y coste</button></nav>
+</div></header>
+<main><section id="shop"><div class="layout"><div>
+<div class="panel"><div class="row"><h2>Catálogo propuesto</h2><button class="link" id="resetFilters">Quitar filtros</button></div>
+<div class="filters"><label>Familia<select id="cat"></select></label><label>Mascota<select id="pet"></select></label><label>Entrega<select id="phase"></select></label></div>
+<div class="switch"><select aria-label="Colección" id="season"></select><button class="secondary" id="addSeason">Cargar lista</button></div>
+<p class="small">Los filtros solo cambian la vista. Cargar una lista sustituye la selección actual. La primera lista incluye el piloto completo.</p>
+</div>
+<div class="row"><span id="count" aria-live="polite"></span><button class="secondary" id="addShown">Añadir visibles</button></div>
+<div class="grid" id="cards"></div>
+</div><aside class="aside"><div class="panel"><div class="row"><h2>Mi lista</h2><button id="clear" class="link">Vaciar</button></div>
+<div class="row"><b id="total" class="total"></b><span id="items" class="small"></span></div>
+<div id="chosen"></div><p class="small">Las piezas marcadas en Colecciones se descuentan automáticamente. Se suman compras distintas, aunque no se puedan equipar a la vez.</p><hr>
+<h3>Tiempo de ahorro</h3>
+<div class="fieldset"><label>Saldo inicial<input type="number" id="wallet" min="0" max="1000000" step="1" value="0"></label>
+<label>Bono inicial<select id="invite"><option value="0">Sin bono</option><option value="10">Invitación +10</option></select></label></div>
+<label>Actividad diaria<select id="profile"></select></label>
+<div id="time" class="metrics" aria-live="polite"></div><div id="out" class="small" aria-live="polite"></div>
+<p class="small">Máximo un vídeo de monedas al día. El cálculo supone días activos consecutivos, saldo compartido y mascotas ya desbloqueadas. Los cuidados y tesoros pueden variar.</p></div></aside></div></section>
+<section id="colecciones" hidden aria-label="Simulador de colecciones">
+<div id="editions" role="group" aria-label="Elige una colección"></div>
+<div class="layout">
+<div class="panel collection-body">
+  <div id="collectionInfo"><h2 id="editionTitle"></h2><p id="editionStory"></p></div>
+  <div id="pieces"></div>
+</div>
+<aside id="collectionQuote" class="panel">
+  <div class="row"><h3>Lo que te falta</h3><button class="link" id="clearOwned">Reiniciar ejemplo</button></div>
+  <p class="small">Marca las piezas que ya tienes. Cada una se descuenta una sola vez, para las dos edades.</p>
+  <progress id="progress" max="4" value="0" aria-label="Piezas que tienes"></progress>
+  <div role="status"><b class="total" id="due"></b><span id="breakdown" class="small"></span></div>
+  <button class="action" id="useQuote"></button>
+  <p class="small" id="quoteHint"></p>
+  <div id="compatibility" hidden>
+    <h3 tabindex="-1" id="tryTitle">Cómo se combinan</h3>
+    <label>Vista<select id="place"><option>Inicio</option><option>Escritorio</option></select></label>
+    <label><input id="dressed" type="checkbox">Con look equipado</label>
+    <ul id="visiblePieces" aria-live="polite"></ul>
+  </div>
+</aside>
+</div>
+</section>
+<section id="revenue" hidden><div class="layout"><div class="panel">
+<h2>Hipótesis de 30 días</h2><p class="small">Son escenarios editables. Sustituye los ejemplos por datos agregados de PixelPals cuando los tengas. Se modela una oportunidad diaria por persona.</p>
+<div class="fieldset">
+<label>Activos diarios<input type="number" id="users" min="0" max="100000000" step="1" value="1000"></label>
+<label>Aptos (%)<input type="number" id="eligible" min="0" max="100" step="0.01" value="70"></label>
+<label>Solicitan antes (%)<input type="number" id="base" min="0" max="100" step="0.01" value="15"></label>
+<label>Solicitan después (%)<input type="number" id="after" min="0" max="100" step="0.01" value="25"></label>
+<label>Llegan a impresión (%)<input type="number" id="served" min="0" max="100" step="0.01" value="85"></label>
+<label>Impresiones premiadas (%)<input type="number" id="finish" min="0" max="100" step="0.01" value="90"></label>
+<label>eCPM en euros<input type="number" id="ecpm" min="0" max="10000" step="0.01" value="5"></label>
+<label>Producción en euros<input type="number" id="cost" min="0" max="100000000" step="0.01" value="300"></label>
+<label>Cambio neto en packs (€)<input type="number" id="packs" min="-100000000" max="100000000" step="0.01" value="0"></label>
+<label>Gasto mensual extra (€)<input type="number" id="monthly" min="0" max="100000000" step="0.01" value="0"></label>
+</div><p class="small">«Solicitan» se mide entre quienes son aptos. Para reflejar pérdida neta de packs, usa un número negativo. El eCPM es el ingreso estimado por mil impresiones.</p>
+<button class="secondary" id="resetMoney">Restablecer ejemplo</button></div>
+<div><div id="contribution" aria-live="polite"></div><div class="panel" style="margin-top:15px"><h2>De la solicitud al premio</h2><div class="metrics" id="flow"></div><hr><h3>Interpretación</h3><p class="small" id="explain"></p><p class="small">Las impresiones y las monedas emitidas son estimaciones distintas. Variables no incluidas en este cálculo son la estacionalidad, los impuestos, otros formatos publicitarios y las variaciones de audiencia.</p></div></div>
+</div></section><footer class="small">PixelPals · Herramienta local de planificación. Sin conexión al monedero, a Google Play o a AdMob. No se guarda información al cerrar. <a href="PLAN-NUEVOS-PRODUCTOS.md">Plan completo</a> · <a href="catalogo-propuesto.csv">Descargar CSV</a></footer>
+</main>
+<script>
+'use strict';
+const data = [{"phase":"1","code":"R01","id":"touch_bloom","name":"Pétalos al roce","en":"Petal Touch","price":60,"effect":"Al terminar una caricia, tres pétalos de cerezo se abren junto a la mejilla y caen en 0,7 s.","check":"Mantener los pétalos fuera de los bigotes. Probar también el lado opuesto.","cat":"Toque","type":"R","scope":"todas","location":"Inicio y escritorio"},{"phase":"1","code":"R02","id":"touch_ripple","name":"Aro de lluvia","en":"Raindrop Ring","price":80,"effect":"Un toque breve reconocido dibuja dos círculos azul claro que se apagan en 0,55 s.","check":"Se ve sobre fondo claro con borde azul oscuro. No intercepta la nube.","cat":"Toque","type":"R","scope":"todas","location":"Inicio y escritorio"},{"phase":"1","code":"E01","id":"trail_honey","name":"Pasos de miel","en":"Honey Steps","price":80,"effect":"Deja tres marcas ámbar según el apoyo de cada especie. Se borran en 0,55 s.","check":"Se detiene al quedar quieto. Las huellas de patas solo aparecen en especies con ese apoyo.","cat":"Estela","type":"E","scope":"todas","location":"Inicio y escritorio"},{"phase":"1","code":"E02","id":"trail_comet","name":"Cola de cometa","en":"Comet Tail","price":100,"effect":"Una curva índigo con punta de luz sigue el desplazamiento real durante 0,45 s.","check":"Al girar se corta la curva anterior. Diferenciar del orbe de Lumi.","cat":"Estela","type":"E","scope":"todas","location":"Inicio y escritorio"},{"phase":"1","code":"A01","id":"aura_lanterns","name":"Farolitos de papel","en":"Paper Lanterns","price":70,"effect":"Dos farolitos de papel marfil oscilan a distinta altura tras el cuerpo, con ciclo de 4 s.","check":"Sin contactos ficticios con la cabeza. No ocultan el farol fijo de Bloop.","cat":"Aura","type":"A","scope":"todas","location":"Inicio y escritorio"},{"phase":"1","code":"A02","id":"aura_prism","name":"Prisma de luz","en":"Prism Light","price":100,"effect":"Tres pequeños prismas translúcidos reflejan cian, oro y coral al cambiar la orientación.","check":"Reservar contraste para ojos, halo y joyas. Sin destellos rápidos.","cat":"Aura","type":"A","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"R03","id":"touch_bell","name":"Campanillas","en":"Bell Chime","price":60,"effect":"Al soltar con suavidad, dos siluetas de campana se inclinan y se disuelven en 0,6 s.","check":"Respuesta visual silenciosa. No compite con una caída o una captura.","cat":"Toque","type":"R","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"R04","id":"touch_ribbon","name":"Lazo de luz","en":"Light Ribbon","price":70,"effect":"Una caricia dibuja una curva que se cierra como un lazo en el aire y desaparece en 0,65 s.","check":"El trazo termina lejos de las orejas. Evitar que parezca un accesorio mal colocado.","cat":"Toque","type":"R","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"R05","id":"touch_confetti","name":"Confeti de bolsillo","en":"Pocket Confetti","price":80,"effect":"Tras el toque aceptado, cuatro rombos de papel salen en abanico durante 0,65 s.","check":"Respetar la respuesta emocional. Sin disparo en una sacudida.","cat":"Toque","type":"R","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"R06","id":"touch_wish","name":"Deseo fugaz","en":"Passing Wish","price":90,"effect":"Al finalizar una caricia, dos puntos se unen en un pequeño destello de cuatro puntas durante 0,8 s.","check":"Distinguir de una estrella interactiva. No crear un segundo objetivo táctil.","cat":"Toque","type":"R","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"E03","id":"trail_chalk","name":"Tiza de colores","en":"Chalk Strokes","price":80,"effect":"Trazos cortos en dos tonos se alternan con la distancia recorrida. Duración de 0,5 s.","check":"Nada de líneas entre dos posiciones tras una teletransportación.","cat":"Estela","type":"E","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"E04","id":"trail_dune","name":"Arena dorada","en":"Golden Sand","price":90,"effect":"Un fino abanico de arena sigue los cambios de apoyo y se asienta en 0,4 s.","check":"En vuelo se convierte en polvo de luz sin gravedad hacia el cuerpo.","cat":"Estela","type":"E","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"E05","id":"trail_music","name":"Compás de paseo","en":"Walking Beat","price":110,"effect":"Tres signos musicales aparecen a intervalos de distancia y suben durante 0,7 s.","check":"Sin audio. Evitar duplicar los signos del arpa de Ángel.","cat":"Estela","type":"E","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"E06","id":"trail_silk","name":"Cinta de seda","en":"Silk Ribbon","price":130,"effect":"Dos líneas paralelas se trenzan detrás del movimiento y se disuelven en 0,6 s.","check":"No dibujar sobre el hilo de Tela ni prolongar su red.","cat":"Estela","type":"E","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"A03","id":"aura_kites","name":"Cometas de papel","en":"Paper Kites","price":80,"effect":"Dos cometas romboidales con cola corta suben y bajan en un ciclo de 5 s.","check":"La cola termina en el propio icono. No parece atada a la mascota.","cat":"Aura","type":"A","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"A04","id":"aura_planets","name":"Pequeño planetario","en":"Pocket Planets","price":90,"effect":"Una esfera con anillo y una luna pequeña recorren una elipse posterior de 6 s.","check":"Proteger el halo de Ángel. Usar siluetas distintas a las del aura estelar.","cat":"Aura","type":"A","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"A05","id":"aura_wind","name":"Brisa de verano","en":"Summer Breeze","price":100,"effect":"Dos trazos de aire y una espiral se reúnen y separan en la parte baja cada 5 s.","check":"Evitar contacto con las patas y mantener la silueta móvil legible.","cat":"Aura","type":"A","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"A06","id":"aura_window","name":"Vidriera viva","en":"Living Glass","price":120,"effect":"Tres fragmentos geométricos de vidriera forman un arco incompleto al detenerse.","check":"Sin teñir la mascota ni superar el límite de reposo.","cat":"Aura","type":"A","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"T01","id":"tint_cocoa","name":"Cacao suave","en":"Soft Cocoa","price":40,"effect":"Sombras avellana y luces vainilla con contraste suave.","check":"Separar del pelaje marrón de Corgi. Mantener el blanco de los ojos.","cat":"Tinte","type":"T","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"T02","id":"tint_ink","name":"Tinta azul","en":"Blue Ink","price":40,"effect":"Sombras azul tinta de baja saturación, luces neutras.","check":"Comparar con Aguamarina. Diablillo conserva sus rasgos rojos.","cat":"Tinte","type":"T","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"T03","id":"tint_peach","name":"Melocotón","en":"Peach","price":45,"effect":"Luces de albaricoque con sombras cálidas.","check":"Comparar con Tono Rosa y Atardecer, sobre todo en Ginger.","cat":"Tinte","type":"T","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"T04","id":"tint_sage","name":"Salvia","en":"Sage","price":45,"effect":"Verde gris de hoja seca en medios tonos.","check":"Comparar con Esmeralda. Comprobar el camuflaje de Moki.","cat":"Tinte","type":"T","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"T05","id":"tint_lilac","name":"Lila de nube","en":"Cloud Lilac","price":50,"effect":"Luces lilas con sombra fría y gris azulado.","check":"Conservar el contorno de Bloop y distinguirlo de Místico.","cat":"Tinte","type":"T","scope":"todas","location":"Inicio y escritorio"},{"phase":"2","code":"T06","id":"tint_graphite","name":"Grafito","en":"Graphite","price":60,"effect":"Desaturación parcial con borde contrastado de ilustración a lápiz.","check":"Conservar la expresión y distinguir a Yuki sobre fondos nevados.","cat":"Tinte","type":"T","scope":"todas","location":"Inicio y escritorio"},{"phase":"3","code":"G01","id":"gesture_corgi_bow","name":"Corgi · ¿Jugamos?","en":"Corgi · Play Bow","price":120,"effect":"Tras un saludo, baja el pecho, adelanta las patas y espera una respuesta. Bebé da un paso corto. Adulto hace una reverencia completa.","check":"Conservar el hueso, el hocico y los cuatro apoyos. Duración 1,3 s.","cat":"Gesto","type":"G","scope":"corgi","location":"Inicio y escritorio"},{"phase":"3","code":"G02","id":"gesture_ginger_knead","name":"Ginger · Amasadito","en":"Ginger · Biscuit Paws","price":120,"effect":"Tras la caricia, alterna las patas delanteras. Bebé hace dos apoyos y adulta cuatro lentos.","check":"Comprobar el borde del vestido, las cuatro patas y la entrada al trepador. 1,6 s.","cat":"Gesto","type":"G","scope":"ginger","location":"Inicio y escritorio"},{"phase":"3","code":"G03","id":"gesture_lumi_orbit","name":"Lumi · Saludo del orbe","en":"Lumi · Orb Salute","price":150,"effect":"Al reencontrarse, su cola dibuja un arco de luz. Bebé lo mira de reojo y adulto hace una reverencia al final.","check":"No desprender el orbe ni lanzar la estrella del juego. 1,5 s.","cat":"Gesto","type":"G","scope":"lumi","location":"Inicio y escritorio"},{"phase":"3","code":"G04","id":"gesture_moki_peek","name":"Moki · Cucú de hojas","en":"Moki · Leaf Peek","price":130,"effect":"Al reaparecer de un juego, asoma la cabeza. Bebé abre un ojo y adulto mira a ambos lados.","check":"Respetar ocultación, lengua y espiral de cola. 1,4 s.","cat":"Gesto","type":"G","scope":"moki","location":"Inicio y escritorio"},{"phase":"3","code":"G05","id":"gesture_taro_nod","name":"Taro · Doble saludo","en":"Taro · Double Nod","price":120,"effect":"Al agradecer una caricia, asoma levemente el cuello. Bebé titubea una vez y adulto asiente dos.","check":"El caparazón permanece estable y el sombrero acompaña a la cabeza. 1,5 s.","cat":"Gesto","type":"G","scope":"taro","location":"Inicio y escritorio"},{"phase":"3","code":"G06","id":"gesture_patito_flap","name":"Patito · Aleteo feliz","en":"Duckling · Happy Flap","price":100,"effect":"Tras un saludo en tierra, abre las alas. Bebé hace dos aleteos torpes y adulto añade un paso lateral.","check":"Conservar la altura al pisar. Dar prioridad al aterrizaje. 1,1 s.","cat":"Gesto","type":"G","scope":"patito","location":"Inicio y escritorio"},{"phase":"3","code":"G07","id":"gesture_bloop_echo","name":"Bloop · Eco travieso","en":"Bloop · Cheeky Echo","price":120,"effect":"Al volver a verse, se esconde detrás de su propia silueta. Bebé reaparece arriba y adulto al lado.","check":"No duplicar al personaje ni crear un blanco invisible al tocar. 1,3 s.","cat":"Gesto","type":"G","scope":"bloop","location":"Inicio y escritorio"},{"phase":"3","code":"G08","id":"gesture_angel_curtsey","name":"Ángel · Reverencia alada","en":"Angel · Wing Bow","price":140,"effect":"Al agradecer, pliega las alas sobre el pecho. Bebé roza las puntas y adulto completa un pequeño arco.","check":"Mantener el halo visible y despejar las cuerdas del arpa. 1,6 s.","cat":"Gesto","type":"G","scope":"angel","location":"Inicio y escritorio"},{"phase":"3","code":"G09","id":"gesture_diablillo_wink","name":"Diablillo · Guiño cómplice","en":"Imp · Knowing Wink","price":130,"effect":"Después de jugar, la cola se curva y termina en un guiño. Bebé se sorprende y adulto mira al usuario.","check":"Conservar cuernos, alas y punta de la cola dentro del encuadre. 1,2 s.","cat":"Gesto","type":"G","scope":"diablillo","location":"Inicio y escritorio"},{"phase":"3","code":"G10","id":"gesture_yuki_spin","name":"Yuki · Vuelta de nieve","en":"Yuki · Snow Turn","price":140,"effect":"Al frenar contento, pivota sobre su base. Bebé oscila y adulto gira media vuelta y regresa.","check":"Sin rescalar el cuerpo. No competir con el lanzamiento del trineo. 1,4 s.","cat":"Gesto","type":"G","scope":"yuki","location":"Inicio y escritorio"},{"phase":"3","code":"G11","id":"gesture_menta_loop","name":"Menta · Corazón de rocío","en":"Menta · Dewdrop Heart","price":150,"effect":"Al recibir cariño, curva el cuello hacia la cola. Bebé forma una curva abierta y adulta sugiere un corazón.","check":"Continuidad del cuerpo y sin cruces imposibles al deshacer el gesto. 1,8 s.","cat":"Gesto","type":"G","scope":"menta","location":"Inicio y escritorio"},{"phase":"3","code":"G12","id":"gesture_tela_wave","name":"Tela · Saludo de seda","en":"Tela · Silk Wave","price":140,"effect":"Al terminar un balanceo seguro, alza las patas delanteras. Bebé saluda una vez y adulta alterna las dos.","check":"Ocho patas reconocibles e hilo continuo, sin deshacer la red. 1,4 s.","cat":"Gesto","type":"G","scope":"tela","location":"Inicio y escritorio"},{"phase":"4","code":"J01","id":"toy_roly","name":"Tentetieso de bellota","en":"Acorn Wobbler","price":100,"effect":"Al tocarlo se inclina hacia la mascota, oscila dos veces y recupera el apoyo. La mascota sigue la punta con la mirada.","check":"Juguete de una celda. La base no se desliza. El contacto cambia de lado según la posición.","cat":"Juguete","type":"J","scope":"todas","location":"Inicio y visita de escritorio"},{"phase":"4","code":"J02","id":"toy_boat","name":"Barquito de papel","en":"Paper Boat","price":110,"effect":"Una gota abre un charco breve. La mascota sopla o abanica y el barco cruza hasta el otro extremo.","check":"No confundir con el estanque. El charco no sale del área libre.","cat":"Juguete","type":"J","scope":"todas","location":"Inicio y visita de escritorio"},{"phase":"4","code":"J03","id":"toy_spinner","name":"Peonza de madera","en":"Wooden Top","price":130,"effect":"La mascota empuja la punta. La peonza gira, se inclina al perder velocidad y se detiene.","check":"El giro comienza en el contacto. Sin velocidad ilimitada al repetir.","cat":"Juguete","type":"J","scope":"todas","location":"Inicio y visita de escritorio"},{"phase":"4","code":"J04","id":"toy_drum","name":"Tambor de luna","en":"Moon Drum","price":140,"effect":"Un golpe de la mascota hunde la membrana y hace rebotar dos bolitas de tela.","check":"Versión visual silenciosa. Las bolitas vuelven al mismo cuenco.","cat":"Juguete","type":"J","scope":"todas","location":"Inicio y visita de escritorio"},{"phase":"4","code":"J05","id":"toy_train","name":"Tren de bolsillo","en":"Pocket Train","price":150,"effect":"Dos vagones siguen un arco corto dibujado por la mascota. El segundo frena tras el primero.","check":"Ruta acotada al espacio libre. Sin mover otros muebles.","cat":"Juguete","type":"J","scope":"todas","location":"Inicio y visita de escritorio"},{"phase":"4","code":"J06","id":"toy_fan","name":"Abanico de plumas","en":"Feather Fan","price":150,"effect":"Se abre al recibir el toque y sopla una pluma. La mascota intenta seguirla.","check":"La pluma se posa en el abanico y no se confunde con un artículo equipable.","cat":"Juguete","type":"J","scope":"todas","location":"Inicio y visita de escritorio"},{"phase":"4","code":"J07","id":"toy_dome","name":"Bola de cristal","en":"Glass Globe","price":170,"effect":"La mascota da un impulso. La nieve interior se eleva, cae sobre una casita y vuelve al reposo.","check":"Todo el efecto queda dentro de la esfera. No requiere agitar el móvil.","cat":"Juguete","type":"J","scope":"todas","location":"Inicio y visita de escritorio"},{"phase":"4","code":"J08","id":"toy_stage","name":"Teatro de sombras","en":"Shadow Theatre","price":200,"effect":"La mascota activa una lámpara y una miniatura de su silueta la saluda detrás del telón.","check":"Solo Inicio. Una celda de apoyo y escena ampliada temporal. No promete una segunda mascota.","cat":"Juguete","type":"J","scope":"todas","location":"Inicio"},{"phase":"5","code":"H01","id":"room_conservatory","name":"Invernadero de cristal","en":"Glass Conservatory","price":200,"effect":"Hojas grandes en el fondo, suelo de piedra y reflejos ámbar móviles al atardecer.","check":"Suelo despejado para los 15 puntos de colocación. Contrastar con Jardín.","cat":"Ambiente","type":"H","scope":"todas","location":"Inicio"},{"phase":"5","code":"H02","id":"room_library","name":"Biblioteca del ático","en":"Attic Library","price":240,"effect":"Estantes bajos, ventanal circular y luz de lectura que acompaña el ciclo diario.","check":"Objetos pintados al fondo sin falsas zonas táctiles. Revisar trepador y telar.","cat":"Ambiente","type":"H","scope":"todas","location":"Inicio"},{"phase":"5","code":"H03","id":"room_lagoon","name":"Refugio de coral","en":"Coral Hideaway","price":280,"effect":"Casa seca con un ventanal submarino. Siluetas de peces cruzan tras el cristal.","check":"El suelo sigue siendo sólido para todas las especies. Reflejos detrás del personaje.","cat":"Ambiente","type":"H","scope":"todas","location":"Inicio"},{"phase":"5","code":"H04","id":"room_observatory","name":"Observatorio de cobre","en":"Copper Observatory","price":320,"effect":"Cúpula abierta, mapas celestes y constelaciones de giro lento al anochecer.","check":"No tapar el árbol de Lumi ni el vuelo de Patito. Diferente de la iluminación temporal Aurora.","cat":"Ambiente","type":"H","scope":"todas","location":"Inicio"},{"phase":"6A","code":"L01","id":"look_corgi_baker","name":"Corgi Panadero","en":"Baker Corgi","price":280,"effect":"Delantal azul harina, pañuelo de cuadros y gorro de panadero bajo. Bebé lleva un peto corto y adulto dos bolsillos bordados.","check":"Orejas descubiertas. El hueso llega al hocico y el delantal no une las patas al correr.","cat":"Look","type":"L","scope":"corgi","location":"Inicio y escritorio"},{"phase":"6A","code":"L02","id":"look_ginger_painter","name":"Ginger Pintora","en":"Painter Ginger","price":280,"effect":"Boina turquesa, blusa de pintora y pequeñas pinceladas bordadas. Bebé lleva mangas cortas y adulta un faldón abierto.","check":"Preservar corazón, bigotes, cuatro patas, trepador, aseo y ovillo.","cat":"Look","type":"L","scope":"ginger","location":"Inicio y escritorio"},{"phase":"6A","code":"L03","id":"look_lumi_sunrise","name":"Lumi del Alba","en":"Dawn Lumi","price":320,"effect":"Chaleco marfil, broche de sol y dos faldones color azafrán. Bebé tiene ribete simple y adulto bordado radial.","check":"Orbe turquesa completo, pecho y cola libres. Probar giro, magia y árbol luminoso.","cat":"Look","type":"L","scope":"lumi","location":"Inicio y escritorio"},{"phase":"6B","code":"L04","id":"look_moki_ranger","name":"Moki Guardabosques","en":"Ranger Moki","price":300,"effect":"Chaleco oliva, bandana naranja y bolsillo con brújula bordada. Bebé lleva un parche y adulto un cuello vuelto.","check":"La ropa participa del camuflaje sin borrar lengua, patas adhesivas ni hueco de cola.","cat":"Look","type":"L","scope":"moki","location":"Inicio y escritorio"},{"phase":"6B","code":"L05","id":"look_taro_cartographer","name":"Taro Cartógrafo","en":"Cartographer Taro","price":300,"effect":"Arnés de cuero claro y mapa dibujado sobre una funda de caparazón. Bebé lleva un sendero y adulto una rosa de los vientos.","check":"El cuello se retrae por completo. Funda estable al entrar y salir del caparazón.","cat":"Look","type":"L","scope":"taro","location":"Inicio y escritorio"},{"phase":"6B","code":"L06","id":"look_patito_rain","name":"Patito de Lluvia","en":"Rainy Day Duckling","price":260,"effect":"Impermeable lima con forro de cuadros y capucha recogida. Bebé lleva un botón grande y adulto un cierre doble.","check":"Alas libres. Dobladillo detrás de la línea de agua. Revisar aterrizaje y estanque.","cat":"Look","type":"L","scope":"patito","location":"Inicio y escritorio"},{"phase":"6C","code":"L07","id":"look_bloop_soda","name":"Bloop Heladero","en":"Ice Cream Bloop","price":270,"effect":"Gorro de papel a rayas y chaquetilla de heladería color frambuesa. Bebé lleva un pompón y adulto ribete de barquillo.","check":"La tela se desvanece con el fantasma. La base translúcida sigue flotando.","cat":"Look","type":"L","scope":"bloop","location":"Inicio y escritorio"},{"phase":"6C","code":"L08","id":"look_angel_conductor","name":"Ángel Director de Orquesta","en":"Conductor Angel","price":320,"effect":"Frac azul noche, pajarita de satén y puños perlados. Bebé lleva chaquetilla redonda y adulto colas abiertas.","check":"No añadir batuta flotante. Las alas, las manos, el halo y el arpa quedan libres.","cat":"Look","type":"L","scope":"angel","location":"Inicio y escritorio"},{"phase":"6C","code":"L09","id":"look_diablillo_rock","name":"Diablillo Estrella de Rock","en":"Rock Star Imp","price":300,"effect":"Cazadora violeta con solapas fucsias y remaches pintados. Bebé lleva una estrella y adulto pespuntes en zigzag.","check":"Cuernos, orejas, alas y cola conservan su forma al abrir la caja. Sin accesorios sueltos.","cat":"Look","type":"L","scope":"diablillo","location":"Inicio y escritorio"},{"phase":"6D","code":"L10","id":"look_yuki_guide","name":"Yuki Guía de Montaña","en":"Mountain Guide Yuki","price":300,"effect":"Chaleco acolchado rojo, gorro de lana y gafas de nieve sobre el gorro. Bebé lleva punto grueso y adulto franjas de rescate.","check":"Mantener la base apoyada en el trineo. Las gafas siguen la cabeza en todas las poses.","cat":"Look","type":"L","scope":"yuki","location":"Inicio y escritorio"},{"phase":"6D","code":"L11","id":"look_menta_dancer","name":"Menta Bailarina de Seda","en":"Silk Dancer Menta","price":320,"effect":"Cuello de seda coral y bandas bordadas que siguen dos curvas del cuerpo. Bebé lleva una cinta y adulta un degradado doble.","check":"No convertir bandas en patas. Las costuras siguen la curvatura al enrollarse y subir a la piedra.","cat":"Look","type":"L","scope":"menta","location":"Inicio y escritorio"},{"phase":"6D","code":"L12","id":"look_tela_watchmaker","name":"Tela Relojera","en":"Watchmaker Tela","price":330,"effect":"Peto de cobre y reloj diminuto cosido al lomo. Bebé lleva una rueda bordada y adulta dos engranajes decorativos.","check":"Mantener las ocho patas, el anclaje del hilo y la lectura de la silueta más pequeña.","cat":"Look","type":"L","scope":"tela","location":"Inicio y escritorio"}];
+const pets = {"corgi":"Corgi","ginger":"Ginger","lumi":"Lumi","moki":"Moki","taro":"Taro","patito":"Patito","bloop":"Bloop","angel":"Ángel","diablillo":"Diablillo","yuki":"Yuki","menta":"Menta","tela":"Tela"};
+const profiles = [[0,"Solo vídeo"],[8,"Visita"],[22,"Visita y comida"],[58,"Cinco tareas de una mascota"],[108,"Cinco tareas y cinco tesoros"],[174,"Cinco tareas de tres mascotas"]];
+const seasons = [{title:'Piloto de seis artículos',codes:data.filter(x=>x.phase==='1').map(x=>x.code)},...[{"title":"Fiesta de primavera","codes":["R01","A03","E03","T04"],"d":"Pétalos, cometas, tiza y salvia. Contraste de silueta en el jardín.","cost":265},{"title":"Vacaciones en la laguna","codes":["R02","E04","J02","H03"],"d":"Ondas, arena y barco en una casa con vistas al mar.","cost":560},{"title":"Noche de inventos","codes":["A04","R06","J03","H04"],"d":"Planetas, destello, peonza y observatorio. Revisar la lectura nocturna.","cost":630},{"title":"Invierno de cuento","codes":["A01","E06","J07","H02"],"d":"Farolitos, cinta, bola de cristal y biblioteca. Revisar contraste en Yuki.","cost":610}]];
+const el=id=>document.getElementById(id);
+const fmt=(n,d=0)=>n.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:'always'});
+const eur=n=>fmt(Math.sign(n)*Math.round((Math.abs(n)+1e-10)*100)/100||0,2)+' €';
+const n=id=>{const x=el(id);return Math.max(x.min===''||x.min==null?0:Number(x.min),Math.min(x.max?Number(x.max):1e9,Number(x.value)||0))};
+const totalOf=list=>list.reduce((a,x)=>a+x.price,0);
+const duration=x=>!Number.isFinite(x)?'Sin ingreso':x===0?'Hoy':x===1?'1 día':fmt(x)+' días';
+const metric=(a,b)=>'<div><b>'+a+'</b><small>'+b+'</small></div>';
+const options=(id,list)=>{el(id).innerHTML=list.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')};
+options('cat',[['','Todas'],...[...new Set(data.map(x=>x.cat))].map(s=>[s,s])]);
+options('pet',[['','Todas'],...Object.entries(pets)]);
+options('phase',[['','Todas las fases'],...['1','2','3','4','5','6A','6B','6C','6D'].map(s=>[s,'Fase '+s])]);
+options('profile',profiles.map(([v,name])=>[v,name+' · '+v+' al día']));
+options('season',seasons.map((item,k)=>[k,item.title]));
+el('profile').value='58';
+el('phase').value='1';
+let selected=new Set(seasons[0].codes);
+function matches(x) {
+ const p=el('pet').value;
+ return (!p||x.scope==='todas'||x.scope===p)&&(!el('cat').value||el('cat').value===x.cat)&&(!el('phase').value||el('phase').value===x.phase);
+}
+function savings(price,funds,rate) {
+ const missing=Math.max(0,price-funds);
+ const slow=missing===0?0:rate?Math.ceil(missing/rate):Infinity;
+ const fast=Math.ceil(missing/(rate+6));
+ const minimum=Math.ceil(Math.max(0,missing-fast*rate)/6);
+ return {missing,slow,fast,minimum};
+}
+function budget(){
+ const items=data.filter(x=>selected.has(x.code)&&!owned.has(x.code)),cost=totalOf(items);
+ const funds=Math.floor(n('wallet'))+n('invite'),rate=n('profile');
+ const {missing,slow,fast,minimum}=savings(cost,funds,rate);
+ el('total').textContent=fmt(cost)+' monedas';
+ el('items').textContent=items.length+' de 60';
+ el('chosen').innerHTML=items.map(x=>'<button data-remove="'+x.code+'" aria-label="Quitar '+x.name+'">'+x.name+' ×</button>').join('');
+ el('time').innerHTML=metric(duration(slow),'Sin vídeo')+metric(duration(fast),'Con vídeo diario');
+ let msg='Elige un producto para calcular el tiempo de ahorro.';
+ if(items.length&&missing===0) msg='<strong>Ya te alcanza.</strong> Sobran '+fmt(funds-cost)+' monedas.';
+ else if(missing>0) {
+   msg='<strong>Faltan '+fmt(missing)+(missing===1?' moneda.':' monedas.')+'</strong> ';
+   msg+=minimum===0?'El vídeo no adelanta el día de compra con esta actividad.':('Para llegar en '+duration(fast)+' basta'+(minimum===1?' con 1 vídeo.':' con un mínimo de '+fmt(minimum)+' vídeos.')+' ');
+   if(minimum>0&&Number.isFinite(slow))msg+='Ahorras '+duration(slow-fast)+'.';
+   if(missing<=6)msg+=' Si el premio de hoy sigue disponible, un vídeo cubre lo que falta.';
+ }
+ el('out').innerHTML=msg;
+}
+function draw(){
+ const visible=data.filter(matches);
+ el('count').textContent=visible.length+' de 60 propuestas · '+fmt(totalOf(visible.filter(x=>!owned.has(x.code))))+' monedas';
+ el('addShown').disabled=visible.every(x=>owned.has(x.code));
+ el('cards').innerHTML=visible.map(x=>'<article data-k="'+x.type+'"><div class="row"><small>'+x.code+' · '+x.cat+' · Fase '+x.phase+'</small><span class="price">'+(owned.has(x.code)?'Ya lo tienes':x.price+' mon.')+'</span></div><h3>'+x.name+'</h3><div class="small">'+(pets[x.scope]||'Las 12 mascotas')+' · '+x.location+'</div><p>'+x.effect+'</p><details><summary>Control de calidad</summary><p class="small">'+x.check+'</p></details><button class="action" data-pick="'+x.code+'" aria-pressed="'+selected.has(x.code)+'">'+(owned.has(x.code)?'Ver en Colecciones':selected.has(x.code)?'✓ En la lista · Quitar':'+ Añadir a la lista')+'</button></article>').join('')||'<p class="muted">No hay productos con esos filtros. Prueba otra fase.</p>';
+ budget();
+}
+function updatePicks(code){
+ const btn=document.querySelector('[data-pick="'+code+'"]');
+ if(btn){btn.setAttribute('aria-pressed',String(selected.has(code)));btn.textContent=selected.has(code)?'✓ En la lista · Quitar':'+ Añadir a la lista'}
+ budget();
+}
+el('cards').onclick=e=>{const code=e.target.dataset.pick;if(owned.has(code)){
+  edition=seasons.findIndex((g,k)=>k>0&&g.codes.includes(code));
+  switchTo('colecciones');
+  el('own-'+code).focus();
+  return;
+ }
+ if(code){if(selected.has(code))selected.delete(code);else selected.add(code);updatePicks(code)}};
+el('chosen').onclick=e=>{const code=e.target.dataset.remove;if(code){selected.delete(code);updatePicks(code)}};
+el('clear').onclick=()=>{selected.clear();draw()};
+el('addShown').onclick=()=>{data.filter(matches).forEach(i=>{if(!owned.has(i.code))selected.add(i.code)});draw()};
+function allFilters(){for(const id of ['cat','pet','phase'])el(id).value=''}
+el('resetFilters').onclick=()=>{allFilters();draw()};
+el('addSeason').onclick=()=>{selected=new Set(seasons[n('season')].codes.filter(code=>!owned.has(code)));allFilters();if(n('season')===0)el('phase').value='1';draw()};
+for(const id of ['cat','pet','phase'])el(id).onchange=draw;
+for(const id of ['wallet','invite','profile'])el(id).oninput=budget;
+function forecast(){
+ const active=Math.floor(n('users'))*30*n('eligible')/100;
+ const requests=active*n('after')/100,impressions=requests*n('served')/100;
+ const paid=impressions*n('finish')/100, gross=impressions*n('ecpm')/1000;
+ const prior=active*n('base')/100*n('served')/100*n('ecpm')/1000;
+ const diff=gross-prior,extra=diff+n('packs')-n('monthly');
+ const months=n('cost')===0?0:extra>0?n('cost')/extra:Infinity;
+ return {active,requests,impressions,paid,gross,prior,diff,extra,months};
+}
+function money(){
+ const {requests,impressions,paid,gross,prior,diff,extra,months}=forecast();
+ el('contribution').innerHTML='<small>Contribución mensual adicional estimada</small><div class="total">'+eur(extra)+'</div><p>Recuperación de la inversión · '+(months===0?'Sin coste inicial':Number.isFinite(months)?fmt(months,1)+' meses':'Sin recuperación con estos valores')+'</p>';
+ el('flow').innerHTML=metric(fmt(requests,1),'Solicitudes previstas')+metric(fmt(impressions,1),'Impresiones previstas')+metric(fmt(paid,1),'Premios previstos')+metric(fmt(6*paid,1),'Monedas de vídeo')+metric(eur(prior),'Vídeos antes')+metric(eur(gross),'Vídeos después');
+ el('explain').textContent='El cambio de ingresos brutos por publicidad sería de '+eur(diff)+'. A esa diferencia se suma el cambio de ventas netas de packs y se restan los gastos mensuales adicionales. El plazo de recuperación supone que se mantiene esa contribución.';
+}
+for(const input of document.querySelectorAll('#revenue input'))input.oninput=money;
+el('resetMoney').onclick=()=>{for(const input of document.querySelectorAll('#revenue input'))input.value=input.defaultValue;money()};
+// The hypothetical inventory lives only during this simulation and never changes the app.
+const owned = new Set();
+let edition=1;
+function collectionQuote(group,inventory){
+ const codes=new Set(group.codes);
+ const parts=data.filter(x=>codes.has(x.code));
+ if(parts.length!==codes.size)throw new Error('Falta una ficha de la colección');
+ const pending=parts.filter(x=>!inventory.has(x.code));
+ return {parts,pending,full:totalOf(parts),due:totalOf(pending)};
+}
+function combination(){
+ const desktop=el('place').selectedIndex===1;
+ const {parts}=collectionQuote(seasons[edition],owned);
+ el('visiblePieces').innerHTML=parts.map(x=>{
+  let where=x.cat+' disponible';
+  if(x.type==='T'&&el('dressed').checked) where='El tinte queda guardado hasta que retires el look';
+  if(x.location==='Inicio'&&desktop) where='Este ambiente solo se ve en Inicio';
+  if(x.type==='J') where=desktop?'Puede ocupar la única visita de escritorio':'Se coloca en el hogar';
+  if(x.type==='A') where='Usa la casilla de aura o flotante';
+  if(x.type==='R') where='Se activa con su gesto';
+  if(x.type==='E') where='Acompaña el desplazamiento';
+  return '<li><b>'+x.name+'</b> · '+where+'</li>';
+ }).join('');
+}
+function updateQuote(){
+ const {parts,pending,full,due}=collectionQuote(seasons[edition],owned);
+ const covered=parts.length-pending.length;
+ el('due').textContent=fmt(due)+' monedas';
+ el('breakdown').textContent=covered+' de '+parts.length+' piezas en tu colección · '+fmt(full-due)+' de '+fmt(full)+' monedas descontadas';
+ el('progress').max=parts.length;
+ el('progress').value=covered;
+ el('compatibility').hidden=true;
+ el('useQuote').textContent=due?'Calcular ahorro para las que faltan':'Probar combinación';
+ el('quoteHint').textContent=due?'Sustituye tu lista del simulador por las piezas pendientes. Cada una se puede conseguir por separado.':'Ya tienes las cuatro. Consulta cómo se usarían en Inicio y escritorio.';
+ for(const item of parts){
+  const has=owned.has(item.code);
+  el('cost-'+item.code).textContent=(has?'0':item.price)+' mon.';
+  el('own-'+item.code).checked=has;
+ }
+}
+function drawCollection(){
+ const group=seasons[edition];
+ el('colecciones').dataset.theme=String(edition);
+ for(const btn of el('editions').children)btn.setAttribute('aria-pressed',String(Number(btn.dataset.edition)===edition));
+ el('editionTitle').textContent=group.title;
+ el('editionStory').textContent=group.d;
+ el('pieces').innerHTML=collectionQuote(group,owned).parts.map(x=>
+  '<div class="collection-row"><details><summary>'+x.name+'</summary><small>'+x.cat+' · '+x.location+' · '+x.price+' monedas</small><p>'+x.effect+'</p></details>'+
+  '<span id="cost-'+x.code+'" class="price"></span><label><input id="own-'+x.code+'" type="checkbox" data-owned="'+x.code+'" aria-label="Ya tengo '+x.name+'">Ya lo tengo</label></div>'
+ ).join('');
+ updateQuote();
+}
+el('editions').innerHTML=seasons.slice(1).map((g,k)=>'<button data-edition="'+(k+1)+'">'+g.title+'</button>').join('');
+el('editions').onclick=e=>{
+ if(!e.target.dataset.edition)return;
+ edition=Number(e.target.dataset.edition);
+ drawCollection();
+};
+el('pieces').onchange=e=>{
+ const code=e.target.dataset.owned;
+ if(!code)return;
+ if(e.target.checked){owned.add(code);selected.delete(code)}
+ else owned.delete(code);
+ updateQuote();
+};
+el('clearOwned').onclick=()=>{
+ for(const code of seasons[edition].codes)owned.delete(code);
+ updateQuote();
+};
+el('place').onchange=el('dressed').onchange=combination;
+el('useQuote').onclick=()=>{
+ const {pending}=collectionQuote(seasons[edition],owned);
+ if(!pending.length){
+  combination();
+  el('compatibility').hidden=false;
+  el('tryTitle').focus();
+  return;
+ }
+ selected=new Set(pending.map(x=>x.code));
+ el('season').value=String(edition);
+ allFilters();
+ switchTo('shop');
+ el('wallet').focus();
+};
+const sections={shop:'tabShop',colecciones:'tabSets',revenue:'tabMoney'};
+function switchTo(view){
+ for(const [id,button] of Object.entries(sections)){
+  el(id).hidden=id!==view;
+  el(button).setAttribute('aria-pressed',String(id===view));
+ }
+ if(view==='colecciones') drawCollection();
+ if(view==='shop') draw();
+}
+for(const [id,button] of Object.entries(sections))el(button).onclick=()=>switchTo(id);
+switchTo(location.hash==='#colecciones'?'colecciones':'shop');
+money();
+</script></body></html>

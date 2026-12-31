@@ -47,6 +47,9 @@ interface PetViewBridge {
     /** Gets the current window layout parameters for direct position manipulation */
     fun getWindowParams(): WindowManager.LayoutParams?
 
+    /** Borrow only x/y for one synchronous movement step. Never retain or install this object. */
+    fun stepPosition(): WindowManager.LayoutParams? = getWindowParams()
+
     /** Requests the WindowManager to update the view's layout (position/size) */
     fun updateWindowLayout(params: WindowManager.LayoutParams)
 

@@ -388,7 +388,9 @@ class StoreJourneyBenchmarkTest {
     }
 
     @Test fun fiveStoreTours() {
-        assumeTrue(context.packageName in listOf("com.pixelpals.app.debug.backupqashopbase", "com.pixelpals.app.debug.backupqarewards"))
+        assumeTrue(context.packageName in listOf("com.pixelpals.app.debug.backupqashopbase", "com.pixelpals.app.debug.backupqarewards") ||
+            context.packageName == "com.pixelpals.app.backupqaproducts" &&
+                context.packageName == InstrumentationRegistry.getArguments().getString("disposablePackage"))
         val wallet = AppServices.repository(context)
         val before = runBlocking { wallet.getCoinBalance(null) }
         CompanionPreferences(context).hasSeenIntroduction = true

@@ -7,8 +7,6 @@ import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Rect
 import android.util.Log
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import org.json.JSONArray
@@ -24,31 +22,18 @@ internal object CorgiExplorer {
     private val frames = MotionSheetCache.Cells()
     const val PRODUCT = "look_corgi_explorer"
     const val PRICE = 200
-    private const val PREFS = "pixelpals_wardrobe"
-    private const val KEY: String = "corgi_explorer"
-    private val selected = MutableStateFlow(false)
-    val selection = selected.asStateFlow()
     @Volatile private var unavailable: Boolean = false
     private var pack: ExplorerPack? = null
     private val stages: MutableMap<PetStage, WeakReference<ExplorerArt>> = mutableMapOf()
 
-    fun restore(context: Context) {
-        selected.value = context.getSharedPreferences(PREFS, 0).getBoolean(KEY, false)
-    }
-
-    fun equipped(pet: PetType?): Boolean = pet == PetType.CORGI && (selected.value || TrialAppearance.wears(pet)) && !unavailable
+    fun equipped(pet: PetType?): Boolean = pet == PetType.CORGI && !unavailable &&
+        TrialAppearance.visible(PetLook.EXPLORER, PetLook.EXPLORER.saved())
 
     /** Called on IO only after checking ownership in the repository. */
     @Synchronized
     fun saveSelection(context: Context, enabled: Boolean) {
         check(!enabled || !unavailable)
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val previous = selected.value
-        if (!prefs.edit().putBoolean(KEY, enabled).commit()) {
-            prefs.edit().putBoolean(KEY, previous).apply()
-            error("wardrobe")
-        }
-        selected.value = enabled
+        CorgiWardrobe.save(context, PetLook.EXPLORER, enabled)
     }
 
     @Synchronized

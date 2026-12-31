@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "poses-rescate-adulto.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2086002,
+      "color_count": ">65535",
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "transparent_pixels": 1063114,
+      "content_bounds": [
+        33,
+        31,
+        1516,
+        991
+      ],
+      "problems": []
+    },
+    {
+      "path": "poses-rescate-bebe.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2015590,
+      "color_count": ">65535",
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "transparent_pixels": 1065028,
+      "content_bounds": [
+        23,
+        18,
+        1506,
+        1024
+      ],
+      "problems": []
+    }
+  ]
+}

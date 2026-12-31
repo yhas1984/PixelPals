@@ -17,4 +17,10 @@
     <string name="checkout_extra">Buy and equip</string>
     <string name="checkout_return">View item</string>
     <string name="checkout_confirm_item">Buy for %1$s</string>
+    <string name="checkout_previous_item">%1$s · %2$s</string>
+    <string name="checkout_resume">Resume</string>
+    <string name="checkout_switch_title">Go back to %1$s?</string>
+    <string name="checkout_switch_message">See %1$s at Home and on the desktop if active. Switching is free.</string>
+    <string name="checkout_switch_confirm">Switch and review</string>
+    <string name="checkout_forget_return">Dismiss reminder</string>
 </resources>

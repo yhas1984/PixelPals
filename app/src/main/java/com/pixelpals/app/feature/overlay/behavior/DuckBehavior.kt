@@ -47,6 +47,8 @@ class DuckBehavior(
     }
 
     private var mode = DuckMode.WADDLE
+    internal val airborne: Boolean
+        get() = hop != null || mode == DuckMode.TAKEOFF || mode == DuckMode.FLUTTER || mode == DuckMode.LANDING
     private var modeTimer = 0f
 
     private var facingDir = 1f

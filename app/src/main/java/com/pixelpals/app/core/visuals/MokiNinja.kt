@@ -8,8 +8,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.Log
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import com.pixelpals.app.core.care.scene.CarePoint
 import com.pixelpals.app.core.care.scene.CareSceneAction
 import com.pixelpals.app.core.domain.PetType
@@ -21,11 +19,20 @@ import java.lang.ref.WeakReference
 import java.security.MessageDigest
 import org.json.JSONObject
 
+internal class MokiContacts(
+    val pads: List<CarePoint>,
+    val curled: CarePoint,
+    val aimNose: Float,
+    val strikeNose: Float,
+)
+
 internal class NinjaArt(
+    val look: PetLook,
     val motion: List<Bitmap>,
     val portrait: Bitmap,
     val approach: Float,
-    val strikeOffset: Float,
+    val tip: CarePoint,
+    val contacts: MokiContacts?,
     val corners: List<CarePoint>,
 ) {
     fun runtimeSpec(base: PetAtlasSpec): PetAtlasSpec = base.copy(
@@ -42,13 +49,27 @@ internal class NinjaArt(
 
 internal data class NinjaCare(val sheet: Bitmap, val frames: List<Int>, val anchors: List<CarePoseAnchors>)
 
-/** Wardrobe state is independent of the retired debug-only fitting switch. */
-internal object MokiNinja {
+internal object MokiNinja : MokiSheets(PetLook.NINJA, "3dd972728090e1efda461c2d40f3ccdca03fc745949022b7acd7942be1261494")
+internal object MokiRanger : MokiSheets(PetLook.RANGER, "8f6aeccd8057b8e805fabcf7fc3ab63218473d9b97c60ead401dc670db549da0")
+
+/** Each garment owns its reader and weak references. Previews never change the selected garment. */
+internal sealed class MokiSheets(private val look: PetLook, private val manifest: String) {
+    companion object {
+        fun forLook(look: PetLook): MokiSheets = when (look) {
+            PetLook.NINJA -> MokiNinja
+            PetLook.RANGER -> MokiRanger
+            else -> error("Expected a Moki outfit")
+        }
+
+        fun active(pet: PetType?): MokiSheets? = when {
+            pet != PetType.MOKI -> null
+            MokiRanger.equipped(pet) -> MokiRanger
+            MokiNinja.equipped(pet) -> MokiNinja
+            else -> null
+        }
+    }
+
     private val frames = MotionSheetCache.Cells()
-    private const val PREFS = "pixelpals_wardrobe"
-    private const val KEY = "moki_ninja_bambu"
-    private val selected = MutableStateFlow(false)
-    val selection = selected.asStateFlow()
     val previewFrames = listOf(0, 1, 4, 5, 6, 7, 12, 13, 14, 15, 16)
     @Volatile private var unavailable = false
     private var reader: NinjaReader? = null
@@ -56,21 +77,12 @@ internal object MokiNinja {
 
     private val homeCache = mutableMapOf<PetStage, WeakReference<List<Bitmap>>>()
 
-    fun equipped(pet: PetType?): Boolean = pet == PetType.MOKI && (selected.value || TrialAppearance.wears(pet)) && !unavailable
+    fun equipped(pet: PetType?): Boolean = pet == PetType.MOKI && !unavailable &&
+        TrialAppearance.visible(look, look.saved())
 
-    fun restore(context: Context) {
-        selected.value = context.getSharedPreferences(PREFS, 0).getBoolean(KEY, false)
-    }
-
-    @Synchronized
-    fun saveSelection(context: Context, active: Boolean) {
-        check(!active || !unavailable)
-        val prefs = context.getSharedPreferences(PREFS, 0)
-        if (!prefs.edit().putBoolean(KEY, active).commit()) {
-            prefs.edit().putBoolean(KEY, selected.value).apply()
-            error("wardrobe")
-        }
-        selected.value = active
+    fun saveSelection(context: Context, enabled: Boolean) {
+        check(!enabled || !unavailable)
+        MokiWardrobe.save(context, look, enabled)
     }
 
     @Synchronized
@@ -87,7 +99,7 @@ internal object MokiNinja {
     fun portrait(assets: AssetManager, stage: PetStage): Bitmap? =
         read(assets) { it.image(stage, "P0", 128) }
 
-    fun strikeOffset(assets: AssetManager, stage: PetStage): Float? = read(assets) { it.strikeOffset(stage) }
+    fun tip(assets: AssetManager, stage: PetStage): CarePoint? = read(assets) { it.tip(stage) }
 
     fun preview(assets: AssetManager, stage: PetStage): List<Bitmap>? = read(assets) { pack ->
         frames.read(stage, null, { it }) {
@@ -121,7 +133,7 @@ internal object MokiNinja {
     private fun <T> read(assets: AssetManager, block: (NinjaReader) -> T): T? {
         if (unavailable) return null
         return try {
-            block(reader ?: NinjaReader(assets).also { reader = it })
+            block(reader ?: NinjaReader(assets, look, manifest).also { reader = it })
         } catch (failure: Exception) {
             unavailable = true
             Log.w("MokiNinja", "Using base artwork", failure)
@@ -130,14 +142,16 @@ internal object MokiNinja {
     }
 }
 
-private class NinjaReader(private val assets: AssetManager) {
+private class NinjaReader(private val assets: AssetManager, private val look: PetLook, digest: String) {
+    private val name = look.product.removePrefix("look_")
+    private val root = "looks/$name/"
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val manifest = JSONObject(String(checked("manifest.json", MANIFEST)))
+    private val manifest = JSONObject(String(checked("manifest.json", digest)))
     private val keys = (0..19).map { "M$it" }
     private val careKeys = (0..23).map { "C$it" }
 
     init {
-        require(manifest.getString("look") == "moki_ninja_bambu" && !manifest.getBoolean("mirrorAim"))
+        require(manifest.getInt("version") == 1 && manifest.getString("look") == name && !manifest.getBoolean("mirrorAim"))
         for (stage in PetStage.entries) {
             for (key in keys + careKeys + listOf("P0", "G1", "G2", "G3")) {
                 checked(file(stage, key), entry(stage, key).getString("sha256"))
@@ -151,7 +165,7 @@ private class NinjaReader(private val assets: AssetManager) {
         manifest.getJSONObject("stages").getJSONObject(age(stage)).getJSONObject(key)
 
     private fun checked(file: String, hash: String): ByteArray {
-        val data = assets.open(ROOT + file).use { it.readBytes() }
+        val data = assets.open(root + file).use { it.readBytes() }
         val digest = MessageDigest.getInstance("SHA-256").digest(data)
         require(digest.joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') } == hash)
         return data
@@ -164,7 +178,7 @@ private class NinjaReader(private val assets: AssetManager) {
         // Bring all four strike frames onto the perch floor before computing the touch mask.
         val shift = if (key in STRIKE) NinjaArt.GROUND - meta.getDouble("pivot").toFloat() else 0f
         val top = y + meta.getInt("y") * scale + shift * side
-        val image = assets.open(ROOT + file(stage, key)).use { requireNotNull(BitmapFactory.decodeStream(it)) }
+        val image = assets.open(root + file(stage, key)).use { requireNotNull(BitmapFactory.decodeStream(it)) }
         try {
             require(image.width == meta.getInt("w") && image.height == meta.getInt("h"))
             val dst = RectF(left, top, left + image.width * scale, top + image.height * scale)
@@ -189,16 +203,30 @@ private class NinjaReader(private val assets: AssetManager) {
         }
     }
 
-    fun strikeOffset(stage: PetStage): Float = NinjaArt.GROUND - entry(stage, "M14").getDouble("pivot").toFloat()
+    // Convert contacts to the same normalized coordinates as draw(), including the strike floor.
+    private fun contact(stage: PetStage, key: String, field: String): CarePoint {
+        val meta = entry(stage, key)
+        val p = meta.getJSONArray(field)
+        val dy = if (key in STRIKE) NinjaArt.GROUND - meta.getDouble("pivot").toFloat() else 0f
+        return CarePoint(p.getDouble(0).toFloat(), p.getDouble(1).toFloat() + dy)
+    }
+
+    fun tip(stage: PetStage) = contact(stage, "M14", "tip")
 
     fun motion(stage: PetStage): NinjaArt {
         val corners = (8..11).map {
             val meta = entry(stage, "M$it")
             CarePoint(NinjaArt.GROUND - meta.getDouble("wall").toFloat(), NinjaArt.GROUND - meta.getDouble("pivot").toFloat())
         }
-        return NinjaArt(keys.map { image(stage, it) }, image(stage, "P0", 128),
+        val contacts = if (look == PetLook.RANGER) MokiContacts(
+            (8..11).map { contact(stage, "M$it", "pad") },
+            contact(stage, "M15", "retract"),
+            entry(stage, "M13").getDouble("snout").toFloat(),
+            entry(stage, "M14").getDouble("snout").toFloat(),
+        ) else null
+        return NinjaArt(look, keys.map { image(stage, it) }, image(stage, "P0", 128),
             entry(stage, "M13").getDouble("approach").toFloat(),
-            strikeOffset(stage), corners)
+            tip(stage), contacts, corners)
     }
 
     fun care(stage: PetStage, action: CareSceneAction?, base: List<CarePoseAnchors>): NinjaCare {
@@ -235,8 +263,6 @@ private class NinjaReader(private val assets: AssetManager) {
     }
 
     private companion object {
-        const val ROOT = "looks/moki_ninja_bambu/"
-        const val MANIFEST = "3dd972728090e1efda461c2d40f3ccdca03fc745949022b7acd7942be1261494"
         val STRIKE = setOf("M13", "M14", "M15", "M16")
     }
 }

@@ -16,7 +16,10 @@ import org.junit.Test
 
 class ImpBoxRenderingTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val record = context.packageName == "com.pixelpals.app.backupqaimpcaja"
+    private val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+    private val outfit = if (collection) AtlasOutfit.ROCKSTAR else AtlasOutfit.PIRATE
+    private val record = collection || context.packageName == "com.pixelpals.app.backupqaimpcaja"
     private val movie = record && InstrumentationRegistry.getArguments().getString("renderBox") == "true"
     private val edges = listOf("oak_shelf", "fern", "linen_bed", "ball", "ceramic_bowl", "mushrooms")
         .mapIndexed { i, id -> HomeDecorationEntity("diablillo", id, i % 2 * 4, i / 2) }
@@ -35,8 +38,10 @@ class ImpBoxRenderingTest {
                 AtlasOutfit.restore(isolated)
                 try {
                     for (look in listOf(false, true)) {
-                        AtlasOutfit.PIRATE.saveSelection(look)
+                        outfit.saveSelection(look)
                         scene.loadPet(PetType.DIABLILLO, stage)
+                        check(scene.atlasOutfit == if (look) outfit else null)
+                        if (collection && look && count == 0) verifyRest(stage)
                         val key = "$stage-" + if (look) "LOOK" else "BASE"
                         exercise(scene, image, key, count, look)
                     }
@@ -47,6 +52,34 @@ class ImpBoxRenderingTest {
                     isolated.clearPreferences()
                 }
             }
+        }
+    }
+
+    private fun verifyRest(stage: PetStage) {
+        val art = requireNotNull(HomeRestArtwork.load(context, PetType.DIABLILLO, stage))
+        val sprite = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(sprite)
+        val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+        val target = android.graphics.RectF(10f, 10f, 310f, 310f)
+        fun render(t: Float, wake: Boolean, reduced: Boolean = false): IntArray {
+            sprite.eraseColor(0)
+            art.draw(canvas, paint, target, t, wake, reduced, 1.4f)
+            return IntArray(320 * 320).also { pixels ->
+                sprite.getPixels(pixels, 0, 320, 0, 0, 320, 320)
+                check(pixels.count { it ushr 24 >= 128 } > 4000)
+                check(pixels.indices.none { i -> (i % 320 == 0 || i % 320 == 319 || i < 320 || i >= 319 * 320) && pixels[i] ushr 24 != 0 })
+            }
+        }
+        try {
+            val falling = List(4) { i ->
+                render(i * .4f + .1f, false).also { save(sprite, File(context.cacheDir, "rest-imp-$stage-$i.jpg")) }
+            }
+            check(falling.zipWithNext().none { (a, b) -> a.contentEquals(b) })
+            check(render(0f, false, true).contentEquals(falling.last()))
+            repeat(4) { i -> check(render(i * .4f + .1f, true).contentEquals(falling[3 - i])) }
+        } finally {
+            art.releasePrivateImage()
+            sprite.recycle()
         }
     }
 
@@ -103,7 +136,7 @@ class ImpBoxRenderingTest {
                 n++
             }
             if (checkpoint) {
-                if (record && !movie) save(image, File(context.cacheDir, "diablillo-$key-$count-$sample.jpg"))
+                if (record && !movie && (!collection || look)) save(image, File(context.cacheDir, "diablillo-$key-$count-$sample.jpg"))
                 if (sample == 5) {
                     tap(scene, play.starX, play.starY, ms)
                     check(!play.answered && opened == 0 && scene.signatureVisit === visit)

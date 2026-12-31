@@ -1,0 +1,16 @@
+<resources>
+    <string name="room_theme_objects">Objetos</string>
+    <string name="room_theme_themes">Ambientes</string>
+    <string name="room_theme_morning">Mañana</string>
+    <string name="room_theme_dusk">Tarde</string>
+    <string name="room_theme_night">Noche</string>
+    <string name="room_theme_scope">Solo en Inicio · Las 12 mascotas y ambas edades</string>
+    <string name="room_theme_compare">Ver %1$s</string>
+    <string name="room_theme_back">Volver al ambiente</string>
+    <string name="room_theme_apply">Usar con %1$s</string>
+    <string name="room_theme_remove">Volver a %1$s</string>
+    <string name="room_theme_active">En uso con %1$s</string>
+    <string name="room_theme_preview">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="room_theme_pay">Saldo final · %1$s\nPara las 12 mascotas</string>
+    <string name="room_theme_unavailable">No se pudo cargar el ambiente. Tu hogar y tus monedas siguen igual.</string>
+</resources>

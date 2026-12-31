@@ -51,71 +51,127 @@ enum class PetLook(
     PRINCESS(PetType.MENTA, "look_menta_princesa", 250,
         R.string.princess_title, R.string.princess_description, R.string.princess_look, R.string.princess_both),
     SEAMSTRESS(PetType.TELA, "look_tela_costurera", 250,
-        R.string.seamstress_title, R.string.seamstress_description, R.string.seamstress_look, R.string.seamstress_both);
+        R.string.seamstress_title, R.string.seamstress_description, R.string.seamstress_look, R.string.seamstress_both),
+    FIREFIGHTER(PetType.CORGI, "look_corgi_bombero", 250,
+        R.string.firefighter_title, R.string.firefighter_description, R.string.firefighter_look, R.string.explorer_both),
+    PAINTER(PetType.GINGER, "look_ginger_pintora", 280,
+        R.string.painter_title, R.string.painter_description, R.string.painter_look, R.string.coquette_both),
+    DAWN(PetType.LUMI, "look_lumi_del_alba", 320,
+        R.string.dawn_title, R.string.dawn_description, R.string.dawn_look, R.string.astral_both),
+    RANGER(PetType.MOKI, "look_moki_guardabosques", 300,
+        R.string.ranger_title, R.string.ranger_description, R.string.ranger_look, R.string.ninja_both),
+    CARTOGRAPHER(PetType.TARO, "look_taro_cartografo", 300,
+        R.string.cartographer_title, R.string.cartographer_description, R.string.cartographer_look, R.string.gardener_both),
+    RAINCOAT(PetType.PATITO, "look_patito_de_lluvia", 260,
+        R.string.raincoat_title, R.string.raincoat_description, R.string.raincoat_look, R.string.sailor_both),
+    ICE_CREAM(PetType.BLOOP, "look_bloop_heladero", 270,
+        R.string.ice_cream_title, R.string.ice_cream_description, R.string.ice_cream_look, R.string.illusionist_both),
+    CONDUCTOR(PetType.ANGEL, "look_angel_director", 320,
+        R.string.conductor_title, R.string.conductor_description, R.string.conductor_look, R.string.messenger_both),
+    ROCKSTAR(PetType.DIABLILLO, "look_diablillo_rock", 300,
+        R.string.rockstar_title, R.string.rockstar_description, R.string.rockstar_look, R.string.pirate_both),
+    MOUNTAIN_GUIDE(PetType.YUKI, "look_yuki_guia", 300,
+        R.string.mountain_guide_title, R.string.mountain_guide_description, R.string.mountain_guide_look, R.string.aviator_both),
+    SILK_DANCER(PetType.MENTA, "look_menta_bailarina", 320,
+        R.string.silk_dancer_title, R.string.silk_dancer_description, R.string.silk_dancer_look, R.string.princess_both),
+    CLOCKMAKER(PetType.TELA, "look_tela_relojera", 330,
+        R.string.clockmaker_title, R.string.clockmaker_description, R.string.clockmaker_look, R.string.seamstress_both);
 
     private val wardrobe: LookWardrobe get() = when (this) {
-        SAILOR -> PatitoSailor
-        ILLUSIONIST -> BloopIllusionist
-        else -> requireNotNull(AtlasOutfit.forPet(pet))
+        SAILOR, RAINCOAT -> PatitoSheets.forLook(this)
+        ILLUSIONIST, ICE_CREAM -> BloopWardrobe.forLook(this)
+        else -> requireNotNull(AtlasOutfit.forLook(this))
     }
 
-    internal val selection: StateFlow<Boolean>? get() = when (this) {
-        EXPLORER -> CorgiExplorer.selection
-        COQUETTE -> GingerCoquette.selection
-        ASTRAL -> LumiAstral.selection
-        NINJA -> MokiNinja.selection
-        GARDENER -> TaroGardener.selection
+    private val slot: LookSlot? get() = when (pet) {
+        PetType.CORGI -> CorgiWardrobe
+        PetType.GINGER -> GingerWardrobe
+        PetType.LUMI -> LumiWardrobe
+        PetType.MOKI -> MokiWardrobe
+        PetType.TARO -> TaroWardrobe
         else -> null
     }
 
+    internal val selection: StateFlow<*>? get() = slot?.selection
+
+    /** Permanent selection only, independent of temporary passes and preview availability. */
+    internal fun saved(): Boolean = slot?.let { it.selection.value == this }
+        ?: wardrobe.equipped()
+
     fun equipped(): Boolean = when (this) {
         EXPLORER -> CorgiExplorer.equipped(pet)
-        COQUETTE -> GingerCoquette.equipped(pet)
-        ASTRAL -> LumiAstral.equipped(pet)
-        NINJA -> MokiNinja.equipped(pet)
-        GARDENER -> TaroGardener.equipped(pet)
-        else -> wardrobe.equipped() || TrialAppearance.wears(pet)
+        FIREFIGHTER -> BomberoSheets.equipped(pet)
+        COQUETTE, PAINTER -> GingerSheets.forLook(this).equipped(pet)
+        ASTRAL, DAWN -> LumiSheets.forLook(this).equipped(pet)
+        NINJA, RANGER -> MokiSheets.forLook(this).equipped(pet)
+        GARDENER, CARTOGRAPHER -> TaroSheets.forLook(this).equipped(pet)
+        else -> TrialAppearance.visible(this, wardrobe.equipped())
     }
 
     internal fun prepare(assets: AssetManager, stage: PetStage = PetStageRegistry.stageOf(pet)): Boolean = when (this) {
         EXPLORER -> CorgiExplorer.prepare(assets, stage)
-        COQUETTE -> GingerCoquette.prepare(assets)
-        ASTRAL -> LumiAstral.prepare(assets)
-        NINJA -> MokiNinja.prepare(assets)
-        GARDENER -> TaroGardener.prepare(assets)
+        FIREFIGHTER -> BomberoSheets.prepare(assets)
+        COQUETTE, PAINTER -> GingerSheets.forLook(this).prepare(assets)
+        ASTRAL, DAWN -> LumiSheets.forLook(this).prepare(assets)
+        NINJA, RANGER -> MokiSheets.forLook(this).prepare(assets)
+        GARDENER, CARTOGRAPHER -> TaroSheets.forLook(this).prepare(assets)
         else -> wardrobe.use(assets, pet, requested = true)
     }
 
     internal fun saveSelection(context: Context, enabled: Boolean) = when (this) {
         EXPLORER -> CorgiExplorer.saveSelection(context, enabled)
-        COQUETTE -> GingerCoquette.saveSelection(context, enabled)
-        ASTRAL -> LumiAstral.saveSelection(context, enabled)
-        NINJA -> MokiNinja.saveSelection(context, enabled)
-        GARDENER -> TaroGardener.saveSelection(context, enabled)
+        FIREFIGHTER -> CorgiWardrobe.save(context, this, enabled)
+        COQUETTE, PAINTER -> GingerSheets.forLook(this).saveSelection(context, enabled)
+        ASTRAL, DAWN -> LumiSheets.forLook(this).saveSelection(context, enabled)
+        NINJA, RANGER -> MokiSheets.forLook(this).saveSelection(context, enabled)
+        GARDENER, CARTOGRAPHER -> TaroSheets.forLook(this).saveSelection(context, enabled)
         else -> wardrobe.saveSelection(enabled)
     }
 
     internal fun portrait(assets: AssetManager, stage: PetStage): Bitmap? = when (this) {
         EXPLORER -> CorgiExplorer.portrait(assets, stage)
-        COQUETTE -> GingerCoquette.portrait(assets, stage)
-        ASTRAL -> LumiAstral.portrait(assets, stage)
-        NINJA -> MokiNinja.portrait(assets, stage)
-        GARDENER -> TaroGardener.portrait(assets, stage)
+        FIREFIGHTER -> if (BomberoSheets.prepare(assets)) BomberoSheets.portrait(assets, stage) else null
+        COQUETTE, PAINTER -> GingerSheets.forLook(this).portrait(assets, stage)
+        ASTRAL, DAWN -> LumiSheets.forLook(this).portrait(assets, stage)
+        NINJA, RANGER -> MokiSheets.forLook(this).portrait(assets, stage)
+        GARDENER, CARTOGRAPHER -> TaroSheets.forLook(this).portrait(assets, stage)
         else -> runCatching { if (prepare(assets, stage)) wardrobe.portrait(assets, stage) else null }.getOrNull()
     }
 
     internal fun retry() = when (this) {
         EXPLORER -> CorgiExplorer.retry()
-        COQUETTE -> GingerCoquette.retry()
-        ASTRAL -> LumiAstral.retry()
-        NINJA -> MokiNinja.retry()
-        GARDENER -> TaroGardener.retry()
+        FIREFIGHTER -> BomberoSheets.retry()
+        COQUETTE, PAINTER -> GingerSheets.forLook(this).retry()
+        ASTRAL, DAWN -> LumiSheets.forLook(this).retry()
+        NINJA, RANGER -> MokiSheets.forLook(this).retry()
+        GARDENER, CARTOGRAPHER -> TaroSheets.forLook(this).retry()
         else -> wardrobe.retry()
     }
 
     companion object {
-        internal fun selected(pet: PetType?): Boolean = forPet(pet)?.let { if (it.selection != null) it.equipped() else it.wardrobe.selected(pet) } == true
+        internal fun selected(pet: PetType?): Boolean = pet != null && allFor(pet).any {
+            if (it.selection != null) it.equipped() else it.wardrobe.selected(pet)
+        }
 
-        fun forPet(pet: PetType?): PetLook? = entries.firstOrNull { it.pet == pet }
+        internal val catalogue = WardrobeIndex(
+            entries,
+            listOf(EXPLORER, COQUETTE, ASTRAL, NINJA, GARDENER, SAILOR,
+                ILLUSIONIST, MESSENGER, PIRATE, AVIATOR, PRINCESS, SEAMSTRESS),
+            PetLook::pet, PetLook::product,
+        )
+
+        internal val storage = WardrobeStorage(catalogue)
+
+        fun allFor(pet: PetType): List<PetLook> = catalogue.allFor(pet)
+        fun byProduct(id: String?): PetLook? = catalogue.find(id)
+        fun savedFor(pet: PetType): PetLook? = allFor(pet).singleOrNull { it.saved() }
+
+        /** Home must also invalidate the scene on a dressed-to-dressed transition. */
+        internal fun alternative(pet: PetType): PetLook? = allFor(pet).firstOrNull {
+            it != forPet(pet) && it.equipped()
+        }
+
+        /** For the legacy single-look surfaces. Never use to resolve a checkout or restore. */
+        fun forPet(pet: PetType?): PetLook? = catalogue.legacyFor(pet)
     }
 }

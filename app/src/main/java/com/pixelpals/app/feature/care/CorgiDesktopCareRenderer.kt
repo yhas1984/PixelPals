@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.visuals.BomberoSheets
+
 import com.pixelpals.app.core.motion.CorgiArtworkScale
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.domain.PetType
@@ -37,6 +39,7 @@ class CorgiDesktopCareRenderer {
              facingLeft: Boolean, reducedMotion: Boolean, action: CareSceneAction = CareSceneAction.FEED,
              fetchFrame: Int = 2, baselineOffsetY: Float = spriteSize * .46f, colorFilter: ColorFilter? = null): Unit {
         val bodySize = spriteSize * PetArtworkScale.growthScale(PetType.CORGI, pack.stage)
+        val tools = preview3d?.takeIf { BomberoSheets.owns(pack.spec.atlas.atlasPath) }
         val size = bodySize * CorgiArtworkScale.careCell(action)
         val cx: Float = canvas.width / 2f
         // Match the feet of the regular Corgi sprites, not the bottom of the overlay window.
@@ -55,8 +58,8 @@ class CorgiDesktopCareRenderer {
         destination.set(cx - size / 2f, baseline - ground * size,
             cx + size / 2f, baseline + (1f - ground) * size)
         val atlas: com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec = pack.spec.atlas
-        source.set(frame % atlas.columns * atlas.frameWidth, frame / atlas.columns * atlas.frameHeight,
-            (frame % atlas.columns + 1) * atlas.frameWidth, (frame / atlas.columns + 1) * atlas.frameHeight)
+        source.set(frame % atlas.columns * atlas.frameWidth, (frame / atlas.columns - pack.firstRow) * atlas.frameHeight,
+            (frame % atlas.columns + 1) * atlas.frameWidth, (frame / atlas.columns - pack.firstRow + 1) * atlas.frameHeight)
         canvas.save()
         if (facingLeft) canvas.scale(-1f, 1f, cx, baseline)
         if (action == CareSceneAction.REST && additional != null) {
@@ -76,14 +79,16 @@ class CorgiDesktopCareRenderer {
                 // The bowl stays on the ground while the head moves up to chew.
                 val bowlX: Float = cx + (pack.spec.anchors[0].mouth.x - .5f) * size
                 val bowlSize: Float = bodySize * .31f
-                drawPreviewOrProp(canvas, action, bowlX, baseline - bowlSize * .32f, bowlSize, CorgiFeedingMotion.foodAt(elapsedMs))
+                val art = tools
+                if (art != null) BomberoTools.bowl(canvas, art, previewPaint, bowlX, baseline, size)
+                else drawPreviewOrProp(canvas, action, bowlX, baseline - bowlSize * .32f, bowlSize, CorgiFeedingMotion.foodAt(elapsedMs))
             }
             CareSceneAction.PLAY -> Unit // The rolling/held ball is a separate non-touchable prop window.
             CareSceneAction.PET -> {
                 val stroke: Float = if (reducedMotion) 0f else sin(progress * PI * 5).toFloat() * size * .055f
                 val head = pack.spec.anchors[frame].head
                 drawPreviewOrProp(canvas, action, destination.left + head.x * size + stroke,
-                    destination.top + head.y * size - size * .05f, size * .26f)
+                    destination.top + head.y * size - size * .05f, size * (if (tools == null) .26f else .57f))
             }
             CareSceneAction.CLEAN -> {
                 val pose: CorgiAdditionalCarePose = requireNotNull(additional)
@@ -92,19 +97,25 @@ class CorgiDesktopCareRenderer {
                 val bodyY: Float = destination.top + body.y * size
                 foam.draw(canvas, CarePoint(bodyX, bodyY), size, CareWashMotion.sample(progress, reducedMotion))
                 drawFadedProp(canvas, action, bodyX + pose.propOffsetX * size,
-                    bodyY + pose.propOffsetY * size, size * .29f, pose)
+                    bodyY + (pose.propOffsetY - if (tools != null) .035f else 0f) * size, size * (if (tools == null) .29f else .65f), pose)
             }
             CareSceneAction.REST -> Unit // The cushion is behind the sleeping pet.
             CareSceneAction.MEDICINE -> {
                 val pose: CorgiAdditionalCarePose = requireNotNull(additional)
-                val mouth = pack.spec.anchors[frame].mouth
-                val spoonSize: Float = size * .29f
-                val origin: CarePoint = com.pixelpals.app.core.care.scene.CareSpoonGeometry.originAt(
-                    CarePoint(destination.left + mouth.x * size, destination.top + mouth.y * size), spoonSize)
-                drawFadedProp(canvas, action,
-                    origin.x + pose.propOffsetX * size,
-                    origin.y + pose.propOffsetY * size,
-                    spoonSize, pose)
+                val art = tools
+                if (art != null) {
+                    val t = elapsedMs.toFloat() / CorgiAdditionalCareMotion.getTiming(action).durationMs
+                    BomberoTools.medicine(canvas, art, previewPaint, destination, pack, t, reducedMotion, true)
+                } else {
+                    val mouth = pack.spec.anchors[frame].mouth
+                    val spoonSize: Float = size * .29f
+                    val origin: CarePoint = com.pixelpals.app.core.care.scene.CareSpoonGeometry.originAt(
+                        CarePoint(destination.left + mouth.x * size, destination.top + mouth.y * size), spoonSize)
+                    drawFadedProp(canvas, action,
+                        origin.x + pose.propOffsetX * size,
+                        origin.y + pose.propOffsetY * size,
+                        spoonSize, pose)
+                }
             }
         }
         canvas.restore()

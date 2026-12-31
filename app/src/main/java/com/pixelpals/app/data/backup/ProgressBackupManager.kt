@@ -8,6 +8,9 @@ import androidx.room.withTransaction
 import com.pixelpals.app.PetService
 import com.pixelpals.app.core.care.PetCondition
 import com.pixelpals.app.core.domain.PetType
+import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.core.visuals.WardrobeIndex
+import kotlinx.coroutines.Dispatchers
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.catalog.CosmeticCatalog
 import com.pixelpals.app.data.prefs.SelectedPetStore
@@ -18,14 +21,15 @@ import com.pixelpals.app.database.CompanionHomeEntity
 import com.pixelpals.app.database.CompanionJournalEntity
 import com.pixelpals.app.database.DailyTaskStateEntity
 import com.pixelpals.app.database.DecorationInventoryEntity
-import com.pixelpals.app.database.HomeDecorationEntity
 import com.pixelpals.app.database.PetBondEntity
 import com.pixelpals.app.database.PetStatusEntity
 import com.pixelpals.app.database.TreasureCollectionStateEntity
 import com.pixelpals.app.database.TreasureItem
 import com.pixelpals.app.feature.home.CompanionPreferences
 import com.pixelpals.app.feature.home.DecorationCatalog
-import com.pixelpals.app.feature.home.DecorationKind
+import com.pixelpals.app.feature.home.HomeGrid
+import com.pixelpals.app.feature.home.RoomTheme
+import com.pixelpals.app.feature.home.RoomThemes
 import com.pixelpals.app.feature.home.ExpeditionDestination
 import com.pixelpals.app.feature.home.HomeEnvironment
 import com.pixelpals.app.feature.treasure.TreasureBadge
@@ -44,10 +48,14 @@ import kotlinx.coroutines.withContext
  * older copy can never lower it, so rewards already collected cannot be farmed
  * again by re-importing a valid backup.
  */
-class ProgressBackupManager(
+class ProgressBackupManager internal constructor(
     private val context: Context,
-    private val db: AppDatabase = AppDatabase.getDatabase(context),
+    private val db: AppDatabase,
+    private val themes: List<RoomTheme>,
 ) {
+    constructor(context: Context, db: AppDatabase = AppDatabase.getDatabase(context)) :
+        this(context, db, RoomThemes.catalogue)
+
     private val appContext: Context = context.applicationContext
     private val repository = PixelPalsRepository(appContext, db)
     private val cosmeticPrefs = CosmeticPreferences(appContext)
@@ -85,6 +93,8 @@ class ProgressBackupManager(
             ),
             userName = CompanionPreferences(appContext).userName,
             equippedCosmetics = equippedCosmeticsSnapshot(),
+            equippedLooks = equippedLooksSnapshot(),
+            roomThemes = if (themes.isEmpty()) null else repository.roomThemes(themes).snapshot(),
             growth = PetGrowthStore(appContext).snapshot(),
         )
     }
@@ -103,6 +113,7 @@ class ProgressBackupManager(
             val localCollection: TreasureCollectionStateEntity? = db.treasureCollectionStateDao().getState()
 
             // Non-reward companion data is replaced as before.
+            val localRooms = db.companionDao().getAllHomes().mapTo(hashSetOf()) { it.petId }
             db.companionDao().deleteExpedition()
             db.companionDao().deleteAllHomes()
             db.companionDao().deleteAllJournal()
@@ -139,7 +150,7 @@ class ProgressBackupManager(
                 .map { it.emoji }
                 .toSet()
             // Inventory is shared. Restore every earned item before validating any home's favorites.
-            backup.homes.forEach { home -> ensureEarnedDecorations(home.petId, journal) }
+            backup.homes.forEach { home -> ensureEarnedDecorations(home.petId, journal, home.petId !in localRooms) }
             backup.homes.forEach { home ->
                 db.companionDao().saveHome(sanitizeHome(home, discoveredEmojis))
             }
@@ -153,8 +164,6 @@ class ProgressBackupManager(
         if (appliedSelectedPet != null) SelectedPetStore(appContext).save(appliedSelectedPet)
         PetGrowthStore(appContext).restore(backup.growth)
         CompanionPreferences(appContext).restoreEmotions(backup.emotions, backup.exportedAt)
-        // Keep any running overlay on the restored selection; clear orphan "enabled" flags.
-        PetService.syncAfterRestore(appContext, SelectedPetStore(appContext).load())
 
         backup.petProgress?.let { progress ->
             val current = PetProgress(appContext)
@@ -173,6 +182,10 @@ class ProgressBackupManager(
             CompanionPreferences(appContext).userName = name.truncateToCodePoints(ProgressBackupLimits.MAX_NICKNAME)
         }
         restoreEquippedCosmetics(backup.equippedCosmetics)
+        restoreEquippedLooks(backup.equippedLooks)
+        if (themes.isNotEmpty()) repository.roomThemes(themes).restore(backup.roomThemes)
+        // The service must read the restored wardrobe and effects, including an explicit Original.
+        PetService.syncAfterRestore(appContext, SelectedPetStore(appContext).load())
         CompanionPreferences(appContext).hasSeenIntroduction = true
     }
 
@@ -280,7 +293,7 @@ class ProgressBackupManager(
         return TreasureCollectionRestore.normalize(merged, mergedTreasures)
     }
 
-    private suspend fun ensureEarnedDecorations(petId: String, journal: List<CompanionJournalEntity>) {
+    private suspend fun ensureEarnedDecorations(petId: String, journal: List<CompanionJournalEntity>, newRoom: Boolean) {
         val dao = db.companionDao()
         val visitedDestinations: Set<String> = journal
             .filter { it.petId == petId && it.kind == "expedition" }
@@ -290,17 +303,9 @@ class ProgressBackupManager(
             item.expedition != null && item.expedition in visitedDestinations
         }
         earned.forEach { item -> dao.own(DecorationInventoryEntity(item.id, System.currentTimeMillis())) }
-        if (dao.getPlacements(petId).isEmpty()) {
-            DecorationCatalog.starters.forEachIndexed { index, item ->
-                dao.place(
-                    HomeDecorationEntity(
-                        petId = petId,
-                        decorationId = item.id,
-                        column = index,
-                        row = if (item.kind == DecorationKind.DISPLAY) 0 else 2,
-                    ),
-                )
-            }
+        // An existing home may be intentionally empty. Backups never own the local layout.
+        if (newRoom && dao.getPlacements(petId).isEmpty()) {
+            HomeGrid.starters(petId).forEach { dao.place(it) }
         }
     }
 
@@ -312,10 +317,7 @@ class ProgressBackupManager(
         val favorite: String = validObject(home.favoriteObject).ifBlank {
             validObject(DEFAULT_FAVORITE_OBJECT)
         }
-        val pet: PetType? = PetType.entries.firstOrNull { it.name.lowercase() == home.petId }
-        val desktop: String = if (pet != null) {
-            home.desktopObject.takeIf { it in ownedIds && DecorationCatalog.find(it)?.explorable == true }.orEmpty()
-        } else validObject(home.desktopObject)
+        val desktop = home.desktopObject.takeIf { it in ownedIds && DecorationCatalog.desktop(it) != null }.orEmpty()
         val selectedTreasure: String? = home.selectedTreasureId?.let { id ->
             when {
                 id.isEmpty() -> ""
@@ -425,12 +427,41 @@ class ProgressBackupManager(
         else -> 0L
     }
 
+    private suspend fun equippedLooksSnapshot(): List<EquippedLookBackup> {
+        val owned = repository.ownedProductIds()
+        return PetType.entries.mapNotNull { pet ->
+            if (PetLook.allFor(pet).none { it.product in owned }) return@mapNotNull null
+            val saved = PetLook.savedFor(pet)
+            if (saved != null && saved.product !in owned) return@mapNotNull null
+            EquippedLookBackup(pet.name.lowercase(), saved?.product ?: WardrobeIndex.ORIGINAL)
+        }
+    }
+
+    private suspend fun restoreEquippedLooks(rows: List<EquippedLookBackup>?) {
+        if (rows.isNullOrEmpty()) return
+        val owned = repository.ownedProductIds()
+        withContext(Dispatchers.IO) {
+            for (row in rows) {
+                val pet = PetType.entries.find { it.name.lowercase() == row.petId } ?: continue
+                val local = PetLook.savedFor(pet)
+                val target = PetLook.catalogue.restore(pet, row.productId, local) { it.product in owned }
+                if (target == local) continue
+                if (target != null) {
+                    if (target.prepare(appContext.assets)) target.saveSelection(appContext, true)
+                } else {
+                    local?.saveSelection(appContext, false)
+                }
+            }
+        }
+    }
+
     private fun equippedCosmeticsSnapshot(): List<EquippedCosmeticBackup> =
         PetType.entries.mapNotNull { pet ->
             val petId = pet.name.lowercase()
             val selection = cosmeticPrefs.read(petId)
-            val primary = selection.animated ?: selection.tint ?: return@mapNotNull null
-            EquippedCosmeticBackup(petId, primary.id, selection.tint?.id?.takeIf { it != primary.id })
+            val primary = selection.animated ?: selection.tint ?: selection.touch ?: selection.trail ?: return@mapNotNull null
+            EquippedCosmeticBackup(petId, primary.id, selection.tint?.id?.takeIf { it != primary.id },
+                selection.touch?.id?.takeIf { it != primary.id }, selection.trail?.id?.takeIf { it != primary.id })
         }.sortedBy { it.petId }
 
     private suspend fun restoreEquippedCosmetics(entries: List<EquippedCosmeticBackup>?) {
@@ -442,6 +473,12 @@ class ProgressBackupManager(
             if (primary != null && repository.isCosmeticOwned(primary.productId)) selection = selection.equip(primary)
             if (tint?.effect is CosmeticEffect.TintEffect && selection.tint == null &&
                 repository.isCosmeticOwned(tint.productId)) selection = selection.equip(tint)
+            val touch = entry.touchId?.let { CosmeticCatalog.findById(appContext, it) }
+            val trail = entry.trailId?.let { CosmeticCatalog.findById(appContext, it) }
+            if (touch?.effect is CosmeticEffect.TouchEffect && selection.touch == null &&
+                repository.isCosmeticOwned(touch.productId)) selection = selection.equip(touch)
+            if (trail?.effect is CosmeticEffect.TrailEffect && selection.trail == null &&
+                repository.isCosmeticOwned(trail.productId)) selection = selection.equip(trail)
             entry.petId to selection
         }
         cosmeticPrefs.restore(restored)

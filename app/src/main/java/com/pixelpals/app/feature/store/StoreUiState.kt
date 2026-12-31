@@ -14,7 +14,11 @@ import com.pixelpals.app.data.catalog.Cosmetic
 import com.pixelpals.app.data.catalog.CoinProduct
 import com.pixelpals.app.feature.home.Decoration
 import com.pixelpals.app.feature.home.DecorationCatalog
+import com.pixelpals.app.feature.home.RoomTheme
+import com.pixelpals.app.feature.home.RoomThemes
 import com.pixelpals.app.data.catalog.CosmeticCatalog
+import com.pixelpals.app.data.catalog.PilotAura
+import com.pixelpals.app.data.catalog.ExtraSales
 import com.pixelpals.app.data.catalog.PetCatalogItem
 import com.pixelpals.app.data.catalog.StoreCatalogSnapshot
 import com.pixelpals.app.data.prefs.SelectedPetStore
@@ -86,8 +90,8 @@ data class StoreUiState(
     val cosmetics: List<Cosmetic> = emptyList(),
     val ownedCosmeticIds: Set<String> = emptySet(),
     val equipment: CosmeticEquipment = CosmeticEquipment(),
-    val lookOwned: Boolean = false,
-    val lookEquipped: Boolean = false,
+    val ownedLooks: Set<PetLook> = emptySet(),
+    val equippedLook: PetLook? = null,
     val isInitialLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val activeOperation: ActiveStoreOperation? = null,
@@ -98,20 +102,36 @@ data class StoreUiState(
     val pendingPackIds: Set<String> = emptySet(),
     val confirmedPackId: String? = null,
     val ownedDecorations: Set<String> = emptySet(),
+    val themes: StoreThemeState = StoreThemeState(),
 )
 
-internal val StoreUiState.lookAction: CosmeticAction
-    get() = StoreCatalogPolicy.cosmeticAction(lookOwned, lookEquipped)
+data class StoreThemeState(val owned: Set<String> = emptySet(), val selected: String? = null)
+
+internal fun StoreUiState.lookAction(look: PetLook): CosmeticAction {
+    require(look.pet == selectedPet)
+    val owned = look in ownedLooks
+    return StoreCatalogPolicy.cosmeticAction(owned, owned && look == equippedLook)
+}
 
 interface StoreDataSource {
     suspend fun getCatalog(selectedPet: PetType): StoreCatalogSnapshot
     suspend fun getBalance(): Int
     fun getCosmetics(): List<Cosmetic>
+    suspend fun missingArtwork(): Set<String> = emptySet()
     fun getCosmeticEquipment(petId: String): CosmeticEquipment
     suspend fun setEquippedCosmetic(petId: String, cosmeticId: String, equipped: Boolean)
-    suspend fun changeLook(pet: PetType, action: CosmeticAction, quote: CoinQuote? = null): CoinSpendResult
+    suspend fun clearEffects(petId: String) {
+        val saved = getCosmeticEquipment(petId)
+        listOfNotNull(saved.tint, saved.animated, saved.touch, saved.trail).forEach {
+            setEquippedCosmetic(petId, it.id, false)
+        }
+    }
+    suspend fun changeLook(look: PetLook, action: CosmeticAction, quote: CoinQuote? = null): CoinSpendResult
     suspend fun purchasePet(petType: PetType): CoinSpendResult
     suspend fun purchaseCosmetic(petId: String, cosmeticId: String, quote: CoinQuote): CoinSpendResult
+    suspend fun roomState(pet: PetType): StoreThemeState = StoreThemeState()
+    suspend fun purchaseTheme(id: String, quote: CoinQuote): CoinSpendResult = CoinSpendResult.Failure("theme")
+    suspend fun changeTheme(pet: PetType, expected: String?, id: String?): Boolean = false
     suspend fun getOwnedDecorations(): Set<String>
     suspend fun purchaseDecoration(id: String, quote: CoinQuote): CoinSpendResult
 }
@@ -125,12 +145,31 @@ class RepositoryStoreDataSource(context: Context) : StoreDataSource {
 
     override suspend fun getBalance(): Int = repository.getCoinBalance(null)
 
+    private val rooms by lazy { repository.roomThemes() }
+    override suspend fun roomState(pet: PetType): StoreThemeState {
+        if (RoomThemes.catalogue.isEmpty()) return StoreThemeState()
+        val owned = rooms.owned()
+        return StoreThemeState(owned, rooms.current(pet)?.product?.takeIf { it in owned })
+    }
+
+    override suspend fun purchaseTheme(id: String, quote: CoinQuote) = rooms.purchase(id, quote)
+    override suspend fun changeTheme(pet: PetType, expected: String?, id: String?) = rooms.select(pet, expected, id)
+
     override suspend fun getOwnedDecorations(): Set<String> =
         AppServices.companions(applicationContext).dao.getAllInventory().mapTo(mutableSetOf()) { it.decorationId }
 
     override suspend fun purchaseDecoration(id: String, quote: CoinQuote): CoinSpendResult = repository.purchaseDecorationWithCoins(id, quote)
 
     override fun getCosmetics(): List<Cosmetic> = CosmeticCatalog.all(applicationContext)
+
+    // Resolve resources once per store instance, never per card or on the UI thread.
+    private val missing by lazy {
+        PilotAura.entries.filter { it.render(applicationContext) == null }.mapTo(mutableSetOf()) { it.id }
+    }
+
+    override suspend fun missingArtwork(): Set<String> =
+        if (ExtraSales.current.offersPilotAuras) withContext(kotlinx.coroutines.Dispatchers.IO) { missing }
+        else emptySet()
 
     override fun getCosmeticEquipment(petId: String): CosmeticEquipment =
         repository.getCosmeticEquipment(petId)
@@ -139,8 +178,10 @@ class RepositoryStoreDataSource(context: Context) : StoreDataSource {
         repository.setEquippedCosmetic(petId, cosmeticId, equipped)
     }
 
-    override suspend fun changeLook(pet: PetType, action: CosmeticAction, quote: CoinQuote?): CoinSpendResult {
-        val look = PetLook.forPet(pet) ?: return CoinSpendResult.Failure("species")
+    override suspend fun clearEffects(petId: String) = repository.setEquippedCosmetic(petId, null)
+
+    override suspend fun changeLook(look: PetLook, action: CosmeticAction, quote: CoinQuote?): CoinSpendResult {
+        val pet = look.pet
         if (action == CosmeticAction.BUY) return repository.purchaseLook(pet, look, quote)
         // Closing the tab during a disk write must not leave the desktop on the previous look.
         withContext(NonCancellable) {
@@ -176,8 +217,9 @@ class StoreViewModel(
         val balance: Int,
         val ownedCosmeticIds: Set<String>,
         val equipment: CosmeticEquipment,
-        val lookOwned: Boolean,
+        val ownedLooks: Set<PetLook>,
         val ownedDecorations: Set<String>,
+        val themes: StoreThemeState,
     )
 
     private fun pendingPacks(): Set<String> = billing.pendingProductIds().intersect(
@@ -231,6 +273,18 @@ class StoreViewModel(
         }
     }
 
+    /** The first idle state can still belong to the previous pet if Main.immediate queues the refresh. */
+    internal suspend fun refreshAfterSelection(target: PetType): Boolean {
+        if (selectedPetProvider() != target || uiState.value.activeOperation != null) return false
+        refresh()
+        val request = refreshJob ?: return false
+        request.join()
+        val state = uiState.value
+        return !request.isCancelled && state.selectedPet == target && selectedPetProvider() == target &&
+            !state.isRefreshing && !state.isInitialLoading && state.activeOperation == null &&
+            state.notice?.type != StoreNoticeType.STORE_FAILURE
+    }
+
     fun refreshIfPetChanged() {
         val state: StoreUiState = mutableUiState.value
         if (state.isInitialLoading || state.activeOperation != null) return
@@ -261,15 +315,19 @@ class StoreViewModel(
         }
     }
 
-    fun changeLook(look: PetLook, action: CosmeticAction) {
+    fun changeLook(look: PetLook, action: CosmeticAction, reviewedBalance: Int = uiState.value.balance) {
         val state = uiState.value
         if (selectedPetProvider() != look.pet || state.selectedPet != look.pet ||
-            state.isInitialLoading || state.isRefreshing || state.lookAction != action ||
-            (action == CosmeticAction.BUY && state.balance < look.price) ||
-            !startOperation(ActiveStoreOperation.Wardrobe(look.product))) return
+            state.isInitialLoading || state.isRefreshing || state.lookAction(look) != action ||
+            state.activeOperation != null || (action == CosmeticAction.BUY && state.balance < look.price)) return
+        if (action == CosmeticAction.BUY && reviewedBalance != state.balance) {
+            requestReview()
+            return
+        }
+        if (!startOperation(ActiveStoreOperation.Wardrobe(look.product))) return
         viewModelScope.launch {
             val result = try {
-                dataSource.changeLook(look.pet, action, CoinQuote(state.balance, look.price))
+                dataSource.changeLook(look, action, CoinQuote(state.balance, look.price))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -282,6 +340,52 @@ class StoreViewModel(
             } else {
                 completeCoinSpend(result)
             }
+        }
+    }
+
+    /** A purchase only unlocks the theme. Applying it is a separate, pet-specific action. */
+    internal fun purchaseTheme(offer: RoomTheme, pet: PetType, balance: Int) {
+        val state = uiState.value
+        if (state.activeOperation != null) return
+        if (RoomThemes.find(offer.product) !== offer || offer.product in state.themes.owned ||
+            !canSpend(pet, balance, offer.price)) {
+            requestReview()
+            return
+        }
+        if (!startOperation(ActiveStoreOperation.PurchaseDecoration(offer.product))) return
+        viewModelScope.launch {
+            val result = try {
+                dataSource.purchaseTheme(offer.product, CoinQuote(balance, offer.price))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                CoinSpendResult.Failure("theme")
+            }
+            completeCoinSpend(result, getApplication<Application>().getString(offer.title))
+        }
+    }
+
+    internal fun changeTheme(offer: RoomTheme, pet: PetType, expected: String?) {
+        val state = uiState.value
+        if (state.activeOperation != null) return
+        if (RoomThemes.find(offer.product) !== offer || offer.product !in state.themes.owned ||
+            state.themes.selected != expected || state.selectedPet != pet || selectedPetProvider() != pet ||
+            state.isInitialLoading || state.isRefreshing) {
+            requestReview()
+            return
+        }
+        if (!startOperation(ActiveStoreOperation.PurchaseDecoration(offer.product))) return
+        val next = offer.product.takeUnless { it == expected }
+        viewModelScope.launch {
+            val applied = try {
+                dataSource.changeTheme(pet, expected, next)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+            if (!applied) mutableUiState.update { it.copy(notice = StoreNotice(StoreNoticeType.RECHECK_ITEM)) }
+            refreshAfterOperation(selectedPetProvider(), preserveNotice = !applied)
         }
     }
 
@@ -320,10 +424,12 @@ class StoreViewModel(
     fun purchaseCosmetic(
         cosmetic: Cosmetic,
         quote: StoreUiState = uiState.value,
+        equipAfterPurchase: Boolean = true,
         onCompleted: (Boolean) -> Unit = {},
     ) {
         if (uiState.value.activeOperation != null) return
-        if (cosmetic.retired || cosmetic.coinPrice == null || cosmetic !in uiState.value.cosmetics ||
+        if (!ExtraSales.current.offers(cosmetic) || cosmetic.coinPrice == null || cosmetic !in uiState.value.cosmetics ||
+            quote.equipment != uiState.value.equipment || quote.equippedLook != uiState.value.equippedLook ||
             cosmetic.productId in uiState.value.ownedCosmeticIds ||
             !canSpend(quote.selectedPet, quote.balance, cosmetic.coinPrice)) {
             requestReview()
@@ -332,15 +438,14 @@ class StoreViewModel(
         }
         if (!startOperation(ActiveStoreOperation.PurchaseCosmetic(cosmetic.id))) return
         viewModelScope.launch {
-            val selectedPet: PetType = selectedPetProvider()
-            val petId: String = selectedPet.name.lowercase()
+            val petId: String = quote.selectedPet.name.lowercase()
             val result: CoinSpendResult = runCatching {
                 dataSource.purchaseCosmetic(petId, cosmetic.id, CoinQuote(quote.balance, cosmetic.coinPrice))
             }.getOrElse { CoinSpendResult.Failure(it.message ?: "Purchase failed") }
             val isOwned: Boolean = result == CoinSpendResult.Purchased ||
                 result == CoinSpendResult.AlreadyOwned
             var equipFailure: Throwable? = null
-            if (isOwned) {
+            if (isOwned && equipAfterPurchase) {
                 runCatching {
                     dataSource.setEquippedCosmetic(petId, cosmetic.id, true)
                     petRefreshRequester()
@@ -358,11 +463,39 @@ class StoreViewModel(
         updateEquippedCosmetic(cosmetic.id, true, onCompleted)
     }
 
+    fun resetAppearance(quote: StoreUiState) {
+        val state = uiState.value
+        if (state.activeOperation != null || state.isInitialLoading || state.isRefreshing) return
+        val pet = quote.selectedPet
+        if (pet != selectedPetProvider() || state.selectedPet != pet || state.equipment != quote.equipment ||
+            state.equippedLook != quote.equippedLook) return requestReview()
+        if (!startOperation(ActiveStoreOperation.EquipCosmetic("original"))) return
+        viewModelScope.launch {
+            try {
+                withContext(NonCancellable) {
+                    state.equippedLook?.let { saved ->
+                        check(saved in state.ownedLooks && saved.pet == pet && saved == PetLook.savedFor(pet))
+                        check(dataSource.changeLook(saved, CosmeticAction.EQUIPPED) !is CoinSpendResult.Failure)
+                    }
+                    dataSource.clearEffects(pet.name.lowercase())
+                    petRefreshRequester()
+                }
+                refreshAfterOperation(pet)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                refreshAfterOperation(pet)
+                mutableUiState.update { it.copy(notice = StoreNotice(StoreNoticeType.STORE_FAILURE)) }
+            }
+        }
+    }
+
     fun unequipCosmetic(cosmetic: Cosmetic) {
         updateEquippedCosmetic(cosmetic.id, false)
     }
 
     private fun updateEquippedCosmetic(cosmeticId: String, equipped: Boolean, onCompleted: () -> Unit = {}) {
+        if (uiState.value.selectedPet != selectedPetProvider()) return requestReview()
         if (!startOperation(ActiveStoreOperation.EquipCosmetic(cosmeticId))) return
         viewModelScope.launch {
             val selectedPet: PetType = selectedPetProvider()
@@ -613,6 +746,13 @@ class StoreViewModel(
 
     private suspend fun completeCoinSpend(result: CoinSpendResult, title: String? = null) {
         when (result) {
+            CoinSpendResult.PurchasedUnequipped -> {
+                mutableUiState.update { state ->
+                    val product = (state.activeOperation as? ActiveStoreOperation.Wardrobe)?.id
+                    state.copy(notice = StoreNotice(StoreNoticeType.EQUIP_AFTER_PURCHASE_FAILED, product))
+                }
+                refreshAfterOperation(selectedPetProvider(), preserveNotice = true)
+            }
             CoinSpendResult.Purchased,
             CoinSpendResult.AlreadyOwned -> {
                 refreshAfterOperation(selectedPetProvider())
@@ -677,9 +817,10 @@ class StoreViewModel(
                         cosmetics = snapshot.cosmetics,
                         ownedCosmeticIds = snapshot.ownedCosmeticIds,
                         ownedDecorations = snapshot.ownedDecorations,
+                        themes = snapshot.themes,
                         equipment = snapshot.equipment,
-                        lookOwned = snapshot.lookOwned,
-                        lookEquipped = snapshot.lookOwned && PetLook.forPet(snapshot.selectedPet)?.equipped() == true,
+                        ownedLooks = snapshot.ownedLooks,
+                        equippedLook = snapshot.ownedLooks.singleOrNull { it.saved() },
                         isInitialLoading = false,
                         isRefreshing = false,
                         activeOperation = if (clearActiveOperation) null else state.activeOperation,
@@ -703,16 +844,18 @@ class StoreViewModel(
     private suspend fun loadSnapshot(selectedPet: PetType): StoreSnapshot {
         val catalog = dataSource.getCatalog(selectedPet)
         val cosmetics: List<Cosmetic> = dataSource.getCosmetics()
+        val missingArt = dataSource.missingArtwork()
         val ownedCosmeticIds: Set<String> = cosmetics
             .mapNotNullTo(linkedSetOf()) { it.productId.takeIf(catalog.ownedProductIds::contains) }
         return StoreSnapshot(
             selectedPet = selectedPet,
             lockedPremiumPets = StoreCatalogPolicy.lockedPremium(catalog.pets),
-            cosmetics = cosmetics,
+            cosmetics = cosmetics.filter { ExtraSales.current.visible(it, ownedCosmeticIds, missingArt) },
             balance = dataSource.getBalance(),
             ownedDecorations = dataSource.getOwnedDecorations(),
+            themes = dataSource.roomState(selectedPet),
             ownedCosmeticIds = ownedCosmeticIds,
-            lookOwned = PetLook.forPet(selectedPet)?.let { it.product in catalog.ownedProductIds } == true,
+            ownedLooks = PetLook.allFor(selectedPet).filterTo(linkedSetOf()) { it.product in catalog.ownedProductIds },
             equipment = dataSource.getCosmeticEquipment(selectedPet.name.lowercase()),
         )
     }

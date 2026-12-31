@@ -12,23 +12,37 @@ import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import org.json.JSONObject
 
 /** Full replacements keep the species' clip indices, camera, care contacts and timing. */
-internal enum class AtlasOutfit(val pet: PetType, private val key: String, private val frameCount: Int) : LookWardrobe {
-    MESSENGER(PetType.ANGEL, "angel_mensajero", 16),
-    PIRATE(PetType.DIABLILLO, "diablillo_pirata", 10),
-    AVIATOR(PetType.YUKI, "yuki_aviador", 16),
-    PRINCESS(PetType.MENTA, "menta_princesa", 16),
-    SEAMSTRESS(PetType.TELA, "tela_costurera", 40);
+internal enum class AtlasOutfit(val layout: Layout, private val key: String) : LookWardrobe {
+    MESSENGER(Layout.ANGEL, "angel_mensajero"),
+    PIRATE(Layout.DIABLILLO, "diablillo_pirata"),
+    AVIATOR(Layout.YUKI, "yuki_aviador"),
+    PRINCESS(Layout.MENTA, "menta_princesa"),
+    SEAMSTRESS(Layout.TELA, "tela_costurera"),
+    CONDUCTOR(Layout.ANGEL, "angel_director"),
+    ROCKSTAR(Layout.DIABLILLO, "diablillo_rock"),
+    MOUNTAIN_GUIDE(Layout.YUKI, "yuki_guia"),
+    SILK_DANCER(Layout.MENTA, "menta_bailarina"),
+    CLOCKMAKER(Layout.TELA, "tela_relojera");
 
+    /** Frame order and camera belong to the species. The product owns its own files and cache. */
+    enum class Layout(val pet: PetType, val frames: Int) {
+        ANGEL(PetType.ANGEL, 16), DIABLILLO(PetType.DIABLILLO, 10), YUKI(PetType.YUKI, 16),
+        MENTA(PetType.MENTA, 16), TELA(PetType.TELA, 40)
+    }
+
+    val pet get() = layout.pet
+
+    private val look by lazy { PetLook.valueOf(name).also { check(it.pet == pet && it.product == "look_$key") } }
     private val root: String = "looks/$key/"
     @Volatile private var valid: Boolean? = null
     private val sheets = MotionSheetCache()
 
-    override fun equipped(): Boolean = preferences?.getBoolean(key, false) == true
+    override fun equipped(): Boolean = preferences?.let { PetLook.storage.read(it, pet) == look } == true
 
-    override fun selected(pet: PetType?): Boolean = this.pet == pet && valid != false && (equipped() || TrialAppearance.wears(pet))
+    override fun selected(pet: PetType?): Boolean = this.pet == pet && valid != false && TrialAppearance.visible(look, equipped())
 
     override fun saveSelection(enabled: Boolean) {
-        check(checkNotNull(preferences).edit().putBoolean(key, enabled).commit())
+        PetLook.storage.save(checkNotNull(preferences), look, enabled)
     }
 
     @Synchronized
@@ -36,6 +50,8 @@ internal enum class AtlasOutfit(val pet: PetType, private val key: String, priva
         valid = null
         sheets.clear()
     }
+
+    fun containsAsset(path: String): Boolean = path.startsWith(root)
 
     fun folder(stage: PetStage): String = root + stage.id
 
@@ -51,7 +67,7 @@ internal enum class AtlasOutfit(val pet: PetType, private val key: String, priva
 
     private fun validateStage(assets: AssetManager, stage: PetStage) {
         val dir: String = folder(stage)
-        val count: Int = if (this == SEAMSTRESS && stage == PetStage.ADULT) 43 else frameCount
+        val count: Int = if (layout == Layout.TELA && stage == PetStage.ADULT) 43 else layout.frames
         validateAtlas(assets, dir, "motion", count)
         validateAtlas(assets, dir, "care_v1", 24)
         validateSize(assets, "$dir/portrait.webp", 320, 320)
@@ -89,14 +105,16 @@ internal enum class AtlasOutfit(val pet: PetType, private val key: String, priva
         @Volatile private var preferences: SharedPreferences? = null
 
         fun restore(context: Context) {
-            preferences = context.getSharedPreferences("pixelpals_wardrobe", Context.MODE_PRIVATE)
+            preferences = WardrobeStorage.preferences(context)
         }
 
-        fun forPet(pet: PetType?): AtlasOutfit? = entries.firstOrNull { it.pet == pet }
+        fun forLook(look: PetLook): AtlasOutfit? = entries.firstOrNull { it.name == look.name }
+
+        fun active(pet: PetType?): AtlasOutfit? = entries.firstOrNull { it.selected(pet) }
 
         fun resolve(assets: AssetManager, pet: PetType?): AtlasOutfit? =
-            forPet(pet)?.takeIf { it.use(assets, pet) }
+            active(pet)?.takeIf { it.use(assets, pet, requested = true) }
 
-        fun owns(path: String?): Boolean = path != null && entries.any { path.startsWith(it.root) }
+        fun owns(path: String?): Boolean = path != null && entries.any { it.containsAsset(path) }
     }
 }

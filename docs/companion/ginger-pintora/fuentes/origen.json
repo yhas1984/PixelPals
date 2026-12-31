@@ -1,0 +1,173 @@
+{
+  "name": "Ginger Pintora",
+  "method": "image_gen, edición con transparencia",
+  "date": "2026-12-30",
+  "source": "Recursos locales de PixelPals. Ningún recurso externo.",
+  "poses": "app/src/main/assets/looks/ginger_coquette",
+  "concept": "docs/monetizacion/personalizacion/coleccion-02/laminas/02-ginger-pintora.png",
+  "groups": [
+    {
+      "file": "01.png",
+      "poses": [
+        "bebe-M0",
+        "bebe-M1",
+        "bebe-M2",
+        "bebe-M3",
+        "bebe-M4",
+        "bebe-M5",
+        "adulta-M0",
+        "adulta-M1",
+        "adulta-M2",
+        "adulta-M3",
+        "adulta-M4",
+        "adulta-M5"
+      ],
+      "reference": "concept",
+      "prompt": "Edit image 1, an actual 3-column by 4-row animation sprite sheet for PixelPals, doing a wardrobe change only. Keep the 12 individual poses in these exact positions and same original order and scale. Image 2 is ONLY the new costume reference. Replace all the pink bows, flower dresses and collars with Ginger Painter's turquoise painter beret with a nub and three short coral, yellow and aqua brushstroke marks, and matching natural ivory linen artist smocks bordered with teal piping. Use image 2 left costume for top six kittens (rows 1 and 2, short baby smock with small patch pocket and brass buttons), right costume for bottom six adult cats (rows 3 and 4, longer flared smock, turned collar and coral, yellow and teal embroidered paint streaks on sides). Integrate each outfit naturally in the pose. Preserve the face, orange stripe patterns, white forehead heart under hat, ears, eyes and gaze, tongue, whiskers, fur texture, paw positions, body proportions and tails of the original sprites in image 1. In each grooming pose only ONE front paw is planted, the other at the mouth, anatomically four paws total. Preserve the two different walking phases, same facing, don't copy a single pose. Frame all 12 whole sprites separated, including tips of tails, hats and toes, in equal invisible grid cells with clear padding on all four sides. True transparent background. No floor shadows, labels, grid lines, glow, extra props, pink bows or extra legs. Portrait sheet 3:4."
+    },
+    {
+      "file": "02.png",
+      "poses": [
+        "bebe-M6",
+        "bebe-M7",
+        "bebe-M8",
+        "bebe-M9",
+        "bebe-M10",
+        "bebe-M11",
+        "adulta-M6",
+        "adulta-M7",
+        "adulta-M8",
+        "adulta-M9",
+        "adulta-M10",
+        "adulta-M11"
+      ],
+      "reference": "01.png",
+      "prompt": "Edit image 1, an actual 3-column by 4-row animation sprite sheet for PixelPals, doing a wardrobe change only. Keep the 12 individual poses in these exact positions and same original order and scale. Image 2 is ONLY the new costume reference. Replace all the pink bows, flower dresses and collars with Ginger Painter's turquoise painter beret with a nub and three short coral, yellow and aqua brushstroke marks, and matching natural ivory linen artist smocks bordered with teal piping. Use image 2 top half costume for top six kittens (rows 1 and 2, short baby smock with small patch pocket and brass buttons), bottom half costume for bottom six adult cats (rows 3 and 4, longer flared smock, turned collar and coral, yellow and teal embroidered paint streaks on sides). Integrate each outfit naturally in the pose. Preserve the face, orange stripe patterns, white forehead heart under hat, ears, eyes and gaze, tongue, whiskers, fur texture, paw positions, body proportions and tails of the original sprites in image 1. Use the walking reference for a precise consistent side view on all 12 sprites. Keep original gait and stalking sequences from image 1. Each age has two walking poses with high tail (extended leftmost foreleg then front paw raised), followed by four different crouching stalking poses with low tail, every cat faces LEFT. Keep the four limbs anatomically correct per pose, distinguishing leading and trailing foot, maintaining the paw contact and differing crouch heights. Frame all 12 whole sprites separated, including tips of tails, hats and toes, in equal invisible grid cells with clear padding on all four sides. True transparent background. No floor shadows, labels, grid lines, glow, extra props, pink bows or extra legs. Portrait sheet 3:4."
+    },
+    {
+      "file": "03.png",
+      "poses": [
+        "bebe-M12",
+        "bebe-M13",
+        "bebe-M14",
+        "bebe-M15",
+        "bebe-M16",
+        "bebe-M17",
+        "adulta-M12",
+        "adulta-M13",
+        "adulta-M14",
+        "adulta-M15",
+        "adulta-M16",
+        "adulta-M17"
+      ],
+      "reference": "01.png",
+      "prompt": "Edit image 1, an actual 3-column by 4-row animation sprite sheet for PixelPals, doing a wardrobe change only. Keep the 12 individual poses in these exact positions and same original order and scale. Image 2 is ONLY the new costume reference. Replace all the pink bows, flower dresses and collars with Ginger Painter's turquoise painter beret with a nub and three short coral, yellow and aqua brushstroke marks, and matching natural ivory linen artist smocks bordered with teal piping. Use image 2 top half costume for top six kittens (rows 1 and 2, short baby smock with small patch pocket and brass buttons), bottom half costume for bottom six adult cats (rows 3 and 4, longer flared smock, turned collar and coral, yellow and teal embroidered paint streaks on sides). Integrate each outfit naturally in the pose. Preserve the face, orange stripe patterns, white forehead heart under hat, ears, eyes and gaze, tongue, whiskers, fur texture, paw positions, body proportions and tails of the original sprites in image 1. Lock these exact jump, landing and reaction expressions and gestures from image 1. Each age: first a full horizontal pouncing leap with all four legs airborne, front paws both extended to the left, both rear paws pointed right and one fluffy tail. Then landing on both front paws with rear in air, then standing happily. Next row surprised crouch, sitting head tilted inquisitively, standing looking up. Preserve anatomy and align the four paws in the original locations. The beret stays on. Frame all 12 whole sprites separated, including tips of tails, hats and toes, in equal invisible grid cells with clear padding on all four sides. True transparent background. No floor shadows, labels, grid lines, glow, extra props, pink bows or extra legs. Portrait sheet 3:4."
+    },
+    {
+      "file": "04.png",
+      "poses": [
+        "bebe-M18",
+        "bebe-T22",
+        "bebe-T23",
+        "bebe-M0",
+        "bebe-M2",
+        "bebe-M3",
+        "adulta-M18",
+        "adulta-M19",
+        "adulta-M20",
+        "adulta-M21",
+        "adulta-M22",
+        "adulta-M23"
+      ],
+      "reference": "01.png",
+      "prompt": "Edit image 1, an actual 3-column by 4-row animation sprite sheet for PixelPals, doing a wardrobe change only. Keep the 12 individual poses in these exact positions and same original order and scale. Image 2 is ONLY the new costume reference. Replace all the pink bows, flower dresses and collars with Ginger Painter's turquoise painter beret with a nub and three short coral, yellow and aqua brushstroke marks, and matching natural ivory linen artist smocks bordered with teal piping. Use image 2 top half costume for top six kittens (rows 1 and 2, short baby smock with small patch pocket and brass buttons), bottom half costume for bottom six adult cats (rows 3 and 4, longer flared smock, turned collar and coral, yellow and teal embroidered paint streaks on sides). Integrate each outfit naturally in the pose. Preserve the face, orange stripe patterns, white forehead heart under hat, ears, eyes and gaze, tongue, whiskers, fur texture, paw positions, body proportions and tails of the original sprites in image 1. Keep exactly the turn and sleep sequence from image 1. First row kitten standing 3/4, turning, front view standing. Second row sitting, sleeping, stretching. Row 3 adult standing tilted head, lying down eyes open then curled with drowsy eyes almost shut. Row 4 curled eyes shut then standing facing 3/4 and standing facing viewer directly. Keep each beret on the head. All paws must stay in the same position, no extra feet. Frame all 12 whole sprites separated, including tips of tails, hats and toes, in equal invisible grid cells with clear padding on all four sides. True transparent background. No floor shadows, labels, grid lines, glow, extra props, pink bows or extra legs. Portrait sheet 3:4."
+    },
+    {
+      "file": "05.png",
+      "poses": [
+        "bebe-C0",
+        "bebe-C1",
+        "bebe-C2",
+        "bebe-C3",
+        "bebe-C4",
+        "bebe-C5",
+        "adulta-C0",
+        "adulta-C1",
+        "adulta-C2",
+        "adulta-C3",
+        "adulta-C4",
+        "adulta-C5"
+      ],
+      "reference": "01.png",
+      "prompt": "Edit image 1, an actual 3-column by 4-row animation sprite sheet for PixelPals, doing a wardrobe change only. Keep the 12 individual poses in these exact positions and same original order and scale. Image 2 is ONLY the new costume reference. Replace all the pink bows, flower dresses and collars with Ginger Painter's turquoise painter beret with a nub and three short coral, yellow and aqua brushstroke marks, and matching natural ivory linen artist smocks bordered with teal piping. Use image 2 top half costume for top six kittens (rows 1 and 2, short baby smock with small patch pocket and brass buttons), bottom half costume for bottom six adult cats (rows 3 and 4, longer flared smock, turned collar and coral, yellow and teal embroidered paint streaks on sides). Integrate each outfit naturally in the pose. Preserve the face, orange stripe patterns, white forehead heart under hat, ears, eyes and gaze, tongue, whiskers, fur texture, paw positions, body proportions and tails of the original sprites in image 1. Keep exactly the action and eye direction from image 1 in every cell: looking down at food, licking food from floor with head low, happy closed eyes, contentedly licking lips, play bow, one front paw playfully swiping. Do this for each age as shown. Do not draw food, bowls or toys. The baby has a very clear tiny teal-rimmed pocket with two small yellow and teal dabs on the side of its tunic in ALL the baby poses; only the adults have the 3 separate long paint strokes and no pocket. Frame all 12 whole sprites separated, including tips of tails, hats and toes, in equal invisible grid cells with clear padding on all four sides. True transparent background. No floor shadows, labels, grid lines, glow, extra props, pink bows or extra legs. Portrait sheet 3:4."
+    },
+    {
+      "file": "06.png",
+      "poses": [
+        "bebe-C6",
+        "bebe-C7",
+        "bebe-C8",
+        "bebe-C9",
+        "bebe-C10",
+        "bebe-C11",
+        "adulta-C6",
+        "adulta-C7",
+        "adulta-C8",
+        "adulta-C9",
+        "adulta-C10",
+        "adulta-C11"
+      ],
+      "reference": "01.png",
+      "prompt": "Edit image 1, an actual 3-column by 4-row animation sprite sheet for PixelPals, doing a wardrobe change only. Keep the 12 individual poses in these exact positions and same original order and scale. Image 2 is ONLY the new costume reference. Replace all the pink bows, flower dresses and collars with Ginger Painter's turquoise painter beret with a nub and three short coral, yellow and aqua brushstroke marks, and matching natural ivory linen artist smocks bordered with teal piping. Use image 2 top half costume for top six kittens (rows 1 and 2, short baby smock with small patch pocket and brass buttons), bottom half costume for bottom six adult cats (rows 3 and 4, longer flared smock, turned collar and coral, yellow and teal embroidered paint streaks on sides). Integrate each outfit naturally in the pose. Preserve the face, orange stripe patterns, white forehead heart under hat, ears, eyes and gaze, tongue, whiskers, fur texture, paw positions, body proportions and tails of the original sprites in image 1. Keep each of the 12 original distinct poses, eyes and mouth from image 1 exactly. Row 1 baby pounce stretched out, joyous jump both forepaws up, sitting attentive. Row 2 baby head happily tilted shut eyes, lying down happy eyes shut, sitting open eyes. Row 3 adult pounce stretched out, joyous arched back, sitting attentive. Row 4 adult happy eyes shut, waving with one front leg up and only three paws on floor, sitting with tail across paws. Anatomically only four legs. Preserve the pocket on baby, and bold paint dabs on adult. Frame all 12 whole sprites separated, including tips of tails, hats and toes, in equal invisible grid cells with clear padding on all four sides. True transparent background. No floor shadows, labels, grid lines, glow, extra props, pink bows or extra legs. Portrait sheet 3:4."
+    },
+    {
+      "file": "07.png",
+      "poses": [
+        "bebe-C12",
+        "bebe-C13",
+        "bebe-C14",
+        "bebe-C15",
+        "bebe-C16",
+        "bebe-C17",
+        "adulta-C12",
+        "adulta-C13",
+        "adulta-C14",
+        "adulta-C15",
+        "adulta-C16",
+        "adulta-C17"
+      ],
+      "reference": "01.png",
+      "prompt": "Edit image 1, an actual 3-column by 4-row animation sprite sheet for PixelPals, doing a wardrobe change only. Keep the 12 individual poses in these exact positions and same original order and scale. Image 2 is ONLY the new costume reference. Replace all the pink bows, flower dresses and collars with Ginger Painter's turquoise painter beret with a nub and three short coral, yellow and aqua brushstroke marks, and matching natural ivory linen artist smocks bordered with teal piping. Use image 2 top half costume for top six kittens (rows 1 and 2, short baby smock with small patch pocket and brass buttons), bottom half costume for bottom six adult cats (rows 3 and 4, longer flared smock, turned collar and coral, yellow and teal embroidered paint streaks on sides). Integrate each outfit naturally in the pose. Preserve the face, orange stripe patterns, white forehead heart under hat, ears, eyes and gaze, tongue, whiskers, fur texture, paw positions, body proportions and tails of the original sprites in image 1. Keep ALL expressions and tilt directions in image 1. Kittens first 2 rows: sitting alert, then eyes closed head tilted to viewer's right, then tilted to viewer's left (remove motion lines), open smile, sleepy with half shut eyes, lying sleepy facing right. Adults row 3 is a grooming sequence. It is ESSENTIAL in each of the three grooming sprites that one forepaw is up near her face and only one forepaw plus two hind paws are resting on floor. Show FOUR total feet per cat, NEVER five. Adult last row sitting alert then droopy sleepy eyes then lying drowsy on floor. Preserve tail position on each pose. Frame all 12 whole sprites separated, including tips of tails, hats and toes, in equal invisible grid cells with clear padding on all four sides. True transparent background. No floor shadows, labels, grid lines, glow, extra props, pink bows or extra legs. Portrait sheet 3:4."
+    },
+    {
+      "file": "08.png",
+      "poses": [
+        "bebe-C18",
+        "bebe-C19",
+        "bebe-C20",
+        "bebe-C21",
+        "bebe-C22",
+        "bebe-C23",
+        "adulta-C18",
+        "adulta-C19",
+        "adulta-C20",
+        "adulta-C21",
+        "adulta-C22",
+        "adulta-C23"
+      ],
+      "reference": "01.png",
+      "prompt": "Edit image 1, an actual 3-column by 4-row animation sprite sheet for PixelPals, doing a wardrobe change only. Keep the 12 individual poses in these exact positions and same original order and scale. Image 2 is ONLY the new costume reference. Replace all the pink bows, flower dresses and collars with Ginger Painter's turquoise painter beret with a nub and three short coral, yellow and aqua brushstroke marks, and matching natural ivory linen artist smocks bordered with teal piping. Use image 2 top half costume for top six kittens (rows 1 and 2, short baby smock with small patch pocket and brass buttons), bottom half costume for bottom six adult cats (rows 3 and 4, longer flared smock, turned collar and coral, yellow and teal embroidered paint streaks on sides). Integrate each outfit naturally in the pose. Preserve the face, orange stripe patterns, white forehead heart under hat, ears, eyes and gaze, tongue, whiskers, fur texture, paw positions, body proportions and tails of the original sprites in image 1. These are subtle sleep and recovery poses. Preserve the differences between adjacent sprites. Rows 1 and 3 first two cells each sleeping eyes shut, curled up in precisely the original directions, and third sitting with sleepy eyes in kitten, eyes open in adult. Rows 2 and 4 are the first age and second age with the character taking medicine: preserve each exact mouth, gaze, eye expression, head tilt and tail position of image 1 including kitten with wide open mouth looking up, then eyes tightly shut chin up, same for adult with its mouth wide open in the 2nd cell of last row. No props. Do not lose the teal beret even asleep, pocket only on kittens. Frame all 12 whole sprites separated, including tips of tails, hats and toes, in equal invisible grid cells with clear padding on all four sides. True transparent background. No floor shadows, labels, grid lines, glow, extra props, pink bows or extra legs. Portrait sheet 3:4."
+    },
+    {
+      "file": "09.png",
+      "reference": "03-1, 02-1, 01-4, 05-5",
+      "poses": [
+        "bebe-M13",
+        "bebe-M7",
+        null,
+        "bebe-C5"
+      ],
+      "prompt": "Precise small fabric repair only. Keep original transparent 2x2 sprite sheet with four ginger kittens perfectly intact. In top LEFT landing kitten, replace the three brush marks on the SIDE of her smock with the identical stitched tiny square cream patch pocket with teal rim, little gold and teal dabs like in the other three cats. This is the important correction. In TOP RIGHT and bottom RIGHT remove tiny pink cloth remnant triangle under the chin between front legs, so whole smock is cream with turquoise piping. Don't change anything else. Lock identity and exact pose of each, especially the different paw positions, facial expressions, berets, tails, soft detailed fur and separation. Full figures centered in four equal cells, all edges with transparent padding. No shadows, text, props or grid."
+    }
+  ]
+}

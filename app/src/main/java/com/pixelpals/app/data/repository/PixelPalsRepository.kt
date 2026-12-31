@@ -3,12 +3,12 @@ package com.pixelpals.app.data.repository
 import com.pixelpals.app.data.catalog.CosmeticEquipment
 import com.pixelpals.app.data.prefs.CosmeticPreferences
 import com.pixelpals.app.data.catalog.CosmeticCatalog
+import com.pixelpals.app.data.catalog.PilotAura
 import android.content.Context
 import android.content.res.Configuration
 import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
-import com.pixelpals.app.BuildConfig
 import com.pixelpals.app.R
 import com.pixelpals.app.core.care.PetCareState
 import com.pixelpals.app.core.care.PetCondition
@@ -29,6 +29,7 @@ import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.stage.PetStageRegistry
 import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.core.visuals.WardrobeStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.pixelpals.app.data.catalog.CatalogItemState
@@ -45,6 +46,8 @@ import com.pixelpals.app.database.TreasureItem
 import com.pixelpals.app.database.TreasureCollectionStateEntity
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.prefs.SelectedPetStore
+import com.pixelpals.app.feature.home.RoomTheme
+import com.pixelpals.app.feature.home.RoomThemes
 import com.pixelpals.app.feature.treasure.TreasureBadge
 import com.pixelpals.app.feature.treasure.TreasureCatalog
 import com.pixelpals.app.feature.treasure.TreasureCollection
@@ -74,6 +77,7 @@ data class CoinQuote(val balance: Int, val price: Int)
 sealed interface CoinSpendResult {
     data object QuoteChanged : CoinSpendResult
     data object Purchased : CoinSpendResult
+    data object PurchasedUnequipped : CoinSpendResult
     data object AlreadyOwned : CoinSpendResult
     data object InsufficientFunds : CoinSpendResult
     data class Failure(val reason: String) : CoinSpendResult
@@ -163,35 +167,42 @@ class PixelPalsRepository(
         cosmeticPrefs.update(petId) { it.equip(cosmetic) }
     }
 
-    /** true si el cosmético (por productId) ya fue comprado. */
-    suspend fun isCosmeticOwned(productId: String): Boolean =
-        db.ownedProductDao().getByProductId(productId)?.let(::isEligibleEntitlement) == true
+    private val inventory = CoinInventory(db) { ensureBondEntity(walletId) }
+    private val wardrobe by lazy { WardrobeCheckout(PetLook.catalogue, PetLook::price, inventory) }
+
+    suspend fun isCosmeticOwned(productId: String): Boolean = inventory.owns(productId)
 
     /** Compra un cosmético con monedas del monedero global de forma idempotente. */
     suspend fun purchaseCosmeticWithCoins(petId: String, cosmeticId: String, quote: CoinQuote? = null): CoinSpendResult {
         ensureWalletMigrated()
         val cosmetic = com.pixelpals.app.data.catalog.CosmeticCatalog.findById(appContext, cosmeticId)
             ?: return CoinSpendResult.Failure("Unknown cosmetic")
-        if (cosmetic.retired) return CoinSpendResult.Failure("Cosmetic retired")
+        if (PetType.entries.none { it.name.lowercase() == petId }) return CoinSpendResult.Failure("Unknown pet")
+        if (!com.pixelpals.app.data.catalog.ExtraSales.current.offers(cosmetic)) {
+            return if (isCosmeticOwned(cosmetic.productId)) CoinSpendResult.AlreadyOwned
+            else CoinSpendResult.Failure("Unavailable cosmetic")
+        }
+        val aura = PilotAura.find(cosmetic.id)
+        if (aura != null && !withContext(Dispatchers.IO) { aura.render(appContext) != null }) {
+            return if (isCosmeticOwned(cosmetic.productId)) CoinSpendResult.AlreadyOwned
+            else CoinSpendResult.Failure("pilot_artwork")
+        }
         val price = cosmetic.coinPrice ?: return CoinSpendResult.Failure("Cosmetic has no coin price")
-        return purchaseProduct(cosmetic.productId, "cosmetic", price, quote)
+        return inventory.purchase(cosmetic.productId, "cosmetic", price, quote)
     }
 
     /** One entitlement covers every stage. Do not spend if the bundled art cannot be read. */
     suspend fun purchaseLook(pet: PetType, look: PetLook, quote: CoinQuote? = null): CoinSpendResult {
         if (look.pet != pet) return CoinSpendResult.Failure("species")
-        if (isCosmeticOwned(look.product)) return CoinSpendResult.AlreadyOwned
-        if (!prepareLook(look)) return CoinSpendResult.Failure("artwork")
         ensureWalletMigrated()
-        val duringPass = com.pixelpals.app.core.visuals.TrialAppearance.wears(pet)
-        val result = purchaseProduct(look.product, "look", look.price, quote)
-        if (duringPass && result == CoinSpendResult.Purchased) {
-            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
-                look.saveSelection(appContext, true)
-                com.pixelpals.app.feature.rewards.RewardCenter.resume()
-            }
-        }
-        return result
+        // Preserve automatic selection for the twelve legacy passes.
+        // Buying an additional garment leaves the permanent outfit untouched.
+        return wardrobe.purchase(pet, look.product, quote, ::prepareLook,
+            onPass = com.pixelpals.app.core.visuals.TrialAppearance::wears,
+            keepAfterPass = if (look == PetLook.forPet(pet)) { item ->
+                if (PetLook.savedFor(pet) == null) item.saveSelection(appContext, true)
+            } else null,
+            refreshPass = com.pixelpals.app.feature.rewards.RewardCenter::resume)
     }
 
     private suspend fun prepareLook(look: PetLook): Boolean = withContext(Dispatchers.IO) {
@@ -205,29 +216,6 @@ class PixelPalsRepository(
             check(prepareLook(look))
         }
         withContext(Dispatchers.IO) { look.saveSelection(appContext, enabled) }
-    }
-
-    private suspend fun purchaseProduct(productId: String, type: String, price: Int, quote: CoinQuote?): CoinSpendResult {
-        return db.withTransaction {
-            if (db.ownedProductDao().getByProductId(productId)
-                    ?.let(::isEligibleEntitlement) == true
-            ) {
-                return@withTransaction CoinSpendResult.AlreadyOwned
-            }
-            val wallet = ensureBondEntity(walletId)
-            if (quote != null && quote != CoinQuote(wallet.softCurrency, price)) return@withTransaction CoinSpendResult.QuoteChanged
-            if (wallet.softCurrency < price) return@withTransaction CoinSpendResult.InsufficientFunds
-            db.petBondDao().upsert(wallet.copy(softCurrency = wallet.softCurrency - price))
-            db.ownedProductDao().upsert(
-                com.pixelpals.app.database.OwnedProductEntity(
-                    productId = productId,
-                    productType = type,
-                    source = "soft_currency",
-                    purchasedAt = System.currentTimeMillis(),
-                )
-            )
-            CoinSpendResult.Purchased
-        }
     }
 
     suspend fun getStatusSnapshot(petType: PetType): PetStatusSnapshot {
@@ -553,9 +541,16 @@ class PixelPalsRepository(
     suspend fun getCatalog(selectedType: PetType): List<PetCatalogItem> =
         getStoreCatalog(selectedType).pets
 
+    internal fun roomThemes(offers: List<RoomTheme> = RoomThemes.catalogue) =
+        RoomThemes(appContext.getSharedPreferences("room_themes", Context.MODE_PRIVATE), inventory, offers,
+            ::ensureWalletMigrated)
+
+    internal suspend fun ownedProductIds(): Set<String> = db.ownedProductDao().getAll()
+        .filter(::isEligibleEntitlement).mapTo(hashSetOf()) { it.productId }
+
     suspend fun getStoreCatalog(selectedType: PetType): StoreCatalogSnapshot {
-        val ownedProducts = db.ownedProductDao().getAll()
-            .filter(::isEligibleEntitlement).mapTo(hashSetOf()) { it.productId }
+        val ownedProducts = ownedProductIds()
+        PetLook.storage.migrate(WardrobeStorage.preferences(appContext), ownedProducts)
         val adoptedPets: Set<String> = db.companionDao().getAllHomes()
             .filter { it.adoptedAt > 0L }
             .map { it.petId }
@@ -1039,10 +1034,6 @@ class PixelPalsRepository(
                 else -> R.string.premium_pet_perk_default
             }
         )
-    }
-
-    private fun isEligibleEntitlement(product: OwnedProductEntity): Boolean {
-        return BuildConfig.DEBUG || product.source !in setOf("debug_preview", "preview_unlock")
     }
 
     private fun petIdOf(petType: PetType): String {

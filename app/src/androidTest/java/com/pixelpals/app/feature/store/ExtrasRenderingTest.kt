@@ -43,7 +43,15 @@ class ExtrasRenderingTest {
                     tab = store.childFragmentManager.fragments.filterIsInstance<CosmeticsTabFragment>()
                         .firstOrNull() ?: return@onActivity
                     val list = tab.view?.findViewById<RecyclerView>(R.id.storeList) ?: return@onActivity
-                    button = list.findViewById<Button>(R.id.btnCosmeticPreview) ?: return@onActivity
+                    val rows = (list.adapter as CosmeticCatalogAdapter).currentList
+                    val index = rows.indexOfFirst { it is CosmeticCatalogRow.Item }
+                    if (index < 0) return@onActivity
+                    val first = list.findViewHolderForAdapterPosition(index)?.itemView
+                    if (first == null) {
+                        list.scrollToPosition(index)
+                        return@onActivity
+                    }
+                    button = first.findViewById(R.id.btnCosmeticPreview)
                     ready = list.isShown && button.width > 0 && !store.getStoreViewModel().uiState.value.isInitialLoading
                 }
                 ready

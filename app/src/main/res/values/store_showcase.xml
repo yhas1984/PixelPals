@@ -31,4 +31,27 @@
     <string name="extra_slot_choose">Choose</string>
     <string name="extra_slot_paused">%1$s paused</string>
     <string name="extra_compare_saved">Saved effect</string>
+    <string name="extra_touches">On touch</string>
+    <string name="extra_trails">Trails</string>
+    <string name="extra_latest">New arrivals</string>
+    <string name="extra_all_pets">12 pets · Baby and adult</string>
+    <string name="extra_try_stroke">Stroke</string>
+    <string name="extra_try_tap">Tap</string>
+    <string name="extra_try_walk">Walk</string>
+    <string name="extra_save">Buy and save</string>
+    <string name="extra_keep">Save without equipping</string>
+    <string name="extra_reduced">Reduced motion is on. The preview is brief and static.</string>
+    <string name="extra_gap_after">The daily reward adds %1$d coins. You’ll have %2$d left after buying.</string>
+    <string name="extra_gap_more">The daily reward adds %1$d coins. You’ll still need %2$d. Daily care also earns coins.</string>
+    <string name="extra_home_preview">Home</string>
+    <string name="extra_desk_preview">Desktop</string>
+    <string name="extra_wishes">Wish list</string>
+    <string name="extra_wish">Save as my coin goal</string>
+    <string name="extra_unwish">Remove from wish list</string>
+    <string name="extra_new_for">New for %1$s</string>
+    <string name="extra_see_all">" · See all %1$d"</string>
+    <string name="extra_reset">Reset appearance</string>
+    <string name="extra_reset_body">Remove the saved outfit and effects from %1$s? Your purchases and active passes will be kept.</string>
+    <string name="store_extra_unavailable">This effect could not be loaded. No coins were spent.</string>
+    <string name="coin_video_offline">Connect to the internet to watch videos. You can still earn coins through daily care.</string>
 </resources>

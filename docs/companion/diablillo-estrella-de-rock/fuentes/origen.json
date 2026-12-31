@@ -1,0 +1,108 @@
+{
+  "concept": "docs/monetizacion/personalizacion/coleccion-02/laminas/09-diablillo-estrella-de-rock.png",
+  "poses": "app/src/main/assets/looks/diablillo_pirata",
+  "grid": "4x4",
+  "geometry": "238x238+6+6",
+  "order": [
+    "baby",
+    "adult"
+  ],
+  "sheets": [
+    {
+      "file": "01.png",
+      "frames": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9"
+      ],
+      "skip": [
+        0,
+        1,
+        2,
+        3,
+        10,
+        11,
+        12,
+        13
+      ],
+      "grid": "5x4",
+      "alpha": 27,
+      "prompt": "Redress my original Diablillo cartoon imp character in every single pose of the game sprite sheet IMAGE 1. Change the clothes to the EXACT rock star design from IMAGE 2. Bright polished 3D storybook game rendering, warm coral red skin, bald head with two small curved brown horns, big pointed ears, big dark brown eyes with catchlights, arched eyebrows, charming smile with two tiny fangs, bare orange feet, two brown bat wings, one curved red tail with a triangular arrow tip clearly visible at the end. EVERY pose TOP TWO ROWS is the round chibi BABY with big head, tiny short legs wearing buttoned purple leather jacket with hot pink lapels, two golden round buttons and a BIG gold star badge on chest and dark shorts. EVERY pose BOTTOM TWO ROWS is the ADULT with more mature face and taller body wearing a deep plum purple leather biker jacket with hot pink lapels, small star on lapel, shiny diagonal silver zipper, two yellow lightning bolt patches on sides and black shorts. The jacket wraps around the torso and moves with it. NO PIRATE CLOTHING of any kind: no headwear or headband, no boots, no belt. No text, gridlines, scenery, floor, props or shadows. True transparent background. Wholly visible centered figures in evenly spaced cells, separated by wide clear transparent gutters including around wings, tail, feet, horns. Exact FIVE COLUMNS by FOUR ROWS matching image 1, total TWENTY individual full body figures. Landscape 5:4. Copy the pose directions and hand positions precisely. Row 1 baby and row 3 adult, left to right 5 poses: (1) face FRONT reaching out with both hands, wings folded down, (2) face FRONT hands in fists wide wings up, (3) facing screen RIGHT in profile, right arm reaching horizontally forward in front of waist to RIGHT, wings folded down behind him, (4) same facing screen RIGHT now wings UP, (5) climbing towards right with both fists forward, one up high one below and one leg lifted. Row 2 baby and row 4 adult, left to right 5 poses: (1) climbing to RIGHT with one single fist stretched up to the RIGHT at chin height, other arm trailing behind to left, legs in mid stride and wings high, (2) climber turns to camera one fist up overhead and others at chest looking startled, (3) standing facing LEFT in three-quarter view cheeks puffed out, (4) standing facing LEFT blowing a short bright yellow flame out of mouth, include entire flame inside the cell, (5) same pose facing left smiling mischievously after flame is gone. Keep entire bodies, tails and wings INSIDE each cell. Emphasize strong wing beats, readable contrast and precise gazes."
+    },
+    {
+      "file": "02.png",
+      "frames": [
+        "C0",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my original Diablillo cartoon imp character in every single pose of the game sprite sheet IMAGE 1. Change the clothes to the EXACT rock star design from IMAGE 2. Bright polished 3D storybook game rendering, warm coral red skin, bald head with two small curved brown horns, big pointed ears, big dark brown eyes with catchlights, arched eyebrows, charming smile with two tiny fangs, bare orange feet, two brown bat wings, one curved red tail with a triangular arrow tip clearly visible at the end. EVERY pose TOP TWO ROWS is the round chibi BABY with big head, tiny short legs wearing buttoned purple leather jacket with hot pink lapels, two golden round buttons and a BIG gold star badge on chest and dark shorts. EVERY pose BOTTOM TWO ROWS is the ADULT with more mature face and taller body wearing a deep plum purple leather biker jacket with hot pink lapels, small star on lapel, shiny diagonal silver zipper, two yellow lightning bolt patches on sides and black shorts. The jacket wraps around the torso and moves with it. NO PIRATE CLOTHING of any kind: no headwear or headband, no boots, no belt. No text, gridlines, scenery, floor, props or shadows. True transparent background. Wholly visible centered figures in evenly spaced cells, separated by wide clear transparent gutters including around wings, tail, feet, horns. Exactly FOUR columns by FOUR rows in an even square 4x4 grid. 16 different individual poses. Orient each exactly like the sheet in image 1, facing camera in 3/4 view looking toward screen RIGHT. Keep both brown bat wings visible to the sides of each body. Rows 1 baby and 3 adult, eating gestures from left to right: (1) leaning forward smiling fists near belly excited getting ready, (2) fists near chest eyes wide open with mouth OPEN looking up ready to eat, (3) smiling eyes shut both hands on belly, (4) standing proudly with hands at sides and closed mouth mischievous smile. Rows 2 baby and 4 adult, playing gestures: (1) crouch down with hands on ground, (2) reaching both arms toward screen right as though leaping to catch a toy, (3) spread arms high and wide open with a big OPEN mouth laugh looking up to right, (4) joyful eyes shut laughing fists in air. Absolutely no tools, food, fire, or toys. Keep clear space and consistent relative sizes between all characters; bright and sharply rendered."
+    },
+    {
+      "file": "03.png",
+      "frames": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my original Diablillo cartoon imp character in every single pose of the game sprite sheet IMAGE 1. Change the clothes to the EXACT rock star design from IMAGE 2. Bright polished 3D storybook game rendering, warm coral red skin, bald head with two small curved brown horns, big pointed ears, big dark brown eyes with catchlights, arched eyebrows, charming smile with two tiny fangs, bare orange feet, two brown bat wings, one curved red tail with a triangular arrow tip clearly visible at the end. EVERY pose TOP TWO ROWS is the round chibi BABY with big head, tiny short legs wearing buttoned purple leather jacket with hot pink lapels, two golden round buttons and a BIG gold star badge on chest and dark shorts. EVERY pose BOTTOM TWO ROWS is the ADULT with more mature face and taller body wearing a deep plum purple leather biker jacket with hot pink lapels, small star on lapel, shiny diagonal silver zipper, two yellow lightning bolt patches on sides and black shorts. The jacket wraps around the torso and moves with it. NO PIRATE CLOTHING of any kind: no headwear or headband, no boots, no belt. No text, gridlines, scenery, floor, props or shadows. True transparent background. Wholly visible centered figures in evenly spaced cells, separated by wide clear transparent gutters including around wings, tail, feet, horns. Exactly FOUR columns by FOUR rows in an even square 4x4 grid. 16 different individual poses. Orient each exactly like the sheet in image 1, facing camera in 3/4 view looking toward screen RIGHT. Keep both brown bat wings visible to the sides of each body. Row 1 baby and row 3 adult, being petted, 4 distinct poses: (1) hands up to chest, pleased looking up toward the right with eyes wide open, (2) same figure relaxed standing still with eyes closed and arms down with calm small smile, (3) gently tilted head to the right, eyes shut happy smile and hands hugging over heart, (4) standing straight with arms down smiling looking to the right. Row 2 baby and row 4 adult being cleaned: (1) eyes open with a confident smile arms held out slightly, (2) eyes closed blissful with chin up and hands over chest, (3) scrunch eyes shut and lean head to left, shivering fists clenched, (4) cheerful big laugh eyes wide open and standing tall. No soap, props or particles, no motion lines. Keep clear space and consistent relative sizes between all characters; bright and sharply rendered."
+    },
+    {
+      "file": "04.png",
+      "frames": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my original Diablillo cartoon imp character in every single pose of the game sprite sheet IMAGE 1. Change the clothes to the EXACT rock star design from IMAGE 2. Bright polished 3D storybook game rendering, warm coral red skin, bald head with two small curved brown horns, big pointed ears, big dark brown eyes with catchlights, arched eyebrows, charming smile with two tiny fangs, bare orange feet, two brown bat wings, one curved red tail with a triangular arrow tip clearly visible at the end. EVERY pose TOP TWO ROWS is the round chibi BABY with big head, tiny short legs wearing buttoned purple leather jacket with hot pink lapels, two golden round buttons and a BIG gold star badge on chest and dark shorts. EVERY pose BOTTOM TWO ROWS is the ADULT with more mature face and taller body wearing a deep plum purple leather biker jacket with hot pink lapels, small star on lapel, shiny diagonal silver zipper, two yellow lightning bolt patches on sides and black shorts. The jacket wraps around the torso and moves with it. NO PIRATE CLOTHING of any kind: no headwear or headband, no boots, no belt. No text, gridlines, scenery, floor, props or shadows. True transparent background. Wholly visible centered figures in evenly spaced cells, separated by wide clear transparent gutters including around wings, tail, feet, horns. Exactly FOUR columns by FOUR rows in an even square 4x4 grid. 16 different individual poses. Orient each exactly like the sheet in image 1, facing camera in 3/4 view looking toward screen RIGHT. Keep both brown bat wings visible to the sides of each body. Row 1 BABY and row 3 ADULT show the SAME FOUR successive poses of falling asleep from left to right. BOTH AGES must lie down completely by the fourth frame. (1) standing half closed sleepy eyes and arms down, (2) kneeling, lowering torso with hands on floor and drooping eyelids, (3) lying on tummy head resting slightly up on forearms eyes closed, (4) SOUND ASLEEP lying down horizontally cheek touching floor resting on folded arms eyes closed, tiny wings laid back over jacket and curled pointy tail. Match the top row poses of image 1 in BOTH row 1 and row 3. Row 2 baby and row 4 adult depict taking medicine, all STANDING upright with 4 distinct gestures (1) fists held to chest and skeptical frown half closed eyes, (2) WIDE OPEN mouth saying AHHHH eyes wide and looking up, (3) tightly shut eyes, lips puckered and hands at chest, (4) relieved big smile and relaxed arms to sides bright open eyes. Do not depict any objects, beds, medicine or shadows. Please keep clean transparent margins around all 16 sprites."
+    },
+    {
+      "file": "06.png",
+      "frames": [
+        "M2",
+        "M3"
+      ],
+      "grid": "2x2",
+      "reference": "05.png",
+      "sourcePrompt": "Create a CORRECTED DETAIL SHEET OF FOUR poses of my rock star imp character from image 1. This new image has EXACTLY FOUR complete figures. Square canvas divided into a 2 by 2 grid. TOP ROW contains TWO baby poses in the baby's purple two gold button jacket with a gold star, dark shorts, short legs, huge head. BOTTOM ROW contains TWO adult poses with longer legs in the fuchsia and purple zip-up rocker jacket with a diagonal silver zipper, two golden lightning bolts, black shorts. Each character has two small brown horns on a bald round red head, playful expression, big eyes, pointed ears, bare red hands and feet, one red arrow tipped long tail curved behind toward the left with triangular point curling up below wings, a pair of well defined brown bat wings, keep BOTH WINGS VISIBLE in every pose. Use image 2 to match appearance with clothing on all four. ALL FOUR characters are standing facing SCREEN RIGHT, 3/4 side view, arms reaching horizontally out to the RIGHT at waist height as though holding a doorknob in a loosely cupped empty fist, the nearer arm fully visible outstretched and isolated from face. TWO FRAMES of a wing flap in each row. LEFT COLUMN: two bat wings clearly visible relaxed sticking out diagonally downwards at hip height, above tail, behind back. RIGHT COLUMN: two bat wings lifted high behind back to shoulder height reaching up and to left. The pose in each row is identical except for position of wings. Match frames 3 and 4 of rows 1 and 3 of image 1, adding a separate distinct pair of wings per character. Leave generous transparent margins around all 4 figures, four equal square cells, nothing touching edges. No objects, no text, NO background, no drop shadows. Rich, polished, cute 3D animated movie game style.",
+      "alpha": 23,
+      "prompt": "Edit this sprite sheet with a minimal change. Add the missing far bat wing to the left column. Keep all four poses otherwise unchanged, with the two versions of the imp on top (baby in purple star jacket) and two on the bottom (adult with lightning bolts). Both characters in LEFT column must have TWO small brown leather bat wings relaxed open downwards like a pair, one wing on EACH SIDE. Draw the missing wing sticking out to the RIGHT behind and slightly below the outstretched fist, visible in the currently empty space between the shorts and the bottom of the fist, well separated from hand silhouette. One left wing AND one right wing. Both figures in RIGHT column keep their two wings posed up. Same hand position, both feet, curled tail and both horns as before. Preserve the perfect transparent 2 x 2 grid, entire figures visible, no edge contact, no text, no ground or shadows. Please keep clean transparent margins between cells including wingtips."
+    },
+    {
+      "file": "07.png",
+      "frames": [
+        "M0",
+        "M1"
+      ],
+      "grid": "2x2",
+      "reference": "06.png",
+      "alpha": 26,
+      "prompt": "Redraw the four game sprites of my rock star imp in the same transparent 2 x 2 grid. All four faces AND bodies perfectly FRONTAL, looking straight at the viewer, smiling with two cute fangs. Reference image 2 for the straight frontal face and clothing. Keep bodies and arms identical across each row. TOP ROW baby with round bright red face, very short legs, pink and purple buttoned star jacket, bottom row more grown up confident adult, silver zipper, two little golden lightning bolts, dark shorts, both ages barefoot, two brown horns on each head, two pointed red ears, brown eyes. All hands are in loose round fists slightly forward at sides, both in the same position in both columns, little feet touching, hovering. Four curved red arrow tails visible on the LEFT of each character by the foot on the viewer's LEFT. Only the wings move between columns. LEFT COLUMN both brown bat wings are extended to left and right but relaxed, tips pointing diagonally DOWN. RIGHT COLUMN both brown bat wings extended to left and right accented UP behind the shoulders, tips pointing diagonally UP. Both sets of wings clearly visible. Same character HEIGHT and SAME head size and same TAIL position in each row. Separate with generous TRANSPARENT gaps between cells, square canvas 4 characters only, comfortable clear margins all around each including wingtips. Clean game sprites, no props, no words, no ground or shadow, purely transparent background. Pay attention to correct alignment and immaculate smooth game rendering."
+    }
+  ]
+}

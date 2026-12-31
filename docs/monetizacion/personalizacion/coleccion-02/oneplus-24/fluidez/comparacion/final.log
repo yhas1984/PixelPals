@@ -1,0 +1,13 @@
+
+com.pixelpals.app.feature.home.TelaHomeWebRenderingTest:.
+com.pixelpals.app.feature.home.TelaLoomRenderingTest:..
+com.pixelpals.app.CorgiFlingMotionTest:...
+com.pixelpals.app.core.motion.DisplayFrameClockTest:...
+com.pixelpals.app.CorgiTurnRenderingTest:...
+com.pixelpals.app.CorgiPostureTransitionTest:...
+
+Time: 18,331
+
+OK (15 tests)
+
+

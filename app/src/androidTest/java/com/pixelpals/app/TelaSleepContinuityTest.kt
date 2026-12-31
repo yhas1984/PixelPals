@@ -1,5 +1,7 @@
 package com.pixelpals.app
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -161,7 +163,15 @@ class TelaSleepContinuityTest {
     private fun field(instance: Any, name: String) = instance.javaClass.getDeclaredField(name).apply { isAccessible = true }
 
     private fun withBehavior(block: (TestPetBridge, TelaBehavior) -> Unit) {
-        val bridge = TestPetBridge(context, PetType.TELA, 320, PetArtworkScale.forPet(PetType.TELA))
+        val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+            InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+        val isolated = if (collection) com.pixelpals.app.feature.home.IsolatedHomeContext(context) else null
+        if (isolated != null) {
+            AtlasOutfit.restore(isolated)
+            AtlasOutfit.CLOCKMAKER.saveSelection(true)
+        }
+        val bridge = TestPetBridge(context, PetType.TELA, 320, PetArtworkScale.forPet(PetType.TELA),
+            overlayPetType = if (collection) PetType.TELA else null)
         val behavior = TelaBehavior(bridge, SeededPetRandom(17))
         val loading = BaseBehavior::class.java.getDeclaredField("isLoading").apply { isAccessible = true }
         try {
@@ -172,7 +182,14 @@ class TelaSleepContinuityTest {
                 bridge.getWindowParams().x = 400
                 bridge.getWindowParams().y = bridge.bounds.floor
             }
+            if (collection) assertTrue(field(behavior, "uniformGait").getBoolean(behavior))
             block(bridge, behavior)
-        } finally { instrumentation.runOnMainSync { behavior.destroy() } }
+        } finally {
+            instrumentation.runOnMainSync { behavior.destroy() }
+            if (isolated != null) {
+                AtlasOutfit.restore(context)
+                isolated.clearPreferences()
+            }
+        }
     }
 }

@@ -29,7 +29,10 @@ class ImpCareRefinementTest {
         assertEquals(CareSceneTiming(4200L, 3600L), pack.spec.timings.getValue(CareSceneAction.PLAY))
         for (elapsed: Long in 2160L..2910L step 30L) assertEquals(6, pack.spec.getFrame(CareSceneAction.FEED, elapsed))
         assertEquals(3, pack.spec.getFrame(CareSceneAction.FEED, 3000L))
-        assertEquals(9, pack.spec.getFrame(CareSceneAction.REST, 5000L))
+        if (pack.spec.foldedWings) {
+            assertEquals(19, pack.spec.getFrame(CareSceneAction.REST, 2500L))
+            assertEquals(15, pack.spec.getFrame(CareSceneAction.REST, 5000L))
+        } else assertEquals(9, pack.spec.getFrame(CareSceneAction.REST, 5000L))
         pack.bitmap.recycle()
     }
 

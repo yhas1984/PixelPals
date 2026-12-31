@@ -13,10 +13,8 @@ import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import org.json.JSONObject
 
 /** Debug fitting is independent of ownership. Resolve the whole pair before displaying either age. */
-internal object BloopIllusionist : LookWardrobe {
-    private const val ROOT: String = "looks/bloop_ilusionista/"
-    private const val KEY: String = "bloop_ilusionista"
-    private const val PORTRAIT: Int = 384
+internal sealed class BloopWardrobe(val look: PetLook, private val prefix: String) : LookWardrobe {
+    private val root = "looks/" + look.product.removePrefix("look_") + "/"
     @Volatile private var wardrobe: SharedPreferences? = null
     @Volatile private var previewEnabled: Boolean = false
     @Volatile private var available: Boolean? = null
@@ -24,7 +22,7 @@ internal object BloopIllusionist : LookWardrobe {
     internal val previewing: Boolean get() = BuildConfig.DEBUG && previewEnabled
 
     fun restore(context: Context): Unit {
-        wardrobe = context.getSharedPreferences("pixelpals_wardrobe", Context.MODE_PRIVATE)
+        wardrobe = WardrobeStorage.preferences(context)
     }
 
     /** Test-only override. Never read the persistent debug switch from the prototype. */
@@ -33,10 +31,10 @@ internal object BloopIllusionist : LookWardrobe {
         previewEnabled = active
     }
 
-    override fun equipped(): Boolean = wardrobe?.getBoolean(KEY, false) == true
+    override fun equipped(): Boolean = wardrobe?.let { PetLook.storage.read(it, PetType.BLOOP) == look } == true
 
     override fun saveSelection(enabled: Boolean): Unit {
-        check(checkNotNull(wardrobe).edit().putBoolean(KEY, enabled).commit())
+        PetLook.storage.save(checkNotNull(wardrobe), look, enabled)
         previewEnabled = false
     }
 
@@ -46,10 +44,11 @@ internal object BloopIllusionist : LookWardrobe {
     }
 
     override fun selected(pet: PetType?): Boolean = pet == PetType.BLOOP && available != false &&
-        (previewing || equipped() || TrialAppearance.wears(pet))
+        (previewing || TrialAppearance.visible(look, equipped()))
 
-    fun folder(stage: PetStage): String = ROOT + stage.id
-    fun owns(path: String?): Boolean = path?.startsWith(ROOT) == true
+    fun folder(stage: PetStage): String = root + stage.id
+    fun motionPath(stage: PetStage): String = folder(stage) + "/" + prefix + "_motion_v2.webp"
+    fun owns(path: String?): Boolean = path?.startsWith(root) == true
 
     override fun use(assets: AssetManager, pet: PetType?, requested: Boolean): Boolean {
         if (pet != PetType.BLOOP || !requested) return false
@@ -72,7 +71,7 @@ internal object BloopIllusionist : LookWardrobe {
             val side: Int = if (care) (if (baby) 160 else 208) else (if (baby) 176 else 192)
             require(spec.petId == "bloop" && spec.columns == 4 && spec.rows == if (care) 6 else 3)
             require(spec.frameWidth == side && spec.frameHeight == side && spec.frameCount == spec.rows * 4)
-            require(spec.atlasPath == "$dir/ilusionista_$name.webp")
+            require(spec.atlasPath == "$dir/${prefix}_$name.webp")
             if (!care) require(spec.clip("sleep")?.frames == listOf(10, 7, 11))
             checkSize(assets, spec.atlasPath, side * 4, side * spec.rows)
         }
@@ -87,4 +86,36 @@ internal object BloopIllusionist : LookWardrobe {
 
     override fun portrait(assets: AssetManager, stage: PetStage): Bitmap =
         assets.open("${folder(stage)}/evolution.webp").use { requireNotNull(BitmapFactory.decodeStream(it)) }
+
+    companion object {
+        private const val PORTRAIT = 384
+
+        fun forLook(look: PetLook): BloopWardrobe = when (look) {
+            PetLook.ILLUSIONIST -> BloopIllusionist
+            PetLook.ICE_CREAM -> BloopIceCream
+            else -> error("Unknown Bloop look $look")
+        }
+
+        fun fromPath(path: String?): BloopWardrobe? = when {
+            BloopIllusionist.owns(path) -> BloopIllusionist
+            BloopIceCream.owns(path) -> BloopIceCream
+            else -> null
+        }
+
+        fun active(pet: PetType?): BloopWardrobe? {
+            if (pet != PetType.BLOOP) return null
+            return when {
+                BloopIceCream.previewing -> BloopIceCream
+                BloopIllusionist.selected(pet) -> BloopIllusionist
+                BloopIceCream.selected(pet) -> BloopIceCream
+                else -> null
+            }
+        }
+
+        fun resolve(assets: AssetManager, pet: PetType?): BloopWardrobe? =
+            active(pet)?.takeIf { it.use(assets, pet, requested = true) }
+    }
 }
+
+internal object BloopIllusionist : BloopWardrobe(PetLook.ILLUSIONIST, "ilusionista")
+internal object BloopIceCream : BloopWardrobe(PetLook.ICE_CREAM, "heladero")

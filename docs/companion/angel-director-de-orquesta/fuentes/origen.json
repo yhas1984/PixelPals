@@ -1,0 +1,87 @@
+{
+  "concept": "docs/monetizacion/personalizacion/coleccion-02/laminas/08-angel-director-de-orquesta.png",
+  "poses": "app/src/main/assets/looks/angel_mensajero",
+  "grid": "4x4",
+  "geometry": "238x238+6+6",
+  "order": [
+    "baby",
+    "adult"
+  ],
+  "sheets": [
+    {
+      "file": "01.png",
+      "frames": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my winged angel game character in all 16 poses of the sprite sheet IMAGE 1. Change only the clothes to the orchestra conductor outfits of IMAGE 2. Maintain the exact format of IMAGE 1. Square 4x4 sheet, FOUR ROWS of FOUR separate complete sprites centered in their own equal-sized square with generous TRANSPARENT gutters. Each sprite wholly visible INCLUDING both feet, all white wing tips and separate thin golden oval halo over hair. No objects, text, backgrounds, shadows, grid, glows, bag, strap or baton. Cute richly painted rounded game character with golden blond curls, brown eyes, rosy cheeks, small nose and two ivory white feathered wings. TOP TWO ROWS 8 poses of the BABY chibi with large head, short rounded navy suit, gold buttons, ivory shirt, blue bow tie, gold treble clef on lapel, navy puffy SHORTS and tiny black shoes. BOTTOM TWO ROWS 8 poses of the more mature ADULT, smaller head, longer limbs, formal gold-piped navy double tailcoat, bright blue bow tie, ivory waistcoat, treble clef on lapel, LONG dark navy trousers to ankles, black shoes. Maintain same size throughout each age. Empty hands. Row 1 (baby) and row 3 (adult) hover facing straight at viewer with open hands at hips, arms angled out, feet together floating. Vary wings in EXACT sequence: column one wings relaxed sideways, two flapping high raised vertically, three folded DOWN, four wide open in V. Row 2 baby and row 4 adult: all flying DIAGONALLY toward the RIGHT, feet together trailing behind toward lower left. 1 bent elbows fists at chest and wings curled down; 2 flapping with arms sideways, wings UP; 3 gliding with wings spread level and arms out; 4 flying with one hand reaching FORWARD and UP past cheek very far out to screen right to touch something, rear hand to left, wings swept back to the left. Preserve the angle of the bodies and pose exactly, above all the OUTSTRETCHED hand on the RIGHT in the last frame."
+    },
+    {
+      "file": "02.png",
+      "frames": [
+        "M8",
+        "M9",
+        "M10",
+        "M11",
+        "M12",
+        "M13",
+        "M14",
+        "M15"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my winged angel game character in all 16 poses of the sprite sheet IMAGE 1. Change only the clothes to the orchestra conductor outfits of IMAGE 2. Maintain the exact format of IMAGE 1. Square 4x4 sheet, FOUR ROWS of FOUR separate complete sprites centered in their own equal-sized square with generous TRANSPARENT gutters. Each sprite wholly visible INCLUDING both feet, all white wing tips and separate thin golden oval halo over hair. No objects, text, backgrounds, shadows, grid, glows, bag, strap or baton. Cute richly painted rounded game character with golden blond curls, brown eyes, rosy cheeks, small nose and two ivory white feathered wings. TOP TWO ROWS 8 poses of the BABY chibi with large head, short rounded navy suit, gold buttons, ivory shirt, blue bow tie, gold treble clef on lapel, navy puffy SHORTS and tiny black shoes. BOTTOM TWO ROWS 8 poses of the more mature ADULT, smaller head, longer limbs, formal gold-piped navy double tailcoat, bright blue bow tie, ivory waistcoat, treble clef on lapel, LONG dark navy trousers to ankles, black shoes. Maintain same size throughout each age. Empty hands. Row 1 (baby) and row 3 (adult) hover facing straight at viewer with feet together, wings lifted. Sequence from left to right: 1 both hands crossed over heart, 2 one hand on heart and other open palm out presenting empty hand toward left like a music conductor, 3 hands together in prayer open eyes, 4 hands together in prayer closed eyes. Row 2 baby and row 4 adult: 1 one hand extending forward toward viewer, 2 seated in midair leaning diagonally to right with legs extending to bottom left both palms forward, 3 curled up tightly hugging knees with white wings folded around body, 4 soaring wings open welcoming with arms wide. No envelope, no bag, no letters. Each pose different and centered in a separate square."
+    },
+    {
+      "file": "03.png",
+      "frames": [
+        "C0",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my winged angel game character in all 16 poses of the sprite sheet IMAGE 1. Change only the clothes to the orchestra conductor outfits of IMAGE 2. Maintain the exact format of IMAGE 1. Square 4x4 sheet, FOUR ROWS of FOUR separate complete sprites centered in their own equal-sized square with generous TRANSPARENT gutters. Each sprite wholly visible INCLUDING both feet, all white wing tips and separate thin golden oval halo over hair. No objects, text, backgrounds, shadows, grid, glows, bag, strap or baton. Cute richly painted rounded game character with golden blond curls, brown eyes, rosy cheeks, small nose and two ivory white feathered wings. TOP TWO ROWS 8 poses of the BABY chibi with large head, short rounded navy suit, gold buttons, ivory shirt, blue bow tie, gold treble clef on lapel, navy puffy SHORTS and tiny black shoes. BOTTOM TWO ROWS 8 poses of the more mature ADULT, smaller head, longer limbs, formal gold-piped navy double tailcoat, bright blue bow tie, ivory waistcoat, treble clef on lapel, LONG dark navy trousers to ankles, black shoes. Maintain same size throughout each age. Empty hands. All in playful three quarter view toward screen right, floating with legs bent back, wings out behind, sequence of 4 distinct eating and playing poses. Row 1 (baby) and row 3 (adult) eating: 1 lean forward low looking down smiling, both hands reaching down, 2 lifting one hand toward open mouth other down, 3 smiling eyes closed both hands near mouth and lips puckered, 4 upright open eyes one hand on belly satisfied smile. Row 2 baby and row 4 adult depict PLAY: 1 leaning way down giggling, both hands down, 2 arms reaching forward happily, 3 lifting up with one arm reaching high toward upper right, 4 soaring both hands over head, joyful eyes shut laugh. Exactly two small arms and legs, feet together trailing behind, like first sheet. No ground or props. Transparent background."
+    },
+    {
+      "file": "04.png",
+      "frames": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my winged angel game character in all 16 poses of the sprite sheet IMAGE 1. Change only the clothes to the orchestra conductor outfits of IMAGE 2. Maintain the exact format of IMAGE 1. Square 4x4 sheet, FOUR ROWS of FOUR separate complete sprites centered in their own equal-sized square with generous TRANSPARENT gutters. Each sprite wholly visible INCLUDING both feet, all white wing tips and separate thin golden oval halo over hair. No objects, text, backgrounds, shadows, grid, glows, bag, strap or baton. Cute richly painted rounded game character with golden blond curls, brown eyes, rosy cheeks, small nose and two ivory white feathered wings. TOP TWO ROWS 8 poses of the BABY chibi with large head, short rounded navy suit, gold buttons, ivory shirt, blue bow tie, gold treble clef on lapel, navy puffy SHORTS and tiny black shoes. BOTTOM TWO ROWS 8 poses of the more mature ADULT, smaller head, longer limbs, formal gold-piped navy double tailcoat, bright blue bow tie, ivory waistcoat, treble clef on lapel, LONG dark navy trousers to ankles, black shoes. Maintain same size throughout each age. Empty hands. Row 1 (baby) and row 3 (adult) being petted, feet together floating. Sequence from left to right: 1 looking lovingly up with head slightly tilted to left and hands clasped by heart together, 2 hands together, eyes closing gently, 3 smiling eyes closed sighing as he crosses arms hugging himself tilting head toward right, 4 blushing, smiling widely nestling cheek into hand. Row 2 baby and row 4 adult depict cleaning: 1 upright wings fanned, head forward eyes open arms reaching forward, 2 looking a little to right, eyes closed, arms relaxed, 3 eyes closed, one arm raised toward right, slight tilt of head, 4 head facing front smiling open mouth and eyes wide with arms out. Keep poses recognizable like reference. No props. Transparent background."
+    },
+    {
+      "file": "05.png",
+      "frames": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my winged angel game character in all 16 poses of the sprite sheet IMAGE 1. Change only the clothes to the orchestra conductor outfits of IMAGE 2. Maintain the exact format of IMAGE 1. Square 4x4 sheet, FOUR ROWS of FOUR separate complete sprites centered in their own equal-sized square with generous TRANSPARENT gutters. Each sprite wholly visible INCLUDING both feet, all white wing tips and separate thin golden oval halo over hair. No objects, text, backgrounds, shadows, grid, glows, bag, strap or baton. Cute richly painted rounded game character with golden blond curls, brown eyes, rosy cheeks, small nose and two ivory white feathered wings. TOP TWO ROWS 8 poses of the BABY chibi with large head, short rounded navy suit, gold buttons, ivory shirt, blue bow tie, gold treble clef on lapel, navy puffy SHORTS and tiny black shoes. BOTTOM TWO ROWS 8 poses of the more mature ADULT, smaller head, longer limbs, formal gold-piped navy double tailcoat, bright blue bow tie, ivory waistcoat, treble clef on lapel, LONG dark navy trousers to ankles, black shoes. Maintain same size throughout each age. Empty hands. IMPORTANT change to SITTING AND SLEEPING on floor like reference. Row 1 (baby) and row 3 (adult) progression from left to right: 1 seated rubbing eyes and yawning, 2 kneeling sleepy lowering torso, hands resting on floor eyelids drooping, 3 reclined resting on one side at diagonal, eyes shut cheek on hands, 4 sound asleep HORIZONTAL curled up lying on side, head to left, eyes closed, hands as pillow, tucked legs towards right. No pillows, floor or shadows. Row 2 baby and row 4 adult: ALL SEATED with knees bent in front, taking medicine in four steps: 1 sad eyes, frowning, 2 mouth WIDE open saying AHHHH looking up a little, 3 squeezing eyes shut, lips puckered and one hand on throat, 4 relieved bright happy smile open eyes hands relaxed on knees. Matching outfit shoes all poses. NO OBJECTS."
+    }
+  ]
+}

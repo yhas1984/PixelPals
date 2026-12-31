@@ -26,6 +26,58 @@ import org.junit.Test
 import java.security.MessageDigest
 
 class ProgressBackupCodecTest {
+    @Test fun roomThemesExportOnlyTheChoiceAndAreOptionalForLegacyHomes() {
+        val themes = listOf(RoomThemeBackup("ginger", "room_conservatory"), RoomThemeBackup("lumi", "original"))
+        val text = ProgressBackupCodec.encode(sample().copy(roomThemes = themes))
+        assertEquals(themes, requireNotNull(ProgressBackupCodec.decode(text)).roomThemes)
+        val payload = payloadOf(text)
+        val row = payload.getJSONArray("roomThemes").getJSONObject(0)
+        assertEquals(setOf("petId", "productId"), row.keys().asSequence().toSet())
+        payload.put("version", 2)
+        assertNull(requireNotNull(ProgressBackupCodec.decode(rewrap(payload))).roomThemes)
+        assertFalse(payloadOf(ProgressBackupCodec.encode(sample())).has("roomThemes"))
+    }
+
+    @Test fun duplicateThemeChoicesInvalidSpeciesAndEmptyIdsAreRejected() {
+        val choice = RoomThemeBackup("ginger", "room_conservatory")
+        for (invalid in listOf(choice.copy(productId = "original"), choice.copy(petId = "wallet"),
+            choice.copy(petId = "lumi", productId = " "))) {
+            val text = ProgressBackupCodec.encode(sample().copy(roomThemes = listOf(choice, invalid)))
+            assertNull(ProgressBackupCodec.decode(text))
+        }
+    }
+
+    @Test fun optionalWardrobeRowsKeepOnlyTheSelectionAndRespectOlderBackups() {
+        val looks = listOf(EquippedLookBackup("corgi", "look_corgi_explorer"),
+            EquippedLookBackup("patito", "original"))
+        val text = ProgressBackupCodec.encode(sample().copy(equippedLooks = looks))
+        assertEquals(looks, requireNotNull(ProgressBackupCodec.decode(text)).equippedLooks)
+        val payload = payloadOf(text)
+        val row = payload.getJSONArray("equippedLooks").getJSONObject(0)
+        assertEquals(setOf("petId", "productId"), row.keys().asSequence().toSet())
+        payload.put("version", 2)
+        assertNull(requireNotNull(ProgressBackupCodec.decode(rewrap(payload))).equippedLooks)
+        assertNull(requireNotNull(ProgressBackupCodec.decode(ProgressBackupCodec.encode(sample()))).equippedLooks)
+    }
+
+    @Test fun duplicateWardrobeRowsInvalidSpeciesAndEmptyProductsRejectTheFile() {
+        val row = EquippedLookBackup("corgi", "look_corgi_explorer")
+        for (items in listOf(listOf(row, row.copy(productId = "original")), listOf(row.copy(petId = "wallet")),
+            listOf(row.copy(productId = " ")), listOf(row.copy(productId = "a".repeat(501))))) {
+            assertNull(ProgressBackupCodec.decode(ProgressBackupCodec.encode(sample().copy(equippedLooks = items))))
+        }
+    }
+
+    @Test fun motionOnlyAndMixedCosmeticsRoundTripWithoutDuplicatingThePrimaryItem() {
+        val rows = listOf(
+            EquippedCosmeticBackup("lumi", "touch_ripple", trailId = "trail_honey"),
+            EquippedCosmeticBackup("ginger", "aura_prism", "tint_golden", "touch_bloom", "trail_comet"),
+            EquippedCosmeticBackup("corgi", "trail_honey"),
+        )
+        val encoded = ProgressBackupCodec.encode(sample().copy(equippedCosmetics = rows))
+        assertEquals(rows, requireNotNull(ProgressBackupCodec.decode(encoded)).equippedCosmetics)
+    }
+
     @Test fun onlyLiveEmotionsSurviveAndOlderFormatsStartNeutral() {
         val now = sample().exportedAt
         val recent = EmotionalState(PetType.CORGI, CompanionEmotion.EXCITED,

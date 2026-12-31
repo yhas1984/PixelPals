@@ -12,6 +12,8 @@ import com.pixelpals.app.R
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.core.visuals.TrialAppearance
 import com.pixelpals.app.feature.home.CompanionPreferences
 import com.pixelpals.app.feature.home.IsolatedHomeContext
 import com.pixelpals.app.feature.home.releaseReplay
@@ -26,8 +28,17 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LumiDesktopStarTest {
+    private val dawn = InstrumentationRegistry.getInstrumentation().targetContext.packageName ==
+        "com.pixelpals.app.backupqacollection2" && InstrumentationRegistry.getArguments()
+        .getString("disposablePackage") == "com.pixelpals.app.backupqacollection2"
+
     @Test fun catchingRepeatedStarsDoesNotOpenCareOrPreventDragging() {
-        for (stage in PetStage.entries) verifyStar(stage)
+        if (dawn) TrialAppearance.show(PetLook.DAWN, false, 60_000L)
+        try {
+            for (stage in PetStage.entries) verifyStar(stage)
+        } finally {
+            if (dawn) TrialAppearance.show(null, false, 0L)
+        }
     }
 
     private fun verifyStar(stage: PetStage) {
@@ -64,6 +75,7 @@ class LumiDesktopStarTest {
             assertFalse(loading.getBoolean(behavior))
             assertTrue("Initial status not loaded", loaded.getBoolean(pet))
             instrumentation.runOnMainSync {
+                if (dawn) assertEquals(PetLook.DAWN, behavior.astralArt?.look)
                 pet.resumeAnimation()
                 pet.hideBubble()
                 val star = field("lumiStar").get(pet) as LumiDesktopStar

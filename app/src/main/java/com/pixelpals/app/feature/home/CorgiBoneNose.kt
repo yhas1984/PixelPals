@@ -10,7 +10,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Neck pivot for the low pose. The adult's digging prop is excluded only from this crop. */
-internal class CorgiBoneNose(source: Pair<Bitmap, Rect>, baby: Boolean) {
+internal class CorgiBoneNose(source: Pair<Bitmap, Rect>, baby: Boolean, diggingProp: Boolean = true) {
     private val texture = Bitmap.createBitmap(SIDE, SIDE - TOP, Bitmap.Config.ARGB_8888)
     private val neckX = if (baby) 118f else 143f
     private val weights = FloatArray((COLUMNS + 1) * (ROWS + 1))
@@ -20,7 +20,7 @@ internal class CorgiBoneNose(source: Pair<Bitmap, Rect>, baby: Boolean) {
     init {
         val canvas = Canvas(texture)
         canvas.translate(0f, -TOP.toFloat())
-        if (!baby) {
+        if (!baby && diggingProp) {
             canvas.clipOutPath(Path().apply {
                 moveTo(157f, 256f)
                 lineTo(157f, 242f)

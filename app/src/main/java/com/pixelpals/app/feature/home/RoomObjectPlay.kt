@@ -10,6 +10,7 @@ internal class RoomObjectPlay(
     val item: HomeDecorationEntity,
     private val pet: PetType,
     private val stage: PetStage,
+    val balance: BalancePlay? = null,
 ) {
     val pose: HabitatEncounter = HabitatEncounter(pet, stage)
     private val baby: Boolean = stage == PetStage.BABY
@@ -26,6 +27,7 @@ internal class RoomObjectPlay(
     private var blocked: Boolean = false
 
     fun approach(motion: CompanionMotion, placements: List<HomeDecorationEntity>, size: Float): Unit {
+        balance?.let { it.begin(motion); return }
         if (webNode >= 0) return
         val route: RoomDiscovery = RoomDiscovery.beside(item, placements, motion.x, stage)
         side = if (route.facesLeft) -1f else 1f
@@ -44,6 +46,7 @@ internal class RoomObjectPlay(
 
     /** Returns true only after the object has settled. Web travel never leaves the silk. */
     fun advance(seconds: Float, motion: CompanionMotion, web: TelaHomeWeb, tempo: Float, size: Float): Boolean {
+        balance?.let { return it.advance(seconds, motion, tempo) }
         if (webNode >= 0) {
             web.advance(seconds, resting = pose.active, tempo = tempo, inspectNode = webNode)
             if (!web.atRestingNode || web.currentNodeIndex != webNode) return false

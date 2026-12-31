@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>PixelPals · Estudio de color</title>
+<style>
+*{box-sizing:border-box}body{background:#f9f5ed;color:#173b35;font:17px/1.5 system-ui,sans-serif;margin:0}
+main{width:min(650px,95vw);margin:clamp(10px,4vh,40px) auto;padding:clamp(8px,2vw,20px)}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:20px}strong{font-size:21px;letter-spacing:-.7px}small,footer{font-size:14px;color:#465f59}
+h1{font-size:clamp(24px,4vw,36px);line-height:1.13;letter-spacing:-.6px;margin:0 0 16px}
+button,select{font:inherit;font-weight:600;min-height:50px;border-radius:16px;padding:8px 14px;cursor:pointer;background:#fff;color:inherit;border:1px solid #85a399}
+button:hover{background:#e8f3ee}button:active{transform:translateY(1px)}:focus-visible{outline:3px solid #a0431b;outline-offset:3px}
+button.primary{background:#12634e;color:#fff;border-color:#12634e}button.primary:hover{background:#104c3f}
+button:disabled{opacity:.55;cursor:default}#answers,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#answers{margin:18px 0}.pair{background:#e9e6de;border-radius:24px;padding:14px 0}
+figure{margin:0;text-align:center}figcaption{font-weight:600}canvas{width:min(100%,224px);height:auto;display:block;margin:auto}
+progress{width:100%;height:8px;display:block;accent-color:#12634e;margin-bottom:16px}
+.quiet{font-size:15px;min-height:48px;color:#25493b;background:transparent;border-color:transparent;text-decoration:underline}
+section[hidden],button[hidden]{display:none}footer{margin-top:24px;border-top:1px solid #ced8d2;padding:12px 0}
+#demo{width:min(100%,420px);height:auto;margin:0 auto 20px;display:flex;justify-content:center;align-items:center}
+#demo canvas{width:33%;margin:0}
+</style>
+<main>
+<header><strong>PixelPals</strong><small>Estudio de color · Sin conexión</small></header>
+<section id="welcome">
+<div id="demo" aria-hidden="true"></div>
+<h1>¿Distingues estos colores?</h1>
+<p>Verás 30 pares de mascotas. Compara los tonos de cada pareja. Algunos pueden ser iguales. Si dudas, puedes decirlo o volver a la pareja anterior.</p>
+<p>Mantén la misma iluminación y el mismo brillo de pantalla durante la sesión.</p>
+<div class="row"><label>Bloque <select id="block"></select></label><button class="primary" id="start" disabled>Empezar</button></div>
+<p id="info" role="status">Preparando las imágenes…</p>
+</section>
+<section id="session" hidden>
+<progress id="progress" max="30" value="0" aria-label="Pares respondidos"></progress>
+<h1 id="question" tabindex="-1">¿Cómo ves los dos tonos?</h1>
+<p id="step" aria-live="polite"></p>
+<div class="pair">
+<figure><canvas id="left" width="192" height="192" aria-label="Primer tono"></canvas><figcaption>A</figcaption></figure>
+<figure><canvas id="right" width="192" height="192" aria-label="Segundo tono"></canvas><figcaption>B</figcaption></figure>
+</div>
+<div id="answers">
+<button data-key="iguales">Iguales</button><button data-key="parecidos">Muy parecidos</button>
+<button data-key="distintos">Distintos</button><button data-key="duda">Tengo dudas</button>
+</div>
+<div class="row"><button id="back" class="quiet">Anterior</button><button id="stop" class="quiet">Salir y borrar</button></div>
+</section>
+<section id="end" hidden>
+<h1 tabindex="-1" id="thanks">Gracias por comparar los tonos</h1>
+<p id="total"></p>
+<p>Las respuestas permanecen en esta página hasta que la cierres. Si quieres conservarlas, descarga el archivo. Contiene las comparaciones de este bloque y tus respuestas.</p>
+<div class="row"><button id="save" class="primary">Descargar CSV</button><button id="reset">Borrar y terminar</button></div>
+</section>
+<footer>Participación voluntaria. No se envían respuestas. Al cerrar la página se pierde lo que no hayas descargado.</footer>
+</main>
+<script>
+'use strict'
+const data = /*DATA*/null
+const el = id => document.getElementById(id)
+const bitmaps = []
+let deck = [], answers = [], block = 0
+function show(id) {
+  for (const name of ['welcome','session','end']) el(name).hidden = name !== id
+}
+function draw(canvas, pose, index) {
+  const c = canvas.getContext('2d')
+  c.clearRect(0,0,192,192)
+  c.drawImage(bitmaps[pose],index%4*192,Math.floor(index/4)*192,192,192,0,0,192,192)
+}
+function card() {
+  const i = answers.length
+  if (i === deck.length) {
+    show('end')
+    el('total').textContent = 'Completaste los 30 pares del bloque ' + (block+1) + '.'
+    el('thanks').focus()
+    return
+  }
+  const [pose,left,right] = deck[i]
+  const [pet,stage] = data.sheets[pose]
+  const name = pet === 'ANGEL' ? 'Ángel' : pet.slice(0,1)+pet.slice(1).toLowerCase()
+  el('step').textContent = (i+1)+' de 30 · '+name+(stage==='BABY'?' · Bebé':' · Adulto')
+  el('progress').value = i
+  el('back').disabled = i === 0
+  draw(el('left'),pose,left)
+  draw(el('right'),pose,right)
+  el('question').focus({preventScroll:true})
+}
+el('start').onclick = () => {
+  block = el('block').selectedIndex
+  answers = []
+  deck = data.blocks[block].map(([p,a,b]) => Math.random()<.5 ? [p,a,b] : [p,b,a])
+  for (let i=deck.length-1;i>0;i--) {
+    const j = Math.floor(Math.random()*(i+1))
+    const entry = deck[i]
+    deck[i] = deck[j]
+    deck[j] = entry
+  }
+  show('session')
+  card()
+}
+for (const button of el('answers').children) {
+  button.onclick = event => {
+    if (event.detail>1 || answers.length>=deck.length) return
+    answers.push(button.dataset.key)
+    card()
+  }
+}
+el('back').onclick = () => { answers.pop(); card() }
+el('stop').onclick = el('reset').onclick = () => {
+  deck = []
+  answers = []
+  show('welcome')
+  el('start').focus()
+}
+el('save').onclick = () => {
+  const csv = ['bloque,orden,mascota,etapa,a,b,respuesta']
+  answers.forEach((value,i) => {
+    const [pose,a,b] = deck[i]
+    const [pet,stage] = data.sheets[pose]
+    csv.push([block+1,i+1,pet,stage,data.tones[a],data.tones[b],value].join(','))
+  })
+  const link = document.createElement('a')
+  link.download = 'colores-bloque-'+(block+1)+'.csv'
+  link.href = URL.createObjectURL(new Blob([csv.join('\n')+'\n'],{type:'text/csv;charset=utf-8'}))
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+async function prepare() {
+  for (let i=0;i<data.blocks.length;i++) el('block').add(new Option(String(i+1),String(i+1)))
+  for (const [,,src] of data.sheets) {
+    const img = new Image()
+    img.src = src
+    await img.decode()
+    bitmaps.push(img)
+  }
+  for (const pose of [0,3,4]) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 192
+    draw(canvas,pose,0)
+    el('demo').appendChild(canvas)
+  }
+  el('info').textContent = ''
+  el('start').disabled = false
+}
+prepare().catch(()=>{el('info').textContent = 'No se pudieron cargar las imágenes. Abre el archivo completo generado por PixelPals.'})
+</script>
+</html>

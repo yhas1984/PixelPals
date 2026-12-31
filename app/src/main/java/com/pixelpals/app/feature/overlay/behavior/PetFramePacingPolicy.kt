@@ -28,6 +28,10 @@ object PetFramePacingPolicy {
         return limit > 0 && dx in -limit..limit && dy in -limit..limit
     }
 
+    // Keep at least half the horizontal margin on the smaller Explorer puppy.
+    internal fun puppyStrideLimit(inset: Int, spriteSize: Int): Int =
+        minOf(inset / 2, spriteSize / 20)
+
     data class Input(
         val isReducedMotion: Boolean,
         val isScheduledSleeping: Boolean,

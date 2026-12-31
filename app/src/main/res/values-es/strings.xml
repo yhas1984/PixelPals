@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="store_equip_after_purchase_failed">El cosmético ya es tuyo, pero no se pudo equipar. Pulsa Equipar de nuevo; no se te volverá a cobrar.</string>
+    <string name="store_equip_after_purchase_failed">Ya es tuyo. Pulsa Equipar para volver a intentarlo sin gastar monedas.</string>
     <string name="app_name">PixelPals</string>
     <string name="nav_home">Inicio</string>
     <string name="nav_pets">Compañeros</string>
@@ -393,7 +393,7 @@
     <string name="store_go_to_pets">Gestionar mascotas</string>
     <string name="store_confirm_purchase_title">Confirmar compra</string>
     <string name="store_confirm_pet_purchase">¿Desbloquear %1$s por %2$d monedas? Tu saldo quedará en %3$d monedas.</string>
-    <string name="store_confirm_cosmetic_purchase">¿Comprar %1$s por %2$d monedas? Tu saldo quedará en %3$d monedas.</string>
+    <string name="store_confirm_cosmetic_purchase">%1$s · %2$s\nSaldo final · %3$s</string>
     <string name="store_purchase_cancelled">Compra cancelada.</string>
     <string name="store_purchase_pending">Estamos esperando la confirmación de Google Play. Puedes comprobar el estado sin volver a pagar.</string>
     <string name="store_billing_unavailable">Los productos de Google Play no están disponibles. Comprueba la instalación desde Play y reintenta.</string>

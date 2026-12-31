@@ -76,10 +76,16 @@ data class PetProgressBackup(
     val rareEventsWitnessed: Int,
 )
 
+/** A selection hint only. The device must already own the corresponding look. */
+data class EquippedLookBackup(val petId: String, val productId: String)
+data class RoomThemeBackup(val petId: String, val productId: String)
+
 data class EquippedCosmeticBackup(
     val petId: String,
     val cosmeticId: String,
     val tintId: String? = null,
+    val touchId: String? = null,
+    val trailId: String? = null,
 )
 
 /** Pets retired from the roster; old backups may still contain their rows. */
@@ -110,6 +116,8 @@ data class ProgressBackup(
     val equippedCosmetics: List<EquippedCosmeticBackup>? = null,
     val growth: List<PetGrowthState>? = null,
     val emotions: List<EmotionalState> = emptyList(),
+    val equippedLooks: List<EquippedLookBackup>? = null,
+    val roomThemes: List<RoomThemeBackup>? = null,
 ) {
     val adoptedPets: Int get() = homes.count { it.adoptedAt > 0 }
 
@@ -141,6 +149,16 @@ object ProgressBackupCodec {
             .put("petProgress", (backup.petProgress ?: PetProgressBackup(0, 0, 0, 0)).toJson())
             .put("userName", backup.userName.orEmpty())
             .put("equippedCosmetics", JSONArray(backup.equippedCosmetics.orEmpty().map { it.toJson() }))
+        backup.equippedLooks?.let { looks ->
+            payload.put("equippedLooks", JSONArray(looks.map {
+                JSONObject().put("petId", it.petId).put("productId", it.productId)
+            }))
+        }
+        backup.roomThemes?.let { themes ->
+            payload.put("roomThemes", JSONArray(themes.map {
+                JSONObject().put("petId", it.petId).put("productId", it.productId)
+            }))
+        }
         if (backup.growth != null) {
             payload.put("growth", JSONArray(backup.growth.map { it.toJson() }))
         }
@@ -198,6 +216,16 @@ object ProgressBackupCodec {
                 .requireUnique("equippedCosmetics") { it.petId }
                 .filter { !isRetiredPetId(it.petId) }
         }
+        val equippedLooks = if (version >= 3L && payload.has("equippedLooks")) {
+            payload.rows("equippedLooks") { EquippedLookBackup(it.petId(), it.requiredText("productId")) }
+                .requireUnique("equippedLooks") { it.petId }
+                .filterNot { isRetiredPetId(it.petId) }
+        } else null
+        val roomThemes = if (version >= 3L && payload.has("roomThemes")) {
+            payload.rows("roomThemes") { RoomThemeBackup(it.petId(), it.requiredText("productId")) }
+                .requireUnique("roomThemes") { it.petId }
+                .filterNot { isRetiredPetId(it.petId) }
+        } else null
         val growth = if (version >= 3L && payload.has("growth")) {
             payload.rows("growth") { growthFrom(it) }
                 .requireUnique("growth") { it.petId }
@@ -238,6 +266,8 @@ object ProgressBackupCodec {
                 payload.text("userName").truncateToCodePoints(ProgressBackupLimits.MAX_NICKNAME)
             },
             equippedCosmetics = equippedCosmetics,
+            equippedLooks = equippedLooks,
+            roomThemes = roomThemes,
             growth = growth,
             emotions = emotions,
         )
@@ -339,8 +369,8 @@ object ProgressBackupCodec {
             playCount = o.intIn("playCount", 0..ProgressBackupLimits.MAX_HOME_ACTION_COUNT),
             touchCount = o.intIn("touchCount", 0..ProgressBackupLimits.MAX_HOME_ACTION_COUNT),
             lastLearnedAt = o.timestamp("lastLearnedAt"),
-            favoriteObject = favoriteRaw.takeIf { DecorationCatalog.find(it) != null }.orEmpty(),
-            desktopObject = desktopRaw.takeIf { DecorationCatalog.find(it) != null }.orEmpty(),
+            favoriteObject = favoriteRaw.takeIf { DecorationCatalog.find(it)?.action != null }.orEmpty(),
+            desktopObject = desktopRaw.takeIf { DecorationCatalog.desktop(it) != null }.orEmpty(),
             selectedTreasureId = selectedTreasure,
         )
     }
@@ -498,13 +528,17 @@ object ProgressBackupCodec {
 
     private fun EquippedCosmeticBackup.toJson() = JSONObject()
         .put("petId", petId).put("cosmeticId", cosmeticId).put("tintId", tintId)
+        .put("touchId", touchId).put("trailId", trailId)
 
     private fun equippedFrom(o: JSONObject): EquippedCosmeticBackup {
         val cosmeticId = o.text("cosmeticId")
         require(cosmeticId.isNotBlank()) { "cosmeticId" }
         val tintId = if (o.has("tintId")) o.text("tintId") else null
-        require(tintId == null || (tintId.isNotBlank() && tintId != cosmeticId)) { "tintId" }
-        return EquippedCosmeticBackup(petId = o.petId(), cosmeticId = cosmeticId, tintId = tintId)
+        val touchId = if (o.has("touchId")) o.text("touchId") else null
+        val trailId = if (o.has("trailId")) o.text("trailId") else null
+        val ids = listOfNotNull(cosmeticId, tintId, touchId, trailId)
+        require(ids.all { it.isNotBlank() } && ids.distinct().size == ids.size) { "Duplicate or empty equipment" }
+        return EquippedCosmeticBackup(o.petId(), cosmeticId, tintId, touchId, trailId)
     }
 
     private fun PetGrowthState.toJson() = JSONObject()

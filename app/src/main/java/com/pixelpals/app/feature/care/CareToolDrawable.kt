@@ -25,7 +25,7 @@ class CareToolDrawable(
     private var icon: Bitmap? = null
     private val homeToy = action == CareSceneAction.PLAY &&
         ((pet == PetType.TARO && (toyDecorationId == null || toyDecorationId == "ball")) ||
-            (toyDecorationId != "ball" && DecorationCatalog.find(toyDecorationId ?: "")?.kind == DecorationKind.TOY))
+            (toyDecorationId != "ball" && DecorationCatalog.find(toyDecorationId ?: "")?.isCareToy == true))
     private val homeBed = action == CareSceneAction.REST && bedDecorationId != "linen_bed" &&
         DecorationCatalog.find(bedDecorationId ?: "")?.kind == DecorationKind.BED
     private val painter: CarePropPainter = CarePropPainter().apply {

@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.visuals.FirefighterLeap
+
 import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.domain.PetType
 import android.graphics.Bitmap
@@ -87,6 +89,9 @@ class CorgiBehavior(
     private var turnTimer: Float = 0f
     private var turnStartDirection: Float = 1f
     private var hasFoundBone = false
+    private var leap: FirefighterLeap? = null
+    private var leapTime = -1f
+    private val bowFrame: Int get() = if (firefighterReverse != null) 2 else CorgiExpression.bowFrame(bridge.petStage)
     private var isZooming = false
     private var zoomStartX = 0
     private var zoomEndX = 0
@@ -174,7 +179,7 @@ class CorgiBehavior(
     }
 
     private fun updateWalk(dt: Float) {
-        val params = bridge.getWindowParams() ?: return
+        val params = bridge.stepPosition() ?: return
         val maxX = maxWindowX()
         if (edgeTurnRemaining > 0f) {
             edgeTurnRemaining = (edgeTurnRemaining - dt).coerceAtLeast(0f)
@@ -277,7 +282,31 @@ class CorgiBehavior(
         }
     }
 
+    private val discovery by lazy { com.pixelpals.app.feature.home.BomberoDiscovery() }
+
+    override fun drawAtlasOverlay(canvas: Canvas, halfSize: Float, frameIndex: Int) {
+        if (firefighterReverse != null && frameIndex == FRAME_BONE) {
+            discovery.draw(canvas, 0f, (2f * frameGround - 1f) * halfSize,
+                2f * halfSize, if (reducedMotionEnabled) 1f else modeTimer - 1.65f)
+        }
+    }
+
+    override fun alternateHit(frame: Int, x: Int, y: Int): Boolean? {
+        if (leapTime >= 0f) return leap?.hit(leapTime, x, y)
+        return if (bridge.renderScaleX < 0f && useFarSide()) firefighterReverse?.hit(frame, x, y) else null
+    }
+
+    private fun useFarSide(): Boolean = firefighterReverse != null && needPose == null &&
+        bridge.state != PetState.DRAGGING && bridge.state != PetState.FALLING && !bracing && !landing
+
     override fun drawAtlasCell(canvas: Canvas, atlas: Bitmap, source: Rect, cell: RectF, index: Int) {
+        val jump = leap
+        if (jump != null && leapTime >= 0f) {
+            jump.draw(canvas, paint, cell, leapTime, true)
+            return
+        }
+        if (bridge.renderScaleX < 0f && useFarSide() &&
+            firefighterReverse?.drawReverse(canvas, paint, cell, index) == true) return
         val handling: String? = when {
             bridge.state == PetState.DRAGGING || bridge.state == PetState.FALLING -> "carry"
             bracing && bridge.state == PetState.INTERACTING -> "brace"
@@ -307,7 +336,7 @@ class CorgiBehavior(
             bridge.state == PetState.INTERACTING && showingLook && !isZooming && index == 22 -> interactionTimer - .3f
             bridge.state != PetState.IDLE -> null
             mode == Mode.LOOK && index == 22 -> modeTimer - .3f
-            isBowing && index == CorgiExpression.bowFrame(bridge.petStage) -> modeTimer
+            isBowing && index == bowFrame -> modeTimer
             mode == Mode.ALERT && index == FRAME_ALERT -> modeTimer
             else -> null
         }
@@ -376,7 +405,7 @@ class CorgiBehavior(
 
     private fun updatePlayBow() {
         stopOnGround()
-        bridge.currentFrame = CorgiExpression.bowFrame(bridge.petStage)
+        bridge.currentFrame = bowFrame
         bridge.animScaleX = if (walkDirection >= 0f) 1f else -1f
         bridge.animScaleY = 1f
         bridge.animOffsetY = 0f
@@ -594,7 +623,7 @@ class CorgiBehavior(
 
     private fun stopOnGround() {
         currentSpeed = 0f
-        val params = bridge.getWindowParams() ?: return
+        val params = bridge.stepPosition() ?: return
         params.x = params.x.coerceIn(0, maxWindowX())
         params.y = groundY()
         bridge.updateWindowLayout(params)
@@ -694,6 +723,35 @@ class CorgiBehavior(
         // Keep excess time when a tick crosses the turn endpoint: anticipation
         // and travel share one timeline and cannot restart after a slow frame.
         val burstSeconds = interactionTimer - zoomTurnSeconds
+        val jump = leap
+        if (jump != null) {
+            if (reducedMotionEnabled || !canPlay()) {
+                stopOnGround()
+                cancelZoomie()
+                bridge.state = PetState.IDLE
+                changeMode(Mode.ALERT, ACTION_PLANT_SECONDS)
+                bridge.currentFrame = FRAME_ALERT
+                return
+            }
+            if (jump.ready) {
+                val params = bridge.stepPosition() ?: return
+                leapTime = burstSeconds
+                val phase = jump.clock.travel(leapTime)
+                clearTransforms()
+                bridge.currentFrame = FRAME_ALERT
+                params.x = (zoomStartX + (zoomEndX - zoomStartX) * phase).toInt().coerceIn(0, maxWindowX())
+                params.y = (groundY() - gaitSize * jump.clock.lift(leapTime)).toInt().coerceAtLeast(0)
+                bridge.updateWindowLayout(params)
+                if (leapTime >= jump.clock.duration) {
+                    cancelZoomie()
+                    bridge.state = PetState.IDLE
+                    beginActionAfterPlant(Mode.SNIFF, 1.1f)
+                }
+                return
+            }
+            if (burstSeconds < .16f) return
+            releaseLeap()
+        }
         // Anticipate on planted feet, at the same camera as the standing pose.
         // The old frame 9 is a separately framed lying dog, not a run contact.
         if (burstSeconds < .16f) {
@@ -702,7 +760,7 @@ class CorgiBehavior(
             bridge.currentFrame = FRAME_DRAG
             return
         }
-        val params = bridge.getWindowParams() ?: return
+        val params = bridge.stepPosition() ?: return
         val previousX = params.x
         // Plan the short burst within the available floor. This curve reaches
         // both endpoints at rest, including when a nearby edge shortens the run.
@@ -752,6 +810,14 @@ class CorgiBehavior(
         if (zoomTurnSeconds == 0f) walkDirection = zoomDirection
         zoomStartX = (bridge.getWindowParams()?.x ?: 0).coerceIn(0, maxWindowX())
         zoomEndX = (zoomStartX + zoomDirection * bridge.petSpriteSize * .28f).toInt().coerceIn(0, maxWindowX())
+        if (firefighterReverse != null && !reducedMotionEnabled && canPlay()) {
+            val end = (zoomStartX + zoomDirection * gaitSize *
+                com.pixelpals.app.core.motion.CorgiLeap(bridge.petStage).reach).toInt().coerceIn(0, maxWindowX())
+            if (abs(end - zoomStartX) >= gaitSize * .45f) {
+                zoomEndX = end
+                leap = FirefighterLeap((bridge as android.view.View).context.assets, bridge.petStage, zoomDirection < 0f)
+            }
+        }
         currentSpeed = 0f
         gaitDistance = 0f
         walkTravel.reset()
@@ -760,7 +826,19 @@ class CorgiBehavior(
         bridge.showBubble("💨🐾")
     }
 
+    private fun releaseLeap() {
+        leapTime = -1f
+        leap?.close()
+        leap = null
+    }
+
+    override fun destroy() {
+        releaseLeap()
+        super.destroy()
+    }
+
     private fun cancelZoomie() {
+        releaseLeap()
         if (!isZooming) return
         if (interactionTimer < zoomTurnSeconds) {
             walkDirection = zoomStartDirection * if (CorgiTurnMotion.poseAt(interactionTimer).mirrored) -1f else 1f

@@ -5,7 +5,6 @@ import com.pixelpals.app.feature.rewards.CoinVideo
 import android.content.Intent
 import android.content.Context
 import android.os.Bundle
-import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -22,7 +21,6 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.data.catalog.CatalogItemState
 import com.pixelpals.app.data.catalog.PetCatalogItem
-import com.pixelpals.app.data.prefs.SelectedPetStore
 import com.pixelpals.app.data.repository.CoinSpendResult
 import com.pixelpals.app.databinding.ActivityPetSelectionBinding
 import com.pixelpals.app.feature.home.CompanionPreview
@@ -194,7 +192,7 @@ class PetsFragment : Fragment() {
         viewModel.unlockPremiumPet(item) { result ->
             if (!isAdded) return@unlockPremiumPet
             when (result) {
-                CoinSpendResult.Purchased, CoinSpendResult.AlreadyOwned -> Unit
+                CoinSpendResult.Purchased, CoinSpendResult.PurchasedUnequipped, CoinSpendResult.AlreadyOwned -> Unit
                 CoinSpendResult.InsufficientFunds -> showInsufficientCoins()
                 CoinSpendResult.QuoteChanged, is CoinSpendResult.Failure ->
                     Toast.makeText(requireContext(), R.string.store_purchase_failed, Toast.LENGTH_LONG).show()
@@ -227,18 +225,7 @@ class PetsFragment : Fragment() {
             ),
         )
         val context: Context = requireContext()
-        val selectedPetStore = SelectedPetStore(context)
-        // Elegir compañero no debe apagar el overlay si estaba activo: se cambia a la
-        // nueva mascota cuando hay permiso de overlay o el servicio sigue corriendo.
-        // Si no estaba activo, se guarda la selección sin arrancar nada.
-        val shouldKeepOverlay: Boolean = selectedPetStore.isPetEnabled() &&
-            (Settings.canDrawOverlays(context) || PetService.isRunning)
-        if (shouldKeepOverlay) {
-            PetService.requestPetChange(context, petType)
-        } else {
-            PetService.stopPet(context)
-        }
-        selectedPetStore.save(petType)
+        PetService.selectCompanion(context, petType)
         viewModel.refreshIfNeeded(isForced = true)
         isLaunchingPet = false
         (requireActivity() as RootNavigator).navigate(PixelPalsDestination.HOME)

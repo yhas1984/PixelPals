@@ -7,7 +7,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.database.HomeDecorationEntity
+import com.pixelpals.app.core.visuals.PatitoRain
 import com.pixelpals.app.core.visuals.PatitoSailor
+import com.pixelpals.app.core.visuals.PatitoSheets
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -16,12 +18,25 @@ import org.junit.Test
 
 class PatitoPondRenderingTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val record = context.packageName == "com.pixelpals.app.backupqapatitoagua"
+    private val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+    private val outfit = if (collection) PatitoRain else PatitoSailor
+    private val record = collection || context.packageName == "com.pixelpals.app.backupqapatitoagua"
     private val movie = record && InstrumentationRegistry.getArguments().getString("renderPond") == "true"
     private val edges = listOf("oak_shelf", "fern", "linen_bed", "ball", "ceramic_bowl", "mushrooms")
         .mapIndexed { i, id -> HomeDecorationEntity("patito", id, i % 2 * 4, i / 2) }
 
     @Test fun paddleDiveAndAnswerTheBubbleInBothBanks() = runBlocking {
+        val prior = if (collection) PatitoSheets.active(PetType.PATITO) else null
+        try {
+            prior?.saveSelection(false)
+            renderBothStages()
+        } finally {
+            prior?.saveSelection(true)
+        }
+    }
+
+    private suspend fun renderBothStages() {
         withContext(Dispatchers.Main) {
             for (stage in PetStage.entries) for (count in (if (movie) listOf(0) else listOf(0, 1, 2, 6))) {
                 val isolated = IsolatedHomeContext(context)
@@ -34,13 +49,13 @@ class PatitoPondRenderingTest {
                 val image = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
                 try {
                     for (look in listOf(false, true)) {
-                        PatitoSailor.preview(look)
+                        outfit.preview(look)
                         scene.loadPet(PetType.PATITO, stage)
                         val key = "$stage-" + if (look) "LOOK" else "BASE"
                         exercise(scene, image, key, count, look)
                     }
                 } finally {
-                    PatitoSailor.preview(false)
+                    outfit.preview(false)
                     scene.releasePet()
                     image.recycle()
                     isolated.clearPreferences()
@@ -72,6 +87,7 @@ class PatitoPondRenderingTest {
         tap(scene, spot.x, spot.floor - .40f * spot.width, 0L)
         val visit = checkNotNull(scene.signatureVisit) { "$key $count pond tap" }
         check(visit.sailor == look)
+        if (collection) check(scene.duckLook == if (look) outfit.look else null)
         val play = checkNotNull(visit.pond)
         val folder = if (movie) File(context.filesDir, "pond/$key").apply { mkdirs() } else null
         val rows = StringBuilder("n,ms,phase,pose,time,x,y,depth,left,offering,answered,airborne,bubble_x,bubble_y\n")
@@ -104,7 +120,7 @@ class PatitoPondRenderingTest {
                 n++
             }
             if (checkpoint) {
-                if (record && !movie) save(image, File(context.cacheDir, "patito-$key-$count-$sample.jpg"))
+                if (record && !movie && (!collection || look)) save(image, File(context.cacheDir, "patito-$key-$count-$sample.jpg"))
                 if (sample == 5) check(play.depth > .99f)
                 if (sample == 7) {
                     check(play.offering && visit.invitationLabel != null)

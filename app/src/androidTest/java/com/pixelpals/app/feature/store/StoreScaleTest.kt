@@ -28,6 +28,44 @@ class StoreScaleTest {
     private val context = instrumentation.targetContext
     private val balances = listOf(0, 1, 194, 199, 200, 204, 2625, 123456)
 
+    @Test fun pilotButtonsReadThePriceAndScopeAtLargeType() {
+        for (dp in listOf(320, 360)) for (scale in listOf(1f, 1.3f, 2f)) {
+            for (locale in listOf(Locale.US, Locale.forLanguageTag("es-ES"))) {
+                instrumentation.runOnMainSync {
+                    val config = Configuration(context.resources.configuration).apply {
+                        screenWidthDp = dp
+                        fontScale = scale
+                        setLocale(locale)
+                    }
+                    val ui = ContextThemeWrapper(context.createConfigurationContext(config), R.style.Theme_PixelPals)
+                    val density = ui.resources.displayMetrics.density
+                    val width = ((dp - 32) * density).roundToInt()
+                    val products = com.pixelpals.app.data.catalog.CosmeticCatalog.all(ui).filter { it.pilot }
+                    assertEquals(6, products.size)
+                    val item = LayoutInflater.from(ui).inflate(R.layout.item_cosmetic, null)
+                    val holder = CosmeticCatalogAdapter.CosmeticViewHolder(item)
+                    for (product in products) for (balance in listOf(0, 58, 100)) {
+                        val info = "$dp $locale $scale ${product.id} $balance"
+                        holder.bind(CosmeticCatalogRow.Item(product, CosmeticAction.BUY, true, balance = balance),
+                            { fail() }, { fail() })
+                        item.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.UNSPECIFIED)
+                        item.layout(0, 0, width, item.measuredHeight)
+                        val action = item.findViewById<Button>(R.id.btnCosmeticAction)
+                        val preview = item.findViewById<Button>(R.id.btnCosmeticPreview)
+                        val scope = item.findViewById<TextView>(R.id.txtCosmeticSubtitle)
+                        assertTrue(info, action.left >= preview.right || action.top >= preview.bottom)
+                        assertTrue(info, action.contentDescription.contains(scope.text))
+                        assertTrue(info, action.contentDescription.contains(product.coinPrice.toString()))
+                        assertTrue(info, minOf(action.height, preview.height) >= (48 * density).roundToInt())
+                        for (label in listOf(action, preview, scope, item.findViewById<TextView>(R.id.txtCosmeticPrice),
+                            item.findViewById<TextView>(R.id.txtCosmeticTitle))) readable(label, info)
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun walletAndAllPackActionsFit() {
         for (dp in listOf(320, 360, 411)) for (scale in listOf(1f, 1.3f, 2f)) {
             for (locale in listOf(Locale.US, Locale.forLanguageTag("es-ES"))) {
@@ -105,7 +143,7 @@ class StoreScaleTest {
             }
             for (look in PetLook.entries) instrumentation.runOnMainSync {
                 val ui = ContextThemeWrapper(context.createConfigurationContext(config), R.style.Theme_PixelPals)
-                val room = LookFittingRoom(ui, this, PetStage.BABY, look, { fail() }, { fail() })
+                val room = LookFittingRoom(ui, this, PetStage.BABY, look, { _, _ -> fail() }, { fail() })
                 // Remeasure the same controls after a resize in each direction.
                 for (dp in listOf(286, 760, 286)) {
                     val width = (dp * ui.resources.displayMetrics.density).roundToInt()
@@ -128,7 +166,8 @@ class StoreScaleTest {
     }
 
     @Test fun allPacksCreditExactlyOnceAcrossBalances(): Unit = runBlocking {
-        assumeTrue(BuildConfig.DEBUG && context.packageName == "com.pixelpals.app.debug.backupqarewards")
+        assumeTrue(BuildConfig.DEBUG && context.packageName in setOf(
+            "com.pixelpals.app.debug.backupqarewards", "com.pixelpals.app.backupqaproducts"))
         assumeTrue(InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName)
         val wallet = AppServices.repository(context)
         val initial = wallet.getCoinBalance(null)

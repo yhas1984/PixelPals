@@ -16,6 +16,8 @@ import com.pixelpals.app.core.motion.PetArtworkScale
 import com.pixelpals.app.core.motion.SeededPetRandom
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.core.visuals.BloopIceCream
+import com.pixelpals.app.core.visuals.BloopWardrobe
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.feature.care.CarePoseLoader
 import com.pixelpals.app.feature.evolution.EvolutionCopy
@@ -38,10 +40,14 @@ import org.junit.Test
 class BloopIllusionistIntegrationTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val pet = PetType.BLOOP
+    private val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+    private val garment = if (collection) BloopIceCream else BloopIllusionist
     private val output = File(context.cacheDir, "integration")
 
     @Before fun isolate() {
-        assumeTrue(context.packageName == "com.pixelpals.app.backupqailusion5")
+        assumeTrue(collection || context.packageName == "com.pixelpals.app.backupqailusion5")
+        if (collection) BloopWardrobe.active(pet)?.saveSelection(false)
         output.mkdirs()
     }
 
@@ -53,7 +59,7 @@ class BloopIllusionistIntegrationTest {
         val growth = PetGrowthStore(context)
         val report = File(output, "panel.csv")
         report.writeText("stage,hiddenJob,openBytes,closedPack\n")
-        BloopIllusionist.preview(true)
+        garment.preview(true)
         try {
             ActivityScenario.launch(CompanionSettingsActivity::class.java).use { scenario ->
                 for (age in PetStage.entries) {
@@ -75,7 +81,7 @@ class BloopIllusionistIntegrationTest {
                     withContext(Dispatchers.Main) {
                         withTimeout(8000) { while (stage.pack == null) delay(20) }
                         val pack = checkNotNull(stage.pack)
-                        check(pack.stage == age && BloopIllusionist.owns(pack.spec.atlas.atlasPath))
+                        check(pack.stage == age && garment.owns(pack.spec.atlas.atlasPath))
                         panel.pausePresentation()
                         panel.visibility = View.GONE
                         check(stage.pack == null && job.get(panel) == null)
@@ -83,13 +89,13 @@ class BloopIllusionistIntegrationTest {
                     }
                 }
             }
-        } finally { BloopIllusionist.preview(false) }
+        } finally { garment.preview(false) }
     }
 
     @Test fun evolveWithBothStages(): Unit = runBlocking {
         val growth = PetGrowthStore(context)
         check(growth.debugSetStage(pet, PetStage.BABY))
-        BloopIllusionist.preview(true)
+        garment.preview(true)
         try {
             val art = EvolutionSpritesLoader.load(context, pet)
             check(art.baby.width == 384 && art.adult.width == 384 && !art.baby.sameAs(art.adult))
@@ -109,18 +115,18 @@ class BloopIllusionistIntegrationTest {
                     bitmap.recycle()
                 }
             }
-            BloopIllusionist.restore(context)
-            check(BloopIllusionist.selected(pet))
+            garment.restore(context)
+            check(garment.selected(pet))
             check(growth.completeEvolution(pet) && !growth.completeEvolution(pet))
             val care = CarePoseLoader.load(context.assets, pet)
-            check(care.stage == PetStage.ADULT && BloopIllusionist.owns(care.spec.atlas.atlasPath))
+            check(care.stage == PetStage.ADULT && garment.owns(care.spec.atlas.atlasPath))
             check(HomeLocomotion.load(context, pet).illusionist)
             File(output, "growth.csv").writeText("babyBytes,adultBytes,stage\n${art.baby.allocationByteCount},${art.adult.allocationByteCount},${care.stage}\n")
             care.bitmap.recycle()
-            BloopIllusionist.preview(false)
+            garment.preview(false)
             val plain = EvolutionSpritesLoader.load(context, pet)
             check(!plain.baby.sameAs(art.baby) && !plain.adult.sameAs(art.adult))
-        } finally { BloopIllusionist.preview(false) }
+        } finally { garment.preview(false) }
     }
 
     @Test fun switchAndFly(): Unit = runBlocking {
@@ -129,8 +135,8 @@ class BloopIllusionistIntegrationTest {
         try {
             withContext(Dispatchers.Main) {
                 for (stage in PetStage.entries) {
-                    BloopIllusionist.preview(true)
-                    check(!BloopIllusionist.selected(PetType.CORGI))
+                    garment.preview(true)
+                    check(!garment.selected(PetType.CORGI))
                     val room = HomeSceneView(context).apply {
                         layout(0, 0, 850, 646)
                         reviewSeed = 42
@@ -140,29 +146,29 @@ class BloopIllusionistIntegrationTest {
                     try {
                         room.loadPet(pet, stage)
                         val home = room.javaClass.getDeclaredField("locomotion").apply { isAccessible = true }.get(room) as HomeLocomotion
-                        check(home.illusionist)
+                        check(home.ghostOutfit === garment)
                         val atlas: Bitmap = requireNotNull(home.illusionSheet)
                         captureRoom(room, stage)
                         captureDesktop(stage, report, atlas)
                         check(!atlas.isRecycled)
-                        BloopIllusionist.preview(false)
+                        garment.preview(false)
                         room.loadPet(pet, stage)
                         val plain = room.javaClass.getDeclaredField("locomotion").apply { isAccessible = true }.get(room) as HomeLocomotion
                         check(!plain.illusionist && plain.illusionSheet == null && !atlas.isRecycled)
                         val care = CarePoseLoader.load(context.assets, pet, stage)
-                        check(!BloopIllusionist.owns(care.spec.atlas.atlasPath))
+                        check(!garment.owns(care.spec.atlas.atlasPath))
                         care.bitmap.recycle()
                         val base = Bitmap.createBitmap(850, 646, Bitmap.Config.ARGB_8888)
                         room.draw(Canvas(base))
                         save(base, "$stage-plain")
                         base.recycle()
                         captureDesktop(stage, report, null)
-                        BloopIllusionist.preview(true)
+                        garment.preview(true)
                         check(HomeLocomotion.load(context, pet, stage).illusionSheet === atlas)
                     } finally { room.releasePet() }
                 }
             }
-        } finally { BloopIllusionist.preview(false) }
+        } finally { garment.preview(false) }
     }
 
 
@@ -205,6 +211,24 @@ class BloopIllusionistIntegrationTest {
                 check(actor.hitTest(0f, 0f, side, side) == false)
                 report.appendText("$stage,$frame,$opaque,$hits,${atlas.allocationByteCount}\n")
                 if (frame == 0) save(buffer, "$stage-desktop")
+            }
+            if (collection) {
+                val seen = mutableSetOf<Int>()
+                for (tick in 1..660) {
+                    actor.updateIdle(1f / 30)
+                    val frame = bridge.currentFrame
+                    if (frame == 6 && bridge.animAlpha > 0f) continue
+                    if (!seen.add(frame)) continue
+                    buffer.eraseColor(0)
+                    actor.onDraw(Canvas(buffer), side / 2f, side / 2f)
+                    if (frame == 6) {
+                        val pixels = IntArray(side * side)
+                        buffer.getPixels(pixels, 0, side, 0, 0, side, side)
+                        check(pixels.all { it ushr 24 == 0 }) { "$stage left pixels behind while hidden" }
+                    }
+                    save(buffer, "$stage-ghost-$frame")
+                }
+                check(seen.containsAll(listOf(1, 2, 3, 5, 6))) { "$stage routine $seen" }
             }
             BaseBehavior.trimMemoryCaches()
         } finally {

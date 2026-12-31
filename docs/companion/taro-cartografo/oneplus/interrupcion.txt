@@ -1,0 +1,10 @@
+E/TestRunner(15345): failed: cycle(com.pixelpals.app.feature.store.LooksSoakTest)
+E/TestRunner(15345): java.lang.IllegalStateException: No foreground activity reported by Android
+E/TestRunner(15345): 	at com.pixelpals.app.feature.store.LooksSoakTest$checkLauncher$2.invokeSuspend(LooksSoakTest.kt:646)
+E/AndroidRuntime(15345): java.lang.RuntimeException: Error while disconnecting UiAutomation@b5ec622[id=-1, displayId=0, flags=0]
+E/AndroidRuntime(15345): 	at android.app.UiAutomation.disconnect(UiAutomation.java:456)
+E/AndroidRuntime(15345): 	at android.app.Instrumentation.finish(Instrumentation.java:316)
+E/AndroidRuntime(15345): 	at androidx.test.runner.MonitoringInstrumentation.finish(MonitoringInstrumentation.java:409)
+E/AndroidRuntime(15345): Caused by: android.os.DeadObjectException
+E/AndroidRuntime(15345): 	at android.app.IUiAutomationConnection$Stub$Proxy.disconnect(IUiAutomationConnection.java:568)
+E/AndroidRuntime(15345): 	at android.app.UiAutomation.disconnect(UiAutomation.java:454)

@@ -51,7 +51,7 @@ class AtlasOutfitTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val pet = PetType.valueOf(InstrumentationRegistry.getArguments().getString("pet") ?: "ANGEL")
     private val look = requireNotNull(PetLook.forPet(pet))
-    private val outfit = requireNotNull(AtlasOutfit.forPet(pet))
+    private val outfit = requireNotNull(AtlasOutfit.forLook(look))
     private val repo by lazy { AppServices.repository(context) }
     private val growth by lazy { PetGrowthStore(context) }
     private val output = File(context.cacheDir, "looks/${pet.name}")
@@ -258,7 +258,7 @@ class AtlasOutfitTest {
     private fun waitForAction(action: CosmeticAction) {
         await(action.name) { _, store ->
             val state = store.getStoreViewModel().uiState.value
-            state.activeOperation == null && !state.isRefreshing && state.lookAction == action
+            state.activeOperation == null && !state.isRefreshing && state.lookAction(look) == action
         }
     }
 
