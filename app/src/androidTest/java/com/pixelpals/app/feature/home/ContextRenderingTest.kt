@@ -40,9 +40,21 @@ class ContextRenderingTest {
     private fun field(name: String) = PetView::class.java.getDeclaredField(name).apply { isAccessible = true }
     @After fun cleanup() = context.clearPreferences()
 
+    // Home and the overlay receive separate, overlapping streams. Time before ACTION_DOWN
+    // belongs to the greeting, not to the subsequent long-press decision.
+    private val starts = java.util.IdentityHashMap<android.view.View, Long>()
+
     private fun signal(view: android.view.View, action: Int, x: Float) {
-        val event = MotionEvent.obtain(0L, clock, action, x, if (view is PetView) 150f else 500f, 0)
-        try { assertTrue(view.onTouchEvent(event)) } finally { event.recycle() }
+        if (action == MotionEvent.ACTION_DOWN) check(starts.put(view, clock) == null)
+        val down = checkNotNull(starts[view])
+        check(down <= clock)
+        val event = MotionEvent.obtain(down, clock, action, x, if (view is PetView) 150f else 500f, 0)
+        try {
+            assertTrue(view.onTouchEvent(event))
+        } finally {
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) starts.remove(view)
+            event.recycle()
+        }
     }
 
     private suspend fun room(pet: PetType, stage: PetStage): HomeSceneView {

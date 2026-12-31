@@ -166,7 +166,7 @@ abstract class LauncherLookTest(private val look: PetLook) {
                 val first = hidden(null)
                 if (!reload) first else {
                     val action = if (wearing) CosmeticAction.EQUIP else CosmeticAction.EQUIPPED
-                    RepositoryStoreDataSource(context).changeLook(pet, action)
+                    RepositoryStoreDataSource(context).changeLook(look, action)
                     hidden(first)
                 }
             }

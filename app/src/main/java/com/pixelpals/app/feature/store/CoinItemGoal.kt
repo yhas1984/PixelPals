@@ -3,6 +3,7 @@ package com.pixelpals.app.feature.store
 import android.content.Context
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.feature.home.DecorationCatalog
+import com.pixelpals.app.feature.home.RoomThemes
 import com.pixelpals.app.feature.home.DecorationPresentation
 import com.pixelpals.app.navigation.StoreSection
 
@@ -17,6 +18,8 @@ internal data class CoinItemGoal(val id: String, val origin: StoreSection, val p
                 it.price > 0 && it.expedition == null && id !in state.ownedDecorations
             }?.let {
                 DecorationPresentation.title(context, it, pet) to it.price
+            } ?: RoomThemes.find(id)?.takeUnless { id in state.themes.owned }?.let {
+                context.getString(it.title) to it.price
             }
             StoreSection.COINS -> null
         }

@@ -18,7 +18,7 @@ internal data class RoomDiscovery(
         fun accepts(pet: PetType, placement: HomeDecorationEntity): Boolean =
             CompanionBond.supports(pet) && placement.petId == pet.name.lowercase() &&
                 HomeGrid.isValid(placement.column, placement.row) &&
-                DecorationCatalog.find(placement.decorationId)?.explorable == true
+                DecorationCatalog.find(placement.decorationId)?.canInspect == true
 
         /** Avoid standing inside another object on the same row, then prefer the shorter walk. */
         fun beside(item: HomeDecorationEntity, placements: List<HomeDecorationEntity>,

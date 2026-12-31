@@ -1,0 +1,8 @@
+
+com.pixelpals.app.feature.home.ImpBoxRenderingTest:.
+
+Time: 5,339
+
+OK (1 test)
+
+

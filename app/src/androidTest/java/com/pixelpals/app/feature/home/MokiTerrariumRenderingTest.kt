@@ -6,6 +6,9 @@ import android.view.MotionEvent
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.core.visuals.NinjaArt
+import com.pixelpals.app.core.visuals.MokiWardrobe
 import com.pixelpals.app.database.HomeDecorationEntity
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +18,9 @@ import org.junit.Test
 
 class MokiTerrariumRenderingTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val record = context.packageName == "com.pixelpals.app.backupqamokitierra"
+    private val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+    private val record = collection || context.packageName == "com.pixelpals.app.backupqamokitierra"
     private val movie = record && InstrumentationRegistry.getArguments().getString("renderTerrarium") == "true"
     private val edges = listOf("oak_shelf", "fern", "linen_bed", "ball", "ceramic_bowl", "mushrooms")
         .mapIndexed { i, id -> HomeDecorationEntity("moki", id, i % 2 * 4, i / 2) }
@@ -33,20 +38,44 @@ class MokiTerrariumRenderingTest {
                 }
                 val image = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
                 try {
+                    if (collection) {
+                        // Startup may refresh reward previews during the first load. Exercise the isolated wardrobe.
+                        PetLook.RANGER.saveSelection(isolated, true)
+                        check(PetLook.RANGER.equipped())
+                    }
                     scene.loadPet(PetType.MOKI, stage)
                     for (look in listOf(false, true)) {
                         check(scene.switchNinja(look) { true })
                         check((scene.ninjaArt != null) == look)
+                        if (collection && look) verifyContacts(requireNotNull(scene.ninjaArt))
                         if (movie) renderDetached(scene, image, "$stage-" + if (look) "LOOK" else "BASE")
                         else exercise(scene, image, count, "$stage-$count-$look")
                     }
                 } finally {
+                    if (collection) MokiWardrobe.restore(context)
                     scene.releasePet()
                     image.recycle()
                     isolated.clearPreferences()
                 }
             }
         }
+    }
+
+    private fun verifyContacts(art: NinjaArt) {
+        check(art.look == PetLook.RANGER)
+        val marks = requireNotNull(art.contacts)
+        fun checkPoint(frame: Int, x: Float, y: Float, tongue: Boolean) {
+            val sprite = art.motion[frame]
+            val color = sprite.getPixel((x * sprite.width).toInt(), (y * sprite.height).toInt())
+            val red = android.graphics.Color.red(color)
+            val green = android.graphics.Color.green(color)
+            check(android.graphics.Color.alpha(color) > 160 && if (tongue) red > green + 25 else green > red) {
+                "Missed contact on frame $frame ($x, $y)"
+            }
+        }
+        marks.pads.forEachIndexed { index, pad -> checkPoint(8 + index, pad.x, pad.y, false) }
+        checkPoint(14, art.tip.x, art.tip.y, true)
+        checkPoint(15, marks.curled.x, marks.curled.y, true)
     }
 
     /** Fixed 50 ms steps. No activity, window, presentation clock or device input. */
@@ -155,7 +184,7 @@ class MokiTerrariumRenderingTest {
                 12 -> check(tank.frame == 18)
                 13 -> check(tank.frame == 19 && tank.lift == 0f)
             }
-            if (record) File(context.cacheDir, "moki-$key-$sample.jpg").outputStream().use {
+            if (record && (!collection || key.endsWith("-true"))) File(context.cacheDir, "moki-$key-$sample.jpg").outputStream().use {
                 check(image.compress(Bitmap.CompressFormat.JPEG, 96, it))
             }
             sample++

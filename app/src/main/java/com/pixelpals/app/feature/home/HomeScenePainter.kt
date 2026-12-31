@@ -6,6 +6,7 @@ import kotlin.math.*
 
 /** Resolution-independent artwork shared by the room, shop, postcards and encounters. */
 class HomeScenePainter {
+    internal val balance by lazy { BalanceToyPainter() }
     private val paint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val path: Path = Path()
     private val contactShadow = ContactShadow()
@@ -107,6 +108,7 @@ class HomeScenePainter {
     }
 
     fun drawObject(canvas: Canvas, item: Decoration, bounds: RectF, treasure: String? = null, pet: com.pixelpals.app.core.domain.PetType = com.pixelpals.app.core.domain.PetType.CORGI, toyRotation: Float = 0f): Unit {
+        item.balanceToy?.let { balance.draw(canvas, bounds, it, null); return }
         canvas.save(); canvas.translate(bounds.left, bounds.top); canvas.scale(bounds.width() / 100f, bounds.height() / 100f)
         val color: Int = item.color
         careProps.toyRotation = toyRotation

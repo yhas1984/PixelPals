@@ -1,0 +1,132 @@
+age,pose,source,index,x,y,w,h,landmark
+baby,M0,01.png,0,7,12,146,141,8 toes gap:1.001 support:153
+baby,M1,01.png,1,7,13,146,140,8 toes gap:1.001 support:153
+baby,M2,01.png,0,7,11,146,142,8 toes gap:1.001 support:153
+baby,M3,01.png,0,7,10,146,143,8 toes gap:1.001 support:153
+baby,M4,01.png,2,4,11,153,142,8 toes gap:0.917 support:153
+baby,M5,01.png,2,4,14,152,139,8 toes gap:0.921 support:153
+baby,M6,01.png,2,5,12,150,141,8 toes gap:0.938 support:153
+baby,M7,01.png,2,7,9,147,144,8 toes gap:0.823 support:153
+baby,M8,01.png,2,7,11,146,142,8 toes gap:0.899 support:153
+baby,M9,01.png,2,7,13,147,140,8 toes gap:0.823 support:153
+baby,M10,01.png,2,5,11,150,142,8 toes gap:0.938 support:153
+baby,M11,01.png,2,4,9,152,144,8 toes gap:0.921 support:153
+baby,M12,01.png,2,11,3,142,153,8 toes gap:0.917 support:156
+baby,M13,01.png,2,12,5,141,150,8 toes gap:0.938 support:155
+baby,M14,01.png,2,11,7,142,146,8 toes gap:0.899 support:153
+baby,M15,01.png,2,11,5,142,150,8 toes gap:0.938 support:155
+baby,M16,01.png,2,3,7,153,142,8 toes gap:0.917 support:149
+baby,M17,01.png,2,5,7,150,141,8 toes gap:0.938 support:148
+baby,M18,01.png,2,7,7,146,142,8 toes gap:0.899 support:149
+baby,M19,01.png,2,5,7,150,142,8 toes gap:0.938 support:149
+baby,M20,01.png,0,8,12,144,141,8 toes gap:0.990 support:153
+baby,M21,01.png,0,10,11,141,142,8 toes gap:0.956 support:153
+baby,M22,01.png,0,11,13,138,140,8 toes gap:0.925 support:153
+baby,M23,01.png,0,12,15,136,138,8 toes gap:0.900 support:153
+baby,M24,01.png,0,11,13,139,140,8 toes gap:0.932 support:153
+baby,M25,01.png,0,9,12,142,141,8 toes gap:0.962 support:153
+baby,M26,01.png,0,8,11,144,142,8 toes gap:0.980 support:153
+baby,M27,01.png,0,9,12,142,141,8 toes gap:0.960 support:153
+baby,M28,01.png,0,9,11,142,142,8 toes gap:0.963 support:153
+baby,M29,01.png,3,10,12,140,141,8 toes gap:0.939 support:153
+baby,M30,01.png,0,12,14,136,139,8 toes gap:0.905 support:153
+baby,M31,01.png,1,12,14,136,139,8 toes gap:0.896 support:153
+baby,M32,01.png,0,7,13,146,140,8 toes gap:1.080 support:153
+baby,M33,01.png,3,7,16,146,137,8 toes gap:1.028 support:153
+baby,M34,01.png,6,7,21,146,132,8 toes gap:1.001 support:153
+baby,M35,01.png,0,7,15,146,138,8 toes gap:1.022 support:153
+baby,M36,01.png,8,8,16,145,137,8 toes gap:0.998 support:153
+baby,M37,01.png,9,10,20,141,133,8 toes gap:0.985 support:153
+baby,M38,01.png,9,13,25,134,128,8 toes gap:0.962 support:153
+baby,M39,01.png,9,16,28,128,125,8 toes gap:0.894 support:153
+baby,C0,01.png,4,8,20,144,133,mouth:80:105 head:77:36 body:79:127 8 toes gap:0.984
+baby,C1,01.png,5,12,13,137,140,mouth:80:97 head:80:29 body:80:123 8 toes gap:0.910
+baby,C2,01.png,7,12,11,136,142,mouth:101:89 head:75:27 body:78:122 8 toes gap:0.895
+baby,C3,01.png,0,8,12,144,141,mouth:80:93 head:82:27 body:81:122 8 toes gap:0.984
+baby,C4,01.png,0,7,19,146,134,mouth:80:100 head:78:34 body:79:126 8 toes gap:1.001
+baby,C5,01.png,3,7,13,146,140,mouth:91:92 head:75:28 body:78:123 8 toes gap:1.080
+baby,C6,01.png,3,7,11,146,142,mouth:91:90 head:73:26 body:77:121 8 toes gap:1.080
+baby,C7,01.png,6,7,13,146,140,mouth:80:93 head:75:28 body:78:123 8 toes gap:1.080
+baby,C8,01.png,3,7,11,146,142,mouth:90:93 head:86:27 body:83:122 8 toes gap:1.001
+baby,C9,01.png,1,7,14,146,139,mouth:79:95 head:89:29 body:84:123 8 toes gap:1.001
+baby,C10,01.png,7,7,18,146,135,mouth:99:101 head:92:33 body:85:125 8 toes gap:1.001
+baby,C11,01.png,0,7,13,146,140,mouth:80:94 head:83:28 body:81:123 8 toes gap:1.001
+baby,C12,01.png,1,7,11,146,142,mouth:81:93 head:74:27 body:77:122 8 toes gap:1.001
+baby,C13,01.png,9,7,14,146,139,mouth:80:96 head:77:30 body:79:124 8 toes gap:1.001
+baby,C14,01.png,6,7,14,146,139,mouth:79:94 head:86:29 body:83:123 8 toes gap:1.001
+baby,C15,01.png,0,7,12,146,141,mouth:80:93 head:82:27 body:81:122 8 toes gap:1.001
+baby,C16,01.png,8,8,13,144,140,mouth:80:96 head:80:29 body:80:123 8 toes gap:0.994
+baby,C17,01.png,9,10,18,140,135,mouth:80:100 head:84:34 body:82:126 8 toes gap:0.982
+baby,C18,01.png,9,13,24,134,129,mouth:79:105 head:89:39 body:84:129 8 toes gap:0.963
+baby,C19,01.png,9,16,28,128,125,mouth:79:108 head:95:43 body:87:131 8 toes gap:0.894
+baby,C20,01.png,10,12,16,137,137,mouth:80:100 head:81:32 body:80:125 8 toes gap:0.909
+baby,C21,01.png,11,7,11,146,142,mouth:80:83 head:80:26 body:80:121 8 toes gap:1.001
+baby,C22,01.png,1,12,12,137,141,mouth:80:94 head:76:28 body:78:123 8 toes gap:0.909
+baby,C23,01.png,6,7,10,146,143,mouth:80:90 head:85:25 body:82:121 8 toes gap:1.001
+adult,M0,02.png,0,7,13,146,140,8 toes gap:1.001 support:153
+adult,M1,02.png,1,7,15,146,138,8 toes gap:1.001 support:153
+adult,M2,02.png,0,7,12,146,141,8 toes gap:1.001 support:153
+adult,M3,02.png,0,7,11,146,142,8 toes gap:1.001 support:153
+adult,M4,02.png,2,4,13,153,140,8 toes gap:0.917 support:153
+adult,M5,02.png,2,4,15,152,138,8 toes gap:0.921 support:153
+adult,M6,02.png,2,5,13,150,140,8 toes gap:0.938 support:153
+adult,M7,02.png,2,7,11,147,142,8 toes gap:0.823 support:153
+adult,M8,02.png,2,7,13,146,140,8 toes gap:0.899 support:153
+adult,M9,02.png,2,7,15,147,138,8 toes gap:0.823 support:153
+adult,M10,02.png,2,5,13,150,140,8 toes gap:0.938 support:153
+adult,M11,02.png,2,4,11,152,142,8 toes gap:0.921 support:153
+adult,M12,02.png,2,13,3,140,153,8 toes gap:0.917 support:156
+adult,M13,02.png,2,13,5,140,150,8 toes gap:0.938 support:155
+adult,M14,02.png,2,13,7,140,146,8 toes gap:0.899 support:153
+adult,M15,02.png,2,13,5,140,150,8 toes gap:0.938 support:155
+adult,M16,02.png,2,3,7,153,140,8 toes gap:0.917 support:147
+adult,M17,02.png,2,5,7,150,140,8 toes gap:0.938 support:147
+adult,M18,02.png,2,7,7,146,140,8 toes gap:0.899 support:147
+adult,M19,02.png,2,5,7,150,140,8 toes gap:0.938 support:147
+adult,M20,02.png,0,8,13,144,140,8 toes gap:0.990 support:153
+adult,M21,02.png,0,10,12,141,141,8 toes gap:0.956 support:153
+adult,M22,02.png,0,11,14,138,139,8 toes gap:0.925 support:153
+adult,M23,02.png,0,12,16,136,137,8 toes gap:0.900 support:153
+adult,M24,02.png,0,11,15,139,138,8 toes gap:0.932 support:153
+adult,M25,02.png,0,9,13,142,140,8 toes gap:0.962 support:153
+adult,M26,02.png,0,8,12,144,141,8 toes gap:0.980 support:153
+adult,M27,02.png,0,9,13,142,140,8 toes gap:0.960 support:153
+adult,M28,02.png,0,9,12,142,141,8 toes gap:0.963 support:153
+adult,M29,02.png,3,10,13,140,140,8 toes gap:0.939 support:153
+adult,M30,02.png,0,12,15,136,138,8 toes gap:0.905 support:153
+adult,M31,02.png,1,12,16,136,137,8 toes gap:0.896 support:153
+adult,M32,02.png,0,7,14,146,139,8 toes gap:1.080 support:153
+adult,M33,02.png,3,7,18,146,135,8 toes gap:1.028 support:153
+adult,M34,02.png,6,7,22,146,131,8 toes gap:1.001 support:153
+adult,M35,02.png,0,7,16,146,137,8 toes gap:1.022 support:153
+adult,M36,02.png,8,9,15,143,138,8 toes gap:0.993 support:153
+adult,M37,02.png,9,16,25,129,128,8 toes gap:0.908 support:153
+adult,M38,02.png,9,11,21,138,132,8 toes gap:0.973 support:153
+adult,M39,02.png,9,8,18,145,135,8 toes gap:0.998 support:153
+adult,M40,02.png,9,10,22,141,131,8 toes gap:0.985 support:153
+adult,M41,02.png,9,13,26,134,127,8 toes gap:0.962 support:153
+adult,M42,02.png,9,16,30,128,123,8 toes gap:0.894 support:153
+adult,C0,02.png,4,10,26,173,158,mouth:96:118 head:92:43 body:94:151 8 toes gap:0.984
+adult,C1,02.png,5,14,18,165,166,mouth:96:109 head:96:34 body:96:147 8 toes gap:0.910
+adult,C2,02.png,7,15,14,163,170,mouth:78:104 head:90:32 body:93:145 8 toes gap:0.895
+adult,C3,02.png,0,10,15,173,169,mouth:96:105 head:98:32 body:97:145 8 toes gap:0.984
+adult,C4,02.png,0,9,24,175,160,mouth:96:113 head:94:40 body:95:150 8 toes gap:1.001
+adult,C5,02.png,3,9,17,175,167,mouth:107:104 head:90:33 body:93:146 8 toes gap:1.080
+adult,C6,02.png,3,9,14,175,170,mouth:107:101 head:88:31 body:92:145 8 toes gap:1.080
+adult,C7,02.png,6,9,17,175,167,mouth:96:105 head:90:33 body:93:146 8 toes gap:1.080
+adult,C8,02.png,3,9,16,175,168,mouth:107:105 head:103:32 body:99:145 8 toes gap:1.001
+adult,C9,02.png,1,9,18,175,166,mouth:95:107 head:107:34 body:101:147 8 toes gap:1.001
+adult,C10,02.png,7,9,24,175,160,mouth:78:106 head:109:39 body:102:149 8 toes gap:1.001
+adult,C11,02.png,0,9,17,175,167,mouth:96:106 head:100:33 body:98:146 8 toes gap:1.001
+adult,C12,02.png,1,9,16,175,168,mouth:96:105 head:89:32 body:93:145 8 toes gap:1.001
+adult,C13,02.png,9,9,19,175,165,mouth:96:108 head:92:36 body:94:147 8 toes gap:1.001
+adult,C14,02.png,6,9,18,175,166,mouth:96:106 head:103:34 body:99:147 8 toes gap:1.001
+adult,C15,02.png,0,9,15,175,169,mouth:96:105 head:98:32 body:97:145 8 toes gap:1.001
+adult,C16,02.png,8,10,18,173,166,mouth:96:108 head:96:34 body:96:147 8 toes gap:0.994
+adult,C17,02.png,9,12,24,168,160,mouth:96:113 head:101:40 body:98:150 8 toes gap:0.982
+adult,C18,02.png,9,15,30,162,154,mouth:95:119 head:107:46 body:101:154 8 toes gap:0.963
+adult,C19,02.png,9,19,36,154,148,mouth:95:123 head:113:51 body:104:156 8 toes gap:0.894
+adult,C20,02.png,10,14,22,165,162,mouth:96:113 head:97:38 body:97:149 8 toes gap:0.909
+adult,C21,02.png,11,9,14,175,170,mouth:96:94 head:96:31 body:96:145 8 toes gap:1.001
+adult,C22,02.png,1,14,17,165,167,mouth:96:106 head:91:33 body:94:146 8 toes gap:0.909
+adult,C23,02.png,6,9,13,175,171,mouth:96:101 head:102:30 body:99:144 8 toes gap:1.001

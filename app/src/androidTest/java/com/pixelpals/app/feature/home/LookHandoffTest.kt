@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.PatitoRain
+
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
@@ -14,11 +16,13 @@ import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.AtlasOutfit
 import com.pixelpals.app.core.visuals.CorgiExplorer
-import com.pixelpals.app.core.visuals.GingerCoquette
-import com.pixelpals.app.core.visuals.LumiAstral
-import com.pixelpals.app.core.visuals.MokiNinja
+import com.pixelpals.app.core.visuals.GingerSheets
+import com.pixelpals.app.core.visuals.TrialAppearance
+import com.pixelpals.app.core.visuals.LumiSheets
+import com.pixelpals.app.core.visuals.MokiSheets
 import com.pixelpals.app.core.visuals.PetLook
-import com.pixelpals.app.core.visuals.TaroGardener
+import com.pixelpals.app.core.visuals.TaroSheets
+import com.pixelpals.app.core.visuals.BloopIceCream
 import com.pixelpals.app.core.visuals.BloopIllusionist
 import com.pixelpals.app.core.visuals.BloopSheet
 import com.pixelpals.app.core.visuals.MotionSheetCache
@@ -72,12 +76,15 @@ class LookHandoffTest {
             // The two resolution variants and preview overrides have separate coverage below.
             if (look == PetLook.ILLUSIONIST || look == PetLook.SAILOR) continue
             fun load(use: MotionSheetCache.Use): List<Bitmap> = when (look) {
+                PetLook.FIREFIGHTER -> listOf(com.pixelpals.app.core.visuals.BomberoSheets.obtain(assets, stage, use))
                 PetLook.EXPLORER -> requireNotNull(CorgiExplorer.motion(assets, stage, use))
-                PetLook.COQUETTE -> requireNotNull(GingerCoquette.load(assets, stage, use)).motion
-                PetLook.ASTRAL -> requireNotNull(LumiAstral.load(assets, stage, use)).motion
-                PetLook.NINJA -> requireNotNull(MokiNinja.load(assets, stage, use)).motion
-                PetLook.GARDENER -> requireNotNull(TaroGardener.load(assets, stage, use)).motion
-                else -> listOf(requireNotNull(AtlasOutfit.forPet(look.pet)).motion(assets, stage, use))
+                PetLook.COQUETTE, PetLook.PAINTER -> requireNotNull(GingerSheets.forLook(look).load(assets, stage, use)).motion
+                PetLook.ASTRAL, PetLook.DAWN -> requireNotNull(LumiSheets.forLook(look).load(assets, stage, use)).motion
+                PetLook.NINJA, PetLook.RANGER -> requireNotNull(MokiSheets.forLook(look).load(assets, stage, use)).motion
+                PetLook.GARDENER, PetLook.CARTOGRAPHER -> requireNotNull(TaroSheets.forLook(look).load(assets, stage, use)).motion
+                PetLook.ICE_CREAM -> listOf(BloopSheet.motion(assets, BloopIceCream.motionPath(stage), use))
+                PetLook.RAINCOAT -> listOf(PatitoRain.motion(assets, PatitoRain.motionPath(stage), use))
+                else -> listOf(requireNotNull(AtlasOutfit.forLook(look)).motion(assets, stage, use))
             }
             for (homeFirst in listOf(false, true)) {
                 val home = MotionSheetCache.Use()
@@ -85,8 +92,8 @@ class LookHandoffTest {
                 try {
                     val motion = load(home)
                     val extra = when (look) {
-                        PetLook.NINJA -> requireNotNull(MokiNinja.home(assets, stage, home))
-                        PetLook.GARDENER -> requireNotNull(TaroGardener.home(assets, stage, home))
+                        PetLook.NINJA, PetLook.RANGER -> requireNotNull(MokiSheets.forLook(look).home(assets, stage, home))
+                        PetLook.GARDENER, PetLook.CARTOGRAPHER -> requireNotNull(TaroSheets.forLook(look).home(assets, stage, home))
                         else -> emptyList()
                     }
                     val overlay = load(desktop)
@@ -102,11 +109,12 @@ class LookHandoffTest {
                     home.close()
                 }
             }
-            if (look.selection != null) verifyLiveSwitch(look.pet, stage)
+            if (look.selection != null && look != PetLook.FIREFIGHTER) verifyLiveSwitch(look, stage)
         }
     }
 
-    private suspend fun verifyLiveSwitch(pet: PetType, stage: PetStage) = withContext(Dispatchers.Main) {
+    private suspend fun verifyLiveSwitch(look: PetLook, stage: PetStage) = withContext(Dispatchers.Main) {
+        val pet = look.pet
         val isolated = IsolatedHomeContext(context)
         val room = HomeSceneView(isolated).apply {
             layout(0, 0, 850, 646)
@@ -128,6 +136,7 @@ class LookHandoffTest {
         fun current() = pixels(requireNotNull(field(requireNotNull(field(room, "locomotion")), "sprites")))
         try {
             room.loadPet(pet, stage)
+            TrialAppearance.show(look, false, 60_000L)
             check(change(true, true))
             val first = current()
             check(!change(true, false) && current() == first)
@@ -137,7 +146,7 @@ class LookHandoffTest {
             room.draw(canvas)
             check(change(true, true))
             val active = current()
-            val fitting = requireNotNull(HomeLocomotion.fittingFrames(isolated, pet, stage, true))
+            val fitting = requireNotNull(HomeLocomotion.fittingFrames(isolated, look, stage, true))
             val borrowed = pixels(fitting)
             check(active.intersect(borrowed).isNotEmpty())
             room.releasePet()
@@ -145,6 +154,7 @@ class LookHandoffTest {
             check((active - borrowed).all { it.isRecycled })
             fitting.draw(canvas, android.graphics.Paint(), android.graphics.RectF(0f, 0f, 300f, 300f), 0)
         } finally {
+            TrialAppearance.show(null, false, 0L)
             room.releasePet()
             image.recycle()
             isolated.clearPreferences()

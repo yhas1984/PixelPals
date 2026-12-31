@@ -14,8 +14,8 @@ object CareDecorationSelection {
     }
 
     fun toy(placements: List<HomeDecorationEntity>, favorite: String?): String? =
-        placements.firstOrNull { it.decorationId == favorite && DecorationCatalog.find(it.decorationId)?.kind == DecorationKind.TOY }?.decorationId
-            ?: placements.firstOrNull { DecorationCatalog.find(it.decorationId)?.kind == DecorationKind.TOY }?.decorationId
+        placements.firstOrNull { it.decorationId == favorite && DecorationCatalog.find(it.decorationId)?.isCareToy == true }?.decorationId
+            ?: placements.firstOrNull { DecorationCatalog.find(it.decorationId)?.isCareToy == true }?.decorationId
 
     fun bed(placements: List<HomeDecorationEntity>): String? = placements.firstOrNull {
         DecorationCatalog.find(it.decorationId)?.kind == DecorationKind.BED

@@ -1,0 +1,8 @@
+host,stage,samples,bitmap_MiB,pss_min_MiB,pss_max_MiB,native_peak_MiB,graphics_peak_MiB
+shop,BABY,5,1.89,145.95,156.28,30.09,11.09
+shop,ADULT,5,2.25,145.77,156.69,30.03,11.14
+home,BABY,20,1.89,151.50,154.65,34.62,3.35
+home,ADULT,20,2.25,155.96,159.91,37.18,3.40
+desktop,BABY,20,1.89,142.88,148.32,30.44,2.48
+desktop,ADULT,20,2.25,148.46,152.04,32.65,2.83
+released,BOTH,5,0.00,141.57,142.75,25.10,2.08

@@ -14,7 +14,9 @@ import org.junit.Test
 class RewardPurchaseTest {
     @Test fun buyDuringPassKeepsTheLookAndHonoursLaterUnequip(): Unit = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assumeTrue(context.packageName.endsWith(".backupqarewards"))
+        assumeTrue(context.packageName.endsWith(".backupqarewards") ||
+            com.pixelpals.app.BuildConfig.DEBUG && context.packageName == "com.pixelpals.app.backupqaproducts" &&
+                androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName)
         val wallet = AppServices.repository(context)
         val look = PetLook.EXPLORER
         assumeTrue(!wallet.isCosmeticOwned(look.product))
@@ -25,12 +27,12 @@ class RewardPurchaseTest {
         } else {
             assertEquals(look.product, state.active.product)
         }
-        withTimeout(5_000) { while (!TrialAppearance.wears(look.pet)) delay(25) }
+        withTimeout(5_000) { while (!TrialAppearance.wears(look)) delay(25) }
         assertTrue(look.equipped())
         if (wallet.getCoinBalance(null) < look.price) wallet.grantCoins(null, look.price)
         val before = wallet.getCoinBalance(null)
         assertEquals(CoinSpendResult.Purchased, wallet.purchaseLook(look.pet, look))
-        withTimeout(5_000) { while (TrialAppearance.wears(look.pet)) delay(25) }
+        withTimeout(5_000) { while (TrialAppearance.wears(look)) delay(25) }
         assertEquals(before - look.price, wallet.getCoinBalance(null))
         assertTrue(wallet.isCosmeticOwned(look.product))
         val after = RewardCenter.status(look)

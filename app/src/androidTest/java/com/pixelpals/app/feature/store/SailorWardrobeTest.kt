@@ -342,7 +342,7 @@ abstract class WardrobeTest(private val look: PetLook) {
     private fun waitForAction(action: CosmeticAction) {
         await(action.name) { _, store ->
             val state = store.getStoreViewModel().uiState.value
-            state.activeOperation == null && !state.isRefreshing && state.lookAction == action
+            state.activeOperation == null && !state.isRefreshing && state.lookAction(look) == action
         }
     }
 

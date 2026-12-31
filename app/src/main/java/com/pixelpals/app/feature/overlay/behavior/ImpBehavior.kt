@@ -66,7 +66,7 @@ class ImpBehavior(bridge: PetViewBridge, override val random: PetRandom) : Flyin
 
     private fun hasStageFrameAtlas(): Boolean {
         val petType = bridge.petType ?: return false
-        if (AtlasOutfit.PIRATE.selected(petType)) return true
+        if (AtlasOutfit.active(petType) != null) return true
         val context = (bridge as? View)?.context ?: return false
         val path = PetStageVisuals.stageAssetPath(petType, bridge.petStage, "pets/diablillo/diablillo_frames.json")
         return try {

@@ -21,7 +21,31 @@ internal class DesktopMotionProbe(private val view: PetView) {
     ).apply { isAccessible = true }
     private val label: String = "${view.petType} ${view.petStage}"
 
-    fun verify(): Unit {
+    /** Exercise the same horizontal margin as an autonomous step. When a gesture
+     * starts, the real window must catch up before anchoring the finger. */
+    fun verifyPilotStep(): Boolean {
+        val real = view.layoutParams as WindowManager.LayoutParams
+        val originX = real.x + inset
+        val originY = real.y + inset
+        val shift = if (originX > view.screenWidth / 2) -limit else limit
+        val x = originX + shift
+        view.windowX = x
+        view.windowY = originY
+        position.invoke(view, true)
+        val logical = requireNotNull(view.getWindowParams())
+        check(logical.x == x && logical.y == originY) { "$label lost pilot step" }
+        val local = real.x + inset == originX
+        if (local) {
+            check(view.petType != com.pixelpals.app.core.domain.PetType.MOKI &&
+                view.petType != com.pixelpals.app.core.domain.PetType.TELA)
+            verifyGrab(x, originY, shift)
+        } else {
+            check(real.x + inset == x) { "$label lost window position" }
+        }
+        return local
+    }
+
+    fun verify(puppyStride: Boolean = false): Unit {
         check(limit > 0 && view.state == PetState.IDLE) { label }
         val real = view.layoutParams as WindowManager.LayoutParams
         val originX = real.x + inset
@@ -33,6 +57,10 @@ internal class DesktopMotionProbe(private val view: PetView) {
             check(real.x + inset == originX && real.y + inset == originY) { "$label unexpected relayout" }
             val logical = requireNotNull(view.getWindowParams())
             check(logical.x == originX + dx && logical.y == originY + dy) { "$label lost logical position" }
+            val step = requireNotNull(view.stepPosition())
+            check(step !== logical && step !== real && step.x == logical.x && step.y == logical.y)
+            step.x++
+            check(view.stepPosition() === step && step.x == logical.x && logical.x == originX + dx)
         }
         view.showBubble("💛")
         place(0, 0)
@@ -42,7 +70,19 @@ internal class DesktopMotionProbe(private val view: PetView) {
             place(dx, dy)
             verifyTranslation(center, pixels(), dx, dy)
         }
-        val shift = if (originX > view.screenWidth / 2) -limit else limit
+        val stride = if (puppyStride) {
+            view.hideBubble()
+            place(0, 0)
+            val plain = pixels()
+            val span = PetFramePacingPolicy.puppyStrideLimit(inset, view.petSpriteSize)
+            check(span > limit)
+            for (dx in listOf(-span, span)) {
+                place(dx, 0)
+                verifyTranslation(plain, pixels(), dx, 0)
+            }
+            span
+        } else limit
+        val shift = if (originX > view.screenWidth / 2) -stride else stride
         place(shift, 0)
         verifyGrab(originX + shift, originY, shift)
     }

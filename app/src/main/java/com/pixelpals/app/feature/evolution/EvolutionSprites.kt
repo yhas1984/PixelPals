@@ -1,15 +1,19 @@
 package com.pixelpals.app.feature.evolution
 
+import com.pixelpals.app.core.visuals.BomberoSheets
+
 import com.pixelpals.app.core.visuals.AtlasOutfit
-import com.pixelpals.app.core.visuals.BloopIllusionist
-import com.pixelpals.app.core.visuals.PatitoSailor
+import com.pixelpals.app.core.visuals.BloopWardrobe
+import com.pixelpals.app.core.visuals.PatitoSheets
 import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.pixelpals.app.core.visuals.CorgiExplorer
-import com.pixelpals.app.core.visuals.LumiAstral
-import com.pixelpals.app.core.visuals.GingerCoquette
+import com.pixelpals.app.core.visuals.LumiSheets
+import com.pixelpals.app.core.visuals.MokiSheets
+import com.pixelpals.app.core.visuals.TaroSheets
+import com.pixelpals.app.core.visuals.GingerSheets
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.domain.PetType
 import kotlinx.coroutines.Dispatchers
@@ -31,17 +35,26 @@ internal data class EvolutionSprites(
 internal object EvolutionSpritesLoader {
     suspend fun load(context: Context, pet: PetType): EvolutionSprites = withContext(Dispatchers.IO) {
         val assets: AssetManager = context.applicationContext.assets
-        if (com.pixelpals.app.core.visuals.TaroGardener.equipped(pet)) {
-            com.pixelpals.app.core.visuals.TaroGardener.evolution(assets)?.let { return@withContext EvolutionSprites(it.first, it.second) }
+        TaroSheets.active(pet)?.let { outfit ->
+            outfit.evolution(assets)?.let { return@withContext EvolutionSprites(it.first, it.second) }
         }
-        if (com.pixelpals.app.core.visuals.MokiNinja.equipped(pet)) {
-            com.pixelpals.app.core.visuals.MokiNinja.evolution(assets)?.let { return@withContext EvolutionSprites(it.first, it.second) }
+        MokiSheets.active(pet)?.let { outfit ->
+            outfit.evolution(assets)?.let { return@withContext EvolutionSprites(it.first, it.second) }
         }
-        if (LumiAstral.equipped(pet)) {
-            LumiAstral.evolution(assets)?.let { return@withContext EvolutionSprites(it.first, it.second) }
+        LumiSheets.active(pet)?.let { outfit ->
+            outfit.evolution(assets)?.let { return@withContext EvolutionSprites(it.first, it.second) }
         }
-        if (GingerCoquette.equipped(pet)) {
-            GingerCoquette.evolution(assets)?.let { return@withContext EvolutionSprites(it.first, it.second) }
+        GingerSheets.active(pet)?.let { outfit ->
+            outfit.evolution(assets)?.let { return@withContext EvolutionSprites(it.first, it.second) }
+        }
+        if (BomberoSheets.equipped(pet)) {
+            val baby = BomberoSheets.portrait(assets, PetStage.BABY)
+            try {
+                return@withContext EvolutionSprites(baby, BomberoSheets.portrait(assets, PetStage.ADULT))
+            } catch (failure: Throwable) {
+                baby.recycle()
+                throw failure
+            }
         }
         if (CorgiExplorer.equipped(pet)) {
             val babyLook = CorgiExplorer.evolution(assets, PetStage.BABY)
@@ -53,12 +66,12 @@ internal object EvolutionSpritesLoader {
             adultLook?.recycle()
         }
         val outfit: AtlasOutfit? = AtlasOutfit.resolve(assets, pet)
-        val sailor: Boolean = PatitoSailor.use(assets, pet)
-        val illusionist: Boolean = BloopIllusionist.use(assets, pet)
+        val duck = PatitoSheets.resolve(assets, pet)
+        val ghost = BloopWardrobe.resolve(assets, pet)
         fun image(stage: PetStage): Bitmap = when {
             outfit != null -> outfit.portrait(assets, stage)
-            sailor -> PatitoSailor.portrait(assets, stage)
-            illusionist -> BloopIllusionist.portrait(assets, stage)
+            duck != null -> duck.portrait(assets, stage)
+            ghost != null -> ghost.portrait(assets, stage)
             else -> decode(assets, assetPath(pet, stage.id))
         }
         val baby: Bitmap = image(PetStage.BABY)

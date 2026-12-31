@@ -10,6 +10,13 @@ import org.junit.Test
  */
 class PetFramePacingPolicyTest {
 
+    @Test fun explorerPuppyKeepsHalfTheHorizontalMarginAndCapsAtFivePercent() {
+        assertEquals(0, PetFramePacingPolicy.puppyStrideLimit(0, 240))
+        assertEquals(7, PetFramePacingPolicy.puppyStrideLimit(15, 240))
+        assertEquals(12, PetFramePacingPolicy.puppyStrideLimit(30, 240))
+        assertEquals(12, PetFramePacingPolicy.puppyStrideLimit(100, 240))
+    }
+
     @Test fun smallTranslationsStayInsideTheExistingMarginOnBothAxes() {
         assertEquals(true, PetFramePacingPolicy.fitsLocalMove(-8, 8, 30, 240))
         assertEquals(false, PetFramePacingPolicy.fitsLocalMove(8, -9, 30, 240))

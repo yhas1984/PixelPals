@@ -16,7 +16,10 @@ import org.junit.Test
 
 class YukiSledRenderingTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val record = context.packageName == "com.pixelpals.app.backupqayukisled"
+    private val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+    private val outfit = if (collection) AtlasOutfit.MOUNTAIN_GUIDE else AtlasOutfit.AVIATOR
+    private val record = collection || context.packageName == "com.pixelpals.app.backupqayukisled"
     private val movie = record && InstrumentationRegistry.getArguments().getString("renderSled") == "true"
     private val edges = listOf("oak_shelf", "fern", "linen_bed", "ball", "ceramic_bowl", "mushrooms")
         .mapIndexed { i, id -> HomeDecorationEntity("yuki", id, i % 2 * 4, i / 2) }
@@ -31,6 +34,10 @@ class YukiSledRenderingTest {
                     reviewSeed = 376
                     temperatureReader = { temperature }
                 }
+                if (collection) {
+                    AtlasOutfit.restore(isolated)
+                    outfit.saveSelection(true)
+                }
                 try {
                     scene.loadPet(PetType.YUKI, stage)
                     check(!scene.isAttachedToWindow && scene.useSignature())
@@ -43,12 +50,19 @@ class YukiSledRenderingTest {
                     temperature = 38f
                     repeat(83) { scene.advanceScene(50) }
                     check(scene.signatureVisit == null && !scene.useSignature())
+                    if (collection) {
+                        check(scene.atlasOutfit == outfit)
+                        repeat(20) { scene.advanceScene(50) }
+                        captureTemperature(scene, stage, "hot")
+                    }
                     temperature = 25f
                     repeat(110) { scene.advanceScene(50) }
+                    if (collection) captureTemperature(scene, stage, "cool")
                     check(scene.useSignature())
                     val next = requireNotNull(scene.signatureVisit?.sled)
                     check(!next.boosted && next.objectX == scene.signatureSpot.x)
                 } finally {
+                    if (collection) AtlasOutfit.restore(context)
                     scene.releasePet()
                     isolated.clearPreferences()
                 }
@@ -71,8 +85,9 @@ class YukiSledRenderingTest {
                 AtlasOutfit.restore(isolated)
                 try {
                     for (look in listOf(false, true)) {
-                        AtlasOutfit.AVIATOR.saveSelection(look)
+                        outfit.saveSelection(look)
                         scene.loadPet(PetType.YUKI, stage)
+                        check(scene.atlasOutfit == if (look) outfit else null)
                         val key = "$stage-" + if (look) "LOOK" else "BASE"
                         exercise(scene, image, key, count, look)
                     }
@@ -136,7 +151,7 @@ class YukiSledRenderingTest {
                 n++
             }
             if (checkpoint) {
-                if (record && !movie) save(image, File(context.cacheDir, "yuki-$key-$count-$sample.jpg"))
+                if (record && !movie && (!collection || look)) save(image, File(context.cacheDir, "yuki-$key-$count-$sample.jpg"))
                 if (sample == 2) {
                     tap(scene, play.flakeX, play.flakeY, ms)
                     check(!play.boosted && opened == 0 && scene.signatureVisit === visit)
@@ -179,6 +194,14 @@ class YukiSledRenderingTest {
         tap(scene, 500f, 520f, 50000L)
         check(opened == 1)
         if (folder != null) File(folder, "frames.csv").writeText(rows.toString())
+    }
+
+    private fun captureTemperature(scene: HomeSceneView, stage: PetStage, state: String) {
+        val image = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
+        try {
+            scene.draw(Canvas(image))
+            save(image, File(context.cacheDir, "thermal-$stage-$state.jpg"))
+        } finally { image.recycle() }
     }
 
     private fun save(image: Bitmap, file: File) {

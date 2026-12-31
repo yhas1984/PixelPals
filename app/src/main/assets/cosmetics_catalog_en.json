@@ -216,6 +216,74 @@
       "productId": "cos_tint_pearl",
       "effect": { "type": "tint", "redScale": 1.1, "greenScale": 1.1, "blueScale": 1.15 },
       "coinPrice": 40
+    },
+    {
+      "id": "touch_bloom",
+      "displayName": "Petal Touch",
+      "description": "Stroke your pet to scatter three cherry blossom petals.",
+      "productId": "cos_touch_bloom",
+      "effect": {
+        "type": "touch"
+      },
+      "coinPrice": 60
+    },
+    {
+      "id": "touch_ripple",
+      "displayName": "Raindrop Ring",
+      "description": "Tap your pet for two ripples of water.",
+      "productId": "cos_touch_ripple",
+      "effect": {
+        "type": "touch"
+      },
+      "coinPrice": 80
+    },
+    {
+      "id": "trail_honey",
+      "displayName": "Honey Steps",
+      "description": "Leave little honey marks as you move, unique to each species.",
+      "productId": "cos_trail_honey",
+      "effect": {
+        "type": "trail"
+      },
+      "coinPrice": 80
+    },
+    {
+      "id": "trail_comet",
+      "displayName": "Comet Tail",
+      "description": "Movement draws an indigo curve with a luminous tip.",
+      "productId": "cos_trail_comet",
+      "effect": {
+        "type": "trail"
+      },
+      "coinPrice": 100
+    },
+    {
+      "id": "aura_lanterns",
+      "displayName": "Paper Lanterns",
+      "description": "Two paper lanterns sway behind your pet.",
+      "productId": "cos_aura_lanterns",
+      "effect": {
+        "type": "aura",
+        "count": 2,
+        "radiusRatio": 0.65,
+        "sizeRatio": 0.26,
+        "speed": 1.570796
+      },
+      "coinPrice": 70
+    },
+    {
+      "id": "aura_prism",
+      "displayName": "Prism Light",
+      "description": "Three prisms turn and reflect coloured light.",
+      "productId": "cos_aura_prism",
+      "effect": {
+        "type": "aura",
+        "count": 3,
+        "radiusRatio": 0.65,
+        "sizeRatio": 0.24,
+        "speed": 0.66
+      },
+      "coinPrice": 100
     }
   ]
 }

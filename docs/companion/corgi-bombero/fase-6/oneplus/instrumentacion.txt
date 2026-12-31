@@ -1,0 +1,63 @@
+[compra]
+
+com.pixelpals.app.feature.store.BomberoStoreTest:.
+
+Time: 4,153
+
+OK (1 test)
+
+
+[reinicio]
+
+com.pixelpals.app.feature.store.BomberoStoreTest:.
+
+Time: 0,358
+
+OK (1 test)
+
+
+[escala]
+
+com.pixelpals.app.feature.store.StoreScaleTest:.
+
+Time: 0,423
+
+OK (1 test)
+
+
+[guardar]
+
+com.pixelpals.app.feature.store.ProductsWardrobeTest:.
+
+Time: 1,449
+
+OK (1 test)
+
+
+[restaurar]
+
+com.pixelpals.app.feature.store.ProductsWardrobeTest:.
+
+Time: 0,524
+
+OK (1 test)
+
+
+[persistencia]
+
+com.pixelpals.app.feature.store.ProductsWardrobeTest:.
+
+Time: 0,181
+
+OK (1 test)
+
+
+[pases]
+
+com.pixelpals.app.feature.rewards.RewardRenderingTest:.
+
+Time: 3,932
+
+OK (1 test)
+
+

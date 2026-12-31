@@ -45,12 +45,11 @@ class CompanionRepository(
         dao.getHome(id)?.let { return@withTransaction it }
         val home: CompanionHomeEntity = CompanionHomeEntity(id)
         dao.saveHome(home)
-        DecorationCatalog.starters.forEachIndexed { index, item ->
+        DecorationCatalog.starters.forEach { item ->
             dao.own(DecorationInventoryEntity(item.id, wallTime()))
-            // Leave the bottom centre open for the arrival pose. Existing homes return above.
-            val column = if (item.kind == DecorationKind.BOWL) 3 else index
-            dao.place(HomeDecorationEntity(id, item.id, column, if (item.kind == DecorationKind.DISPLAY) 0 else 2))
         }
+        // Local placements may outlive a restored profile. Leave that layout untouched.
+        if (dao.getPlacements(id).isEmpty()) HomeGrid.starters(id).forEach { dao.place(it) }
         home
     }
 
@@ -107,10 +106,31 @@ class CompanionRepository(
     }
 
     suspend fun place(pet: PetType, id: String, column: Int, row: Int): Boolean = db.withTransaction {
-        if (!HomeGrid.isValid(column, row) || dao.getOwned(id) == null) return@withTransaction false
+        if (!HomeGrid.isValid(column, row) || DecorationCatalog.find(id) == null || dao.getOwned(id) == null) return@withTransaction false
         val petId: String = pet.name.lowercase()
         if (dao.getPlacements(petId).any { it.decorationId != id && it.column == column && it.row == row }) return@withTransaction false
         dao.place(HomeDecorationEntity(petId, id, column, row))
+        true
+    }
+
+    /** Recheck the chosen occupant and the incoming item inside the placement transaction. */
+    internal suspend fun replaceInFullRoom(
+        pet: PetType,
+        incoming: String,
+        expected: HomeDecorationEntity,
+    ): Boolean = db.withTransaction {
+        val petId = pet.name.lowercase()
+        if (expected.petId != petId || DecorationCatalog.find(incoming) == null ||
+            DecorationCatalog.find(expected.decorationId) == null ||
+            dao.getOwned(incoming) == null || dao.getOwned(expected.decorationId) == null) {
+            return@withTransaction false
+        }
+        val current = dao.getPlacements(petId)
+        if (!HomeGrid.full(current) || expected !in current || current.any { it.decorationId == incoming }) {
+            return@withTransaction false
+        }
+        dao.store(petId, expected.decorationId)
+        dao.place(expected.copy(decorationId = incoming))
         true
     }
 
@@ -131,7 +151,7 @@ class CompanionRepository(
 
     suspend fun chooseObject(pet: PetType, id: String, forDesktop: Boolean): Boolean = db.withTransaction {
         val item: Decoration = DecorationCatalog.find(id) ?: return@withTransaction false
-        val supported: Boolean = if (forDesktop) item.explorable else item.action != null
+        val supported: Boolean = if (forDesktop) item.use.desktop else item.action != null
         if (dao.getOwned(id) == null || !supported) return@withTransaction false
         val home: CompanionHomeEntity = ensureHome(pet)
         dao.saveHome(if (forDesktop) home.copy(desktopObject = id) else home.copy(favoriteObject = id))
@@ -143,7 +163,9 @@ class CompanionRepository(
         val home = ensureHome(pet)
         val now = wallTime()
         dao.remember(CompanionJournalEntity("object:${home.petId}:${now / 30_000}", home.petId, "object", id, now))
-        dao.learnedFavorite(home.petId)?.let { dao.saveHome(home.copy(favoriteObject = it)) }
+        dao.learnedFavorite(home.petId)?.takeIf {
+            DecorationCatalog.find(it)?.action != null && dao.getOwned(it) != null
+        }?.let { dao.saveHome(home.copy(favoriteObject = it)) }
     }
 
     suspend fun purchase(id: String): CoinSpendResult = economy.purchaseDecorationWithCoins(id)

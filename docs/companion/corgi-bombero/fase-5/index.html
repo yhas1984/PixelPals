@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corgi Bombero · Integración en OnePlus</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101c32;color:#fff4e1;font:17px/1.5 Lato,system-ui,sans-serif}
+main{width:min(1024px,94%);margin:0 auto;padding:24px 0}
+header,nav,footer,.captions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #3e526a;padding-bottom:15px;justify-content:space-between}
+h1{font-size:clamp(23px,4vw,36px);line-height:1.15;margin:6px 0}
+small{font-size:13px;font-weight:bold;letter-spacing:1.6px;color:#ffcc63}
+a{color:#9de8d9;text-underline-offset:4px}p,footer{color:#c3d2e7}
+button,select{font:inherit;border:1px solid #537293;background:#203653;color:inherit;padding:8px 15px;border-radius:20px;cursor:pointer}
+button[aria-pressed=true]{background:#ffd46f;border-color:#ffd46f;color:#14243a}
+button:hover,select:hover{border-color:#ffeec6}nav{padding:9px 0;gap:8px}
+video{width:100%;max-height:68vh;display:block;background:#101c32;margin:10px auto}
+video{background:#15263b;border-radius:12px}#nota{max-width:84ch}footer{margin-top:20px;border-top:1px solid #3e526a;padding-top:12px;font-size:15px}
+[hidden]{display:none}
+@media(max-width:640px){nav{gap:6px}body{font-size:15px}button{padding:6px 10px}.captions{font-size:13px}}
+</style>
+<main>
+<header><div><small>PIXELPALS · FASE 5</small><h1>Corgi Bombero</h1></div><a href="../fase-4/index.html">Comparar la compresión</a></header>
+<nav id="grupos" aria-label="Secuencia"><button>Saltos</button><button>Cuidados</button><button>Evolución</button><button>Hueso y gestos</button></nav>
+<section id="movies">
+<video id="film" playsinline controls muted aria-label="Corgi Bombero bebé y adulto"></video>
+<nav id="acciones" aria-label="Ver una acción"></nav>
+<nav aria-label="Controles"><button id="play">Repetir acción</button>
+<label>Velocidad <select id="vel"><option value="1">1 ×</option><option value="0.5">½ ×</option><option value="0.25">¼ ×</option></select></label>
+<a id="archivo" href="oneplus/rescate.mp4">Abrir vídeo</a></nav>
+<p id="nota"></p>
+</section>
+<footer>OnePlus NE2213 · Dibujo de Android fuera de pantalla
+<a href="oneplus/hueso.png">Hueso</a><a href="oneplus/cuidados.png">Cuidados</a>
+<a href="oneplus/saltos.csv">Saltos</a><a href="oneplus/owners.csv">Memoria compartida</a><a href="oneplus/deltas.csv">Mediciones de Android</a>
+</footer>
+</main>
+<script>
+const groups=[
+  ['saltos','Inicio arriba y escritorio debajo. El cachorro a la izquierda y el adulto a la derecha. Las dos direcciones se alinean al iniciar el salto. En escritorio se representa la posición de la ventana en el lienzo azul.',
+    [['Hacia la derecha',0],['Hacia la izquierda',1.68]]],
+  ['cuidados','Inicio arriba y escritorio debajo. Las acciones conservan la última postura hasta que terminan las dos escenas.',
+    [['Comida',0],['Juego',5.6],['Caricia',10.6],['Aseo',13.6],['Descanso',17.6],['Medicina',24.6]]],
+  ['evolucion','La escena de evolución conserva el uniforme. El chaleco y pañuelo del cachorro dan paso a la chaqueta y linterna del adulto.',
+    [['Bebé',0],['Destello',4.24],['Adulto',5.36],['Celebración',6.4]]],
+  ['rescate','La búsqueda y entrega del hueso se ejecutó en la vista de Inicio con un toque simulado. Los cinco primeros capítulos reproducen los gestos de referencia para comparar con la fase 4.',
+    [['Ida',0],['Vuelta',2.4],['Rastro',4.8],['Saludo',7.2],['Confianza',9.6],['Hueso',12]]]
+]
+const el=id=>document.getElementById(id)
+const video=el('film')
+let current, active=0
+function select(parent,index){
+  Array.from(parent.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+}
+function update(){
+  if(!current)return
+  active=current[2].reduce((n,[,t],i)=>video.currentTime+.001>=t?i:n,0)
+  select(el('acciones'),active)
+}
+function play(i) {
+  video.currentTime=current[2][i][1]
+  video.playbackRate=Number(el('vel').value)
+  video.play()
+}
+function group(i) {
+  video.pause()
+  select(el('grupos'),i)
+  current=groups[i]
+  video.poster='oneplus/'+['saltos.png','cuidados.png','growth-012.png','muestra.png'][i]
+  el('acciones').replaceChildren()
+  current[2].forEach(([name],j)=>{
+    const b=document.createElement('button')
+    b.textContent=name
+    b.onclick=()=>play(j)
+    el('acciones').append(b)
+  })
+  el('nota').textContent=current[1]
+  video.src=el('archivo').href='oneplus/'+current[0]+'.mp4'
+  video.defaultPlaybackRate=Number(el('vel').value)
+  update()
+}
+Array.from(el('grupos').children).forEach((b,i)=>b.onclick=()=>group(i))
+video.ontimeupdate=update
+el('play').onclick=()=>play(active)
+el('vel').onchange=e=>{ video.playbackRate=video.defaultPlaybackRate=Number(e.target.value) }
+group(0)
+
+</script>
+</html>

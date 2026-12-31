@@ -27,10 +27,15 @@ class WardrobeStabilityTest {
     private val marker by lazy { context.filesDir.resolve("wardrobe-stability.pid") }
 
     @Test fun purchasesSurviveProcessRestart(): Unit = runBlocking {
-        assumeTrue(context.packageName == "com.pixelpals.app.backupqaall12")
+        val args = InstrumentationRegistry.getArguments()
+        val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+            args.getString("disposablePackage") == context.packageName && com.pixelpals.app.BuildConfig.DEBUG
+        assumeTrue(context.packageName == "com.pixelpals.app.backupqaall12" || collection)
         val phase = InstrumentationRegistry.getArguments().getString("wardrobePhase")
         assumeTrue(phase == "buy" || phase == "reopen")
-        check(PetLook.entries.size == 12 && PetLook.entries.map { it.pet }.distinct().size == 12)
+        check(PetLook.entries.size == 24 && PetLook.entries.map { it.pet }.distinct().size == 12)
+        val inventory = PetLook.entries.groupBy { it.pet }
+        check(inventory.values.all { it.size == 2 } && PetLook.entries.distinctBy { it.product }.size == 24)
         if (phase == "buy") {
             check(!marker.exists() && PetLook.entries.none { repository.isCosmeticOwned(it.product) })
             for (look in PetLook.entries) verifyPurchase(look)
@@ -41,6 +46,17 @@ class WardrobeStabilityTest {
             for (look in PetLook.entries.reversed()) verifyRestored(look)
         }
         check(repository.getCoinBalance(null) == PetLook.entries.last().price)
+        val report = context.filesDir.resolve("catalogue-$phase.csv")
+        report.writeText("pid,phase,pet,product,price,owned,equipped,stage,balance\n")
+        for ((pet, looks) in inventory) {
+            check(looks.single { it.equipped() } == if (phase == "buy") looks.last() else looks.first())
+            check(growth.stageOf(pet) == PetStage.ADULT)
+            for (look in looks) {
+                check(repository.isCosmeticOwned(look.product))
+                report.appendText("${Process.myPid()},$phase,$pet,${look.product},${look.price},true," +
+                    "${look.equipped()},${growth.stageOf(pet)},${repository.getCoinBalance(null)}\n")
+            }
+        }
     }
 
     private suspend fun verifyPurchase(look: PetLook) {
@@ -87,7 +103,9 @@ class WardrobeStabilityTest {
     }
 
     private suspend fun verifyRestored(look: PetLook) {
-        check(repository.isCosmeticOwned(look.product) && look.equipped()) { "$look lost after restart" }
+        val last = PetLook.allFor(look.pet).last()
+        check(repository.isCosmeticOwned(look.product) && last.equipped()) { "$look lost after restart" }
+        if (look != last) repository.equipLook(look.pet, look, true)
         check(growth.stageOf(look.pet) == PetStage.ADULT)
         selection.save(look.pet)
         repository.equipLook(look.pet, look, false)

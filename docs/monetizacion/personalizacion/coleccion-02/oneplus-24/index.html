@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El armario completo · PixelPals</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#30213f;background:#fcf8f2;font:16px/1.5 system-ui,sans-serif;--accent:#90405a;--sub:#68566b;--border:#e4d8d0}
+body{max-width:1140px;margin:auto;padding:0 clamp(16px,4vw,48px)}
+a{color:var(--accent);text-underline-offset:.2em}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{height:68px;border-bottom:1px solid var(--border)}
+header b{font-size:22px;letter-spacing:-.04em}
+header a{font-size:14px}
+h1,h2{font:600 clamp(2.4rem,5vw,4rem)/1 Georgia,serif;letter-spacing:-.036em;margin:28px 0 10px}
+em{color:var(--accent)}
+p{color:var(--sub);margin:0 0 12px}
+.filters{display:flex;flex-wrap:wrap;gap:12px 32px;padding:4px 0 20px}
+label,small{font-size:13px;font-weight:650;color:var(--sub)}
+fieldset{padding:0;border:0;margin:0}
+legend{font-size:13px;font-weight:650;color:var(--sub);padding:0;margin-bottom:4px}
+button,select{cursor:pointer;background:white;font:inherit;color:inherit;border:1px solid var(--border);border-radius:11px;padding:9px 16px}
+button[aria-pressed=true]{background:#352747;color:white;border-color:#352747}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #37775c;outline-offset:3px}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+article{border:1px solid var(--border);background:white;border-radius:20px;overflow:hidden}
+article .row{padding:15px 19px 0;gap:4px}
+small{font-size:11px;text-transform:uppercase;letter-spacing:.095em}
+.price{font-weight:750;color:#774000;font-size:13px;padding:4px 10px;background:#fff0c6;border-radius:30px}
+h2{font-size:clamp(22px,2.4vw,32px);line-height:1.12;margin:9px 18px 14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#263047;padding:8px 8px 12px}
+figure{margin:0;text-align:center;color:#fff4eb;font-weight:600;font-size:14px}
+.image{background-size:800% 600%;background-repeat:no-repeat;aspect-ratio:308/238;width:100%}
+.desktop .image{aspect-ratio:216/218}
+table{width:calc(100% - 32px);margin:12px 16px 16px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:500;color:var(--sub)}
+td{text-align:right}
+td,th{padding:6px 0;border-bottom:1px solid #f4ede7}
+tr:last-child td,tr:last-child th{border:0}
+aside{margin:18px 0 24px;font-size:14px}
+footer{padding:20px 0;border-top:1px solid var(--border);font-size:14px}
+@media(max-width:820px){body{max-width:630px}section{grid-template-columns:1fr}.filters{gap:10px 20px}button,select{padding:9px 12px;font-size:15px}header b{font-size:20px}}
+</style></head>
+<body>
+<header><b>PixelPals</b><a href="../index.html">Ver diseños y animaciones</a></header>
+<main>
+<h1>El armario <em>completo</em></h1>
+<p>Compara los dos conjuntos de cada mascota en el OnePlus. Una compra incluye las dos edades.</p>
+<div class="filters">
+<fieldset><legend>Mascota</legend><select id="pet" aria-label="Mascota"></select></fieldset>
+<fieldset id="hosts"><legend>Superficie</legend><button data-host="home" aria-pressed="false">Inicio</button> <button data-host="desktop" aria-pressed="true">Escritorio</button></fieldset>
+<fieldset id="rounds"><legend>Vuelta</legend><button data-index="0" aria-pressed="true">Primera</button> <button data-index="1" aria-pressed="false">Segunda</button></fieldset>
+</div>
+<section aria-live="polite"></section>
+<aside>
+<p>Las capturas proceden de las vistas activas de PixelPals. El fondo oscuro sustituye a la transparencia de la ventana del escritorio para preservar la privacidad. Elige otra vuelta para ver una segunda muestra de las animaciones.</p>
+<p>Las tablas muestran el mayor valor observado en las dos vueltas. El PSS mide la memoria del proceso, incluida la parte proporcional de la memoria compartida. Los atlas de movimiento ya forman parte del total.</p>
+</aside>
+</main>
+<footer><a href="README.md">Cómo se comprobó</a><a href="inventario.csv">Inventario y precios</a><a href="resumen.csv">Medidas por visita</a></footer>
+<script src="datos.js"></script>
+<script>
+const pet=document.querySelector('#pet')
+let host='desktop', round=0
+for(const [i,look] of looks.slice(0,12).entries())pet.add(new Option(look.title.split(' ')[0],i))
+function render(){
+  const index=Number(pet.value), surface=document.querySelector('section')
+  surface.className=host
+  surface.replaceChildren()
+  for(let bank=0;bank<2;bank++){
+    const look=looks[index+12*bank], node=document.createElement('article')
+    const name=bank===0?'Colección 01':'Cuando crezca'
+    const images=['Bebé','Adulto'].map((age,k)=>{
+      const x=(bank*4+round*2+k)*100/7, y=(index%6)*20
+      const style='background-image:url('+host+'-'+(index<6?1:2)+'.png);background-position:'+x+'% '+y+'%'
+      return '<figure><div class="image" role="img" aria-label="'+look.title+' · '+age+'" style="'+style+'"></div><figcaption>'+age+'</figcaption></figure>'
+    }).join('')
+    const data=look[host]
+    const row=(title,key)=>'<tr><th scope="row">'+title+'</th>'+data.map(m=>'<td>'+m[key].replace('.',',')+' MiB</td>').join('')+'</tr>'
+    node.innerHTML='<div class="row"><small>'+name+'</small><span class="price">'+look.coins+' monedas</span></div><h2>'+look.title+'</h2><div class="pair">'+images+'</div><table><thead><tr><th>Memoria</th><td>Bebé</td><td>Adulto</td></tr></thead><tbody>'+row('Movimiento','bitmap')+row('Pico PSS','pss')+'</tbody></table>'
+    surface.append(node)
+  }
+}
+pet.onchange=render
+for(const button of document.querySelectorAll('button'))button.onclick=()=>{
+  for(const other of button.parentElement.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===button))
+  if(button.dataset.host)host=button.dataset.host
+  else round=Number(button.dataset.index)
+  render()
+}
+render()
+</script></body></html>

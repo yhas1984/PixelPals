@@ -6,6 +6,8 @@ import android.view.MotionEvent
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.core.visuals.TaroWardrobe
 import com.pixelpals.app.database.HomeDecorationEntity
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +17,9 @@ import org.junit.Test
 
 class TaroPinwheelRenderingTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val record = context.packageName == "com.pixelpals.app.backupqataromolino"
+    private val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+    private val record = collection || context.packageName == "com.pixelpals.app.backupqataromolino"
     private val movie = record && InstrumentationRegistry.getArguments().getString("renderPinwheel") == "true"
     private val layouts = listOf(
         HomeDecorationEntity("taro", "ball", 0, 2),
@@ -37,10 +41,19 @@ class TaroPinwheelRenderingTest {
                 }
                 val image = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
                 try {
+                    if (collection) PetLook.CARTOGRAPHER.saveSelection(isolated, true)
                     for (look in listOf(false, true)) {
                         scene.loadPet(PetType.TARO, stage)
                         check(scene.switchGardener(look) { true })
                         check((scene.gardenerArt != null) == look)
+                        if (collection && look) {
+                            val art = requireNotNull(scene.gardenerArt)
+                            check(art.look == PetLook.CARTOGRAPHER)
+                            val pose = art.motion[16]
+                            val color = pose.getPixel((pose.width * art.puff.x).toInt(), (pose.height * art.puff.y).toInt())
+                            check(android.graphics.Color.alpha(color) > 160 &&
+                                android.graphics.Color.red(color) > android.graphics.Color.green(color) + 25)
+                        }
                         exercise(scene, image, toy, "$stage-" + if (look) "LOOK" else "BASE")
                         if (!movie && toy.column == 4) spontaneous(scene, image)
                     }
@@ -53,6 +66,7 @@ class TaroPinwheelRenderingTest {
                     scene.placements = emptyList()
                     check(scene.objectPlay == null && scene.requestedToy == null)
                 } finally {
+                    if (collection) TaroWardrobe.restore(context)
                     scene.releasePet()
                     image.recycle()
                     isolated.clearPreferences()
@@ -136,7 +150,7 @@ class TaroPinwheelRenderingTest {
             }
             if (finished) break
             if (checkpoint) {
-                if (record && !movie) save(image, File(context.cacheDir, "taro-$key-${toy.column}-$sample.jpg"))
+                if (record && !movie && (!collection || key.endsWith("-LOOK"))) save(image, File(context.cacheDir, "taro-$key-${toy.column}-$sample.jpg"))
                 sample++
             }
             if (!tested && wheel.seconds >= 2.80f) {

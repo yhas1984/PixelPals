@@ -1,0 +1,9 @@
+stage,host,heading,samples,poses,desktopLiftPx
+BABY,home,right,34,7,
+ADULT,home,right,36,7,
+BABY,desktop,right,33,7,46
+ADULT,desktop,right,36,7,83
+BABY,home,left,34,7,
+ADULT,home,left,37,7,
+BABY,desktop,left,33,7,46
+ADULT,desktop,left,36,7,83

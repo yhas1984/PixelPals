@@ -1,7 +1,9 @@
 package com.pixelpals.app
 
 import com.pixelpals.app.core.visuals.AtlasOutfit
+import com.pixelpals.app.core.visuals.BloopIceCream
 import com.pixelpals.app.core.visuals.BloopIllusionist
+import com.pixelpals.app.core.visuals.PatitoRain
 import com.pixelpals.app.core.visuals.PatitoSailor
 import android.app.Activity
 import android.app.Application
@@ -34,13 +36,15 @@ class PixelPalsApplication : Application(), Application.ActivityLifecycleCallbac
         // The stage must be readable synchronously from the first frame.
         PetStageRegistry.source = growthStore
         PatitoSailor.restore(this)
+        PatitoRain.restore(this)
         BloopIllusionist.restore(this)
+        BloopIceCream.restore(this)
         AtlasOutfit.restore(this)
-        com.pixelpals.app.core.visuals.CorgiExplorer.restore(this)
-        com.pixelpals.app.core.visuals.GingerCoquette.restore(this)
-        com.pixelpals.app.core.visuals.LumiAstral.restore(this)
-        com.pixelpals.app.core.visuals.TaroGardener.restore(this)
-        com.pixelpals.app.core.visuals.MokiNinja.restore(this)
+        com.pixelpals.app.core.visuals.CorgiWardrobe.restore(this)
+        com.pixelpals.app.core.visuals.GingerWardrobe.restore(this)
+        com.pixelpals.app.core.visuals.LumiWardrobe.restore(this)
+        com.pixelpals.app.core.visuals.TaroWardrobe.restore(this)
+        com.pixelpals.app.core.visuals.MokiWardrobe.restore(this)
         // One-time compatibility migrations: explicit opt-in/enabled flags replace
         // the old implicit fallbacks without auto-enabling overlay or reminders on new installs.
         SelectedPetStore.migrateLegacyEnabledIfNeeded(this)

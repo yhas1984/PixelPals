@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corgi Bombero · Estudio de movimiento</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(12px,3vw,32px);max-width:1344px;background:#0c1527;color:#ebf4ff;font:16px/1.45 system-ui,sans-serif}
+header,section,footer,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:12px}
+h1{font-size:16px;font-weight:600;letter-spacing:.02em;margin:0;color:#aabed9}
+canvas{display:block;width:100%;margin:12px auto}
+button,select{background:#1b2c47;color:inherit;padding:10px 15px;border:1px solid #405374;min-height:44px;font:inherit;border-radius:12px;cursor:pointer}
+button:hover,select:hover{border-color:#ffe4a3}
+button[aria-pressed=true],#run{color:#151c30;background:#ffc95c;border-color:#ffc95c}
+section{margin:18px 0}
+input[type=range]{accent-color:#ffc95c;flex:1;min-width:100px;height:30px;cursor:pointer}
+output{font-variant-numeric:tabular-nums;color:#d4dfef}
+footer{padding-top:16px;border-top:1px solid #30405e}
+p{color:#aabed9;font-size:14px}
+@media(max-width:700px){button,select{font-size:14px;padding:8px 10px}output{font-size:13px}header{gap:15px}nav{gap:6px}canvas{width:calc(100% + 16px);margin-left:-8px}}
+</style>
+<header><h1>Corgi Bombero · Estudio de movimiento</h1>
+<nav aria-label="Secuencia">
+<button data-mode="todo" aria-pressed="true">Todo</button>
+<button data-mode="marcha">Marcha</button>
+<button data-mode="giro">Giro</button>
+<button data-mode="descanso">Descanso</button>
+<button data-mode="hueso">Hueso</button>
+</nav></header>
+<canvas id="prueba" width="1280" height="680" aria-label="Comparativa animada de Corgi Bombero bebé y adulto"></canvas>
+<section>
+<button id="run">Pausar</button>
+<input aria-label="Tiempo de la animación" type="range" min="0" max="21979" step="1" value="0">
+<output>0,00 s</output>
+<select aria-label="Velocidad" id="speed"><option value="1">1 ×</option><option value=".5">½ ×</option><option value=".25">¼ ×</option></select>
+</section>
+<footer>
+<select id="theme" aria-label="Escenario"><option value="luz">Fondo claro</option><option value="noche">Fondo oscuro</option><option value="hogar">Hogar</option></select>
+<button id="reverse" aria-pressed="false">Empezar hacia la izquierda</button>
+<button id="small" aria-pressed="false">Escala de 80 dp</button>
+<button id="marks" aria-pressed="false">Suelo y mordida</button>
+</footer>
+<p id="info">Preparando las ilustraciones…</p>
+<script src="medidas.js"></script>
+<script src="movimiento.js"></script>
+<script src="dibujo.js"></script>
+<script>
+const $=q=>document.querySelector(q);
+let timer=0, last=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, mode='todo';
+const duration=()=>durations[mode]||total;
+const active=q=>$(q).ariaPressed==='true';
+function update(){
+  render(timer,{mode,dir:active('#reverse')?-1:1,theme:$('#theme').value,small:active('#small'),
+    markers:active('#marks'),stacked:innerWidth<=700});
+  $('input').value=timer;
+  const seconds=v=>(v/1000).toFixed(2).replace('.',',');
+  $('output').textContent=seconds(Math.floor(timer))+' / '+seconds(duration())+' s';
+  $('#run').textContent=playing?'Pausar':'Reproducir';
+}
+function tick(now){
+  if(playing && last) {timer=(timer+(now-last)*Number($('#speed').value))%duration();update()}
+  last=now;requestAnimationFrame(tick);
+}
+ready.then(()=>{
+  $('#run').onclick=()=>{playing=!playing;last=0;update()};
+  $('input').oninput=e=>{playing=false;timer=Number(e.target.value);update()};
+  for(const btn of document.querySelectorAll('nav button')) btn.onclick=()=>{
+    mode=btn.dataset.mode;timer=0;last=0;$('input').max=duration()-1;
+    document.querySelectorAll('nav button').forEach(el=>el.ariaPressed=String(el===btn));update();
+  };
+  for(const btn of document.querySelectorAll('footer button'))btn.onclick=()=>{
+    btn.ariaPressed=String(btn.ariaPressed!=='true');update();
+  };
+  $('#theme').onchange=update;
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('button,select,input'))return;
+    if(e.code==='Space'){e.preventDefault();$('#run').click()}
+    if(['ArrowRight','ArrowLeft'].includes(e.code)){
+      e.preventDefault();playing=false;timer=(timer+duration()+(e.code==='ArrowRight'?10:-10))%duration();update();
+    }
+  });
+  addEventListener('resize',update);
+  document.addEventListener('visibilitychange',()=>{last=0});
+  $('#info').textContent='Espacio para pausar. Flechas para avanzar o retroceder 10 ms. La línea marca el suelo de las patas y el círculo, la mandíbula. La escala de escritorio es una simulación.';
+  update();window.loaded=true;requestAnimationFrame(tick);
+}).catch(err=>{$('#info').textContent='Falta una hoja de arte. Abre el visor con todas sus carpetas.';throw err});
+</script>
+</html>

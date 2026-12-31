@@ -1,0 +1,103 @@
+{
+  "concept": "docs/monetizacion/personalizacion/coleccion-02/laminas/07-bloop-heladero.png",
+  "poses": "app/src/main/assets/looks/bloop_ilusionista",
+  "grid": "4x4",
+  "geometry": "238x238+6+6",
+  "order": [
+    "baby",
+    "adult"
+  ],
+  "sheets": [
+    {
+      "file": "01.png",
+      "ages": [
+        "baby"
+      ],
+      "grid": "4x3",
+      "frames": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M10",
+        "M11"
+      ],
+      "alpha": 21,
+      "prompt": "Dress all twelve poses of my ghost game sprite Bloop from reference IMAGE 1 in the ice cream parlour uniform from IMAGE 2. ONLY BABY Bloop as in LEFT image 2: short, plump, lower three pudgy scalloped white lobes visible below the short red jacket. A cream and raspberry-red vertical striped soda jerk cap topped by a round deep raspberry fluffy pompom in EVERY pose. Raspberry short doll cape jacket with cream piping, a single row of exactly TWO vertical pearl buttons, tiny ice cream pin on screen right, plain rounded collar. No bow or waffle detail on the baby. Keep the layout of image 1 in landscape 4:3 format. Exactly 4 columns x 3 rows. 12 separated complete equally sized characters, each exactly centered in its cell with generous fully transparent gutters, real transparent background. All eyes shiny dark brown-black, pure white warm softly shaded rounded body with a delicate thin warm dark plum outline, three little blush stripes and a tiny blue white diamond sparkle on the screen RIGHT cheek. Same polished hand-painted adorable style as the concept. Completely replace the magician costume and silhouette. NO wizard hat, NO top hat, NO capes, NO gold star, NO loose objects. NO limbs or feet unless raised white nub hands are specifically mentioned. 12 matching frames in row-major order. Row 1: front facing wide eyes tiny sweet smile hovering, then head tilted playful closed eye smile, then surprised excited round open mouth and both little white flipper hands raised beside cheeks with tiny pink excitement marks, then a joyous eyes closed laugh. Row 2: droopy tired eyes small closed smile, then sweet smitten look with 2 small floating pink hearts to left of head, then delighted magical apparition with bottom dissolving into a curling white wisp, tiny mint twinkles around, then a drowsy tilt eyes shut nestled on lavender cloud. Row 3: hovering and smiling gently with curled hem, then flying to left full speed swept tails trailing to right, then sleepy half closed eyes beginning to settle on a lavender cloud, then soundly asleep on a lavender cloud eyes fully closed. Use consistently the same clothes and character age in every frame. All shapes fully inside each cell, no lines, no text, no canvas shadow or background."
+    },
+    {
+      "file": "02.png",
+      "ages": [
+        "adult"
+      ],
+      "grid": "4x3",
+      "frames": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M10",
+        "M11"
+      ],
+      "alpha": 70,
+      "prompt": "Dress all twelve poses of my ghost game sprite Bloop from reference IMAGE 1 in the ice cream parlour uniform from IMAGE 2. ONLY ADULT Bloop as in RIGHT image 2: graceful, with high curved white head curl on top pointing up on screen-right, raspberry-red and cream vertically striped small paper cap at the curl on the left, NO pompom. Mint green bow tie, golden crosshatched wafer lapels, raspberry-red tailored jacket with a double row of FOUR cream buttons and tiny ice cream pin on screen right. 3 long white curving spectral tails beneath the jacket flowing into graceful points like in image 2. Jacket stops at the waist, the white tails remain visible. Keep the layout of image 1 in landscape 4:3 format. Exactly 4 columns x 3 rows. 12 separated complete equally sized characters, each exactly centered in its cell with generous fully transparent gutters, real transparent background. All eyes shiny dark brown-black, pure white warm softly shaded rounded body with a delicate thin warm dark plum outline, three little blush stripes and a tiny blue white diamond sparkle on the screen RIGHT cheek. Same polished hand-painted adorable style as the concept. Completely replace the magician costume and silhouette. NO wizard hat, NO top hat, NO capes, NO gold star, NO loose objects. NO limbs or feet unless raised white nub hands are specifically mentioned. 12 matching frames in row-major order. Row 1: front facing wide eyes tiny sweet smile hovering, then head tilted playful closed eye smile, then surprised excited round open mouth and both little white flipper hands raised beside cheeks with tiny pink excitement marks, then a joyous eyes closed laugh. Row 2: droopy tired eyes small closed smile, then sweet smitten look with 2 small floating pink hearts to left of head, then delighted magical apparition with bottom dissolving into a curling white wisp, tiny mint twinkles around, then a drowsy tilt eyes shut nestled on lavender cloud. Row 3: hovering and smiling gently with curled hem, then flying to left full speed swept tails trailing to right, then sleepy half closed eyes beginning to settle on a lavender cloud, then soundly asleep on a lavender cloud eyes fully closed. Use consistently the same clothes and character age in every frame. All shapes fully inside each cell, no lines, no text, no canvas shadow or background."
+    },
+    {
+      "file": "03.png",
+      "frames": [
+        "C0",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "alpha": 21,
+      "prompt": "Change the clothing on each pose in the 4x4 sheet IMAGE 1. This is a set of SIXTEEN separate and COMPLETE full body game sprites of my white ghost character named Bloop. Use exactly the ice cream server clothes from IMAGE 2 instead of the magician costume of IMAGE 1. KEEP original 4x4 grid (square format, 4 rows by 4 columns of equal squares, sprites centered and well separated by fully transparent gaps). TOP TWO ROWS depict 8 different poses of BABY Bloop as in LEFT image 2: short, plump, lower three pudgy scalloped white lobes visible below the short red jacket. A cream and raspberry-red vertical striped soda jerk cap topped by a round deep raspberry fluffy pompom in EVERY pose. Raspberry short doll cape jacket with cream piping, a single row of exactly TWO vertical pearl buttons, tiny ice cream pin on screen right, plain rounded collar. No bow or waffle detail on the baby. BOTTOM TWO ROWS depict 8 different poses of ADULT Bloop as in RIGHT image 2: graceful, with high curved white head curl on top pointing up on screen-right, raspberry-red and cream vertically striped small paper cap at the curl on the left, NO pompom. Mint green bow tie, golden crosshatched wafer lapels, raspberry-red tailored jacket with a double row of FOUR cream buttons and tiny ice cream pin on screen right. 3 long white curving spectral tails beneath the jacket flowing into graceful points like in image 2. Jacket stops at the waist, the white tails remain visible. Soft polished hand-painted adorable game look, thin delicate dark plum contour, shiny dark chocolate eyes, blush stripes and tiny blue four-point star on screen right cheek. All facing camera. No arms except where the reference has tiny white mitten hands. NO wizard clothing or magician hats. No glow, no shadow, no haze. Real transparent background. No text, gridlines, props or other objects. Pose by row and column: Row 1 BABY and row 3 ADULT show enjoyment of food, from left to right: eager eyes and small open smile, looking up and wide open round mouth saying AHHH, eyes closed chewing with tiny w mouth, then joyful closed eye laugh. Row 2 BABY and row 4 ADULT depict happily playing: looking toward the right, then raise one small white mitten hand on screen right, then both white nub hands raised excitedly beside face, then laughing with both hands spread wide."
+    },
+    {
+      "file": "04.png",
+      "frames": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ],
+      "alpha": 21,
+      "prompt": "Change the clothing on each pose in the 4x4 sheet IMAGE 1. This is a set of SIXTEEN separate and COMPLETE full body game sprites of my white ghost character named Bloop. Use exactly the ice cream server clothes from IMAGE 2 instead of the magician costume of IMAGE 1. KEEP original 4x4 grid (square format, 4 rows by 4 columns of equal squares, sprites centered and well separated by fully transparent gaps). TOP TWO ROWS depict 8 different poses of BABY Bloop as in LEFT image 2: short, plump, lower three pudgy scalloped white lobes visible below the short red jacket. A cream and raspberry-red vertical striped soda jerk cap topped by a round deep raspberry fluffy pompom in EVERY pose. Raspberry short doll cape jacket with cream piping, a single row of exactly TWO vertical pearl buttons, tiny ice cream pin on screen right, plain rounded collar. No bow or waffle detail on the baby. BOTTOM TWO ROWS depict 8 different poses of ADULT Bloop as in RIGHT image 2: graceful, with high curved white head curl on top pointing up on screen-right, raspberry-red and cream vertically striped small paper cap at the curl on the left, NO pompom. Mint green bow tie, golden crosshatched wafer lapels, raspberry-red tailored jacket with a double row of FOUR cream buttons and tiny ice cream pin on screen right. 3 long white curving spectral tails beneath the jacket flowing into graceful points like in image 2. Jacket stops at the waist, the white tails remain visible. Soft polished hand-painted adorable game look, thin delicate dark plum contour, shiny dark chocolate eyes, blush stripes and tiny blue four-point star on screen right cheek. All facing camera. No arms except where the reference has tiny white mitten hands. NO wizard clothing or magician hats. No glow, no shadow, no haze. Real transparent background. No text, gridlines, props or other objects. Pose by row and column: Row 1 BABY and row 3 ADULT show being petted, from left to right: eyes open with gentle smile looking up, then tilt and relax with closed eyes, then head tilted eyes shut and one white mitten hand nestled on cheek, then laughing eyes shut. Row 2 BABY and row 4 ADULT depict being cleaned: wide eyes calm looking forward, then eyes closed blissful with a small smile, then slightly tilted joyous laugh eyes closed, then standing straight happy with eyes and mouth wide open. Keep gestures distinct and preserve pose directions exactly per image 1."
+    },
+    {
+      "file": "05.png",
+      "frames": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ],
+      "alpha": 21,
+      "prompt": "Change the clothing on each pose in the 4x4 sheet IMAGE 1. This is a set of SIXTEEN separate and COMPLETE full body game sprites of my white ghost character named Bloop. Use exactly the ice cream server clothes from IMAGE 2 instead of the magician costume of IMAGE 1. KEEP original 4x4 grid (square format, 4 rows by 4 columns of equal squares, sprites centered and well separated by fully transparent gaps). TOP TWO ROWS depict 8 different poses of BABY Bloop as in LEFT image 2: short, plump, lower three pudgy scalloped white lobes visible below the short red jacket. A cream and raspberry-red vertical striped soda jerk cap topped by a round deep raspberry fluffy pompom in EVERY pose. Raspberry short doll cape jacket with cream piping, a single row of exactly TWO vertical pearl buttons, tiny ice cream pin on screen right, plain rounded collar. No bow or waffle detail on the baby. BOTTOM TWO ROWS depict 8 different poses of ADULT Bloop as in RIGHT image 2: graceful, with high curved white head curl on top pointing up on screen-right, raspberry-red and cream vertically striped small paper cap at the curl on the left, NO pompom. Mint green bow tie, golden crosshatched wafer lapels, raspberry-red tailored jacket with a double row of FOUR cream buttons and tiny ice cream pin on screen right. 3 long white curving spectral tails beneath the jacket flowing into graceful points like in image 2. Jacket stops at the waist, the white tails remain visible. Soft polished hand-painted adorable game look, thin delicate dark plum contour, shiny dark chocolate eyes, blush stripes and tiny blue four-point star on screen right cheek. All facing camera. No arms except where the reference has tiny white mitten hands. NO wizard clothing or magician hats. No glow, no shadow, no haze. Real transparent background. No text, gridlines, props or other objects. Pose by row and column: Row 1 BABY and row 3 ADULT are a 4 step sleeping progression: begin tall yawning with open O mouth and eyes shut, second relaxed and slump lower, third curled up leaning over nearly horizontal with head resting to the side and eyes shut, fourth soundly asleep curled up lying down with eyes shut just as in image 1. No pillow, no cloud. Row 2 BABY and row 4 ADULT are 4 poses taking medicine: first teary eyes sad and small frown, second looking forward open eyes and WIDE open O mouth ready to swallow, third tightly closed eyes and puckered lips from bad taste, fourth happy laughing eyes shut."
+    }
+  ]
+}

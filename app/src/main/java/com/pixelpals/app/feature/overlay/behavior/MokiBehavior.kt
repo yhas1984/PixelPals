@@ -67,6 +67,9 @@ class MokiBehavior(
         growth = PetArtworkScale.growthScale(PetType.MOKI, bridge.petStage),
     )
     private var pose: MokiPose = controller.getPose()
+    internal val trailSurface get() = pose.surface
+    internal val hidesExtras get() = pose.mode == MokiMode.CAMOUFLAGE
+    internal val betweenSurfaces get() = reachingWall || pose.mode == MokiMode.CORNER
     private val insect = MokiInsect(bridge.petStage)
     private var hunt: MokiHunt? = null
     private var gripping: Boolean = false
@@ -98,8 +101,8 @@ class MokiBehavior(
         // eye there instead of putting the insect beyond the top of the window.
         val ninja = ninjaArt
         if (ninja != null) {
-            insect.draw(canvas, chase, (insect.tipU - .5f) * side,
-                (insect.tipV + ninja.strikeOffset - .5f) * side, side, (ninja.approach - .5f) * side)
+            insect.draw(canvas, chase, (ninja.tip.x - .5f) * side,
+                (ninja.tip.y - .5f) * side, side, (ninja.approach - .5f) * side)
         } else if (bridge.animRotation == -90f) {
             insect.draw(canvas, chase, side * .418f, -side * .19f, side, side * .418f)
         } else {

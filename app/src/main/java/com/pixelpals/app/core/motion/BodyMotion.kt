@@ -40,7 +40,12 @@ internal class BodyMotion(private val pet: PetType, private val stage: PetStage)
             PetType.LUMI -> lumi(frame, t, cycle)
             else -> Unit
         }
-        if (gesture == "offer" && pet == PetType.CORGI) {
+        if (gesture == "followToy" && pet == PetType.CORGI && frame == 0) {
+            val gaze = suspension.coerceIn(-1f, 1f)
+            nod = .15f * gaze
+            dip = 6f * gaze
+            wag = .18f * twitch(t, 1.48f, 3)
+        } else if (gesture == "offer" && pet == PetType.CORGI) {
             dip -= 12f * suspension
             nod += .12f * suspension
         } else if (gesture == "sniff" || gesture == "shake" || gesture == "drowsy") {

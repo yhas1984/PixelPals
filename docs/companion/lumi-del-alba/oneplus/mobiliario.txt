@@ -1,0 +1,9 @@
+
+com.pixelpals.app.feature.home.LumiTreeRenderingTest:.
+com.pixelpals.app.feature.overlay.behavior.LumiDesktopStarTest:.
+
+Time: 20,88
+
+OK (2 tests)
+
+

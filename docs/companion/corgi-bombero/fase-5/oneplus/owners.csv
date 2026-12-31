@@ -1,0 +1,9 @@
+round,stage,firstClosed,motionBytes,reverseBytes,restBytes,jumpBytes,sharedAfterFirst,recycledAfterLast,jumpReleased
+0,BABY,home,2973696,1115136,495616,1115136,true,true,true
+1,ADULT,home,4153344,1557504,692224,1557504,true,true,true
+2,BABY,desktop,2973696,1115136,495616,1115136,true,true,true
+3,ADULT,desktop,4153344,1557504,692224,1557504,true,true,true
+4,BABY,home,2973696,1115136,495616,1115136,true,true,true
+5,ADULT,home,4153344,1557504,692224,1557504,true,true,true
+6,BABY,desktop,2973696,1115136,495616,1115136,true,true,true
+7,ADULT,desktop,4153344,1557504,692224,1557504,true,true,true

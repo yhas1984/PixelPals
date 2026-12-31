@@ -2,11 +2,14 @@ package com.pixelpals.app.feature.home
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import com.pixelpals.app.R
 import com.pixelpals.app.data.catalog.CosmeticEffect
+import com.pixelpals.app.data.catalog.PilotAura
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -18,6 +21,9 @@ internal class SceneCosmeticPainter(
 ) {
     private var current: String = ""
     private var icon: Drawable? = null
+    private val motifTransform = Matrix()
+    private val motifPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var pilotImage: Bitmap? = null
 
     fun draw(canvas: Canvas, effect: CosmeticEffect?, actor: RectF, seconds: Float): Unit {
         // The smallest babies still need a legible orbit at room scale (1000 × 760).
@@ -27,36 +33,78 @@ internal class SceneCosmeticPainter(
     }
 
     fun drawAt(canvas: Canvas, effect: CosmeticEffect?, cx: Float, cy: Float, sizeX: Float, sizeY: Float,
-               width: Float, height: Float, seconds: Float, opacity: Float): Unit {
+               width: Float, height: Float, seconds: Float, opacity: Float,
+               reactionX: Float = 0f, reactionY: Float = 0f, reactionRadius: Float = 0f,
+               taroDesktop: Boolean = false, horizontalInset: Float = 0f): Unit {
         if (width <= 0f || height <= 0f || opacity <= 0f) return
         val limit = minOf(width, height)
         when (effect) {
             is CosmeticEffect.AuraEffect -> {
                 select(effect.artwork)
-                val size = minOf(sizeX * effect.sizeRatio, limit * .115f)
-                paint.textSize = size
+                // The cap protects the viewport, while the motif keeps its body-relative size.
+                val size = minOf(sizeX * effect.sizeRatio, limit * .28f)
+                val motif = pilotImage
+                if (motif == null && icon == null) paint.textSize = size
                 val radius = minOf(sizeX * effect.radiusRatio, (limit * .5f - size * .61f).coerceAtLeast(0f))
+                val lanterns = current == "aura_lanterns"
+                val prism = current == "aura_prism"
+                val flankOrbit = prism && taroDesktop
+                val pulsing = current == "aura_fire" || current == "aura_stars" || current == "aura_hearts"
+                val flutter = current == "aura_butterflies"
+                val spins = prism || current == "aura_leaves" || current == "aura_snow"
+                if (motif != null) motifPaint.alpha = (opacity * .92f * 255f).toInt().coerceIn(0, 255)
+                val margin = size * .60f
+                val inset = (margin + horizontalInset).coerceAtMost(width * .5f)
                 for (i in 0 until effect.count) {
                     val angle = seconds * effect.speed + 2f * PI.toFloat() * i / effect.count
-                    val wave = sin(2f * angle + seconds)
-                    val x = cx + cos(angle) * radius
-                    val y = cy + sin(angle) * radius
-                    val tilt = when (current) {
-                        "aura_leaves", "aura_snow" -> angle * 57.3f
-                        "aura_butterflies" -> 24f * wave
+                    val wave = if (pulsing || flutter) sin(2f * angle + seconds) else 0f
+                    val vertical = sin(angle)
+                    val horizontal = if (lanterns) 0f else cos(angle)
+                    // Taro's shell and hat leave less headroom than a single prism. Keep
+                    // two spinning at his flanks and let the third sweep below his feet.
+                    val side = if (i == 0) 1f else -1f
+                    val x = when {
+                        lanterns -> cx + radius * side * (.89f + .07f * vertical)
+                        flankOrbit && i == 2 -> cx + radius * .52f * horizontal
+                        flankOrbit -> cx + radius * side * (.96f + .035f * horizontal)
+                        else -> cx + horizontal * radius
+                    }
+                    val y = when {
+                        lanterns -> cy + radius * (vertical * .19f - .54f + .32f * i)
+                        flankOrbit && i == 2 -> minOf(height - size * .62f, cy + radius * 1.28f) -
+                            radius * (.04f + .04f * vertical)
+                        flankOrbit -> cy + radius * (.14f + .43f * vertical)
+                        else -> cy + vertical * radius
+                    }
+                    val tilt = when {
+                        spins -> angle * 57.3f
+                        lanterns -> vertical * 11f
+                        flutter -> 24f * wave
                         else -> 0f
                     }
-                    val pulse = when (current) {
-                        "aura_fire", "aura_stars", "aura_hearts" -> .89f + .11f * wave
-                        else -> 1f
+                    val pulse = if (pulsing) .89f + .11f * wave else 1f
+                    // Leave a clear ring around the desktop reaction even while it fades away.
+                    val avoid = reactionRadius > 0f && (lanterns || prism) &&
+                        kotlin.math.abs(x - reactionX) < reactionRadius + size * .63f
+                    val safeY = if (avoid) maxOf(y, reactionY + reactionRadius + size * .65f) else y
+                    if (motif != null) {
+                        // Reuse the orbit's sine and cosine for each spinning prism.
+                        if (prism) motifTransform.setSinCos(vertical, horizontal)
+                        else motifTransform.setRotate(tilt)
+                        motifTransform.preTranslate(-48f, -48f)
+                        motifTransform.postScale(size / 96f, size / 96f)
+                        motifTransform.postTranslate(x.coerceIn(inset, width - inset),
+                            safeY.coerceIn(margin, height - margin))
+                        canvas.drawBitmap(motif, motifTransform, motifPaint)
+                    } else {
+                        drawIcon(canvas, effect.emoji, x, safeY, width, height, size * pulse, tilt, opacity * .92f)
                     }
-                    drawIcon(canvas, effect.emoji, x, y, width, height, size * pulse, tilt, opacity * .92f)
                 }
             }
             is CosmeticEffect.FloatEffect -> {
                 select(effect.artwork)
                 val size = minOf(sizeX * effect.sizeRatio, limit * .8f)
-                paint.textSize = size
+                if (icon == null) paint.textSize = size
                 val phase = seconds * effect.bobSpeed
                 val x = cx + sizeX * effect.xRatio
                 val y = cy + sizeY * (effect.yRatio + sin(phase) * effect.bobAmplitude)
@@ -74,6 +122,13 @@ internal class SceneCosmeticPainter(
     private fun select(id: String): Unit {
         if (current == id) return
         current = id
+        val pilot = PilotAura.find(id)
+        pilotImage = pilot?.render(context)
+        if (pilot != null) {
+            // A single 36 KiB texture per painter. Owned items keep a glyph if decoding fails.
+            icon = null
+            return
+        }
         val resource: Int = when (id) {
             "aura_stars" -> R.drawable.extra_stars
             "aura_fire" -> R.drawable.extra_fire

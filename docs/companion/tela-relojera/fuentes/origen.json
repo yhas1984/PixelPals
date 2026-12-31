@@ -1,0 +1,32 @@
+{
+  "concept": "docs/monetizacion/personalizacion/coleccion-02/laminas/12-tela-relojera.png",
+  "poses": "app/src/main/assets/looks/tela_costurera",
+  "order": [
+    "baby",
+    "adult"
+  ],
+  "sheets": [],
+  "parts": [
+    {
+      "file": "01.png",
+      "grid": "4x3",
+      "role": "baby",
+      "threshold": 106,
+      "prompt": "Create a production game facial expression sprite sheet for the BABY purple spider character from my concept art. EXACT 4 COLUMNS x 3 ROWS equally spaced in a LANDSCAPE 4:3 canvas on TRANSPARENT background. 12 large isolated HEADS ONLY, cut off cleanly with rounded chin, including the little purple tuft at top on each head. No neck, absolutely NO body, bib, costume, legs, feelers or props. Match this original character exactly, plush lilac round cheeks with darker purple stripes at sides, pink blush with 3 little freckles, tiny open smiling mouth, huge round glossy violet eyes with long eyelashes, four tiny dark shiny forehead eyes between the brows in two pairs, one purple heart and decorative purple petal markings directly over them. Fluffy swoop of purple hair. Beautiful polished airbrushed fluffy 3D game character graphics, matching reference. Same character, proportions, size, markings and lighting throughout. Use the BABY on the LEFT in my reference. Baby has oversized eyes, short round face, very chubby cheeks and short tuft. Always leave clear gaps between heads and margins. POSES, left to right: Row 1: front facing smiling with open mouth; same with both main eyes arched shut in happy smile; attentive three-quarter view facing to our LEFT; front head turned slightly to our RIGHT looking up playfully. Row 2: cheerful open mouth looking DOWN to eat; mouth tiny O with puffed cheeks; delighted big laugh eyes squeezed shut; happy ecstatic eyes closed nuzzling to side. Row 3: very drowsy half-lidded eyes; closed eyelids peaceful sleeping faint smile; sad, slightly unwell, both eyes open and worried; medicine pose tilting chin up, eyes open and small mouth wide open. All isolated heads STRICTLY NO LIMBS. No text lines shadows or background."
+    },
+    {
+      "file": "02.png",
+      "grid": "4x3",
+      "role": "adult",
+      "threshold": 106,
+      "prompt": "Create a production game facial expression sprite sheet for the ADULT purple spider character from my concept art. EXACT 4 COLUMNS x 3 ROWS equally spaced in a LANDSCAPE 4:3 canvas on TRANSPARENT background. 12 large isolated HEADS ONLY, cut off cleanly with rounded chin, including the little purple tuft at top on each head. No neck, absolutely NO body, bib, costume, legs, feelers or props. Match this original character exactly, plush lilac round cheeks with darker purple stripes at sides, pink blush with 3 little freckles, tiny open smiling mouth, huge round glossy violet eyes with long eyelashes, four tiny dark shiny forehead eyes between the brows in two pairs, one purple heart and decorative purple petal markings directly over them. Fluffy swoop of purple hair. Beautiful polished airbrushed fluffy 3D game character graphics, matching reference. Same character, proportions, size, markings and lighting throughout. Use the ADULT on the RIGHT in my reference, with a higher forehead, longer tuft, narrower eyes with long lashes. Always leave clear gaps between heads and margins. POSES, left to right: Row 1: front facing smiling with open mouth; same with both main eyes arched shut in happy smile; attentive three-quarter view facing to our LEFT; front head turned slightly to our RIGHT looking up playfully. Row 2: cheerful open mouth looking DOWN to eat; mouth tiny O with puffed cheeks; delighted big laugh eyes squeezed shut; happy ecstatic eyes closed nuzzling to side. Row 3: very drowsy half-lidded eyes; closed eyelids peaceful sleeping faint smile; sad, slightly unwell, both eyes open and worried; medicine pose tilting chin up, eyes open and small mouth wide open. All isolated heads STRICTLY NO LIMBS. No text lines shadows or background."
+    },
+    {
+      "file": "03.png",
+      "grid": "2x1",
+      "role": "bibs",
+      "threshold": 55,
+      "prompt": "Extract and redraw the two little chest costume pieces of my game character in this concept. Create an asset sheet with ONLY THE TWO SMALL LEATHER BIBS WITH STRAPS, no character. TWO objects evenly spaced on TRANSPARENT wide 2:1 canvas. Straight-on front view, same size. No side views. Left half: the BABY'S tiny chest pocket apron with one central large gold cogwheel emblem, super simple and bold. Right half: the ADULT'S same style, with TWO smaller gold cogwheel emblems side by side and additionally a little brass-rimmed CLOCK with cream face and black hands pointing to 10:10 in the CENTRE above them as in the concept. Keep the clock readable, round, no numerals. Both bibs are rounded square warm chestnut copper leather with fine stitched border, dark teal piping following the contour, gold rivets on each top corner, two SHORT brown leather suspenders pointing upward outward at top. Very short straps, ending separately. No background, no purple, no spider, no heads, legs, bodies or fur, just two bibs as front view game inventory items. Same polished softly shaded smoothly rendered style and lovely materials as in reference. Large generous transparent margin between items. No words, no glow, no shadow."
+    }
+  ]
+}

@@ -1,24 +1,28 @@
 package com.pixelpals.app.core.visuals
 
 import android.os.SystemClock
-import com.pixelpals.app.core.domain.PetType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Temporary appearance never writes the durable wardrobe or creates an entitlement. */
+/** Passes shadow a single garment without writing the permanent wardrobe or granting ownership. */
 internal object TrialAppearance {
-    private val current = MutableStateFlow<PetType?>(null)
-    val pet = current.asStateFlow()
-    @Volatile private var expires = 0L
-    @Volatile private var aurora = false
-    val hasAurora: Boolean get() = aurora && SystemClock.elapsedRealtime() < expires
+    internal data class Pass(val look: PetLook?, val lights: Boolean, val expires: Long)
+    private val current = MutableStateFlow(Pass(null, false, 0))
+    val changes = current.asStateFlow()
+    val hasAurora: Boolean get() = current.value.let { it.lights && SystemClock.elapsedRealtime() < it.expires }
 
-    fun wears(type: PetType?): Boolean =
-        type != null && current.value == type && SystemClock.elapsedRealtime() < expires
+    fun wears(look: PetLook): Boolean = current.value.let {
+        it.look == look && SystemClock.elapsedRealtime() < it.expires
+    }
 
-    fun show(type: PetType?, lights: Boolean, remaining: Long) {
-        expires = if (remaining > 0) SystemClock.elapsedRealtime() + remaining else 0
-        aurora = lights
-        current.value = type
+    fun visible(look: PetLook, saved: Boolean): Boolean {
+        val pass = current.value
+        if (pass.look?.pet != look.pet || SystemClock.elapsedRealtime() >= pass.expires) return saved
+        return pass.look == look
+    }
+
+    fun show(look: PetLook?, lights: Boolean, remaining: Long) {
+        current.value = if (remaining > 0) Pass(look, lights, SystemClock.elapsedRealtime() + remaining)
+            else Pass(null, false, 0)
     }
 }

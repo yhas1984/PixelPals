@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelPals · 24 looks después del ajuste de Tela</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#193742;background:#f4f4ef;font:16px/1.5 system-ui,sans-serif;--sea:#026b62;--ink:#163949;--gold:#a65328}
+body{max-width:1300px;margin:0 auto;padding:clamp(16px,4vw,48px)}
+a{color:var(--sea);text-underline-offset:3px}
+nav,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+nav{font-size:.87rem;font-weight:650;padding-bottom:24px}
+h1,h2,p{margin:0}h1{font-size:clamp(2rem,4.7vw,3.8rem);letter-spacing:-.05em;line-height:1.04}
+h2{font-size:1.28rem;letter-spacing:-.02em}p{color:#48616b;max-width:88ch;font-size:.95rem;margin:.5rem 0}
+section{margin-top:24px;border:1px solid #dfe4df;background:white;border-radius:20px;overflow:hidden}
+.inside{padding:clamp(14px,2.4vw,28px)}
+.legend{display:flex;gap:18px;font-size:.87rem;flex-wrap:wrap}
+.legend b:before{content:'';display:inline-block;width:12px;height:4px;vertical-align:middle;background:currentColor;margin-right:6px;border-radius:3px}
+.legend b{color:var(--sea)}.legend b+b{color:var(--gold)}
+svg{width:100%;display:block;height:260px;overflow:visible;margin-top:8px;font-size:12px;fill:#536672}
+#checkpoints{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;font-size:.88rem;color:#48616b}
+#checkpoints strong{color:var(--ink);font-variant-numeric:tabular-nums}
+form{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin-top:14px}
+label{font-size:.81rem;font-weight:650;flex:1}
+select,input{font:400 .93rem system-ui;display:block;margin-top:4px;padding:8px 10px;width:100%;min-width:132px;border-radius:9px;border:1px solid #afbfbb;color:var(--ink);background:#fafbf9}
+button{color:var(--sea);font:inherit;cursor:pointer;background:none;border:0;text-decoration:underline;text-underline-offset:3px;padding:7px 0}
+#count{font-weight:650;font-size:.89rem;color:var(--sea)}
+.scroller{overflow:auto;max-height:70vh;overscroll-behavior:contain}
+table{width:100%;white-space:nowrap;border-collapse:separate;border-spacing:0;font: .88rem/1.35 system-ui;font-variant-numeric:tabular-nums;text-align:right}
+th,td{padding:11px 12px;border-bottom:1px solid #e4e9e6}
+thead th{background:var(--ink);color:#fff;font-size:.79rem;position:sticky;top:0;z-index:2}
+th button{color:inherit;text-decoration:none;padding:0}
+thead button:hover{text-decoration:underline}th:first-child{text-align:left;left:0;position:sticky;z-index:3}
+tbody th:first-child{background:white;z-index:1}
+tbody tr:hover td,tbody tr:hover th{background:#e8f4ee}
+td.meter{background:linear-gradient(to right,#dbf1eb var(--bar),transparent var(--bar)) no-repeat left bottom/100% 4px}
+td:last-child{padding-right:20px}tbody th{font-weight:580}
+td:nth-child(2),td:nth-child(3){text-align:left}
+footer{padding:17px 0;font-size:.87rem}
+@media(max-width:600px){svg{height:205px}th:first-child{max-width:136px;white-space:normal;min-width:124px}#checkpoints{display:grid;grid-template-columns:1fr 1fr}.legend{gap:10px}}
+
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px}
+.compare article{background:#e2f1e9;color:#153e33;padding:18px;border-radius:16px;margin-top:12px}
+.compare article+article{background:#fbecd9;color:#6b3519}
+.compare h3{margin:0 0 8px;font-size:1.04rem}
+.compare span{display:inline-block;font-variant-numeric:tabular-nums}
+.compare strong{display:block;font-size:1.6rem;letter-spacing:-.03em}
+</style>
+<nav><a href="../index.html">← Comparador de looks</a><a href="README.md">Informe y método</a></nav>
+<header>
+<h1>24 looks tras el ajuste de Tela</h1>
+<p>Cuatro vueltas en un proceso · Inicio y escritorio real · 31 de diciembre de 2026. PixelPals 2.7.32 debug · Android 16 · USB conectado.</p>
+</header>
+<section class="inside">
+<div class="row"><h2>La misma ruta, antes y después</h2><a href="comparacion.csv">Comparación de las 96 variantes</a></div>
+<div class="compare">
+<article><h3>Tela Relojera · Adulta · Inicio</h3><span>Procesamiento p95</span><strong id="tela"></strong><span id="telaMemory"></span></article>
+<article><h3>Corgi Explorador · Bebé · Escritorio</h3><span>Procesamiento p95</span><strong id="corgi"></strong><span id="corgiMemory"></span></article>
+</div>
+<p>Cada valor reúne cuatro visitas de la misma variante. La referencia es la <a href="../fluidez/README.md">sesión prolongada anterior</a>. Las dos pruebas incluyen el servicio de escritorio. Las acciones autónomas y las condiciones del teléfono pueden variar.</p>
+</section>
+<section class="inside">
+<div class="row"><h2>Memoria durante la sesión</h2><div class="legend"><b>PSS del proceso</b><b>Heap nativo asignado</b></div></div>
+<p>Cada punto es una medición en MiB. Las líneas verticales separan las vueltas. Si el ensayo pierde el foco, las pausas excluidas aparecen en gris. Los valores bajo la gráfica se tomaron después de cerrar las ventanas. Las dos series se solapan y no se suman.</p>
+<svg id="trend" role="img" aria-label="Memoria en MiB por minuto en cuatro vueltas. Los cierres se detallan debajo."></svg>
+<div id="checkpoints"></div>
+</section>
+<section>
+<div class="inside">
+<div class="row"><h2 id="cases">Comparar las 96 variantes</h2><span id="count" aria-live="polite"></span></div>
+<p>Pulsa una cabecera para ordenar. Las diferencias (Δ) comparan el valor actual con el anterior. Un valor negativo indica menos tiempo o menos memoria. Desplázate a la derecha para ver el resto de columnas.</p>
+<form id="filters">
+<label>Look<input type="search" id="query" placeholder="Buscar por nombre"></label>
+<label>Colección<select id="collection"><option value="">Ambas</option><option value="1">Primera</option><option value="2">Cuando crezca</option></select></label>
+<label>Etapa<select id="stage"><option value="">Ambas</option><option value="BABY">Bebé</option><option value="ADULT">Adulto</option></select></label>
+<label>Superficie<select id="host"><option value="">Ambas</option><option value="home">Inicio</option><option value="desktop">Escritorio</option></select></label>
+<button type="reset">Restablecer</button>
+</form>
+</div>
+<div class="scroller" tabindex="0" role="region" aria-labelledby="cases">
+<table><thead><tr id="cols"></tr></thead><tbody id="results"></tbody></table>
+</div>
+<div class="inside">
+<p><strong>Memoria y energía.</strong> PSS en MiB, CPU en porcentaje de un núcleo. Los mA estiman solo la parte de CPU que se pudo atribuir por frecuencia. El teléfono estaba conectado por USB.</p>
+<p><strong>Fluidez.</strong> Dibujos/s mide la actividad de la vista. El p95 indica cuánto tardó la app en procesar el 95 % de los fotogramas observados. App y compositor pueden incumplir el plazo en el mismo fotograma. La columna &gt;110 ms cuenta intervalos entre dibujos superiores a 110 ms. El reposo también reduce la cadencia.</p>
+</div>
+</section>
+<footer class="row"><a href="variantes.csv">Descargar las 96 variantes</a><a href="recorridos.csv">Descargar las 384 visitas</a><a href="cierres.csv">Ver los cierres de vuelta</a></footer>
+<script src="datos.js"></script>
+<script src="anterior.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const duration=Math.max(run.ends.at(-1)[0],run.trend.at(-1)[0]);
+const fmt=x=>x.toLocaleString("es-ES",{minimumFractionDigits:1, maximumFractionDigits:1});
+function chart(){
+  const svg=$("trend"),w=svg.clientWidth,h=svg.clientHeight;
+  const x=t=>42+t/duration*(w-55),max=Math.ceil(Math.max(...run.trend.map(r=>r[1]))/50)*50;
+  const y=m=>h-29-m/max*(h-42);
+  svg.replaceChildren();
+  function add(tag,atts,text){
+    const el=document.createElementNS("http://www.w3.org/2000/svg",tag);
+    for(const [k,v] of Object.entries(atts)) el.setAttribute(k,v);
+    if(text!=null)el.textContent=text;
+    svg.append(el);
+  }
+  for(let m=0;m<=max;m+=50){
+    add("line",{x1:42,y1:y(m),x2:w-13,y2:y(m),stroke:"#e3e8e4"});
+    add("text",{x:34,y:y(m)+4,"text-anchor":"end"},m);
+  }
+  for(let t=0;t<duration-120000;t+=w>580?600000:1200000)
+    add("text",{x:x(t),y:h-6,"text-anchor":"middle"},(t/60000)+" min");
+  for(const [t] of run.ends.slice(0,3))
+    add("line",{x1:x(t),x2:x(t),y1:10,y2:y(0),stroke:"#859994","stroke-dasharray":"4 4"});
+  let cut=0;
+  for(const [from,until] of [...run.pauses,[duration,duration]]){
+    const series=run.trend.filter(r=>r[0]>=cut&&r[0]<=from);
+    for(const i of [1,2])
+      add("polyline",{points:series.map(r=>x(r[0])+","+y(r[i])).join(" "),fill:"none",stroke:i===1?"#026b62":"#a65328","stroke-width":1.3});
+    if(until>from){
+      add("rect",{x:x(from),width:x(until)-x(from),y:10,height:y(0)-10,fill:"#e5e9ec",opacity:.78});
+      if(x(until)-x(from)>45) add("text",{x:x((from+until)/2),y:55,"text-anchor":"middle"},"Pausa");
+    }
+    cut=until;
+  }
+  for(const [t,m] of run.ends.slice(0,run.rounds))
+    add("circle",{cx:x(t),cy:y(m),r:4,stroke:"white",fill:"#026b62"});
+}
+new ResizeObserver(chart).observe($("trend"));
+for(const [i,[t,m]] of run.ends.entries()){
+  const span=document.createElement("span"),value=document.createElement("strong");
+  span.textContent=i<4?"Vuelta "+(i+1)+"  ":"Tras liberar  ";
+  value.textContent=fmt(m)+" MiB";
+  span.append(value);$("checkpoints").append(span);
+}
+const headers=["Look","Etapa","Vista","p95 ms","Δ ms","PSS med.","Δ MiB","PSS máx.","Dibujos/s","App %","Compositor %",">110 ms","CPU %","CPU mA"];
+const fields=["title","stage","host","frame_p95_ms","timeChange","pss_med_mib","memoryChange","pss_max_mib","draws_per_sec","app_pct","composer_pct","gaps_gt110","cpu_core_pct","cpu_partial_ma"];
+const labels={home:"Inicio",desktop:"Escritorio",BABY:"Bebé",ADULT:"Adulto"};
+const rows=run.cards.map(r=>Object.fromEntries(run.columns.map((k,i)=>[k,r[i]])));
+const metric=x=>x.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
+const signed=x=>(x>.00499?"+":"")+metric(Math.abs(x)<.005?0:x);
+for(const row of rows){
+  const pair=previous.find(([name,stage,host])=>name===row.title&&stage===row.stage&&host===row.host);
+  if(!pair)throw new Error("Falta la referencia de "+row.title);
+  row.timeChange=pair[5];
+  row.memoryChange=pair[6];
+  const id=row.title.startsWith("Tela Relojera")&&row.stage==="ADULT"&&row.host==="home"?"tela":
+      row.title.startsWith("Corgi Explorador")&&row.stage==="BABY"&&row.host==="desktop"?"corgi":"";
+  if(id){
+    $(id).textContent=metric(pair[3])+" → "+metric(pair[3]+row.timeChange)+" ms";
+    $(id+"Memory").textContent="PSS mediana · "+fmt(pair[4])+" → "+fmt(pair[4]+row.memoryChange)+" MiB";
+  }
+}
+const maxima=fields.map(k=>Math.max(...rows.map(r=>r[k])));
+const normalize=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+let sort=3,dir=-1;
+function render(){
+  const filtered=rows.filter(r=>["host","stage","collection"].every(k=>!$(k).value||$(k).value===r[k])&&normalize(r.title).includes(normalize($("query").value.trim())));
+  const k=fields[sort];
+  filtered.sort((a,b)=>dir*(typeof a[k]==="number"?a[k]-b[k]:a[k].localeCompare(b[k],"es")));
+  $("count").textContent=filtered.length+" de "+rows.length+" variantes";
+  $("results").replaceChildren();
+  [...$("cols").children].forEach((th,i)=>{
+    th.firstChild.textContent=headers[i]+(i===sort?(dir>0?" ↑":" ↓"):"");
+    th.setAttribute("aria-sort",i===sort?(dir>0?"ascending":"descending"):"none");
+  });
+  for(const row of filtered){
+    const tr=document.createElement("tr");
+    fields.forEach((f,i)=>{
+      const td=document.createElement(i===0?"th":"td"),v=row[f];
+      if(i===0)td.scope="row";
+      td.textContent=i<3?(labels[v]||v):[4,6].includes(i)?signed(v):i===3?metric(v):i===11?v:fmt(v);
+      if([3,5,7,9].includes(i)){td.className="meter";td.style.setProperty("--bar",100*v/maxima[i]+"%")}
+      tr.append(td);
+    });
+    $("results").append(tr);
+  }
+}
+headers.forEach((s,i)=>{
+  const th=document.createElement("th"),button=document.createElement("button");
+  th.scope="col";button.onclick=()=>{dir=sort===i?-dir:i<3?1:-1;sort=i;render()};
+  th.append(button);$("cols").append(th);
+});
+$("filters").oninput=render;
+$("filters").onsubmit=e=>e.preventDefault();
+$("filters").onreset=()=>{sort=3;dir=-1;requestAnimationFrame(render)};
+render();
+</script>
+</html>

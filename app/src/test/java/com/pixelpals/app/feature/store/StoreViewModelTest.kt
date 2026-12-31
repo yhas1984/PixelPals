@@ -263,15 +263,43 @@ class StoreViewModelTest {
         }
         val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { PetType.CORGI })
         advanceUntilIdle()
-        assertTrue(model.uiState.value.lookOwned)
+        assertEquals(setOf(PetLook.EXPLORER), model.uiState.value.ownedLooks)
         assertEquals(setOf(source.cosmetic.productId), model.uiState.value.ownedCosmeticIds)
 
         source.owned = false
         source.otherProducts = setOf(PetLook.SAILOR.product)
         model.refresh()
         advanceUntilIdle()
-        assertTrue(!model.uiState.value.lookOwned)
+        assertTrue(model.uiState.value.ownedLooks.isEmpty())
         assertTrue(model.uiState.value.ownedCosmeticIds.isEmpty())
+    }
+
+    @Test
+    fun resetOnlyRemovesSelectionOnTheConfirmedPetAndPreservesCoinsAndOwnership() = runTest(dispatcher) {
+        var pet = PetType.CORGI
+        val source = CosmeticFailureDataSource()
+        val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { pet })
+        advanceUntilIdle()
+        model.purchaseCosmetic(source.cosmetic)
+        advanceUntilIdle()
+        model.equipCosmetic(source.cosmetic)
+        advanceUntilIdle()
+        val review = model.uiState.value
+        assertTrue(source.cosmetic.id in review.equipment)
+        pet = PetType.GINGER
+        model.resetAppearance(review)
+        advanceUntilIdle()
+        assertEquals(source.cosmetic.id, source.equipped)
+        assertEquals(StoreNoticeType.RECHECK_ITEM, model.uiState.value.notice?.type)
+        pet = PetType.CORGI
+        model.refresh()
+        advanceUntilIdle()
+        model.resetAppearance(model.uiState.value)
+        advanceUntilIdle()
+        assertEquals(CosmeticEquipment(), model.uiState.value.equipment)
+        assertEquals(setOf(source.cosmetic.productId), model.uiState.value.ownedCosmeticIds)
+        assertEquals(90, model.uiState.value.balance)
+        assertEquals(1, source.purchaseCalls)
     }
 
     @Test
@@ -404,6 +432,20 @@ class StoreViewModelTest {
         assertNull(viewModel.uiState.value.activeOperation)
     }
 
+    @Test fun returningFromCoinsAwaitsTheNewPetSnapshotAndRejectsAnOldTarget() = runTest(dispatcher) {
+        var pet = PetType.GINGER
+        val model = createViewModel(FakeStoreDataSource(balance = 64), FakeBillingRepository(),
+            selectedPetProvider = { pet })
+        advanceUntilIdle()
+        assertTrue(!model.refreshAfterSelection(PetType.CORGI))
+        assertEquals(PetType.GINGER, model.uiState.value.selectedPet)
+        pet = PetType.CORGI
+        assertTrue(model.refreshAfterSelection(pet))
+        assertEquals(PetType.CORGI, model.uiState.value.selectedPet)
+        assertEquals(64, model.uiState.value.balance)
+        assertNull(model.uiState.value.activeOperation)
+    }
+
     @Test fun sailorIgnoresDoubleTapStaleConfirmationAndWrongSpecies() = runTest(dispatcher) {
         assertEquals(250, PetLook.SAILOR.price)
         val source = FakeStoreDataSource(balance = 287)
@@ -418,15 +460,47 @@ class StoreViewModelTest {
         repeat(2) { model.changeLook(PetLook.SAILOR, CosmeticAction.BUY) }
         assertEquals("look_patito_marinero", model.uiState.value.activeOperation?.id)
         advanceUntilIdle()
-        assertTrue(model.uiState.value.lookOwned)
-        assertFalse(model.uiState.value.lookEquipped)
+        assertEquals(setOf(PetLook.SAILOR), model.uiState.value.ownedLooks)
+        assertNull(model.uiState.value.equippedLook)
         assertEquals(37, model.uiState.value.balance)
         model.changeLook(PetLook.SAILOR, CosmeticAction.BUY)
         pet = PetType.CORGI
         model.refreshIfPetChanged()
         advanceUntilIdle()
-        assertFalse(model.uiState.value.lookOwned)
+        assertTrue(model.uiState.value.ownedLooks.isEmpty())
         assertEquals(1, source.lookRequests)
+    }
+
+    @Test fun failedSelectionRefreshesOwnershipAndAllowsFreeRetry() = runTest(dispatcher) {
+        val source = FakeStoreDataSource(balance = 273).apply { failSelectionAfterCharge = true }
+        val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { PetType.CORGI })
+        advanceUntilIdle()
+        val look = PetLook.EXPLORER
+        model.changeLook(look, CosmeticAction.BUY)
+        advanceUntilIdle()
+        val after = model.uiState.value
+        assertEquals(73, after.balance)
+        assertEquals(setOf(look), after.ownedLooks)
+        assertEquals(CosmeticAction.EQUIP, after.lookAction(look))
+        assertEquals(StoreNoticeType.EQUIP_AFTER_PURCHASE_FAILED, after.notice?.type)
+        assertEquals(look.product, after.notice?.detail)
+        model.changeLook(look, CosmeticAction.BUY)
+        model.changeLook(look, CosmeticAction.EQUIP)
+        advanceUntilIdle()
+        assertEquals(2, source.lookRequests)
+        assertEquals(73, model.uiState.value.balance)
+        assertNull(model.uiState.value.notice)
+    }
+
+    @Test fun staleFittingBalanceRequiresAnotherReviewEvenWhenAffordable() = runTest(dispatcher) {
+        val source = FakeStoreDataSource(balance = 273)
+        val model = createViewModel(source, FakeBillingRepository(), selectedPetProvider = { PetType.CORGI })
+        advanceUntilIdle()
+        model.changeLook(PetLook.EXPLORER, CosmeticAction.BUY, reviewedBalance = 267)
+        advanceUntilIdle()
+        assertEquals(0, source.lookRequests)
+        assertEquals(273, model.uiState.value.balance)
+        assertEquals(StoreNoticeType.RECHECK_ITEM, model.uiState.value.notice?.type)
     }
 
     @Test fun sailorRejectsInsufficientBalance() = runTest(dispatcher) {
@@ -621,19 +695,23 @@ class StoreViewModelTest {
         override suspend fun purchaseDecoration(id: String, quote: CoinQuote) = CoinSpendResult.Failure("unused")
 
         private val ownedLooks = mutableSetOf<String>()
+        var failSelectionAfterCharge = false
         var lookRequests = 0
 
         override fun getCosmeticEquipment(petId: String) = CosmeticEquipment()
 
         override suspend fun setEquippedCosmetic(petId: String, cosmeticId: String, equipped: Boolean) = Unit
 
-        override suspend fun changeLook(pet: PetType, action: CosmeticAction, quote: CoinQuote?): CoinSpendResult {
+        override suspend fun changeLook(look: PetLook, action: CosmeticAction, quote: CoinQuote?): CoinSpendResult {
             lookRequests++
             delay(100)
-            val look = requireNotNull(PetLook.forPet(pet))
-            ownedLooks.add(look.product)
+            if (action != CosmeticAction.BUY) {
+                check(look.product in ownedLooks)
+                return CoinSpendResult.AlreadyOwned
+            }
+            if (!ownedLooks.add(look.product)) return CoinSpendResult.AlreadyOwned
             balance -= look.price
-            return CoinSpendResult.Purchased
+            return if (failSelectionAfterCharge) CoinSpendResult.PurchasedUnequipped else CoinSpendResult.Purchased
         }
         override suspend fun purchasePet(petType: PetType): CoinSpendResult {
             petPurchaseCalls += 1
@@ -673,7 +751,7 @@ class StoreViewModelTest {
             if (failEquip) { failEquip = false; error("equip failed") }
             this.equipped = cosmeticId.takeIf { equipped }
         }
-        override suspend fun changeLook(pet: PetType, action: CosmeticAction, quote: CoinQuote?) = CoinSpendResult.Failure("unused")
+        override suspend fun changeLook(look: PetLook, action: CosmeticAction, quote: CoinQuote?) = CoinSpendResult.Failure("unused")
         override suspend fun purchasePet(petType: PetType) = CoinSpendResult.Failure("unused")
         override suspend fun purchaseCosmetic(petId: String, cosmeticId: String, quote: CoinQuote): CoinSpendResult {
             purchaseCalls++

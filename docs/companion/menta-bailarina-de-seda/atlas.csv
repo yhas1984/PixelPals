@@ -1,0 +1,81 @@
+age,pose,source,index,x,y,w,h,landmark
+baby,M0,09.png,0,39,30,100,136,nose:91:82 curl:50:103
+baby,M1,09.png,1,39,29,100,138,support:167
+baby,M2,09.png,2,40,29,99,137,support:166
+baby,M3,09.png,3,39,30,100,137,support:167
+baby,M4,01.png,4,15,44,147,85,support:129
+baby,M5,01.png,5,14,46,148,83,support:129
+baby,M6,01.png,6,14,49,148,80,support:129
+baby,M7,01.png,7,15,51,148,78,support:129
+baby,M8,06.png,0,13,41,150,88,support:129
+baby,M9,06.png,1,13,44,150,85,support:129
+baby,M10,06.png,2,14,44,149,85,support:129
+baby,M11,06.png,3,14,47,149,82,support:129
+baby,M12,07.png,0,59,16,59,144,support:160
+baby,M13,07.png,1,58,16,62,143,support:159
+baby,M14,07.png,2,56,17,64,143,support:160
+baby,M15,07.png,3,57,17,64,143,support:160
+baby,C0,10.png,0,5,25,149,124,mouth:110:129 head:90:36 body:80:126
+baby,C1,10.png,1,27,21,108,129,mouth:86:96 head:80:31 body:80:126
+baby,C2,10.png,2,24,21,113,129,mouth:84:79 head:79:31 body:80:126
+baby,C3,10.png,3,25,21,112,128,mouth:90:75 head:78:31 body:80:126
+baby,C4,10.png,4,11,46,140,103,mouth:111:135 head:95:58 body:80:126
+baby,C5,10.png,5,27,21,107,128,mouth:92:83 head:80:33 body:80:126
+baby,C6,10.png,6,24,21,113,128,mouth:103:78 head:78:32 body:80:126
+baby,C7,10.png,7,25,21,112,128,mouth:89:81 head:79:32 body:80:126
+baby,C8,04.png,0,30,20,101,129,mouth:95:81 head:71:30 body:80:126
+baby,C9,04.png,1,30,20,102,129,mouth:91:76 head:80:31 body:80:126
+baby,C10,04.png,2,19,21,122,128,mouth:98:90 head:80:32 body:80:126
+baby,C11,04.png,3,31,21,100,128,mouth:79:85 head:80:31 body:80:126
+baby,C12,04.png,4,30,21,100,128,mouth:96:85 head:74:32 body:80:126
+baby,C13,04.png,5,29,21,103,128,mouth:92:80 head:80:32 body:80:126
+baby,C14,04.png,6,30,21,101,128,mouth:94:80 head:80:32 body:80:126
+baby,C15,04.png,7,30,20,102,129,mouth:86:85 head:80:32 body:80:126
+baby,C16,05.png,0,23,21,114,128,mouth:97:87 head:80:33 body:80:126
+baby,C17,05.png,1,22,27,117,122,mouth:104:94 head:81:38 body:80:126
+baby,C18,05.png,2,20,40,121,110,mouth:96:104 head:90:49 body:80:126
+baby,C19,05.png,3,19,43,121,107,mouth:91:112 head:89:52 body:80:126
+baby,C20,05.png,4,24,20,112,129,mouth:98:84 head:80:32 body:80:126
+baby,C21,05.png,5,25,21,110,128,mouth:95:76 head:80:32 body:80:126
+baby,C22,05.png,6,25,20,113,129,mouth:94:70 head:80:32 body:80:126
+baby,C23,05.png,7,23,21,115,128,mouth:94:87 head:80:32 body:80:126
+adult,M0,09.png,4,42,16,110,160,nose:96:60 curl:57:89
+adult,M1,09.png,5,42,16,109,160,support:176
+adult,M2,09.png,6,43,16,109,159,support:175
+adult,M3,09.png,7,42,17,109,158,support:175
+adult,M4,01.png,12,18,55,158,86,support:141
+adult,M5,01.png,13,18,53,158,88,support:141
+adult,M6,01.png,14,16,55,160,86,support:141
+adult,M7,01.png,15,16,57,160,84,support:141
+adult,M8,06.png,4,16,45,160,97,support:142
+adult,M9,06.png,5,17,44,160,98,support:142
+adult,M10,06.png,6,16,45,161,96,support:141
+adult,M11,06.png,7,16,50,160,92,support:142
+adult,M12,07.png,4,68,17,56,158,support:175
+adult,M13,07.png,5,67,17,61,158,support:175
+adult,M14,07.png,6,67,16,60,160,support:176
+adult,M15,07.png,7,66,16,61,160,support:176
+adult,C0,10.png,8,16,28,162,151,mouth:144:105 head:123:39 body:96:151
+adult,C1,10.png,9,41,28,110,151,mouth:106:89 head:106:41 body:96:151
+adult,C2,10.png,10,31,28,132,151,mouth:110:82 head:108:40 body:96:151
+adult,C3,10.png,11,38,28,116,151,mouth:100:84 head:108:40 body:96:151
+adult,C4,10.png,12,20,66,154,113,mouth:135:141 head:123:79 body:96:151
+adult,C5,10.png,13,31,28,130,151,mouth:119:87 head:105:39 body:96:151
+adult,C6,10.png,14,34,28,125,151,mouth:128:76 head:109:38 body:96:151
+adult,C7,10.png,15,33,28,127,151,mouth:120:81 head:110:39 body:96:151
+adult,C8,04.png,8,39,28,115,151,mouth:108:80 head:111:39 body:96:151
+adult,C9,04.png,9,37,28,120,151,mouth:114:78 head:111:39 body:96:151
+adult,C10,04.png,10,34,28,125,151,mouth:120:77 head:111:39 body:96:151
+adult,C11,04.png,11,39,28,115,151,mouth:109:79 head:103:39 body:96:151
+adult,C12,04.png,12,38,28,116,151,mouth:110:78 head:98:41 body:96:151
+adult,C13,04.png,13,34,28,124,151,mouth:115:94 head:112:41 body:96:151
+adult,C14,04.png,14,36,28,122,151,mouth:116:76 head:110:40 body:96:151
+adult,C15,04.png,15,38,28,117,151,mouth:107:77 head:102:41 body:96:151
+adult,C16,05.png,8,38,28,117,151,mouth:107:85 head:100:38 body:96:151
+adult,C17,05.png,9,24,34,144,145,mouth:117:99 head:112:45 body:96:151
+adult,C18,05.png,10,27,47,139,132,mouth:111:105 head:111:58 body:96:151
+adult,C19,05.png,11,31,51,132,128,mouth:102:111 head:106:64 body:96:151
+adult,C20,05.png,12,39,28,114,151,mouth:110:77 head:96:41 body:96:151
+adult,C21,05.png,13,39,28,116,151,mouth:111:72 head:101:41 body:96:151
+adult,C22,05.png,14,37,27,119,152,mouth:104:62 head:94:41 body:96:151
+adult,C23,05.png,15,39,28,115,151,mouth:109:79 head:102:40 body:96:151

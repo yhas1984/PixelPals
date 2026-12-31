@@ -1,0 +1,8 @@
+
+com.pixelpals.app.feature.store.LooksSoakTest:.
+
+Time: 117,827
+
+OK (1 test)
+
+

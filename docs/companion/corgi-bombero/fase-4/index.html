@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corgi Bombero · Comparación en OnePlus</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101c32;color:#fff4e1;font:17px/1.5 Lato,system-ui,sans-serif}
+main{width:min(1024px,94%);margin:0 auto;padding:24px 0}
+header,nav,footer,.captions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #3e526a;padding-bottom:15px;justify-content:space-between}
+h1{font-size:clamp(23px,4vw,36px);line-height:1.15;margin:6px 0}
+small{font-size:13px;font-weight:bold;letter-spacing:1.6px;color:#ffcc63}
+a{color:#9de8d9;text-underline-offset:4px}p,footer{color:#c3d2e7}
+button,select{font:inherit;border:1px solid #537293;background:#203653;color:inherit;padding:8px 15px;border-radius:20px;cursor:pointer}
+button[aria-pressed=true]{background:#ffd46f;border-color:#ffd46f;color:#14243a}
+button:hover,select:hover{border-color:#ffeec6}nav{padding:9px 0;gap:8px}
+video{width:100%;max-height:68vh;display:block;background:#101c32;margin:10px auto}
+#compare{position:relative;background:#233655;width:100%;aspect-ratio:2/1;overflow:hidden;border-radius:12px}
+#compare img{width:100%;display:block}
+#new{position:absolute;inset:0;clip-path:inset(0 0 0 var(--pos))}
+#compare:after{content:'';position:absolute;top:0;bottom:0;left:var(--pos);width:2px;background:#ffca56;pointer-events:none}
+.captions{justify-content:space-between;font-weight:bold;margin:10px 0;font-size:16px}
+#pos{width:100%;margin:12px 0;accent-color:#ffca56;cursor:ew-resize}
+footer{margin-top:20px;border-top:1px solid #3e526a;padding-top:12px;font-size:15px}
+[hidden]{display:none}
+@media(max-width:640px){nav{gap:6px}body{font-size:15px}button{padding:6px 10px}.captions{font-size:13px}}
+</style>
+<main>
+<header><div><small>PIXELPALS · FASE 4</small><h1>Corgi Bombero</h1></div><a href="../fase-3/index.html">Animaciones originales</a></header>
+<nav id="grupos" aria-label="Vista"><button>Antes y después</button><button>Saltos y juego</button><button>Cuidados</button></nav>
+<section id="still">
+<p>Desliza la línea para comparar las capturas del OnePlus. Arriba está el bebé y debajo el adulto.</p>
+<div class="captions"><span>Fase 3 · PNG</span><span>Fase 4 · WebP</span></div>
+<div id="compare" style="--pos:50%">
+<div><img alt="Bebé original" src="oneplus/BABY-png.png"><img alt="Adulto original" src="oneplus/ADULT-png.png"></div>
+<div id="new"><img alt="Bebé optimizado" src="oneplus/BABY-webp.png"><img alt="Adulto optimizado" src="oneplus/ADULT-webp.png"></div>
+</div>
+<input id="pos" type="range" min="0" max="100" value="50" aria-label="Porcentaje de imagen original">
+<nav id="states" aria-label="Porción visible"><button>Solo original</button><button>Mitad y mitad</button><button>Solo optimizado</button></nav>
+<p>Las cuatro columnas muestran alerta, marcha por el lado opuesto, mirada de frente y descanso. Las capturas proceden de una superficie de Android acelerada por hardware, fuera de pantalla.</p>
+</section>
+<section id="movies" hidden>
+<video id="film" playsinline controls muted aria-label="Comparación de Corgi bebé y adulto"></video>
+<nav id="acciones" aria-label="Ver una acción"></nav>
+<nav aria-label="Controles"><button id="play">Repetir acción</button>
+<label>Velocidad <select id="vel"><option value="1">1 ×</option><option value="0.5">½ ×</option><option value="0.25">¼ ×</option></select></label>
+<a id="archivo" href="oneplus/rescate.mp4">Abrir vídeo</a></nav>
+<p id="nota"></p>
+</section>
+<footer>Pruebas de dibujo · OnePlus NE2213
+<a href="oneplus/vinculo-home.png">Inicio</a><a href="oneplus/vinculo-desktop.png">Escritorio</a><a href="oneplus/hueso.png">Hueso</a>
+<a href="oneplus/resumen.csv">Memoria de los atlas</a><a href="oneplus/deltas.csv">Mediciones de Android</a>
+</footer>
+</main>
+<script>
+const groups=[
+  ['rescate','El saludo responde a un toque de prueba en la pata. Durante la entrega del hueso se simula el toque del usuario en la vista de Inicio.',
+    [['Ida',0],['Vuelta',2.4],['Rastro',4.8],['Saludo',7.2],['Confianza',9.6],['Hueso',12]]],
+  ['cuidados','Arriba se muestra Inicio y debajo el dibujo del escritorio. La secuencia más corta mantiene la última pose hasta que termina la otra.',
+    [['Comida',0],['Juego',5.6],['Caricia',10.6],['Aseo',13.6],['Descanso',17.6],['Medicina',24.6]]]
+]
+const el=id=>document.getElementById(id)
+const video=el('film')
+let current, active=0
+function select(parent,index){
+  Array.from(parent.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+}
+function update(){
+  if(!current)return
+  active=current[2].reduce((n,[,t],i)=>video.currentTime+.001>=t?i:n,0)
+  select(el('acciones'),active)
+}
+function play(i) {
+  video.currentTime=current[2][i][1]
+  video.playbackRate=Number(el('vel').value)
+  video.play()
+}
+function group(i) {
+  video.pause()
+  select(el('grupos'),i)
+  el('still').hidden=!!i
+  el('movies').hidden=!i
+  if(!i)return
+  current=groups[i-1]
+  el('acciones').replaceChildren()
+  current[2].forEach(([name],j)=>{
+    const b=document.createElement('button')
+    b.textContent=name
+    b.onclick=()=>play(j)
+    el('acciones').append(b)
+  })
+  el('nota').textContent=current[1]
+  video.src=el('archivo').href='oneplus/'+current[0]+'.mp4'
+  video.defaultPlaybackRate=Number(el('vel').value)
+  update()
+}
+function position(value){
+  el('pos').value=value
+  el('compare').style.setProperty('--pos',value+'%')
+  select(el('states'),[100,50,0].indexOf(Number(value)))
+}
+Array.from(el('grupos').children).forEach((b,i)=>b.onclick=()=>group(i))
+Array.from(el('states').children).forEach((b,i)=>b.onclick=()=>position(100-50*i))
+el('pos').oninput=e=>position(e.target.value)
+video.ontimeupdate=update
+el('play').onclick=()=>play(active)
+el('vel').onchange=e=>{ video.playbackRate=video.defaultPlaybackRate=Number(e.target.value) }
+group(0)
+position(50)
+</script>
+</html>

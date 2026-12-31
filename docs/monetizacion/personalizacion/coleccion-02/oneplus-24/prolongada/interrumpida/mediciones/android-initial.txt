@@ -1,0 +1,32 @@
+Thu Dec 31 09:40:40 CET 2026
+32464
+Stats since: 1771491851741778ns
+Total frames rendered: 14893
+Janky frames: 2354 (15.81%)
+50th percentile: 12ms
+90th percentile: 16ms
+95th percentile: 18ms
+99th percentile: 26ms
+Number Missed Vsync: 28
+Number High input latency: 18002
+Number Slow UI thread: 2353
+Number Slow bitmap uploads: 25
+Number Slow issue draw commands: 1235
+Number Frame deadline missed: 2354
+Number Frame deadline missed (legacy): 4298
+  AC powered: false
+  USB powered: true
+  Wireless powered: false
+  Charge counter: 3080000
+  status: 3
+  health: 2
+  level: 81
+  voltage: 4113
+  temperature: 260
+Thermal Status: 0
+Per UID CPU user & system time in ms:
+  11230: 0 0
+Per UID CPU active time in ms:
+Per UID CPU cluster time in ms:
+Per UID CPU frequency time in ms:
+      Capacity: 5000, Computed drain: 0, actual drain: 0

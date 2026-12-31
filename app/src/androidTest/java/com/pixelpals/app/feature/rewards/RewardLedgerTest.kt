@@ -189,14 +189,16 @@ class RewardLedgerTest {
     }
 
     @Test fun temporarySelectionCoversBothAgesOfEveryLookWithoutOwnership(): Unit = runBlocking {
-        Assume.assumeTrue(context.packageName.endsWith(".backupqarewards"))
+        Assume.assumeTrue(context.packageName.endsWith(".backupqarewards") ||
+            com.pixelpals.app.BuildConfig.DEBUG && context.packageName == "com.pixelpals.app.backupqaproducts" &&
+                androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName)
         val before = RewardCenter.status(null)
         TrialAppearance.show(null, false, 0)
         try {
             for (look in PetLook.entries) {
                 val pet = look.pet
                 assertFalse(look.equipped())
-                TrialAppearance.show(pet, false, 30 * MINUTE)
+                TrialAppearance.show(look, false, 30 * MINUTE)
                 for (stage in PetStage.entries) {
                     assertTrue("$look $stage", look.prepare(context.assets, stage))
                     assertTrue(PetLook.selected(pet))

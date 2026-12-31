@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelPals · Invernadero de cristal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5eb;color:#213b35;font:16px/1.45 system-ui,sans-serif}
+main{width:min(1120px,94%);margin:auto;padding:28px 0 42px}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small{font-weight:750;color:#346559;letter-spacing:.08em}h1{font:500 clamp(31px,6vw,57px)/1.07 Georgia,serif;letter-spacing:-.03em;margin:8px 0 15px}
+p{margin:8px 0 20px;max-width:76ch}button,select{background:white;border:1px solid #939f93;color:inherit;font:inherit;font-weight:600;min-height:44px;padding:8px 13px;border-radius:20px;max-width:100%}
+button{cursor:pointer}button[aria-pressed=true]{background:#205449;border-color:#205449;color:white}
+button:hover,select:hover{border-color:#172e29}button:focus-visible,select:focus-visible{outline:3px solid #b95422;outline-offset:3px}
+nav,.group{display:flex;flex-flow:row wrap;gap:6px;max-width:100%}.bar{margin:12px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}figure{margin:0;min-width:0}
+figcaption{font-size:15px;font-weight:700;margin-bottom:7px}.pane{border-radius:16px;overflow:hidden;position:relative;aspect-ratio:400/304;background:#d1decf}
+.pane img{position:absolute;width:400%;height:auto;max-width:none;transform:translate(var(--x),var(--y))}
+.phone img{width:min(100%,320px);border:1px solid #bfc6b6;border-radius:16px;display:block;margin:auto}
+.phone{text-align:center}.price{border-radius:30px;background:#ffe8b7;color:#71450a;padding:8px 13px;font-weight:700}
+section{margin-top:22px;border-top:1px solid #ced5c6;padding-top:12px}footer{margin-top:20px;color:#4b655d;font-size:14px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.group{gap:4px}button,select{font-size:15px;padding:7px 10px}.bar{gap:8px}}
+</style>
+<main><header><div><small>PIXELPALS · ESTUDIO H01</small><h1>Invernadero de cristal</h1></div><div class="price">200 monedas de prueba</div></header>
+<p>Compara el Jardín con el Invernadero a tres horas del día. Las imágenes proceden del probador de Android. Este ambiente sigue en evaluación.</p>
+<nav aria-label="Tipo de revisión"><button aria-pressed="true" id="showScenes">Habitaciones</button><button aria-pressed="false" id="showPurchase">Compra de prueba</button></nav>
+<section id="scenes">
+<div class="bar"><select id="pet" aria-label="Mascota"></select><div class="group" id="ages" aria-label="Edad" role="group"><button>Bebé</button><button>Adulto</button></div><div class="group" id="looks" aria-label="Aspecto" role="group"><button>Original</button><button>Con look</button></div></div>
+<div class="grid" id="views" aria-live="polite"></div></section>
+<section id="purchase" hidden>
+<p>Corgi empieza con 194 monedas. Una recompensa simulada suma 6. Tras cancelar, una moneda adicional invalida la confirmación anterior. La nueva compra deja 1 moneda y conserva el Jardín hasta que se elige el ambiente.</p>
+<div class="bar"><select id="step" aria-label="Paso de la prueba"></select></div>
+<div class="grid" id="pair" aria-live="polite"></div></section>
+<footer>Emulador Android 13 · 12 mascotas · 48 combinaciones · 144 vistas del Invernadero y 48 del Jardín. La página funciona sin conexión y no modifica tu partida.</footer>
+</main>
+<script>
+const files=__DATA__;
+const by=id=>document.getElementById(id);
+function choose(group,index) {
+ Array.from(group.children).forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
+}
+function graph(title,src,alt,offset) {
+ const fig=document.createElement("figure"),label=document.createElement("figcaption"),image=new Image();
+ label.textContent=title;fig.append(label);image.alt=alt;image.src=files[src];
+ if (offset) {
+  const panel=document.createElement("div");panel.className="pane";
+  image.style.setProperty("--x",-25*offset[0]+"%");
+  image.style.setProperty("--y",-(340*offset[1]+35)*100/1360+"%");
+  panel.append(image);fig.append(panel);
+ } else {fig.className="phone";fig.append(image)}
+ return fig;
+}
+let age=0,look=0;
+const pet=by("pet");
+for(const code of __PETS__){
+ const name=code==="ANGEL"?"Ángel":code[0]+code.slice(1).toLowerCase();
+ pet.add(new Option(name,code));
+}
+function draw(){
+ const name=[pet.selectedOptions[0].text,by("ages").children[age].textContent,by("looks").children[look].textContent].join(" · ");
+ choose(by("ages"),age);choose(by("looks"),look);
+ by("views").replaceChildren(...["Jardín · 09 h","Invernadero · 09 h","Invernadero · 18 h","Invernadero · 22 h"].map((title,i)=>graph(title,pet.value,name+" · "+title,[i,age*2+look])));
+}
+pet.onchange=draw;
+Array.from(by("ages").children).forEach((b,i)=>b.onclick=()=>{age=i;draw()});
+Array.from(by("looks").children).forEach((b,i)=>b.onclick=()=>{look=i;draw()});
+const steps={"shelf":"Ficha en Hogar","garden":"Comparar con Jardín","trial-BABY-9":"Bebé · mañana","trial-BABY-18":"Bebé · tarde","trial-BABY-22":"Bebé · noche","trial-ADULT-9":"Adulto · mañana","trial-ADULT-18":"Adulto · tarde","trial-ADULT-22":"Adulto · noche","earning":"Conseguir monedas","back":"Regreso al artículo","cancel":"Cancelar","confirm":"Confirmar saldo actualizado","applied":"Aplicar el ambiente","home-glass":"Invernadero en Inicio","home-original":"Volver al Jardín"};
+for(const [id,title] of Object.entries(steps))by("step").add(new Option(title,id));
+function drawStep(){
+ const key=by("step").value;
+ by("pair").replaceChildren(...["es","en"].map((lang,i)=>graph(i?"Inglés · texto al 130 %":"Español · texto al 150 %",lang+"/"+key,steps[key]+" · "+lang)));
+}
+by("step").onchange=drawStep;
+for(const [i,id] of ["showScenes","showPurchase"].entries()) by(id).onclick=e=>{
+ choose(e.target.parentElement,i);by("scenes").hidden=i===1;by("purchase").hidden=i===0;
+ if(i)drawStep();
+};
+draw();
+</script></html>

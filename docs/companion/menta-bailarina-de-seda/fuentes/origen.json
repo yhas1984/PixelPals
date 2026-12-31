@@ -1,0 +1,121 @@
+{
+  "concept": "docs/monetizacion/personalizacion/coleccion-02/laminas/11-menta-bailarina-de-seda.png",
+  "poses": "app/src/main/assets/looks/menta_princesa",
+  "grid": "4x4",
+  "order": [
+    "baby",
+    "adult"
+  ],
+  "sheets": [
+    {
+      "file": "09.png",
+      "frames": [
+        "M0",
+        "M1",
+        "M2",
+        "M3"
+      ],
+      "alpha": 42,
+      "grid": "4x2",
+      "prompt": "Remove the white hazy background and glow from this sprite sheet. Preserve exactly the eight separate green snake figures in two rows of four, all the poses, expressions, body proportions and distinct costumes as shown. Keep the stationary green coiled lower body and curled tail pointing upwards on the left of each character. Preserve coral ruffled collars and the gold leaf embroidery on both coral silk bands of the adult characters in the bottom row. Eyes closed on the rightmost character in each row. Clear the space between the tail and cheek so there is transparent air there. Crisp fully opaque bodies with clean anti-aliased edges, fully transparent empty space, particularly the gaps inside the curls of the tails. No stroke, glow, floor or shadows of any kind. Genuine RGBA transparent background, wide 2:1 sprite atlas. Generous transparent padding each side and between rows."
+    },
+    {
+      "file": "01.png",
+      "frames": [
+        null,
+        null,
+        null,
+        null,
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ],
+      "alpha": 24,
+      "prompt": "Redress my original mint green snake character in ALL 16 poses of game sprite sheet IMAGE 1 in the exact silk dancer outfit of IMAGE 2. Use IMAGE 1 only as reference for POSES and exact 4 x 4 GRID. IMAGE 2 is the final art style, clothing, face and colors. POLISHED softly shaded 3D storybook game art. Menta is a sweet mint-green snake with pale lime diamond patterns, creamy belly, glossy emerald eyes with long eyelashes, tiny cream heart on forehead, two tiny pink heart blush marks on cheeks. Bare head NO crown, hair or flowers! One continuous snake body, NO limbs, no visible hands, NO legs, with a single curled green tail tip. Beautiful small flounced coral silk neck ruffle trimmed in gold and tiny teal gem, like image 2. TWO TOP ROWS are the chubby BABY on left of IMAGE 2, huge head, tiny short neck, ONE narrow plain coral red silk band wrapped around the body. TWO BOTTOM ROWS are the grown-up ADULT on right, proportionally smaller head, long graceful neck, TWO gold leaf embroidered coral-pink silk bands spiralling around the green body, perfectly fitted to the curves, following the scales. No loose fabric ends. No bows, text, lines, shadows, props, floor or effects. EXACTLY 16 separate complete figures, FOUR ROWS of FOUR on a square transparent canvas, a generous space separating every sprite, no parts touching edges. Rows 1 and 3 depict FOUR upright seated coils facing us. Tail tip curls upward on screen LEFT like IMAGE 2, leave a small transparent gap between curl and head. Column 1 front-facing, open eyes and warm grin. Column 2 leans head LEFT. Column 3 leans head RIGHT. Column 4 both eyes CLOSED like a blink. Rows 2 and 4 are moving snakes stretched out horizontally to the RIGHT in side view with head far RIGHT of each cell and tail on LEFT. Four different undulations of horizontal slithering. Start tightly zigzagged, second pose high wave near tail, third high wave in center, fourth more stretched. Body lies near ground, head raised slightly at right, smiling, pink forked tongue. No coils in rows 2 and 4. Every pose stays inside its own square cell with wide transparent margins."
+    },
+    {
+      "file": "06.png",
+      "frames": [
+        "M8",
+        "M9",
+        "M10",
+        "M11"
+      ],
+      "alpha": 23,
+      "grid": "4x2",
+      "prompt": "Redress my original mint green snake character in ALL 8 poses of game sprite sheet IMAGE 1 in the exact silk dancer outfit of IMAGE 2. Use IMAGE 1 only as reference for POSES and exact 4 x 2 GRID. IMAGE 2 is the final art style, clothing, face and colors. POLISHED softly shaded 3D storybook game art. Menta is a sweet mint-green snake with pale lime diamond patterns, creamy belly, glossy emerald eyes with long eyelashes, tiny cream heart on forehead, two tiny pink heart blush marks on cheeks. Bare head NO crown, hair or flowers! One continuous snake body, NO limbs, no visible hands, NO legs, with a single curled green tail tip. Beautiful small flounced coral silk neck ruffle trimmed in gold and tiny teal gem, like image 2. TOP ROW of 4 is the chubby BABY on left of IMAGE 2, huge head, tiny short neck, ONE narrow plain coral red silk band wrapped around the body. BOTTOM ROW of 4 is the grown-up ADULT on right, proportionally smaller head, long graceful neck, TWO gold leaf embroidered coral-pink silk bands spiralling around the green body, perfectly fitted to the curves, following the scales. No loose fabric ends. No bows, text, lines, shadows, props, floor or effects. EXACTLY 8 separate complete figures, TWO ROWS of FOUR on a wide landscape 2:1 transparent canvas, a generous space separating every sprite, no parts touching edges. HORIZONTAL slithering to the LEFT with head on LEFT and tail tip on RIGHT. Four distinct crawling phases in each row. First tight wave near the tail, then high arch in middle, third wave near the neck, fourth stretching flatter. Open eyes smiling looking to the left. Baby (top row) has just ONE satin red band directly adjacent to neck ruffle and the entire rest of its tail is GREEN unadorned. Adult (bottom row) has a narrower, longer body, silk wrap with golden leaves around the neck and the middle of body. Curve of silk follows the body. Keep generous room on each side so every snake is fully visible. Exact 4 across by 2 down."
+    },
+    {
+      "file": "07.png",
+      "frames": [
+        "M12",
+        "M13",
+        "M14",
+        "M15"
+      ],
+      "alpha": 25,
+      "grid": "4x2",
+      "prompt": "Redress my original mint green snake character in ALL 8 poses of game sprite sheet IMAGE 1 in the exact silk dancer outfit of IMAGE 2. Use IMAGE 1 only as reference for POSES and exact 4 x 2 GRID. IMAGE 2 is the final art style, clothing, face and colors. POLISHED softly shaded 3D storybook game art. Menta is a sweet mint-green snake with pale lime diamond patterns, creamy belly, glossy emerald eyes with long eyelashes, tiny cream heart on forehead, two tiny pink heart blush marks on cheeks. Bare head NO crown, hair or flowers! One continuous snake body, NO limbs, no visible hands, NO legs, with a single curled green tail tip. Beautiful small flounced coral silk neck ruffle trimmed in gold and tiny teal gem, like image 2. TOP ROW of 4 is the chubby BABY on left of IMAGE 2, huge head, tiny short neck, ONE narrow plain coral red silk band wrapped around the body. BOTTOM ROW of 4 is the grown-up ADULT on right, proportionally smaller head, long graceful neck, TWO gold leaf embroidered coral-pink silk bands spiralling around the green body, perfectly fitted to the curves, following the scales. No loose fabric ends. No bows, text, lines, shadows, props, floor or effects. EXACTLY 8 separate complete figures, TWO ROWS of FOUR on a wide landscape 2:1 transparent canvas, a generous space separating every sprite, no parts touching edges. Only VERTICAL S-shaped climbing, four columns. Pose columns 1 and 2 have head at TOP; S-shaped body vertical and long, one tail curled at bottom. Columns 3 and 4 have head at BOTTOM and S-shaped vertical body above head, curled tip way up top. For those two columns, put peachy coral ruffle between the head and the top curl, attached to green neck JUST ABOVE THE FACE as if climbing down upside down. No decoration underneath descending face, all the clothing and body above face! NO crowns or hair or flowers. Baby on top row has a single plain silk band and the adult on bottom row has two. Make each a separate complete sprite showing two stages of up and two of down movement, vary BODY CURVE clearly in each. Four equal columns in TWO rows. Strong contrast, transparent background. No horizontal poses."
+    },
+    {
+      "file": "10.png",
+      "frames": [
+        "C0",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "alpha": 81,
+      "prompt": "Correct the existing 4x4 transparent animation sprite sheet of my original mint green snake in IMAGE 1. IMAGE 2 is the on-model costume. FOUR columns, FOUR evenly spaced rows. Keep precisely the same poses, sizes, adorable expressions, angle, eyes and open smiles or licking tongues as IMAGE 1, but ensure adult CLOTHES CONSISTENCY. In the BOTTOM TWO ROWS the adult has TWO diagonal coral red silk bands embroidered with gold leaves: one around the chest just below the scalloped red collar and a second one across the broad coil along the bottom of EACH sprite, always visible as in IMAGE 2 right. Both bands hugging the curves of the green coils. In the TOP TWO ROWS the baby always has one simple coral band across the lower coil and the little red ruff collar with a teal gem, including when leaning forward. Make sure even the crouched pose in row 2 column 1 has a red band and ruff visible. No jewellery on head, no flowers, no crowns, no loose ribbon ends. No arms, feet, legs, other body parts. Only the 16 separate figures, clear transparent gutters with no gridlines or drop shadow, no props, no background. Keep the friendly expressions on all 16 poses, row 1 and 3 depict eating in four steps and row 2 and 4 stretching to play in four steps, bending low head down and stretching up. Same style and rich coloring."
+    },
+    {
+      "file": "04.png",
+      "frames": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my original mint green snake character in ALL 16 poses of game sprite sheet IMAGE 1 in the exact silk dancer outfit of IMAGE 2. Use IMAGE 1 only as reference for POSES and exact 4 x 4 GRID. IMAGE 2 is the final art style, clothing, face and colors. POLISHED softly shaded 3D storybook game art. Menta is a sweet mint-green snake with pale lime diamond patterns, creamy belly, glossy emerald eyes with long eyelashes, tiny cream heart on forehead, two tiny pink heart blush marks on cheeks. Bare head NO crown, hair or flowers! One continuous snake body, NO limbs, no visible hands, NO legs, with a single curled green tail tip. Beautiful small flounced coral silk neck ruffle trimmed in gold and tiny teal gem, like image 2. TWO TOP ROWS are the chubby BABY on left of IMAGE 2, huge head, tiny short neck, ONE narrow plain coral red silk band wrapped around the body. TWO BOTTOM ROWS are the grown-up ADULT on right, proportionally smaller head, long graceful neck, TWO gold leaf embroidered coral-pink silk bands spiralling around the green body, perfectly fitted to the curves, following the scales. No loose fabric ends. No bows, text, lines, shadows, props, floor or effects. EXACTLY 16 separate complete figures, FOUR ROWS of FOUR on a square transparent canvas, a generous space separating every sprite, no parts touching edges. Every sprite facing the viewer on a grounded coil, single tail tip curling up at left. Row ONE (baby) and row THREE (adult) being petted, 1 HAPPY eyes open head tilted to the RIGHT (top of head angled toward upper right, right eye lower than left eye), 2 gentle closed eyes clearly tilted right, 3 pressed down into coil with both eyes shut and happy smile, 4 upright open eyes with open smile. Rows TWO and FOUR washing: 1 upright, curious expression and head inclined to right, 2 eyes shut, head lowered and licking front of coil, 3 head shaking tilted left eyes joyfully shut, 4 fresh open eyes smiling. NO water, sparkles or motion lines. Pay attention to two narrow diagonal gold-leaf embroidered silk bands tightly following body of ADULT, one along the chest and one on the front lower coil. No head ornaments whatsoever. Transparent background, full body with clear margins on every side of each cell."
+    },
+    {
+      "file": "05.png",
+      "frames": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ],
+      "alpha": 23,
+      "prompt": "Redress my original mint green snake character in ALL 16 poses of game sprite sheet IMAGE 1 in the exact silk dancer outfit of IMAGE 2. Use IMAGE 1 only as reference for POSES and exact 4 x 4 GRID. IMAGE 2 is the final art style, clothing, face and colors. POLISHED softly shaded 3D storybook game art. Menta is a sweet mint-green snake with pale lime diamond patterns, creamy belly, glossy emerald eyes with long eyelashes, tiny cream heart on forehead, two tiny pink heart blush marks on cheeks. Bare head NO crown, hair or flowers! One continuous snake body, NO limbs, no visible hands, NO legs, with a single curled green tail tip. Beautiful small flounced coral silk neck ruffle trimmed in gold and tiny teal gem, like image 2. TWO TOP ROWS are the chubby BABY on left of IMAGE 2, huge head, tiny short neck, ONE narrow plain coral red silk band wrapped around the body. TWO BOTTOM ROWS are the grown-up ADULT on right, proportionally smaller head, long graceful neck, TWO gold leaf embroidered coral-pink silk bands spiralling around the green body, perfectly fitted to the curves, following the scales. No loose fabric ends. No bows, text, lines, shadows, props, floor or effects. EXACTLY 16 separate complete figures, FOUR ROWS of FOUR on a square transparent canvas, a generous space separating every sprite, no parts touching edges. All seated on single wide circular coil, green tail tip at left. Rows ONE baby and THREE adult are four stages of falling asleep, ending with head on coil like the source. 1 Open drowsy eyes HALF closed, head lowering with slight yawn. 2 droopy sleepy eyes, chin lowers into coil. 3 eyes closed, head lying on front loop of body, coil cradles cheek. 4 fast asleep head lower tilted to side on front loop, breathing tiny open mouth. Rows TWO baby and FOUR adult both have these 4 poses for taking medicine: 1 sad small frown and worried brows looking up, 2 tilting head up open mouth WIDE, saying ahh, 3 eyes squeezed shut and puckered lips swallowing, 4 bright smile eyes open feeling well. The adult has a longer neck with two embroidered bands, one each at front of chest and on coil. NO props, medicine, blanket, hands or scenery, no crowns. Keep clean transparent space between all separate figures."
+    }
+  ],
+  "rejected": [
+    {
+      "file": "02.png",
+      "prompt": "Redress my original mint green snake character in ALL 16 poses of game sprite sheet IMAGE 1 in the exact silk dancer outfit of IMAGE 2. Use IMAGE 1 only as reference for POSES and exact 4 x 4 GRID. IMAGE 2 is the final art style, clothing, face and colors. POLISHED softly shaded 3D storybook game art. Menta is a sweet mint-green snake with pale lime diamond patterns, creamy belly, glossy emerald eyes with long eyelashes, tiny cream heart on forehead, two tiny pink heart blush marks on cheeks. Bare head NO crown, hair or flowers! One continuous snake body, NO limbs, no visible hands, NO legs, with a single curled green tail tip. Beautiful small flounced coral silk neck ruffle trimmed in gold and tiny teal gem, like image 2. TWO TOP ROWS are the chubby BABY on left of IMAGE 2, huge head, tiny short neck, ONE narrow plain coral red silk band wrapped around the body. TWO BOTTOM ROWS are the grown-up ADULT on right, proportionally smaller head, long graceful neck, TWO gold leaf embroidered coral-pink silk bands spiralling around the green body, perfectly fitted to the curves, following the scales. No loose fabric ends. No bows, text, lines, shadows, props, floor or effects. EXACTLY 16 separate complete figures, FOUR ROWS of FOUR on a square transparent canvas, a generous space separating every sprite, no parts touching edges. Use exactly the arrangement from the first source. Rows 1 and 3 depict four different undulations of horizontal slithering to the LEFT. Head to screen LEFT and tail at right in each cell. High wave near the tail, wave in center, double wave, flat ripple. Rows 2 and 4 are vertical motion. Columns 1 and 2 in these rows are climbing upwards with smiling head at TOP, long body vertical in an S shape in different stages of bending, tail tip at bottom. Columns 3 and 4 of rows 2 and 4 are DESCENDING with HEAD AT THE BOTTOM of cell, tail tip curled at TOP exactly like the first image, collar right above head. Each tapering tail has mint scales. No sitting coils. Transparent background, full body in every pose. Do not let the 16 separate figures overlap, lots of margin."
+    },
+    {
+      "file": "03.png",
+      "prompt": "Redress my original mint green snake character in ALL 16 poses of game sprite sheet IMAGE 1 in the exact silk dancer outfit of IMAGE 2. Use IMAGE 1 only as reference for POSES and exact 4 x 4 GRID. IMAGE 2 is the final art style, clothing, face and colors. POLISHED softly shaded 3D storybook game art. Menta is a sweet mint-green snake with pale lime diamond patterns, creamy belly, glossy emerald eyes with long eyelashes, tiny cream heart on forehead, two tiny pink heart blush marks on cheeks. Bare head NO crown, hair or flowers! One continuous snake body, NO limbs, no visible hands, NO legs, with a single curled green tail tip. Beautiful small flounced coral silk neck ruffle trimmed in gold and tiny teal gem, like image 2. TWO TOP ROWS are the chubby BABY on left of IMAGE 2, huge head, tiny short neck, ONE narrow plain coral red silk band wrapped around the body. TWO BOTTOM ROWS are the grown-up ADULT on right, proportionally smaller head, long graceful neck, TWO gold leaf embroidered coral-pink silk bands spiralling around the green body, perfectly fitted to the curves, following the scales. No loose fabric ends. No bows, text, lines, shadows, props, floor or effects. EXACTLY 16 separate complete figures, FOUR ROWS of FOUR on a square transparent canvas, a generous space separating every sprite, no parts touching edges. All facing viewer, resting on ONE planted coil with little green tail tip curling up at left. Row ONE (baby) and row THREE (adult) are eating: 1 Lean FAR DOWN towards screen right, mouth wide and little forked pink tongue out reaching down; 2 lift head, face front, little tongue out; 3 cheeks puffed out, eyes shut, licking lips smiling; 4 eyes open, very satisfied, raised chin. Row TWO (baby) and row FOUR (adult) are playing. 1 coils tightly, head low to ground looking down to screen right; 2 lifts head, tilting head toward SCREEN RIGHT, smiling looking up, mouth open; 3 arches up reaching even higher toward screen right with mouth open; 4 head up high laughing eyes closed with joy. No food, utensils, toys or other objects. Precisely separated transparent gutters. Keep consistent clothing, bare head, bare curled tail tip. Keep much lighter green than teal."
+    },
+    {
+      "file": "08.png",
+      "prompt": "Redress my original mint green snake character in ALL 8 poses of game sprite sheet IMAGE 1 in the exact silk dancer outfit of IMAGE 2. Use IMAGE 1 only as reference for POSES and exact 4 x 2 GRID. IMAGE 2 is the final art style, clothing, face and colors. POLISHED softly shaded 3D storybook game art. Menta is a sweet mint-green snake with pale lime diamond patterns, creamy belly, glossy emerald eyes with long eyelashes, tiny cream heart on forehead, two tiny pink heart blush marks on cheeks. Bare head NO crown, hair or flowers! One continuous snake body, NO limbs, no visible hands, NO legs, with a single curled green tail tip. Beautiful small flounced coral silk neck ruffle trimmed in gold and tiny teal gem, like image 2. TOP ROW of 4 is the chubby BABY on left of IMAGE 2, huge head, tiny short neck, ONE narrow plain coral red silk band wrapped around the body. BOTTOM ROW of 4 is the grown-up ADULT on right, proportionally smaller head, long graceful neck, TWO gold leaf embroidered coral-pink silk bands spiralling around the green body, perfectly fitted to the curves, following the scales. No loose fabric ends. No bows, text, lines, shadows, props, floor or effects. EXACTLY 8 separate complete figures, TWO ROWS of FOUR on a wide landscape 2:1 transparent canvas, a generous space separating every sprite, no parts touching edges. The snake is perched FRONT FACING on her single oval base coil in every cell. Each column has a different head angle, like a dance. KEEP COIL STATIONARY and single upturned curled tail clearly off to screen LEFT with WIDE GAP of air between the top of the curled tail and the cheek so the tip can flick. Vertical upright neck with cream belly under head. 1 straight and level looking into camera, both eyes open, 2 tilting head clearly toward screen LEFT like counterclockwise, left eye LOWER, right eye HIGHER, eyes open, 3 opposite tilt toward screen RIGHT (right eye LOWER, left eye HIGHER), open eyes. 4 upright BOTH EYES CLOSED smiling. Maintain an open smile, green curled tail tip left and same width of front coil through all four poses. Coral collar always at base of neck, no crown. TWO rows of 4. Preserve baby and adult identity as in Image 2, base loop and curved silk band must sit on SAME side and angle throughout. Pay attention to the TWO embroidered diagonal bands on every ADULT, one on front coil, one around chest."
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 package com.pixelpals.app.feature.home
 
+
 import com.pixelpals.app.feature.rewards.CoinVideo
-import com.pixelpals.app.feature.rewards.RewardKind
 import com.pixelpals.app.feature.rewards.previewInvite
 import com.pixelpals.app.core.visuals.PetLook
 import android.content.Intent
@@ -82,11 +82,13 @@ open class LivingHomeFragment : Fragment() {
     private var desktopObjectButton: Button? = null
     private var editingDecorationId: String? = null
     private var decorationTrayKey: String? = null
+    private val fullRoom = FullRoomPlacement()
     private var errorText: Button? = null
     private var currentPet: PetType? = null
     private var loadedStage: PetStage? = null
     private var autoAdoptPet: PetType? = null
     private var loadJob: Job? = null
+    private var wallJob: Job? = null
     private var deepLinkJob: Job? = null
     private var pendingReminder: HomeCareReminder? = null
     private var petSceneReleased: Boolean = false
@@ -94,6 +96,7 @@ open class LivingHomeFragment : Fragment() {
     private var postcardJob: Job? = null
     private var postcardButton: Button? = null
     private var lookJob: Job? = null
+    private var loadedAlternative: PetLook? = null
     private var debugStageSwitch: SwitchCompat? = null
     private var loadedLook: Boolean = false
     private var pendingCareObject: String? = null
@@ -215,6 +218,9 @@ open class LivingHomeFragment : Fragment() {
             renderDebugStage()
         }
         scene = HomeSceneView(context).also { view ->
+            if (RoomThemes.catalogue.isNotEmpty()) {
+                view.themes = com.pixelpals.app.core.services.AppServices.repository(context).roomThemes()
+            }
             view.id = R.id.companionScene
             view.background = HomeUi.surface(HomeUi.cream, HomeUi.dp(context, 24).toFloat())
             view.clipToOutline = true
@@ -260,11 +266,12 @@ open class LivingHomeFragment : Fragment() {
                 editingDecorationId = id
                 updateDecorationHint(id)
             }
+            view.onToyObstructed = { notifyUser(R.string.home_toy_needs_space) }
             view.onObject = { item ->
                 if (!view.isEditing && view.pet == model.pet.value) {
                     if (item.kind == DecorationKind.DISPLAY) {
                         showTreasures()
-                    } else if (item.kind != DecorationKind.TOY || !view.playWithToy(item.id)) {
+                    } else if (!item.use.roomPlay || !view.playWithToy(item.id)) {
                         item.action?.let { openCare(it, item.id) }
                     }
                 }
@@ -305,21 +312,15 @@ open class LivingHomeFragment : Fragment() {
         }
         decorationTrayScroll = trayScroll
         editPanel.addView(trayScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        val secondaryRow: LinearLayout = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf(
+        val secondaryButtons = listOf(
             HomeUi.button(context, getString(R.string.home_decorate_environment)) { showEnvironments() },
             HomeUi.button(context, getString(R.string.home_decorate_treasure)) { showTreasures() },
             HomeUi.button(context, getString(R.string.home_decorate_shop)) {
                 (activity as? RootNavigator)?.navigate(PixelPalsDestination.STORE, StoreSection.DECORATIONS)
             },
-        ).forEach { button ->
-            button.textSize = 13f
-            secondaryRow.addView(button, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                val margin = HomeUi.dp(context, 3)
-                setMargins(margin, margin, margin, margin)
-            })
-        }
-        editPanel.addView(secondaryRow)
+        )
+        secondaryButtons.forEach { it.textSize = 13f }
+        editPanel.addView(HomeUi.row(context, *secondaryButtons.toTypedArray(), fitLabels = true))
         desktopObjectButton = HomeUi.button(context, getString(R.string.home_desktop_object)) {
             chooseDesktopObject()
         }.also { editPanel.addView(it, LinearLayout.LayoutParams(-1, -2)) }
@@ -371,7 +372,7 @@ open class LivingHomeFragment : Fragment() {
         actionsPanel.addView(HomeUi.row(context, requireNotNull(careButton), requireNotNull(travel)))
         videoEntry = (inflater.inflate(R.layout.coin_video_entry, actionsPanel, false) as Button).apply {
             id = R.id.homeCoinVideo
-            text = getString(R.string.video_entry, RewardKind.COINS.amount)
+            CoinVideo.bindEntry(this)
             setOnClickListener {
                 (activity as? RootNavigator)?.navigate(PixelPalsDestination.STORE, StoreSection.COINS)
             }
@@ -536,11 +537,14 @@ open class LivingHomeFragment : Fragment() {
                     }
                 } }
                 launch {
-                    com.pixelpals.app.core.visuals.TrialAppearance.pet.collect {
-                        if (!isCareOpen) syncStageIfNeeded()
+                    com.pixelpals.app.core.visuals.TrialAppearance.changes.collect {
+                        if (!isCareOpen) {
+                            syncStageIfNeeded()
+                            renderDebugStage()
+                        }
                     }
                 }
-                PetLook.entries.forEach { look ->
+                PetLook.entries.distinctBy { it.selection }.forEach { look ->
                     val selection = look.selection ?: return@forEach
                     launch { selection.collect { if (currentPet == look.pet) refreshLook() } }
                 }
@@ -683,7 +687,7 @@ open class LivingHomeFragment : Fragment() {
         val stage: PetStage = PetStageRegistry.stageOf(pet)
         val petChanged: Boolean = currentPet != pet
         val look: Boolean = hasLook(pet)
-        if (!petChanged && loadedStage == stage && loadedLook == look) return
+        if (!petChanged && loadedStage == stage && loadedLook == look && loadedAlternative == PetLook.alternative(pet)) return
         lookJob?.cancel()
         dismissVisitNotice()
         if (petChanged) {
@@ -710,6 +714,7 @@ open class LivingHomeFragment : Fragment() {
         val changingIdentity = loadedStage != null
         loadedStage = stage
         loadedLook = look
+        loadedAlternative = PetLook.alternative(pet)
         val style = CompanionStyle(requireContext(), pet, stage)
         identity?.bind(style)
         if (changingIdentity) UiMotion.enter(identity, 5)
@@ -745,7 +750,16 @@ open class LivingHomeFragment : Fragment() {
         val look = PetLook.forPet(currentPet)?.takeIf { it.selection != null } ?: return
         val room = scene ?: return
         val stage = loadedStage ?: return
-        if (!room.isPetLoaded || isCareOpen) return
+        if (isCareOpen) return
+        if (loadedAlternative != PetLook.alternative(look.pet)) {
+            bindPet(look.pet)
+            return
+        }
+        if (!room.isPetLoaded) return
+        if (loadedAlternative != null) {
+            identity?.identityFrame = room.identityFrame
+            return
+        }
         val enabled = look.equipped()
         fun portrait() = when (look) {
             PetLook.EXPLORER -> room.explorerPortrait
@@ -858,6 +872,7 @@ open class LivingHomeFragment : Fragment() {
     private fun loadScene(pet: PetType): Unit {
         // A stage or outfit change on return may already have scheduled this reload.
         petSceneReleased = false
+        wallJob?.cancel()
         loadJob?.cancel()
         // The portrait borrows the current frame. Drop it before loadPet can retire the atlas.
         identity?.identityFrame = null
@@ -1067,7 +1082,8 @@ open class LivingHomeFragment : Fragment() {
     private fun syncStageIfNeeded(): Unit {
         if (scene == null || !isAdded) return
         val pet: PetType = model.pet.value
-        if (currentPet != pet || loadedStage != PetStageRegistry.stageOf(pet) || loadedLook != hasLook(pet)) bindPet(pet)
+        if (currentPet != pet || loadedStage != PetStageRegistry.stageOf(pet) || loadedLook != hasLook(pet) ||
+            loadedAlternative != PetLook.alternative(pet)) bindPet(pet)
     }
 
     private fun confirmEvolution(): Unit {
@@ -1141,7 +1157,7 @@ open class LivingHomeFragment : Fragment() {
         val available: List<Decoration> = lastWorld.inventory
             .mapNotNull { DecorationCatalog.find(it.decorationId) }
             .filter { it.id !in placedIds }
-        val key: String = available.joinToString(",") { it.id }
+        val key: String = pet.name + ":" + available.joinToString(",") { it.id }
         if (key == decorationTrayKey) return
         decorationTrayKey = key
         tray.removeAllViews()
@@ -1169,7 +1185,12 @@ open class LivingHomeFragment : Fragment() {
                 }
                 setOnClickListener {
                     val view: HomeSceneView = scene ?: return@setOnClickListener
-                    if (view.pet == model.pet.value) {
+                    if (view.pet != pet || pet != model.pet.value || !view.isEditing) return@setOnClickListener
+                    if (HomeGrid.full(lastWorld.placements)) {
+                        fullRoom.show(context, pet, item, lastWorld.placements, model) {
+                            if (scene === view && view.pet == pet) view.clearEditSelection()
+                        }
+                    } else {
                         view.beginPlacement(item.id)
                         revealContent(view)
                     }
@@ -1191,7 +1212,7 @@ open class LivingHomeFragment : Fragment() {
         val home = lastWorld.home ?: return
         if (home.petId != pet.name.lowercase()) return
         val owned = lastWorld.inventory.map { it.decorationId }.toSet()
-        val choices = DecorationCatalog.all.filter { it.explorable && it.id in owned }
+        val choices = DecorationCatalog.all.filter { it.use.desktop && it.id in owned }
         val labels = listOf(getString(R.string.home_desktop_none)) +
             choices.map { DecorationPresentation.title(requireContext(), it, pet) }
         val selected = choices.indexOfFirst { it.id == home.desktopObject } + 1
@@ -1200,9 +1221,9 @@ open class LivingHomeFragment : Fragment() {
             .setSingleChoiceItems(labels.toTypedArray(), selected) { dialog, index ->
                 dialog.dismiss()
                 if (pet != model.pet.value || index == selected) return@setSingleChoiceItems
+                val next = if (index == 0) "" else choices[index - 1].id
                 model.perform {
-                    if (index == 0) model.repository.removeDesktopObject(pet)
-                    else if (!model.repository.chooseObject(pet, choices[index - 1].id, true)) model.error.value = true
+                    if (!model.repository.changeDesktopObject(pet, home.desktopObject, next)) model.error.value = true
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -1213,13 +1234,15 @@ open class LivingHomeFragment : Fragment() {
         if (!isAdded) return
         val pet = model.pet.value
         desktopObjectButton?.apply {
-            val selected = DecorationCatalog.find(lastWorld.home?.desktopObject.orEmpty())
+            val selected = DecorationCatalog.desktop(lastWorld.home?.desktopObject.orEmpty())
             text = if (selected == null) getString(R.string.home_desktop_object)
                 else getString(R.string.home_desktop_selected, DecorationPresentation.title(context, selected, pet))
         }
         val item: Decoration? = id?.let(DecorationCatalog::find)
         val placed: Boolean = id != null && lastWorld.placements.any { it.decorationId == id }
         val hint: String = when {
+            HomeGrid.full(lastWorld.placements) && placed -> getString(R.string.home_full_selected)
+            HomeGrid.full(lastWorld.placements) -> getString(R.string.home_full_edit)
             item == null -> getString(R.string.home_decorate_hint)
             placed -> getString(
                 R.string.home_decorate_move_hint,
@@ -1278,10 +1301,35 @@ open class LivingHomeFragment : Fragment() {
 
     private fun showEnvironments(): Unit {
         val pet: PetType = model.pet.value
-        AlertDialog.Builder(requireContext()).setTitle(R.string.home_environment)
-            .setItems(HomeEnvironment.entries.map { getString(it.title) }.toTypedArray()) { _, index ->
-                model.perform { model.repository.setEnvironment(pet, HomeEnvironment.entries[index]) }
-            }.show()
+        val rooms = scene?.themes
+        if (rooms == null) {
+            AlertDialog.Builder(requireContext()).setTitle(R.string.home_environment)
+                .setItems(HomeEnvironment.entries.map { getString(it.title) }.toTypedArray()) { _, index ->
+                    model.perform { model.repository.setEnvironment(pet, HomeEnvironment.entries[index]) }
+                }.show()
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val owned = rooms.owned()
+            val choices = RoomThemes.catalogue.filter { it.product in owned }
+            val previous = rooms.current(pet)?.product
+            if (!isResumed || model.pet.value != pet) return@launch
+            val labels = HomeEnvironment.entries.map { getString(it.title) } + choices.map { getString(it.title) }
+            AlertDialog.Builder(requireContext()).setTitle(R.string.home_environment)
+                .setItems(labels.toTypedArray()) { _, index ->
+                    if (!isResumed || model.pet.value != pet) return@setItems
+                    val free = HomeEnvironment.entries.getOrNull(index)
+                    val offer = choices.getOrNull(index - HomeEnvironment.entries.size)
+                    model.perform {
+                        if (!rooms.select(pet, previous, offer?.product)) {
+                            model.error.value = true
+                            return@perform
+                        }
+                        if (free != null) model.repository.setEnvironment(pet, free)
+                        if (isResumed && model.pet.value == pet) refreshRoomWall()
+                    }
+                }.show()
+        }
     }
 
     /** Actions below the room must bring their destination into view, including at large text sizes. */
@@ -1386,6 +1434,23 @@ open class LivingHomeFragment : Fragment() {
         renderGrowth()
     }
 
+    /** The store may have changed just the wall while the pet and atlas stayed alive. */
+    private fun refreshRoomWall() {
+        val room = scene ?: return
+        val rooms = room.themes ?: return
+        val owner = model.pet.value
+        wallJob?.cancel()
+        wallJob = viewLifecycleOwner.lifecycleScope.launch {
+            loadJob?.join()
+            if (room !== scene || !isResumed || !room.isPetLoaded || model.pet.value != owner) return@launch
+            val wall = rooms.load(owner)
+            if (room === scene && isResumed && model.pet.value == owner) {
+                room.showRoomWall(owner, wall)
+                room.invalidate()
+            }
+        }
+    }
+
     override fun onResume(): Unit {
         super.onResume()
         finishDecorating.isEnabled = scene?.isEditing == true
@@ -1399,7 +1464,10 @@ open class LivingHomeFragment : Fragment() {
         petSceneReleased = false
         scene?.resume()
         refreshEquipment(model.pet.value)
-        if (restoreScene) currentPet?.let(::loadScene) else refreshLook()
+        if (restoreScene) currentPet?.let(::loadScene) else {
+            refreshLook()
+            if (loadJob?.isActive != true) refreshRoomWall()
+        }
     }
     /** A quick tab switch keeps the animation alive. Never interrupt a furniture edit. */
     internal fun releaseHiddenRoomForStore() {
@@ -1421,6 +1489,8 @@ open class LivingHomeFragment : Fragment() {
         super.onStop()
     }
     override fun onPause() {
+        wallJob?.cancel()
+        fullRoom.dismiss()
         lookJob?.cancel()
         dismissVisitNotice()
         // Other tabs keep Home STARTED. They must handle Back themselves.
@@ -1439,6 +1509,7 @@ open class LivingHomeFragment : Fragment() {
         super.onPause()
     }
     override fun onDestroyView(): Unit {
+        fullRoom.dismiss()
         dismissVisitNotice()
         scene?.onVisitBlocked = null
         requireView().context.unregisterReceiver(unlockReceiver)
@@ -1464,6 +1535,7 @@ open class LivingHomeFragment : Fragment() {
         editingDecorationId = null; decorationTrayKey = null
         lookJob = null
         growthCard = null; loadedStage = null; debugStageSwitch = null
+        loadedAlternative = null
         loadedLook = false
         petSceneReleased = false
         super.onDestroyView()

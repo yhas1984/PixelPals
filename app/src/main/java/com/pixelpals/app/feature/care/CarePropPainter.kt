@@ -30,7 +30,7 @@ class CarePropPainter {
         canvas.scale(size / 2f, size / 2f)
         val toyId: String? = if (pet == PetType.TARO && (toyDecorationId == null || toyDecorationId == "ball")) "pinwheel" else toyDecorationId
         val selectedToy = toyId?.let(com.pixelpals.app.feature.home.DecorationCatalog::find)
-        if (action == CareSceneAction.PLAY && selectedToy?.kind == com.pixelpals.app.feature.home.DecorationKind.TOY && selectedToy.id != "ball") {
+        if (action == CareSceneAction.PLAY && selectedToy?.isCareToy == true && selectedToy.id != "ball") {
             homePainter.drawObject(canvas, selectedToy, toyBounds, pet = pet, toyRotation = toyRotation)
             canvas.restore()
             return

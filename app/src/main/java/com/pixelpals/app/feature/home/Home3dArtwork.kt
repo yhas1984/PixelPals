@@ -53,6 +53,10 @@ internal class Home3dArtwork(
     /** The tint covers the permanent tree, never the toys, signature or companion. */
     fun drawRoom(canvas: Canvas, paint: Paint, night: Boolean, swing: Float = 0f) {
         canvas.drawBitmap(requireNotNull(backdrop), null, roomBounds, paint)
+        drawRoomForeground(canvas, paint, night, swing)
+    }
+
+    fun drawRoomForeground(canvas: Canvas, paint: Paint, night: Boolean, swing: Float) {
         drawTree(canvas, paint, swing)
         if (night) canvas.drawRect(roomBounds, dusk)
     }
@@ -141,7 +145,7 @@ internal class Home3dArtwork(
         // A newly placed toy must be playable immediately, before the next IO pass.
         private fun activeDecor(ids: Set<String>, starters: Map<String, Bitmap>): Set<String> =
             DecorationCatalog.all.filter { item ->
-                (item.id in ids || item.kind == DecorationKind.TOY || item.id in STARTER_FILES) &&
+                (item.id in ids || item.isCareToy || item.id in STARTER_FILES) &&
                     STARTER_FILES[item.id]?.let { it in starters } != true
             }.mapTo(mutableSetOf()) { it.id }
 
@@ -179,6 +183,15 @@ internal class Home3dArtwork(
             Home3dArtwork(backdrop, decor, starters, signature, catTree)
         }
 
+        /** Just the permanent fixture and tree for the room trial. Inventory images stay in the shared store cache. */
+        suspend fun storeFixtures(context: Context, pet: PetType): Home3dArtwork = withContext(Dispatchers.IO) {
+            val assets = context.applicationContext.assets
+            val signature = if (pet == PetType.CORGI) CorgiBonePainter.create()
+                else decode(assets, "$ROOT/starters/${pet.name.lowercase()}_signature.webp")
+            val tree = if (pet == PetType.GINGER) decode(assets, "$ROOT/objects/ginger_cat_tree.webp", sample = 4) else null
+            Home3dArtwork(null, emptyMap(), emptyMap(), signature, tree)
+        }
+
         /** Half-resolution backdrop for a static store preview. No gameplay atlases. */
         suspend fun storeBackdrop(context: Context, pet: PetType): Bitmap? = withContext(Dispatchers.IO) {
             decode(context.assets, "$ROOT/backdrops/${pet.name.lowercase()}_cozy.webp", opaque = true, sample = 2)
@@ -187,6 +200,7 @@ internal class Home3dArtwork(
         /** Single-sprite loader for the decoration dialog preview. */
         suspend fun loadPreview(context: Context, pet: PetType, id: String): Bitmap? = withContext(Dispatchers.IO) {
             val petId: String = pet.name.lowercase()
+            DecorationCatalog.find(id)?.balanceToy?.let { return@withContext BalanceToyPainter().thumbnail(it) }
             val starterFile: String? = STARTER_FILES[id]
             val path: String = if (starterFile != null) {
                 ROOT + "/starters/" + petId + "_" + starterFile + ".webp"

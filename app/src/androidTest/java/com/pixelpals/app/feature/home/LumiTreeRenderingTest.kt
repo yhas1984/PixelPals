@@ -6,6 +6,8 @@ import android.view.MotionEvent
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.PetLook
+import com.pixelpals.app.core.visuals.TrialAppearance
 import com.pixelpals.app.database.HomeDecorationEntity
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +17,9 @@ import org.junit.Test
 
 class LumiTreeRenderingTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val record = context.packageName == "com.pixelpals.app.backupqalumiarbol"
+    private val collection = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName
+    private val record = collection || context.packageName == "com.pixelpals.app.backupqalumiarbol"
     private val edges = listOf("oak_shelf", "fern", "linen_bed", "ball", "ceramic_bowl", "mushrooms")
         .mapIndexed { i, id -> HomeDecorationEntity("lumi", id, i % 2 * 4, i / 2) }
 
@@ -31,13 +35,16 @@ class LumiTreeRenderingTest {
                 }
                 val image = Bitmap.createBitmap(1000, 760, Bitmap.Config.ARGB_8888)
                 try {
+                    if (collection) TrialAppearance.show(PetLook.DAWN, false, 60_000L)
                     scene.loadPet(PetType.LUMI, stage)
                     for (look in listOf(false, true)) {
                         check(scene.switchAstral(look) { true })
                         check((scene.astralArt != null) == look)
+                        if (collection && look) check(scene.astralArt?.look == PetLook.DAWN)
                         exercise(scene, image, count, "$stage-$count-$look")
                     }
                 } finally {
+                    if (collection) TrialAppearance.show(null, false, 0L)
                     scene.releasePet()
                     image.recycle()
                     isolated.clearPreferences()
@@ -101,7 +108,7 @@ class LumiTreeRenderingTest {
                 }
                 7 -> check(!tree.offering && tree.starSize == 0f && tree.light == 0f)
             }
-            if (record) File(context.cacheDir, "lumi-$key-$sample.png").outputStream().use {
+            if (record && (!collection || key.endsWith("-true"))) File(context.cacheDir, "lumi-$key-$sample.png").outputStream().use {
                 check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
             sample++

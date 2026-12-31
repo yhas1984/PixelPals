@@ -1,0 +1,8 @@
+
+com.pixelpals.app.feature.home.MentaStoneRenderingTest:.
+
+Time: 5,793
+
+OK (1 test)
+
+

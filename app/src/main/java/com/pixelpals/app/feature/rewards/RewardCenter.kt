@@ -58,7 +58,7 @@ internal object RewardCenter {
 
     private suspend fun canRestore(record: RewardRecord): Boolean {
         if (record.kind != RewardKind.LOOK.name) return true
-        val look = PetLook.entries.find { it.product == record.product } ?: return false
+        val look = PetLook.byProduct(record.product) ?: return false
         waitingForArt = !withContext(Dispatchers.IO) { look.prepare(app.assets) }
         return !waitingForArt
     }
@@ -132,13 +132,13 @@ internal object RewardCenter {
     private suspend fun refreshExperience() = lock.withLock {
         val status = ledger.status(null)
         val active = status.active
-        val look = PetLook.entries.firstOrNull { it.product == active?.product }
+        val look = PetLook.byProduct(active?.product)
         val visible = look?.takeIf {
             !AppServices.repository(app).isCosmeticOwned(it.product) && AppServices.repository(app).isPetUnlocked(it.pet)
         }
-        val previous = TrialAppearance.pet.value
-        TrialAppearance.show(visible?.pet, active?.kind == RewardKind.AURORA.name, status.remaining)
-        if (previous != visible?.pet && SelectedPetStore(app).load() in listOfNotNull(previous, visible?.pet)) {
+        val previous = TrialAppearance.changes.value.look
+        TrialAppearance.show(visible, active?.kind == RewardKind.AURORA.name, status.remaining)
+        if (previous != visible && SelectedPetStore(app).load() in listOfNotNull(previous?.pet, visible?.pet)) {
             PetService.requestOverlayReload(app)
         }
         expiry?.cancel()

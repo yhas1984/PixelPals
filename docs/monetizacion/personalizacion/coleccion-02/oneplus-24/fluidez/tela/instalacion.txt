@@ -1,0 +1,11 @@
+com.pixelpals.app.debug
+APK inicial 9d87abd197012b4b33eb41be9b0744224cb7e596246dca3a710ae8ed5354e17a
+APK compilado 086ff970d935cb6d6e7be43aa7f1d457785e3ee069728f9c44c9c17f0384ef06
+APK instalado 086ff970d935cb6d6e7be43aa7f1d457785e3ee069728f9c44c9c17f0384ef06
+Firma coincidente antes de instalar. Id y fecha de primera instalación conservados.
+Performing Streamed Install
+Success
+    versionCode=67 minSdk=26 targetSdk=36
+    versionName=2.7.32-debug
+    lastUpdateTime=2026-12-31 14:02:59
+SYSTEM_ALERT_WINDOW: allow

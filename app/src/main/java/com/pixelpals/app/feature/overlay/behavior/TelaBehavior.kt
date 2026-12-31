@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+
 import com.pixelpals.app.core.domain.PetState
 import com.pixelpals.app.core.motion.PetAnimationClip
 import com.pixelpals.app.core.motion.PetAnimationPlayer
@@ -95,8 +97,9 @@ class TelaBehavior(
     }
 
     override val resourceIds: List<Int> = emptyList()
-    override fun getFrameCameraScale(index: Int): Float = com.pixelpals.app.core.motion.TelaArtworkScale.frame(index)
-    override fun isFrameMirrored(index: Int): Boolean = com.pixelpals.app.core.motion.TelaArtworkScale.mirrored(index)
+    private var uniformGait = false
+    override fun getFrameCameraScale(index: Int): Float = if (uniformGait) 1f else com.pixelpals.app.core.motion.TelaArtworkScale.frame(index)
+    override fun isFrameMirrored(index: Int): Boolean = !uniformGait && com.pixelpals.app.core.motion.TelaArtworkScale.mirrored(index)
     override val frameGround: Float get() = com.pixelpals.app.core.motion.TelaArtworkScale.ground(bridge.currentFrame)
     override val facingLeft: Boolean get() = if (mode == Mode.WALK) !facingRight else super.facingLeft
 
@@ -145,6 +148,7 @@ class TelaBehavior(
         } catch (_: Exception) { false }
         val atlasPath: String = if (restAvailable) "pets/tela/tela_rest_v2.json" else "pets/tela/tela_motion_v2.json"
         loadSpriteSheetAssetAsync(atlasPath) { spec ->
+            uniformGait = AtlasOutfit.CLOCKMAKER.containsAsset(spec.atlasPath)
             hasRestAtlas = spec.frameCount == 43
             animationPlayer = PetAnimationPlayer(spec.clips.map { clip ->
                 PetAnimationClip(

@@ -17,6 +17,33 @@ internal fun Context.coinNumber(amount: Int): String =
 internal fun Context.coinQuantity(amount: Int): String =
     resources.getQuantityString(R.plurals.store_coin_quantity, amount, coinNumber(amount))
 
+internal data class ExtraActionText(val label: String, val price: String, val description: String)
+
+/** Keep the next step and spoken price identical on the card and in the fitting room. */
+internal fun Context.extraActionText(
+    item: com.pixelpals.app.data.catalog.Cosmetic,
+    action: CosmeticAction,
+    balance: Int,
+): ExtraActionText {
+    val cost = item.coinPrice
+    val missing = ((cost ?: 0) - balance).coerceAtLeast(0)
+    val price = when (action) {
+        CosmeticAction.EQUIPPED -> getString(R.string.store_equipped_button)
+        CosmeticAction.EQUIP -> getString(R.string.store_owned_state)
+        CosmeticAction.BUY -> when {
+            cost == null -> getString(R.string.store_catalog_unavailable)
+            missing > 0 -> resources.getQuantityString(R.plurals.extra_gap, missing, cost, missing)
+            else -> coinQuantity(cost)
+        }
+    }
+    val label = getString(when (action) {
+        CosmeticAction.BUY -> if (missing > 0) R.string.extra_get_coins else R.string.store_buy_button
+        CosmeticAction.EQUIP -> R.string.store_equip_button
+        CosmeticAction.EQUIPPED -> R.string.store_unequip_button
+    })
+    return ExtraActionText(label, price, getString(R.string.extra_action, label, item.displayName, price))
+}
+
 internal fun TextView.showCoinIcon(visible: Boolean) {
     if ((compoundDrawablesRelative[0] != null) == visible) return
     setCompoundDrawablesRelativeWithIntrinsicBounds(if (visible) R.drawable.ic_store_coin else 0, 0, 0, 0)

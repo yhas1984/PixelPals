@@ -33,6 +33,7 @@ internal class TelaLoomPainter {
     }
     private val glow: RadialGradient = RadialGradient(0f, 0f, 1f, 0xffffe39d.toInt(), 0x00ffca72, Shader.TileMode.CLAMP)
     private val amethyst: RadialGradient = jewel(0xffffb3de.toInt(), 0xffc446ae.toInt(), 0xff69337f.toInt())
+    private val amber: RadialGradient = jewel(0xfffff1b3.toInt(), 0xffffb22f.toInt(), 0xff914214.toInt())
     private val jade: RadialGradient = jewel(0xffa4fff3.toInt(), 0xff1ab9b1.toInt(), 0xff095577.toInt())
     private fun jewel(top: Int, middle: Int, base: Int): RadialGradient = RadialGradient(
         -10f, -12f, 42f, intArrayOf(top, middle, base), null, Shader.TileMode.CLAMP)
@@ -40,8 +41,8 @@ internal class TelaLoomPainter {
     private var edge: Int = 0
 
     fun draw(canvas: Canvas, play: TelaLoomPlay) {
-        accent = if (play.seamstress) 0xff53f5e7.toInt() else 0xffff93dd.toInt()
-        edge = if (play.seamstress) 0xff0a5462.toInt() else 0xff6a2467.toInt()
+        accent = if (play.clockmaker) 0xffffd168.toInt() else if (play.seamstress) 0xff53f5e7.toInt() else 0xffff93dd.toInt()
+        edge = if (play.clockmaker) 0xff743910.toInt() else if (play.seamstress) 0xff0a5462.toInt() else 0xff6a2467.toInt()
         if (play.rope > 0f) drawLifeline(canvas, play)
         if (play.silk > 0f) drawShuttle(canvas, play)
         if (play.stitch > 0f) drawStitches(canvas, play)
@@ -122,7 +123,7 @@ internal class TelaLoomPainter {
         color(GOLD, opacity, 7f)
         c.drawPath(bead, ink)
         color(CREAM, opacity)
-        ink.shader = if (p.seamstress) jade else amethyst
+        ink.shader = if (p.clockmaker) amber else if (p.seamstress) jade else amethyst
         c.drawPath(bead, ink)
         ink.shader = null
         sparkle(c, -14f, -12f, .65f, opacity)

@@ -1,0 +1,132 @@
+{
+  "concept": "docs/monetizacion/personalizacion/coleccion-02/laminas/05-taro-cartografo.png",
+  "poses": "app/src/main/assets/looks/taro_jardinero",
+  "geometry": "206x206+20+20",
+  "grid": "4x4",
+  "order": [
+    "bebe",
+    "adulto"
+  ],
+  "sheets": [
+    {
+      "file": "01.png",
+      "frames": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M12",
+        "G2",
+        "M13",
+        "G4"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Taro turtle. Keep all SIXTEEN original individual poses and limb directions, replace ONLY wardrobe in all cells with IMAGE 2 Cartographer and its skin. Strict format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Taro has a BARE lime-green rounded head patterned with darker green mosaic scales, huge shiny teal eyes, soft pink cheeks, yellow chest, four short spotted green legs, tiny pointed tail, same cute painted premium game style as IMAGE 2. Remove ALL straw hats, flowers, bows, overalls, shirts and scarves. Replace green top of shell with snug domed cream canvas map with beige stitched edge, held by narrow brown leather tabs with brass snaps to yellow shell rim. No extra props, no text, NO ground shadows, no backdrops. Rows 1 & 2 only BABIES with very big round head and little short legs: simple red dashed trail with red X on plain cream shell. Rows 3 & 4 only ADULTS: longer legs, bigger shell, smaller head, dark teal coastal details, small mountains, a navy and bronze compass rose, red dashed line. Keep each shell design stable, the map follows the curve of the shell. Do not mix the two designs. Rows 1 and 3 idle facing RIGHT, side profile: calm closed smile, open smile, half blink, happy smile. Rows 2 and 4 rotate progressively starting right profile, then three quarters turned, then almost facing camera with a little bit of shell behind, then DIRECTLY FRONT ON, symmetric with four tiny feet, both wide open eyes and a happy face. Never turn left.",
+      "alpha": 21
+    },
+    {
+      "file": "02.png",
+      "frames": [
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M10",
+        "M11"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Taro turtle. Keep all SIXTEEN original individual poses and limb directions, replace ONLY wardrobe in all cells with IMAGE 2 Cartographer and its skin. Strict format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Taro has a BARE lime-green rounded head patterned with darker green mosaic scales, huge shiny teal eyes, soft pink cheeks, yellow chest, four short spotted green legs, tiny pointed tail, same cute painted premium game style as IMAGE 2. Remove ALL straw hats, flowers, bows, overalls, shirts and scarves. Replace green top of shell with snug domed cream canvas map with beige stitched edge, held by narrow brown leather tabs with brass snaps to yellow shell rim. No extra props, no text, NO ground shadows, no backdrops. Rows 1 & 2 only BABIES with very big round head and little short legs: simple red dashed trail with red X on plain cream shell. Rows 3 & 4 only ADULTS: longer legs, bigger shell, smaller head, dark teal coastal details, small mountains, a navy and bronze compass rose, red dashed line. Keep each shell design stable, the map follows the curve of the shell. Do not mix the two designs. Frame-by-frame WALK towards RIGHT. All 16 strictly side profile, head at right looking RIGHT, open smiles. Preserve the exact changing positions of all 4 legs from image one. Each age gets an eight-step slow walk cycle with alternating legs, foreleg first extended high forward, then grounded then pulling underneath and back, opposite foreleg advances, weight transfers. Front legs never merge, rear legs move alternately. NO duplicated poses. Keep sizes, eye level, shell height and placement consistent across all 8 frames per age.",
+      "alpha": 21
+    },
+    {
+      "file": "03.png",
+      "frames": [
+        "M16",
+        "M17",
+        null,
+        "M19",
+        "M20",
+        "M21",
+        "M22",
+        "M23"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Taro turtle. Keep all SIXTEEN original individual poses and limb directions, replace ONLY wardrobe in all cells with IMAGE 2 Cartographer and its skin. Strict format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Taro has a BARE lime-green rounded head patterned with darker green mosaic scales, huge shiny teal eyes, soft pink cheeks, yellow chest, four short spotted green legs, tiny pointed tail, same cute painted premium game style as IMAGE 2. Remove ALL straw hats, flowers, bows, overalls, shirts and scarves. Replace green top of shell with snug domed cream canvas map with beige stitched edge, held by narrow brown leather tabs with brass snaps to yellow shell rim. No extra props, no text, NO ground shadows, no backdrops. Rows 1 & 2 only BABIES with very big round head and little short legs: simple red dashed trail with red X on plain cream shell. Rows 3 & 4 only ADULTS: longer legs, bigger shell, smaller head, dark teal coastal details, small mountains, a navy and bronze compass rose, red dashed line. Keep each shell design stable, the map follows the curve of the shell. Do not mix the two designs. All 16 sprites face RIGHT. Carefully reproduce the turtle WITHDRAWING into the map-covered shell. Each age gets an 8 step sequence. Rows 1 & 3: column one standing and looking ahead, column two crouches eyes closed chin down, column three eyes shut tucked under rim with only tiny nose and toes visible low on right side, column four FULLY CLOSED CREAM MAP SHELL ALONE ON FLOOR absolutely NO LEGS NO HEAD. Rows 2 & 4: column one one tiny eye peeks out just beneath lower right of shell, column two small face emerging with toes, column three crouched stretching legs and head out, column four tall standing happy. Keep the shell's size and emblem consistent and especially show NO hats in any cell.",
+      "alpha": 21
+    },
+    {
+      "file": "04.png",
+      "frames": [
+        "M24",
+        "M25",
+        "M26",
+        "M27",
+        "M28",
+        "M29",
+        "M36",
+        "M37"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Taro turtle. Keep all SIXTEEN original individual poses and limb directions, replace ONLY wardrobe in all cells with IMAGE 2 Cartographer and its skin. Strict format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Taro has a BARE lime-green rounded head patterned with darker green mosaic scales, huge shiny teal eyes, soft pink cheeks, yellow chest, four short spotted green legs, tiny pointed tail, same cute painted premium game style as IMAGE 2. Remove ALL straw hats, flowers, bows, overalls, shirts and scarves. Replace green top of shell with snug domed cream canvas map with beige stitched edge, held by narrow brown leather tabs with brass snaps to yellow shell rim. No extra props, no text, NO ground shadows, no backdrops. Rows 1 & 2 only BABIES with very big round head and little short legs: simple red dashed trail with red X on plain cream shell. Rows 3 & 4 only ADULTS: longer legs, bigger shell, smaller head, dark teal coastal details, small mountains, a navy and bronze compass rose, red dashed line. Keep each shell design stable, the map follows the curve of the shell. Do not mix the two designs. Rows 1 & 3 four expressions facing DIRECTLY FRONT ON, shell only visible on the sides BEHIND the body. (1) Happy smile all four paws down. (2) Wave just one forepaw high at viewer, only three feet below. (3) Bring two forepaws up against cheeks and close eyes laughing, only two feet below. (4) surprised tiny O mouth. No more than 4 feet total. Rows 2 and 4 side views facing RIGHT: eyes closed contented chin up, eyes closed laughing open mouth, interested looking right, neck extended looking HIGH UP to the right. All without hats.",
+      "alpha": 21
+    },
+    {
+      "file": "05.png",
+      "frames": [
+        "M32",
+        "M33",
+        "M34",
+        "M35",
+        "M38",
+        "M39",
+        "M18",
+        null
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Taro turtle. Keep all SIXTEEN original individual poses and limb directions, replace ONLY wardrobe in all cells with IMAGE 2 Cartographer and its skin. Strict format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Taro has a BARE lime-green rounded head patterned with darker green mosaic scales, huge shiny teal eyes, soft pink cheeks, yellow chest, four short spotted green legs, tiny pointed tail, same cute painted premium game style as IMAGE 2. Remove ALL straw hats, flowers, bows, overalls, shirts and scarves. Replace green top of shell with snug domed cream canvas map with beige stitched edge, held by narrow brown leather tabs with brass snaps to yellow shell rim. No extra props, no text, NO ground shadows, no backdrops. Rows 1 & 2 only BABIES with very big round head and little short legs: simple red dashed trail with red X on plain cream shell. Rows 3 & 4 only ADULTS: longer legs, bigger shell, smaller head, dark teal coastal details, small mountains, a navy and bronze compass rose, red dashed line. Keep each shell design stable, the map follows the curve of the shell. Do not mix the two designs. All 16 faces are in profile turned RIGHT. Rows one and three: sleepy heavy eyelid, then dropping head eyes shut and bending legs, then curling down with front paws together, finally asleep chin on the paws flat on floor. Rows two and four: 1) stretching neck up HIGH looking at sky happily 2) standing straight neck normal looking right 3) and 4) both show turtle hiding in its map shell, asleep with ONLY the tiny closed eye, tip of nose and toes visible BELOW the golden rim as in first image. An absolutely continuous smooth unbroken cloth map dome from top to golden rim, NO part of head or skin protrudes THROUGH the map! The head is completely BELOW the map in these last two frames.",
+      "alpha": 21
+    },
+    {
+      "file": "06.png",
+      "frames": [
+        "C0",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Taro turtle. Keep all SIXTEEN original individual poses and limb directions, replace ONLY wardrobe in all cells with IMAGE 2 Cartographer and its skin. Strict format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Taro has a BARE lime-green rounded head patterned with darker green mosaic scales, huge shiny teal eyes, soft pink cheeks, yellow chest, four short spotted green legs, tiny pointed tail, same cute painted premium game style as IMAGE 2. Remove ALL straw hats, flowers, bows, overalls, shirts and scarves. Replace green top of shell with snug domed cream canvas map with beige stitched edge, held by narrow brown leather tabs with brass snaps to yellow shell rim. No extra props, no text, NO ground shadows, no backdrops. Rows 1 & 2 only BABIES with very big round head and little short legs: simple red dashed trail with red X on plain cream shell. Rows 3 & 4 only ADULTS: longer legs, bigger shell, smaller head, dark teal coastal details, small mountains, a navy and bronze compass rose, red dashed line. Keep each shell design stable, the map follows the curve of the shell. Do not mix the two designs. Match each expression in the first sheet exactly. THREE QUARTERS facing right. Rows 1 & 3 eating, same pose feet down, four expressions: opens mouth wide, chews puffed cheeks mouth shut, licks lip eyes shut, smiles. No food visible. Rows 2 and 4 playing: 1) crouches, 2) rises lifting ONE forepaw (3 feet down), 3) on two feet raising both forepaws, 4) joyous with eyes closed arms two forelegs raised high standing on two back feet. Exactly 4 limbs total. No extraneous items!",
+      "alpha": 21
+    },
+    {
+      "file": "07.png",
+      "frames": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Taro turtle. Keep all SIXTEEN original individual poses and limb directions, replace ONLY wardrobe in all cells with IMAGE 2 Cartographer and its skin. Strict format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Taro has a BARE lime-green rounded head patterned with darker green mosaic scales, huge shiny teal eyes, soft pink cheeks, yellow chest, four short spotted green legs, tiny pointed tail, same cute painted premium game style as IMAGE 2. Remove ALL straw hats, flowers, bows, overalls, shirts and scarves. Replace green top of shell with snug domed cream canvas map with beige stitched edge, held by narrow brown leather tabs with brass snaps to yellow shell rim. No extra props, no text, NO ground shadows, no backdrops. Rows 1 & 2 only BABIES with very big round head and little short legs: simple red dashed trail with red X on plain cream shell. Rows 3 & 4 only ADULTS: longer legs, bigger shell, smaller head, dark teal coastal details, small mountains, a navy and bronze compass rose, red dashed line. Keep each shell design stable, the map follows the curve of the shell. Do not mix the two designs. Each in three quarter facing RIGHT. Keep head and forelegs changing like the reference. Rows 1 & 3 expecting petting: 1) head tilts noticeably to one side endearingly, 2) eyes squeezed shut mouth open laughing, 3) bows low eyes closed chin almost on feet, 4) neck lifted eyes open looking up. Rows 2 & 4 happy with a bath, all feet on ground: happy face looking right, eyes shut happy, eyes closed chin tilts up, returns to starting position. No water, no bubbles or effects, only character.",
+      "alpha": 21
+    },
+    {
+      "file": "08.png",
+      "frames": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Taro turtle. Keep all SIXTEEN original individual poses and limb directions, replace ONLY wardrobe in all cells with IMAGE 2 Cartographer and its skin. Strict format of IMAGE 1: a square transparent PNG of FOUR ROWS by FOUR COLUMNS of complete full-body game sprites centered in equal-width equal-height cells, clean uninterrupted fully transparent gutters between ALL columns and rows, generous transparent margin around each. Taro has a BARE lime-green rounded head patterned with darker green mosaic scales, huge shiny teal eyes, soft pink cheeks, yellow chest, four short spotted green legs, tiny pointed tail, same cute painted premium game style as IMAGE 2. Remove ALL straw hats, flowers, bows, overalls, shirts and scarves. Replace green top of shell with snug domed cream canvas map with beige stitched edge, held by narrow brown leather tabs with brass snaps to yellow shell rim. No extra props, no text, NO ground shadows, no backdrops. Rows 1 & 2 only BABIES with very big round head and little short legs: simple red dashed trail with red X on plain cream shell. Rows 3 & 4 only ADULTS: longer legs, bigger shell, smaller head, dark teal coastal details, small mountains, a navy and bronze compass rose, red dashed line. Keep each shell design stable, the map follows the curve of the shell. Do not mix the two designs. All facing slightly to the right in three quarters. Rows one and three: first exhausted droopy eyelids, then lowering body, then eyes closed resting head on paws, then settled completely asleep. Rows two and four medicine sequence: 1) worried timid face, 2) mouth opens very wide looking up, 3) eyes shut puffed cheeks swallowing mouth closed, 4) happy smile feeling good again. No props. No yellow scarves at all, no gardening details. Preserve natural dimensions of heads and bodies.",
+      "alpha": 21
+    }
+  ]
+}

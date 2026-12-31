@@ -24,8 +24,8 @@ import com.pixelpals.app.R
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.visuals.AtlasOutfit
-import com.pixelpals.app.core.visuals.BloopIllusionist
-import com.pixelpals.app.core.visuals.PatitoSailor
+import com.pixelpals.app.core.visuals.BloopWardrobe
+import com.pixelpals.app.core.visuals.PatitoSheets
 import com.pixelpals.app.core.visuals.PetLook
 import com.pixelpals.app.data.prefs.PetGrowthStore
 import com.pixelpals.app.data.prefs.SelectedPetStore
@@ -38,6 +38,7 @@ import com.pixelpals.app.feature.overlay.behavior.BaseBehavior
 import com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec
 import com.pixelpals.app.navigation.PixelPalsDestination
 import java.io.File
+import java.io.RandomAccessFile
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -75,11 +76,67 @@ class LooksSoakTest {
     private val interval = (args.getString("intervalMs")?.toLong() ?: 1500L).also { require(it in 500..15000) }
     private val rounds = (args.getString("rounds")?.toInt() ?: 4).also { require(it in 1..10) }
 
+    private val products get() = context.packageName == "com.pixelpals.app.backupqaproducts" &&
+        args.getString("disposablePackage") == context.packageName && com.pixelpals.app.BuildConfig.DEBUG
+
+    private val fireDrill get() = context.packageName == "com.pixelpals.app.backupqabombero7" &&
+        args.getString("disposablePackage") == context.packageName && com.pixelpals.app.BuildConfig.DEBUG &&
+        args.getString("focus") == "bombero"
+
+    private val collection get() = context.packageName == "com.pixelpals.app.backupqacollection2" &&
+        args.getString("disposablePackage") == context.packageName && com.pixelpals.app.BuildConfig.DEBUG
+    private var metrics: LookWindowMetrics? = null
+    private val profileHome: Boolean get() = collection && homeOnly && args.getString("focus") == "clockmaker"
+    private val resumable = args.getString("pauseOnFocusLoss") == "yes"
+    private val pauses by lazy { File(context.filesDir, "looks-pauses.csv") }
+    private class LostFocus(message: String) : IllegalStateException(message)
+
+    private val steady get() = products && args.getString("focus") == "stationary"
+    private val splitSlots get() = steady && args.getString("splitSlots") == "true"
+    private val fixedFrames by lazy { File(context.filesDir, "looks-stationary.csv") }
+    private val endurance = args.getString("endurance")
+    private val epochs by lazy { File(context.filesDir, "looks-epochs.csv") }
+    private var windowNumber = 0
+
+    private suspend fun setPilot(pet: com.pixelpals.app.core.domain.PetType) {
+        val species = pet.name.lowercase()
+        val extras = when (args.getString("effects")) {
+            "off" -> emptyList()
+            "single" -> listOf("trail_honey")
+            "max" -> listOf("aura_prism", "touch_ripple", "trail_comet")
+            else -> error("Expected off, single or max for this QA package")
+        }
+        repo.setEquippedCosmetic(species, null)
+        for (id in extras) {
+            val item = requireNotNull(com.pixelpals.app.data.catalog.CosmeticCatalog.findById(context, id))
+            if (!repo.isCosmeticOwned(item.productId)) {
+                repo.grantCoins(null, requireNotNull(item.coinPrice))
+                repo.purchaseCosmeticWithCoins(species, id)
+            }
+            repo.setEquippedCosmetic(species, id)
+            check(id in repo.getCosmeticEquipment(species))
+        }
+    }
+
     @Test fun cycle(): Unit = runBlocking {
-        assumeTrue(context.packageName == "com.pixelpals.app.backupqaall12")
+        assumeTrue(context.packageName == "com.pixelpals.app.backupqaall12" || products || fireDrill || collection)
         check((homeOnly || Settings.canDrawOverlays(context)) && !PetService.isRunning)
-        check(PetLook.entries.size == 12 && PetLook.entries.map { it.pet }.distinct().size == 12)
+        check(PetLook.entries.size == 24 && PetLook.entries.map { it.pet }.distinct().size == 12)
         if (!homeOnly) checkLauncher()
+        if (args.getString("windowMetrics") == "yes") {
+            require(collection && android.os.Build.VERSION.SDK_INT >= 36 && (!homeOnly || profileHome) && !transition)
+            metrics = LookWindowMetrics(context)
+        }
+        if (resumable) {
+            require(metrics != null && (args.getString("focus") == null || profileHome) && args.getString("capture") != "yes")
+            pauses.writeText("pid,round,look,stage,reason,discard_from_ms,interrupted_ms,resumed_ms\n")
+            if (profileHome) File(context.filesDir, "looks-render.csv").writeText("")
+        }
+        if (endurance != null) {
+            require(products && !homeOnly && args.getString("effects") == "max" &&
+                endurance in listOf("idle", "active") && !transition && !desktopReplay)
+            epochs.writeText("pid,round,look,stage,host,sample,mode,ms,cpu_ms,draws,requests\n")
+        }
         val columns = if (transition) ",pair,room_kib,previous_room_kib" else ""
         report.writeText("pid,elapsed_ms,round,look,stage,host,sample,wall_ms,draws,bitmap_kib,pss_kib,native_kib,graphics_kib,java_used_kib,old_home,old_desktop,hidden_tools_kib,signals_kib,previous_motion_kib,gc_count$columns\n")
         timing.writeText("pid,round,look,stage,host,wall_ms,cpu_ms,main_us,draws,thermal,elapsed_ms,process_ms,gaps_us\n")
@@ -114,17 +171,72 @@ class LooksSoakTest {
             }
             return@runBlocking
         }
+        if (steady) {
+            require(!homeOnly && args.getString("effects") == "max" && rounds == 1 && endurance == null)
+            fixedFrames.writeText("pid,round,look,stage,epoch,mode,ms,cpu_ms,draws,requested\n")
+        }
         val looks = when (args.getString("focus")) {
+            "clockmaker" -> {
+                require(profileHome && metrics != null && resumable)
+                listOf(PetLook.CLOCKMAKER)
+            }
+            "stationary" -> if (splitSlots) listOf(PetLook.EXPLORER, PetLook.COQUETTE, PetLook.ASTRAL)
+                else listOf(PetLook.EXPLORER, PetLook.COQUETTE, PetLook.ASTRAL,
+                    PetLook.ILLUSIONIST, PetLook.MESSENGER, PetLook.SEAMSTRESS)
+            "bombero" -> listOf(PetLook.FIREFIGHTER)
+            "product" -> listOf(requireNotNull(PetLook.byProduct(args.getString("product"))))
             "ginger-lumi" -> listOf(PetLook.COQUETTE, PetLook.ASTRAL)
             "lumi-ginger" -> listOf(PetLook.ASTRAL, PetLook.COQUETTE)
             null -> PetLook.entries
             else -> error("Unknown look sequence")
         }
+        val cases = if (profileHome) listOf(PetLook.CLOCKMAKER to PetStage.ADULT)
+            else looks.flatMap { look -> PetStage.entries.map { look to it } }
+        val ordered = if (args.getString("order") == "reverse") cases.asReversed() else cases
         for (round in 1..rounds) {
-            for (look in looks) {
-                for (stage in PetStage.entries) visit(round, look, stage)
+            val backwards = args.getString("order") == "abba" && round % 4 in 2..3
+            for ((look, stage) in if (backwards) ordered.asReversed() else ordered) {
+                if (resumable) visitWhenFree(round, look, stage)
+                else {
+                    if ((products || fireDrill || collection) && !homeOnly) checkLauncher()
+                    visit(round, look, stage)
+                }
             }
             checkpoint(round)
+        }
+    }
+
+    // Keep the process alive for retention checks. A partial visit cannot contribute to either host.
+    // Retry only a focus loss. Never mask a failed assertion, a timeout or a stopped service.
+    private suspend fun visitWhenFree(round: Int, look: PetLook, stage: PetStage) {
+        val files = listOf(report, timing, File(context.filesDir, "looks-power.csv"),
+            File(context.filesDir, "looks-display.csv")) + if (profileHome)
+                listOf(File(context.filesDir, "looks-render.csv")) else emptyList()
+        while (true) {
+            val offsets = files.associateWith { it.length() }
+            val begin = SystemClock.elapsedRealtime() - start
+            try {
+                checkLauncher()
+                visit(round, look, stage)
+                return
+            } catch (lost: LostFocus) {
+                val stopped = SystemClock.elapsedRealtime() - start
+                check(!PetService.isRunning)
+                offsets.forEach { (file, length) -> RandomAccessFile(file, "rw").use { it.setLength(length) } }
+                var consecutive = 0
+                while (consecutive < 3) {
+                    check(SystemClock.elapsedRealtime() - start - stopped < 3_600_000L) { "Launcher still busy" }
+                    delay(4000)
+                    try {
+                        checkLauncher()
+                        consecutive++
+                    } catch (_: LostFocus) {
+                        consecutive = 0
+                    }
+                }
+                pauses.appendText("${Process.myPid()},$round,$look,$stage,${lost.message},$begin,$stopped," +
+                    "${SystemClock.elapsedRealtime() - start}\n")
+            }
         }
     }
 
@@ -152,6 +264,7 @@ class LooksSoakTest {
     private suspend fun visit(round: Int, look: PetLook, stage: PetStage) {
         val pet = look.pet
         val key = "$round,$look,$stage"
+        if (products) setPilot(pet)
         check(PetGrowthStore(context).debugSetStage(pet, stage))
         SelectedPetStore(context).save(pet)
         if (!repo.isPetUnlocked(pet)) {
@@ -166,11 +279,21 @@ class LooksSoakTest {
         check(look.equipped() && repo.isPetUnlocked(pet))
         try {
             val intent = MainActivity.createIntent(context, PixelPalsDestination.HOME)
+            if (profileHome) checkLauncher()
             ActivityScenario.launch<MainActivity>(intent).use { screen ->
                 lateinit var activity: MainActivity
                 screen.onActivity { activity = it; if (!homeOnly) PetService.requestPetChange(it, pet) }
                 withContext(Dispatchers.Main) {
                     await("$key home") {
+                        if (resumable && activity.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.CREATED &&
+                            !activity.isFinishing && !activity.isChangingConfigurations) {
+                            // ActivityScenario delivered the resumed activity, then another app stopped it
+                            // before the room became ready. Keep a real load timeout when QA is foreground.
+                            val top = foregroundActivity()
+                            if (top != null && context.packageName + "/" !in top && "com.android.launcher/" !in top) {
+                                throw LostFocus("Home stopped before first frame")
+                            }
+                        }
                         val room = activity.findViewById<HomeSceneView>(R.id.companionScene)
                         room != null && room.pet == pet && room.isPetLoaded && room.isShown && room.hasWindowFocus() &&
                             field(room, "currentStage") == stage && windows().size == (if (homeOnly) 0 else 1) &&
@@ -178,6 +301,7 @@ class LooksSoakTest {
                                 windows().singleOrNull()?.let { it.petType == pet && it.petStage == stage } == true)
                     }
                     val room = activity.findViewById<HomeSceneView>(R.id.companionScene)
+                    if (products) check(room.equipment == repo.getCosmeticEquipment(pet.name.lowercase()).visible(true))
                     val desktop = if (homeOnly) null else windows().single().also {
                         it.awaitInstinctActor()
                         check(it.petStage == stage && it.petType == pet)
@@ -189,12 +313,13 @@ class LooksSoakTest {
                         val cells = (field(actor, "lookCells", BaseBehavior::class.java) as? List<*>)?.filterIsInstance<Bitmap>()
                         val homeImages = spriteImages(requireNotNull(field(room, "locomotion"))).toSet()
                         // The overlay may have a smaller cold-start sheet for Bloop.
-                        val scaled = look == PetLook.ILLUSIONIST && sheet.width < homeImages.single().width
+                        val scaled = look.pet == PetLook.ILLUSIONIST.pet && sheet.width < homeImages.single().width
                         check(scaled || homeImages.containsAll(cells ?: listOf(sheet))) { "$key duplicate motion atlas" }
                         previousFrames.removeAll { it.get() == null || it.get() in homeImages }
                     }
                     if (transition) roomKiB = roomImages(room).sumOf { it.allocationByteCount.toLong() } / 1024
-                    if (!desktopReplay) observe(key, room, desktop) {
+                    if (profileHome) metrics?.listen(activity.window)
+                    if (!desktopReplay && !steady) observe(key, room, desktop) {
                         check(room.pet == pet && field(room, "currentStage") == stage && room.showPet && room.hasWindowFocus())
                         homeSize(room, look)
                     }
@@ -213,11 +338,19 @@ class LooksSoakTest {
                 val actor = desktop.awaitInstinctActor()
                 if (desktopReplay) check(field(desktop, "motionRandom") is com.pixelpals.app.core.motion.SeededPetRandom)
                 checkLauncher()
-                observe(key, desktop, desktop) {
+                if (steady) {
+                    check(desktop.petType == pet && desktop.petStage == stage && look.equipped())
+                    stationary(key, desktop)
+                } else observe(key, desktop, desktop) {
                     check(desktop.petType == pet && desktop.petStage == stage && look.equipped())
                     desktopSize(actor, look, stage)
                 }
                 if (desktopReplay && args.getString("probe") == "yes") DesktopMotionProbe(desktop).verify()
+                if (collection && args.getString("probe") == "puppy" && look == PetLook.EXPLORER &&
+                    stage == PetStage.BABY && args.getString("focus") == "product") {
+                    check(actor.explorerPuppy)
+                    DesktopMotionProbe(desktop).verify(puppyStride = true)
+                }
                 checkLauncher()
                 val cells = (field(actor, "lookCells", BaseBehavior::class.java) as? List<*>)?.filterIsInstance<Bitmap>()
                 cells?.distinct()?.forEach { previousFrames.add(WeakReference(it)) }
@@ -228,6 +361,69 @@ class LooksSoakTest {
             }
         } finally {
             if (!liveSwitch || look != firstLook) stopOverlay(key)
+        }
+    }
+
+    /** Compare repeated draws of the exact same desktop pose. Freeze the autonomous simulation
+     * only in this test, then advance the orbit while asking for 12 redraws/s in both conditions. */
+    private suspend fun stationary(key: String, view: PetView) {
+        view.pauseAnimation()
+        val extras = repo.getCosmeticEquipment(view.petType.name.lowercase()).visible(true)
+        check(extras.animated?.id == "aura_prism" && extras.trail?.id == "trail_comet" &&
+            extras.touch?.id == "touch_ripple")
+        val painter = field(view, "accents") as com.pixelpals.app.feature.home.ExtraMotionPainter
+        val aura = view.javaClass.getDeclaredField("equippedCosmetic").apply { isAccessible = true }
+        val time = view.javaClass.getDeclaredField("cosmeticClock").apply { isAccessible = true }
+        val index = windowNumber++
+        val off = com.pixelpals.app.data.catalog.CosmeticEquipment()
+        val modes = if (splitSlots) {
+            val lanterns = requireNotNull(com.pixelpals.app.data.catalog.CosmeticCatalog.findById(context, "aura_lanterns"))
+            val items = listOf("off" to off, "touch" to off.copy(touch = extras.touch),
+                "trail" to off.copy(trail = extras.trail), "prism" to off.copy(animated = extras.animated),
+                "lanterns" to off.copy(animated = lanterns), "max" to extras)
+            // Six actors. Each mode occupies each position once and follows every other mode once.
+            listOf(0, 1, 5, 2, 4, 3).map { items[(it + index) % items.size] }
+        } else List(4) { epoch ->
+            if ((epoch in 1..2) != ((index / 2 + index) % 2 == 1)) "max" to extras else "off" to off
+        }
+        view.invalidate()
+        delay(130)
+        val frame = view.currentFrame
+        val counter = view.viewTreeObserver
+        var draws = 0
+        val observer = ViewTreeObserver.OnDrawListener { draws++ }
+        counter.addOnDrawListener(observer)
+        try {
+            val requests = 14
+            for ((epoch, selection) in modes.withIndex()) {
+                checkLauncher()
+                val (mode, equipped) = selection
+                painter.configure(equipped)
+                aura.set(view, equipped.animated)
+                if (splitSlots) {
+                    // Exclude the initial icon decode and the first traversal of a new selection.
+                    view.invalidate()
+                    delay(150L)
+                }
+                val start = SystemClock.elapsedRealtime()
+                val cpu = Process.getElapsedCpuTime()
+                val count = draws
+                repeat(requests) { step ->
+                    if (step == requests / 2) checkLauncher()
+                    check(view.isAttachedToWindow && view.isHardwareAccelerated && view.isShown &&
+                        !isAnimating(view) && view.currentFrame == frame && !PetService.isOwnAppForeground)
+                    time.setFloat(view, step / 12f)
+                    view.invalidate()
+                    delay((start + (step + 1) * 1000L / 12 - SystemClock.elapsedRealtime()).coerceAtLeast(1L))
+                }
+                val ms = SystemClock.elapsedRealtime() - start
+                val used = Process.getElapsedCpuTime() - cpu
+                val rendered = draws - count
+                val sample = "${Process.myPid()},$key,${epoch + 1},$mode,$ms,$used,$rendered,$requests"
+                withContext(Dispatchers.IO) { fixedFrames.appendText(sample + "\n") }
+            }
+        } finally {
+            if (counter.isAlive) counter.removeOnDrawListener(observer)
         }
     }
 
@@ -252,14 +448,61 @@ class LooksSoakTest {
             draws++
             trace?.record()
         }
+        metrics?.begin(host)
         observer.addOnDrawListener(counter)
         val begin = SystemClock.elapsedRealtime()
         val cpu = Process.getElapsedCpuTime()
         val main = Debug.threadCpuTimeNanos()
         try {
             val bytes = size()
+            val n = windowNumber++
             repeat(4) { sample ->
-                delay(interval)
+                if (fireDrill || collection) {
+                    delay(interval)
+                    if (overlay) checkLauncher() else if (!host.hasWindowFocus()) throw LostFocus("Home lost focus")
+                } else if (endurance == null) delay(interval)
+                else {
+                    // Reverse ABBA on every second variant. Only the renderer changes.
+                    val base = (sample == 0 || sample == 3) != (n / 2 % 2 == 1)
+                    val effects = !base || endurance == "active"
+                    val equipment = repo.getCosmeticEquipment(desktop!!.petType.name.lowercase())
+                    check(equipment.touch?.id == "touch_ripple" && equipment.trail?.id == "trail_comet" &&
+                        equipment.animated?.id == "aura_prism")
+                    val visible = if (effects) equipment else com.pixelpals.app.data.catalog.CosmeticEquipment()
+                    if (host is HomeSceneView) host.equipment = visible
+                    else {
+                        val painter = field(host, "accents") as com.pixelpals.app.feature.home.ExtraMotionPainter
+                        painter.configure(visible)
+                        host.javaClass.getDeclaredField("equippedCosmetic").apply { isAccessible = true }
+                            .set(host, visible.animated)
+                    }
+                    host.invalidate()
+                    val pulse = host.javaClass.getDeclaredMethod("accent",
+                        com.pixelpals.app.data.catalog.CosmeticEffect.Trigger::class.java, Boolean::class.javaPrimitiveType)
+                        .apply { isAccessible = true }
+                    val epoch = SystemClock.elapsedRealtime()
+                    val cpuStart = Process.getElapsedCpuTime()
+                    val startDraws = draws
+                    var requests = 0
+                    var next = 250L
+                    while (true) {
+                        val elapsed = SystemClock.elapsedRealtime() - epoch
+                        if (elapsed >= interval) break
+                        if (overlay) checkLauncher() else check(host.hasWindowFocus()) { "Home lost focus" }
+                        if (endurance == "active" && elapsed >= next) {
+                            // Exercise the same touch effect without opening a cloud or injecting system input.
+                            pulse.invoke(host, com.pixelpals.app.data.catalog.CosmeticEffect.Trigger.TAP, requests % 2 == 0)
+                            requests++
+                            next += 1500L
+                        }
+                        delay(minOf(750L, interval - elapsed))
+                    }
+                    val duration = SystemClock.elapsedRealtime() - epoch
+                    val used = Process.getElapsedCpuTime() - cpuStart
+                    val mode = if (endurance == "active") "active" else if (effects) "max" else "off"
+                    val line = "${Process.myPid()},$key,$name,${sample+1},$mode,$duration,$used,${draws-startDraws},$requests"
+                    withContext(Dispatchers.IO) { epochs.appendText(line + "\n") }
+                }
                 check(host.isShown && host.isHardwareAccelerated && host.isAttachedToWindow && host.windowVisibility == View.VISIBLE)
                 if (desktop == null) check(windows().isEmpty() && !PetService.isRunning)
                 else check(windows().single() === desktop && isAnimating(desktop) == overlay &&
@@ -283,9 +526,11 @@ class LooksSoakTest {
                 record("$key,$name,${sample + 1},$elapsed,$draws,${bytes / 1024}")
             }
             check(draws > 1) { "$key $name did not redraw" }
+            metrics?.finish("$key,$name")
             if (trace != null) paths.appendText("$key,${41 + key.substringBefore(',').toInt()},${trace.summary()}\n")
             if (args.getString("capture") == "yes") capture(host, "$key,$name")
         } finally {
+            metrics?.close()
             if (observer.isAlive) observer.removeOnDrawListener(counter)
             retired.add(name to WeakReference(host))
         }
@@ -371,6 +616,11 @@ class LooksSoakTest {
 
     private suspend fun checkpoint(round: Int) {
         delay(1500)
+        if (metrics != null) {
+            // Observe retention across rounds without forcing collection between them.
+            record("$round,ALL,BOTH,settled,0,0,0,0")
+            if (round < rounds) return
+        }
         repeat(2) {
             Runtime.getRuntime().gc()
             System.runFinalization()
@@ -409,17 +659,19 @@ class LooksSoakTest {
     private fun homeSize(room: HomeSceneView, look: PetLook): Long {
         val art = field(room, "locomotion") as HomeLocomotion
         check(when (look) {
+            PetLook.FIREFIGHTER -> art.firefighter != null
             PetLook.EXPLORER -> art.explorer != null
-            PetLook.COQUETTE -> art.coquette != null
-            PetLook.ASTRAL -> art.astral != null
-            PetLook.NINJA -> art.ninja != null
-            PetLook.GARDENER -> art.gardener != null
-            PetLook.ILLUSIONIST -> art.illusionist
-            PetLook.SAILOR -> art.sailor
-            else -> art.outfitSheet != null
+            PetLook.COQUETTE, PetLook.PAINTER -> art.coquette?.look == look
+            PetLook.ASTRAL, PetLook.DAWN -> art.astral?.look == look
+            PetLook.NINJA, PetLook.RANGER -> art.ninja?.look == look
+            PetLook.GARDENER, PetLook.CARTOGRAPHER -> art.gardener?.look == look
+            PetLook.ILLUSIONIST, PetLook.ICE_CREAM -> art.ghostOutfit?.look == look
+            PetLook.SAILOR, PetLook.RAINCOAT -> art.duckOutfit?.look == look
+            else -> art.outfitSheet != null && art.atlasOutfit == AtlasOutfit.forLook(look)
         }) { "Missing $look in home" }
         val frames = field(requireNotNull(field(art, "sprites")), "frames") as List<*>
-        return bytes(frames.map { field(requireNotNull(it), "bitmap") as Bitmap })
+        val motion = frames.map { field(requireNotNull(it), "bitmap") as Bitmap }
+        return bytes(motion + listOfNotNull(art.firefighter?.opposite?.reverse))
     }
 
     private fun desktopSize(actor: BaseBehavior, look: PetLook, stage: PetStage): Long {
@@ -428,15 +680,17 @@ class LooksSoakTest {
         val spec = field(actor, "spriteSheetSpec", type) as PetAtlasSpec
         val cells = (field(actor, "lookCells", type) as? List<*>)?.filterIsInstance<Bitmap>()
         check(when (look) {
+            PetLook.FIREFIGHTER -> com.pixelpals.app.core.visuals.BomberoSheets.owns(spec.atlasPath)
             PetLook.EXPLORER -> cells?.size == 23
-            PetLook.COQUETTE -> actor.coquetteArt != null
-            PetLook.ASTRAL -> actor.astralArt != null
-            PetLook.NINJA -> actor.ninjaArt != null
-            PetLook.GARDENER -> actor.gardenerArt != null
-            PetLook.ILLUSIONIST -> BloopIllusionist.owns(spec.atlasPath)
-            PetLook.SAILOR -> PatitoSailor.owns(spec.atlasPath)
-            else -> spec.atlasPath == requireNotNull(AtlasOutfit.forPet(look.pet)).folder(stage) + "/motion.webp"
+            PetLook.COQUETTE, PetLook.PAINTER -> actor.coquetteArt?.look == look
+            PetLook.ASTRAL, PetLook.DAWN -> actor.astralArt?.look == look
+            PetLook.NINJA, PetLook.RANGER -> actor.ninjaArt?.look == look
+            PetLook.GARDENER, PetLook.CARTOGRAPHER -> actor.gardenerArt?.look == look
+            PetLook.ILLUSIONIST, PetLook.ICE_CREAM -> BloopWardrobe.forLook(look).owns(spec.atlasPath)
+            PetLook.SAILOR, PetLook.RAINCOAT -> PatitoSheets.forLook(look).owns(spec.atlasPath)
+            else -> spec.atlasPath == requireNotNull(AtlasOutfit.forLook(look)).folder(stage) + "/motion.webp"
         }) { "Missing $look in desktop" }
+        if (look == PetLook.FIREFIGHTER) return bytes(listOf(sheet, requireNotNull(actor.firefighterReverse).reverse))
         return bytes(cells ?: listOf(sheet))
     }
 
@@ -448,7 +702,7 @@ class LooksSoakTest {
     private fun isAnimating(view: PetView): Boolean = field(view, "isAnimating") as Boolean
     private fun windows(): List<PetView> = WindowInspector.getGlobalWindowViews().filterIsInstance<PetView>()
 
-    private suspend fun await(label: String, condition: () -> Boolean) {
+    private suspend fun await(label: String, condition: suspend () -> Boolean) {
         val begin = SystemClock.elapsedRealtime()
         while (!condition()) {
             check(SystemClock.elapsedRealtime() - begin < 15000) { "Timed out: $label" }
@@ -456,14 +710,22 @@ class LooksSoakTest {
         }
     }
 
+    private suspend fun foregroundActivity() = withContext(Dispatchers.IO) {
+        val fd = instrumentation.uiAutomation.executeShellCommand("dumpsys activity activities")
+        ParcelFileDescriptor.AutoCloseInputStream(fd).bufferedReader().useLines { lines ->
+            lines.firstOrNull { "topResumedActivity=" in it }
+        }
+    }
+
     private suspend fun checkLauncher() = withContext(Dispatchers.IO) {
         repeat(4) { attempt ->
-            val fd = instrumentation.uiAutomation.executeShellCommand("dumpsys activity activities")
-            val top = ParcelFileDescriptor.AutoCloseInputStream(fd).bufferedReader().useLines { lines ->
-                lines.firstOrNull { "topResumedActivity=" in it }
-            }
+            val top = foregroundActivity()
             if (top != null) {
-                check("com.android.launcher/" in top) { "A different activity is in the foreground" }
+                if (!("com.android.launcher/" in top ||
+                    context.packageName == "com.pixelpals.app.backupqaproducts" &&
+                    android.os.Build.HARDWARE == "ranchu" && "com.google.android.apps.nexuslauncher/" in top)) {
+                    throw LostFocus("A different activity is in the foreground")
+                }
                 return@withContext
             }
             File(context.filesDir, "looks-missing-top.log").appendText("${Process.myPid()},${SystemClock.elapsedRealtime() - start},$attempt\n")

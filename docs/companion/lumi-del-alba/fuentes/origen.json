@@ -1,0 +1,128 @@
+{
+  "concept": "docs/monetizacion/personalizacion/coleccion-02/laminas/03-lumi-del-alba.png",
+  "poses": "app/src/main/assets/looks/lumi_guardian_astral",
+  "geometry": "206x206+20+20",
+  "grid": "4x4",
+  "order": [
+    "bebe",
+    "adulto"
+  ],
+  "sheets": [
+    {
+      "file": "01.png",
+      "frames": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M12",
+        "M13",
+        "M14",
+        "M24"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Lumi fox. Replace only clothes in ALL SIXTEEN cells with the Dawn design from IMAGE 2. Preserve precise grid, pose per cell, gaze, blink, raised paws, leg positions and silhouettes from Image 1. Square transparent PNG, 4 columns x 4 rows, 16 complete sprites centered in equal-width equal-height cells with uninterrupted clear gutters between all rows AND columns, nothing cropped. No text, lines, shadows, background, accessories outside body, no extra animals. Image 2 is ONLY the wardrobe and face reference. NO moon crown, NO bracelet, NO dark blue. Clear orange forehead with white tuft, big turquoise eyes, huge pointed ears, white fluffy cheeks and socks, distinct cyan four-point star on furry chest ABOVE tiny gold sun clasp. One fluffy orange tail curled up with cream tip enclosing a SINGLE turquoise glass orb with white sparkle. Top TWO rows: 8 tiny chubby baby cubs with big heads, very short legs, simple ivory capelet with gold trim, tiny golden sun clasp, short saffron fabric over back. Bottom TWO rows: 8 clearly taller slender graceful adult foxes with smaller heads and longer slim white legs, cream open vest embroidered with golden sun rays, gold sun clasp, short layered saffron and orange cape tails. Clean crisp smooth premium 2D game icon art, expressive, saturated colors, smooth fur and gleaming eyes, accurate anatomy with no extra legs, all feet separate, no floating particles.  Standing calmly like IMAGE 1. Rows 1 & 3: idle faces 3/4 left in all four, blink with fully closed eyes in THIRD column only. Rows 2 & 4: col 1 true left profile, col 2 turns 3/4 left, col 3 DIRECTLY FRONT perfectly symmetrical with tail and orb completely hidden behind, col 4 looks to camera with tail and orb visible right of head."
+    },
+    {
+      "file": "02.png",
+      "frames": [
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M10",
+        "M11"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Lumi fox. Replace only clothes in ALL SIXTEEN cells with the Dawn design from IMAGE 2. Preserve precise grid, pose per cell, gaze, blink, raised paws, leg positions and silhouettes from Image 1. Square transparent PNG, 4 columns x 4 rows, 16 complete sprites centered in equal-width equal-height cells with uninterrupted clear gutters between all rows AND columns, nothing cropped. No text, lines, shadows, background, accessories outside body, no extra animals. Image 2 is ONLY the wardrobe and face reference. NO moon crown, NO bracelet, NO dark blue. Clear orange forehead with white tuft, big turquoise eyes, huge pointed ears, white fluffy cheeks and socks, distinct cyan four-point star on furry chest ABOVE tiny gold sun clasp. One fluffy orange tail curled up with cream tip enclosing a SINGLE turquoise glass orb with white sparkle. Top TWO rows: 8 tiny chubby baby cubs with big heads, very short legs, simple ivory capelet with gold trim, tiny golden sun clasp, short saffron fabric over back. Bottom TWO rows: 8 clearly taller slender graceful adult foxes with smaller heads and longer slim white legs, cream open vest embroidered with golden sun rays, gold sun clasp, short layered saffron and orange cape tails. Clean crisp smooth premium 2D game icon art, expressive, saturated colors, smooth fur and gleaming eyes, accurate anatomy with no extra legs, all feet separate, no floating particles.  A precise eight-step walking cycle to the RIGHT for each age. Every single silhouette in true RIGHT profile, face at right, tail upright at left, one eye and one ear visible. Trace all 4 legs from each cell of Image 1, keep each gait phase different. Rows 1 & 3: front leg extended to right, then downward and back, then paws together, then opposite front paw forward. Rows 2 & 4: opposite paw extends, then knee bends upwards, reaches forwards, then full spread. Flowing apricot cape back to the left. Remove gold headband and cuffs completely."
+    },
+    {
+      "file": "03.png",
+      "frames": [
+        "M16",
+        "M17",
+        "M18",
+        "M19",
+        "M20",
+        "M21",
+        "M22",
+        "M23"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Lumi fox. Replace only clothes in ALL SIXTEEN cells with the Dawn design from IMAGE 2. Preserve precise grid, pose per cell, gaze, blink, raised paws, leg positions and silhouettes from Image 1. Square transparent PNG, 4 columns x 4 rows, 16 complete sprites centered in equal-width equal-height cells with uninterrupted clear gutters between all rows AND columns, nothing cropped. No text, lines, shadows, background, accessories outside body, no extra animals. Image 2 is ONLY the wardrobe and face reference. NO moon crown, NO bracelet, NO dark blue. Clear orange forehead with white tuft, big turquoise eyes, huge pointed ears, white fluffy cheeks and socks, distinct cyan four-point star on furry chest ABOVE tiny gold sun clasp. One fluffy orange tail curled up with cream tip enclosing a SINGLE turquoise glass orb with white sparkle. Top TWO rows: 8 tiny chubby baby cubs with big heads, very short legs, simple ivory capelet with gold trim, tiny golden sun clasp, short saffron fabric over back. Bottom TWO rows: 8 clearly taller slender graceful adult foxes with smaller heads and longer slim white legs, cream open vest embroidered with golden sun rays, gold sun clasp, short layered saffron and orange cape tails. Clean crisp smooth premium 2D game icon art, expressive, saturated colors, smooth fur and gleaming eyes, accurate anatomy with no extra legs, all feet separate, no floating particles.  Precise JUMP cycle facing 3/4 RIGHT, TWO eyes visible every time. Face at right, tail upright at left. Trace the silhouette of each cell from Image 1, all four paws with socks. Rows 1 & 3: crouch, leap up, soar forwards, descend head lower with forepaws out. Rows 2 & 4: forepaws landing, then squash low with face and forepaws flat on ground, then starting to stand up and finally standing. Cape ripples with the jump. Bare forehead except for white forelock, no gold headband or cuffs.",
+      "revision": {
+        "prompt": "Correct the first sprite sheet of my fox Lumi. Preserve all sixteen EXACT jumping poses, directions, sizes, clothing, tail and face expressions, in this EXACT 4 by 4 grid. The problem is a filthy rectangular haze near each silhouette. Completely remove ALL background including translucent colored glow behind ears and tails, all drop shadows and light or dark halos all around, every space between legs must be CLEAN FULL TRANSPARENCY. Crisp isolated individual cutout sprites, full alpha to the edges of the fur, pure transparent background from edges to animal, clear alpha gaps between all cells. Each has exactly four paws and a single tail which curls around a turquoise orb. Head is on RIGHT, tail LEFT, in ALL cells. No gold cuffs on legs. Preserve the saffron double cape, ivory vest, tiny gold sun clasp under turquoise chest star, white-tipped orange tail. The second image shows the desired crispness of the alpha and design of clothes. Use only the poses in FIRST image. Square PNG. No text. All bodies entirely inside each cell and all adjacent cells well separated.",
+        "ref": "04.png"
+      }
+    },
+    {
+      "file": "04.png",
+      "frames": [
+        "M25",
+        "M26",
+        "M27",
+        "M28",
+        "M29",
+        "M30",
+        "M31",
+        "M32"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Lumi fox. Replace only clothes in ALL SIXTEEN cells with the Dawn design from IMAGE 2. Preserve precise grid, pose per cell, gaze, blink, raised paws, leg positions and silhouettes from Image 1. Square transparent PNG, 4 columns x 4 rows, 16 complete sprites centered in equal-width equal-height cells with uninterrupted clear gutters between all rows AND columns, nothing cropped. No text, lines, shadows, background, accessories outside body, no extra animals. Image 2 is ONLY the wardrobe and face reference. NO moon crown, NO bracelet, NO dark blue. Clear orange forehead with white tuft, big turquoise eyes, huge pointed ears, white fluffy cheeks and socks, distinct cyan four-point star on furry chest ABOVE tiny gold sun clasp. One fluffy orange tail curled up with cream tip enclosing a SINGLE turquoise glass orb with white sparkle. Top TWO rows: 8 tiny chubby baby cubs with big heads, very short legs, simple ivory capelet with gold trim, tiny golden sun clasp, short saffron fabric over back. Bottom TWO rows: 8 clearly taller slender graceful adult foxes with smaller heads and longer slim white legs, cream open vest embroidered with golden sun rays, gold sun clasp, short layered saffron and orange cape tails. Clean crisp smooth premium 2D game icon art, expressive, saturated colors, smooth fur and gleaming eyes, accurate anatomy with no extra legs, all feet separate, no floating particles.  Copy every expression and direction in Image 1. Rows 1 & 3: 1) eyes closed happy standing left 2) waving ONE front paw, pink paw pads towards camera, only THREE other legs, front foot down + raised paw + 2 hind feet 3) smiling left 4) low play bow towards right, tail up on left. Rows 2 & 4: 1) joyful open mouth leaping to right, 2) paws touching down to right mouth open 3) standing right 4) drowsy eyes almost closed looking left. Golden sun pin, no head accessories, naked lower legs. Perfect clear alpha, nothing between individual sprites."
+    },
+    {
+      "file": "05.png",
+      "frames": [
+        "S0",
+        "M33",
+        "S1",
+        "M34",
+        "M36",
+        "M37",
+        "M38",
+        "M39"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Lumi fox. Replace only clothes in ALL SIXTEEN cells with the Dawn design from IMAGE 2. Preserve precise grid, pose per cell, gaze, blink, raised paws, leg positions and silhouettes from Image 1. Square transparent PNG, 4 columns x 4 rows, 16 complete sprites centered in equal-width equal-height cells with uninterrupted clear gutters between all rows AND columns, nothing cropped. No text, lines, shadows, background, accessories outside body, no extra animals. Image 2 is ONLY the wardrobe and face reference. NO moon crown, NO bracelet, NO dark blue. Clear orange forehead with white tuft, big turquoise eyes, huge pointed ears, white fluffy cheeks and socks, distinct cyan four-point star on furry chest ABOVE tiny gold sun clasp. One fluffy orange tail curled up with cream tip enclosing a SINGLE turquoise glass orb with white sparkle. Top TWO rows: 8 tiny chubby baby cubs with big heads, very short legs, simple ivory capelet with gold trim, tiny golden sun clasp, short saffron fabric over back. Bottom TWO rows: 8 clearly taller slender graceful adult foxes with smaller heads and longer slim white legs, cream open vest embroidered with golden sun rays, gold sun clasp, short layered saffron and orange cape tails. Clean crisp smooth premium 2D game icon art, expressive, saturated colors, smooth fur and gleaming eyes, accurate anatomy with no extra legs, all feet separate, no floating particles.  Exactly reproduce poses in IMAGE 1. Rows 1 & 3: falling asleep eyes closed facing LEFT, from seated, lying down head on paws, tail lowering, to fully curled up with tail wrapped around body and orb on floor near muzzle. Rows 2 & 4: face left body with head turned UP AND RIGHT looking at its own orb. col1 paws down col2 ONE front paw reaching to touch its orb, other forefoot supporting, col3 same stretched to touch orb mouth OPEN smiling, col4 all paws down. Watch anatomy: exactly four paws total including raised paw, never 5! No gold on limbs or head. No floor shadows."
+    },
+    {
+      "file": "06.png",
+      "frames": [
+        "C0",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Lumi fox. Replace only clothes in ALL SIXTEEN cells with the Dawn design from IMAGE 2. Preserve precise grid, pose per cell, gaze, blink, raised paws, leg positions and silhouettes from Image 1. Square transparent PNG, 4 columns x 4 rows, 16 complete sprites centered in equal-width equal-height cells with uninterrupted clear gutters between all rows AND columns, nothing cropped. No text, lines, shadows, background, accessories outside body, no extra animals. Image 2 is ONLY the wardrobe and face reference. NO moon crown, NO bracelet, NO dark blue. Clear orange forehead with white tuft, big turquoise eyes, huge pointed ears, white fluffy cheeks and socks, distinct cyan four-point star on furry chest ABOVE tiny gold sun clasp. One fluffy orange tail curled up with cream tip enclosing a SINGLE turquoise glass orb with white sparkle. Top TWO rows: 8 tiny chubby baby cubs with big heads, very short legs, simple ivory capelet with gold trim, tiny golden sun clasp, short saffron fabric over back. Bottom TWO rows: 8 clearly taller slender graceful adult foxes with smaller heads and longer slim white legs, cream open vest embroidered with golden sun rays, gold sun clasp, short layered saffron and orange cape tails. Clean crisp smooth premium 2D game icon art, expressive, saturated colors, smooth fur and gleaming eyes, accurate anatomy with no extra legs, all feet separate, no floating particles.  Trace each pose from Image 1, all faces LEFT, all tails RIGHT. Row 1 baby sniffs then licks the ground, licks lips, smiles. Row 3 taller adult looks down with open mouth, closes mouth, licks lips, smiles eyes shut. Rows 2 & 4 each age playing, playful crouching low, one front paw up, leap with two front paws extended horizontally and both hind feet behind, then leap with paws raised high with pads visible laughing eyes shut. Keep four legs at most. Gold sun over open ivory front, no metal bands or head accessories, all legs bare white orange fur. No props."
+    },
+    {
+      "file": "07.png",
+      "frames": [
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Lumi fox. Replace only clothes in ALL SIXTEEN cells with the Dawn design from IMAGE 2. Preserve precise grid, pose per cell, gaze, blink, raised paws, leg positions and silhouettes from Image 1. Square transparent PNG, 4 columns x 4 rows, 16 complete sprites centered in equal-width equal-height cells with uninterrupted clear gutters between all rows AND columns, nothing cropped. No text, lines, shadows, background, accessories outside body, no extra animals. Image 2 is ONLY the wardrobe and face reference. NO moon crown, NO bracelet, NO dark blue. Clear orange forehead with white tuft, big turquoise eyes, huge pointed ears, white fluffy cheeks and socks, distinct cyan four-point star on furry chest ABOVE tiny gold sun clasp. One fluffy orange tail curled up with cream tip enclosing a SINGLE turquoise glass orb with white sparkle. Top TWO rows: 8 tiny chubby baby cubs with big heads, very short legs, simple ivory capelet with gold trim, tiny golden sun clasp, short saffron fabric over back. Bottom TWO rows: 8 clearly taller slender graceful adult foxes with smaller heads and longer slim white legs, cream open vest embroidered with golden sun rays, gold sun clasp, short layered saffron and orange cape tails. Clean crisp smooth premium 2D game icon art, expressive, saturated colors, smooth fur and gleaming eyes, accurate anatomy with no extra legs, all feet separate, no floating particles.  Trace each pose from Image 1, all tails RIGHT. Rows 1 & 3: tilts head, closes eyes, baby lies down happy while adult lifts ONE paw, smiles standing eyes closed. Rows 2 & 4: sits eyes open, licking one raised front paw with pink tongue and eyes closed (only THREE feet grounded, no extra legs!), stretch with eyes shut, calm eyes open. Ivory cape and saffron around shoulders and back. Completely bare white feet with NO cuffs. NO head accessories. No props, no floor. Each cell has roomy clear margins."
+    },
+    {
+      "file": "08.png",
+      "frames": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23"
+      ],
+      "prompt": "Edit IMAGE 1 sprite sheet of my original PixelPals Lumi fox. Replace only clothes in ALL SIXTEEN cells with the Dawn design from IMAGE 2. Preserve precise grid, pose per cell, gaze, blink, raised paws, leg positions and silhouettes from Image 1. Square transparent PNG, 4 columns x 4 rows, 16 complete sprites centered in equal-width equal-height cells with uninterrupted clear gutters between all rows AND columns, nothing cropped. No text, lines, shadows, background, accessories outside body, no extra animals. Image 2 is ONLY the wardrobe and face reference. NO moon crown, NO bracelet, NO dark blue. Clear orange forehead with white tuft, big turquoise eyes, huge pointed ears, white fluffy cheeks and socks, distinct cyan four-point star on furry chest ABOVE tiny gold sun clasp. One fluffy orange tail curled up with cream tip enclosing a SINGLE turquoise glass orb with white sparkle. Top TWO rows: 8 tiny chubby baby cubs with big heads, very short legs, simple ivory capelet with gold trim, tiny golden sun clasp, short saffron fabric over back. Bottom TWO rows: 8 clearly taller slender graceful adult foxes with smaller heads and longer slim white legs, cream open vest embroidered with golden sun rays, gold sun clasp, short layered saffron and orange cape tails. Clean crisp smooth premium 2D game icon art, expressive, saturated colors, smooth fur and gleaming eyes, accurate anatomy with no extra legs, all feet separate, no floating particles.  Trace each pose from Image 1. Rows 1 & 3: drowsy eyelids with face left, then eyes shut falling asleep, then coiled up asleep with tail to right, then sleep deeply with face down and orb in curled tail. Rows 2 & 4: sit upright like reference, looking up and right. Baby tail RIGHT, adult tail LEFT. 1) apprehensive looking up 2) mouth WIDE open facing upwards 3) swallow eyes shut chin up 4) happy smile. No headband or bracelets. Lots of clear space between each sprite. No props or shadows."
+    }
+  ]
+}

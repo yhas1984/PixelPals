@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_desktop_discovery">Object to explore on the desktop</string>
+    <string name="home_toy_needs_space">Move the toy to a spot with room on either side so Corgi can reach it.</string>
+    <string name="home_desktop_discovery">Desktop item</string>
     <string name="home_desktop_none">No object</string>
     <string name="home_desktop_selected">Desktop · %1$s</string>
     <string name="home_explore_item">Explore %1$s</string>
@@ -95,6 +96,16 @@
     <string name="home_decorate_treasure">Treasure</string>
     <string name="home_decorate_shop">Shop</string>
     <string name="home_decorate_selected_announcement">Selected. Tap a free spot to move it or tap Remove.</string>
+    <string name="home_full_edit">Room full. Choose a stored item to swap or remove one from the room.</string>
+    <string name="home_full_selected">Tap Remove to store the selected item and free its spot.</string>
+    <string name="home_full_title">Room full</string>
+    <string name="home_full_hint">Choose an item to put away to make room for %1$s. You will keep both items.</string>
+    <string name="home_keep_stored">Keep in inventory</string>
+    <string name="home_swap_title">Swap items?</string>
+    <string name="home_swap_message">Put away %1$s.\nPlace %2$s.\n%3$s</string>
+    <string name="home_swap_confirm">Swap</string>
+    <string name="home_swap_done">%1$s is now in your inventory.</string>
+    <string name="home_layout_changed">The room has changed. Check the positions and try again.</string>
     <string name="home_occupied">That spot is occupied. Choose a free one.</string>
     <string name="home_object">%1$s. Tap to interact; drag in decorating mode.</string>
     <string name="home_desktop_object">Use on desktop</string>

@@ -55,10 +55,23 @@ class CosmeticEquipmentDeviceTest {
     private val repo by lazy { AppServices.repository(context) }
     private val output by lazy { File(context.filesDir, "styles").apply { mkdirs() } }
     private val tint by lazy { requireNotNull(CosmeticCatalog.findById(context, "tint_aqua")) }
-    private val aura by lazy { requireNotNull(CosmeticCatalog.findById(context, "aura_hearts")) }
+    private val pilot get() = context.packageName == "com.pixelpals.app.backupqaproducts" && args.getString("pilot") == "true"
+    private fun item(id: String) = requireNotNull(CosmeticCatalog.findById(context, id))
+    private val aura by lazy { item(if (pilot) "aura_lanterns" else "aura_hearts") }
+    private val roomOnly get() = pilot && args.getString("roomOnly") == "true"
+    private val sweep by lazy {
+        args.getString("sweep")?.let {
+            check(pilot && it in listOf("art", "forward", "reverse", "rotate"))
+            LiveProductSweep(context, it, ::checkLauncher, roomOnly)
+        }
+    }
+    private val combined by lazy {
+        if (pilot) CosmeticEquipment(tint, aura, item("touch_ripple"), item("trail_honey"))
+        else CosmeticEquipment(tint, aura)
+    }
 
     @Before fun isolate() {
-        assumeTrue(BuildConfig.DEBUG && context.packageName == "com.pixelpals.app.debug.backupqastyles1")
+        assumeTrue(BuildConfig.DEBUG && (context.packageName == "com.pixelpals.app.debug.backupqastyles1" || pilot))
         assumeTrue(args.getString("disposablePackage") == context.packageName)
     }
 
@@ -198,7 +211,8 @@ class CosmeticEquipmentDeviceTest {
 
     @Test fun bothSurfaces(): Unit = runBlocking {
         assumeTrue(args.getString("visual") == "true")
-        check(Settings.canDrawOverlays(context) && !PetService.isRunning)
+        check(!PetService.isRunning)
+        if (roomOnly) check(sweep != null) else check(Settings.canDrawOverlays(context))
         CompanionPreferences(context).apply {
             hasSeenIntroduction = true
             reducedMotion = false
@@ -206,21 +220,29 @@ class CosmeticEquipmentDeviceTest {
         }
         unlock(tint)
         unlock(aura)
+        combined.touch?.let { unlock(it) }
+        combined.trail?.let { unlock(it) }
+        sweep?.let { run -> for (extra in run.products) unlock(extra) }
         val cases = PetLook.entries.flatMap { look -> PetStage.entries.flatMap { stage ->
             listOf(false, true).map { Triple(look, stage, it) }
         } }
-        for ((index, case) in cases.withIndex()) {
+        val ordered = if (args.getString("sweep") == "reverse") cases.withIndex().toList().asReversed()
+            else cases.withIndex().toList()
+        for ((index, case) in ordered) {
             val (look, stage, dressed) = case
             if (index < (args.getString("from")?.toInt() ?: 0)) continue
-            if (index >= (args.getString("until")?.toInt() ?: cases.size)) break
+            if (index >= (args.getString("until")?.toInt() ?: cases.size)) continue
             val key = "${index.toString().padStart(2, '0')}-${look.pet}-${stage.id}-${if (dressed) "look" else "base"}"
+            if (sweep?.done(key) == true) continue
             checkLauncher()
             prepare(look, stage, dressed)
+            checkLauncher()
             try {
                 inspect(look, stage, dressed, key)
-                File(output, "$key.ok").writeText("home,desktop")
+                if (sweep == null) File(output, "$key.ok").writeText("home,desktop")
+                else requireNotNull(sweep).complete(key)
             } finally {
-                withContext(Dispatchers.Main) {
+                if (!roomOnly) withContext(Dispatchers.Main) {
                     PetService.stopPet(context)
                     await { windows().isEmpty() && !PetService.isRunning }
                 }
@@ -241,36 +263,44 @@ class CosmeticEquipmentDeviceTest {
             repo.grantCoins(null, look.price)
             check(repo.purchaseLook(pet, look) == CoinSpendResult.Purchased)
         }
-        repo.equipLook(pet, look, dressed)
+        if (dressed) repo.equipLook(pet, look, true)
+        else PetLook.savedFor(pet)?.let { repo.equipLook(pet, it, false) }
+        check(PetLook.selected(pet) == dressed)
         check(look.equipped() == dressed)
-        if (repo.getCosmeticEquipment(id) != CosmeticEquipment(tint, aura)) {
+        if (repo.getCosmeticEquipment(id) != combined) {
             repo.setEquippedCosmetic(id, tint.id)
             repo.setEquippedCosmetic(id, aura.id)
+            combined.touch?.let { repo.setEquippedCosmetic(id, it.id) }
+            combined.trail?.let { repo.setEquippedCosmetic(id, it.id) }
         }
-        check(repo.getCosmeticEquipment(id) == CosmeticEquipment(tint, aura))
+        check(repo.getCosmeticEquipment(id) == combined)
     }
 
     private suspend fun inspect(look: PetLook, stage: PetStage, dressed: Boolean, key: String) {
         val pet = look.pet
-        val expected = CosmeticEquipment(if (dressed) null else tint, aura)
+        val expected = combined.visible(dressed)
         val intent = MainActivity.createIntent(context, PixelPalsDestination.HOME)
         ActivityScenario.launch<MainActivity>(intent).use { screen ->
             lateinit var activity: MainActivity
-            screen.onActivity { activity = it; PetService.requestPetChange(it, pet) }
+            screen.onActivity {
+                activity = it
+                if (!roomOnly) PetService.requestPetChange(it, pet)
+            }
             withContext(Dispatchers.Main) {
                 await {
                     val room = activity.findViewById<HomeSceneView>(R.id.companionScene)
                     room != null && room.pet == pet && room.isPetLoaded && room.isShown && room.hasWindowFocus() &&
-                        room.equipment == expected && room.showPet && windows().size == 1
+                        room.equipment == expected && room.showPet && windows().size == (if (roomOnly) 0 else 1)
                 }
                 val room = activity.findViewById<HomeSceneView>(R.id.companionScene)
                 check(field(room, "currentStage") == stage)
-                windows().single().awaitInstinctActor()
+                if (!roomOnly) windows().single().awaitInstinctActor()
                 delay(340)
                 check(room.hasWindowFocus() && room.equipment == expected)
-                capture(room, "$key-home")
+                sweep?.inspect(room, "$key-home", expected) ?: capture(room, "$key-home")
             }
         }
+        if (roomOnly) return
         withContext(Dispatchers.Main) {
             await { !PetService.isOwnAppForeground && windows().singleOrNull()?.let { it.isShown && field(it, "isAnimating") == true } == true }
             val view = windows().single()
@@ -279,10 +309,18 @@ class CosmeticEquipmentDeviceTest {
             check(view.petType == pet && view.petStage == stage && look.equipped() == dressed)
             check((view.layoutParams as WindowManager.LayoutParams).type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
             check((view.cosmeticColorFilter == null) == dressed && field(view, "equippedCosmetic") == aura)
+            if (pilot) {
+                val motion = (field(view, "accents") as com.pixelpals.app.feature.home.ExtraMotionPainter).motion
+                check(motion.touch != null && motion.trail != null)
+            }
             delay(360)
             check(view.isShown && field(view, "isAnimating") == true)
-            capture(view, "$key-desktop")
+            sweep?.inspect(view, "$key-desktop", expected) ?: capture(view, "$key-desktop")
             checkLauncher()
+            if (pilot && args.getString("sweep") == "art" && args.getString("pilotStep") == "true") {
+                val local = DesktopMotionProbe(view).verifyPilotStep()
+                File(context.filesDir, "live/art/$key-step.txt").writeText(if (local) "drag" else "window")
+            }
         }
     }
 
@@ -308,7 +346,9 @@ class CosmeticEquipmentDeviceTest {
                 lines.firstOrNull { "topResumedActivity=" in it }
             }
             if (top != null) {
-                check("com.android.launcher/" in top) { "Launcher is not in the foreground" }
+                check("com.android.launcher/" in top ||
+                    context.packageName == "com.pixelpals.app.backupqaproducts" &&
+                    android.os.Build.HARDWARE == "ranchu" && "com.google.android.apps.nexuslauncher/" in top) { "Launcher is not in the foreground" }
                 return@withContext
             }
             delay(100)

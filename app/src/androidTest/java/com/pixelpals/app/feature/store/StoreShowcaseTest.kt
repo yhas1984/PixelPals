@@ -1,9 +1,11 @@
 package com.pixelpals.app.feature.store
 
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
@@ -56,7 +58,9 @@ class StoreShowcaseTest {
     private val device by lazy { UiDevice.getInstance(instrumentation) }
 
     @Before fun isolate() {
-        assumeTrue(context.packageName.endsWith(".backupqarewards"))
+        assumeTrue(context.packageName.endsWith(".backupqarewards") ||
+            com.pixelpals.app.BuildConfig.DEBUG && context.packageName == "com.pixelpals.app.backupqaproducts" &&
+                androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("disposablePackage") == context.packageName)
         CompanionPreferences(context).hasSeenIntroduction = true
     }
 
@@ -67,7 +71,11 @@ class StoreShowcaseTest {
         repo.grantCoins(null, 500)
         try {
             for (prop in retired) {
-                assertTrue(repo.purchaseCosmeticWithCoins("corgi", prop.id) is CoinSpendResult.Failure)
+                val owned = repo.isCosmeticOwned(prop.productId)
+                val result = repo.purchaseCosmeticWithCoins("corgi", prop.id)
+                if (owned) assertEquals(prop.id, CoinSpendResult.AlreadyOwned, result)
+                else assertTrue(prop.id, result is CoinSpendResult.Failure)
+                assertEquals(prop.id, owned, repo.isCosmeticOwned(prop.productId))
                 assertEquals(before + 500, repo.getCoinBalance(null))
             }
         } finally {
@@ -88,9 +96,24 @@ class StoreShowcaseTest {
             await(screen, "current catalog") {
                 val list = it.findViewById<RecyclerView>(R.id.storeList) ?: return@await false
                 val rows = (list.adapter as? CosmeticCatalogAdapter)?.currentList ?: return@await false
-                rows.isNotEmpty() && rows.none { row -> row.stableId == crown.id || row.stableId == wand.id }
+                it.hasWindowFocus() && list.isShown && !list.isAnimating && !list.isComputingLayout &&
+                    rows.filterIsInstance<CosmeticCatalogRow.Item>().any { row -> row.portrait != null } &&
+                    rows.none { row -> row.stableId == crown.id || row.stableId == wand.id }
+            }
+            // Warm starts may finish binding from cache before the activity transition ends.
+            var focusedSince = 0L
+            await(screen, "stable collection window") { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.storeList)
+                val now = android.os.SystemClock.uptimeMillis()
+                if (!activity.hasWindowFocus() || list.isAnimating || list.hasPendingAdapterUpdates()) {
+                    focusedSince = 0L
+                } else if (focusedSince == 0L) focusedSince = now
+                focusedSince > 0L && now - focusedSince >= 600L
             }
             onView(withText(R.string.extra_owned)).perform(click())
+            capture("legacy-filter")
+            onView(withText(R.string.extra_owned)).check(androidx.test.espresso.assertion.ViewAssertions.matches(
+                androidx.test.espresso.matcher.ViewMatchers.isSelected()))
             await(screen, "owned props") {
                 val list = it.findViewById<RecyclerView>(R.id.storeList)
                 val items = (list.adapter as CosmeticCatalogAdapter).currentList.filterIsInstance<CosmeticCatalogRow.Item>()
@@ -99,8 +122,24 @@ class StoreShowcaseTest {
                     owned.any { row -> row.cosmetic.id == wand.id && row.action == CosmeticAction.EQUIP } &&
                     owned.none { row -> row.action == CosmeticAction.BUY } && !list.isAnimating
             }
+            // The slot controls and reset row can put the first card below the fold on a short screen.
+            await(screen, "crown action") { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.storeList)
+                val adapter = list.adapter as CosmeticCatalogAdapter
+                val index = adapter.currentList.indexOfFirst { it.stableId == crown.id }
+                if (index < 0 || list.isAnimating || list.isComputingLayout) return@await false
+                val button = list.findViewHolderForAdapterPosition(index)?.itemView
+                    ?.findViewById<TextView>(R.id.btnCosmeticAction)
+                val rect = Rect()
+                if (button == null || !button.getGlobalVisibleRect(rect) || rect.height() != button.height) {
+                    (list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(index, 0)
+                    return@await false
+                }
+                button.isEnabled && button.text == activity.getString(R.string.store_unequip_button)
+            }
             capture("legacy")
-            onView(allOf(withText(R.string.store_unequip_button), isDisplayed())).perform(click())
+            onView(allOf(withId(R.id.btnCosmeticAction), withText(R.string.store_unequip_button), isDisplayed()))
+                .perform(click())
             await(screen, "removed crown") { repo.getCosmeticEquipment("corgi").animated == null }
         }
         assertTrue(repo.isCosmeticOwned(crown.productId))
@@ -114,12 +153,14 @@ class StoreShowcaseTest {
         val intent = MainActivity.createIntent(context, PixelPalsDestination.STORE, StoreSection.COSMETICS)
         ActivityScenario.launch<MainActivity>(intent).use { screen ->
             try {
+                var original: android.graphics.Bitmap? = null
                 await(screen, "plain portrait") {
                     val list = it.findViewById<RecyclerView>(R.id.storeList) ?: return@await false
                     val rows = (list.adapter as? CosmeticCatalogAdapter)?.currentList ?: return@await false
-                    rows.filterIsInstance<CosmeticCatalogRow.Item>().firstOrNull()?.portrait != null
+                    original = rows.filterIsInstance<CosmeticCatalogRow.Item>().firstOrNull()?.portrait
+                    original != null
                 }
-                TrialAppearance.show(PetType.CORGI, false, 60_000L)
+                TrialAppearance.show(PetLook.EXPLORER, false, 60_000L)
                 var dressedIcon: android.graphics.Bitmap? = null
                 await(screen, "pass compatibility") {
                     val list = it.findViewById<RecyclerView>(R.id.storeList)
@@ -128,8 +169,11 @@ class StoreShowcaseTest {
                     dressedIcon = look.icon
                     val extras = rows.filterIsInstance<CosmeticCatalogRow.Item>()
                     look.temporary && look.action == CosmeticAction.BUY && look.icon != null &&
-                        extras.isNotEmpty() && extras.all { row ->
-                            row.portrait === look.icon && row.pausedByLook == (row.cosmetic.effect is CosmeticEffect.TintEffect)
+                        look.icon !== original && extras.any { it.cosmetic.effect is CosmeticEffect.TintEffect } &&
+                        extras.any { it.cosmetic.effect is CosmeticEffect.AuraEffect } && extras.all { row ->
+                            // Paused tints preview the original coat. Other effects must keep the trial look.
+                            val tint = row.cosmetic.effect is CosmeticEffect.TintEffect
+                            row.pausedByLook == tint && row.portrait === (if (tint) original else look.icon)
                         } && !list.isAnimating
                 }
                 capture("pass")
@@ -146,9 +190,14 @@ class StoreShowcaseTest {
                 await(screen, "first furniture row") {
                     val list = it.findViewById<RecyclerView>(R.id.decorList) ?: return@await false
                     val first = list.findViewHolderForAdapterPosition(0)?.itemView ?: return@await false
-                    first.findViewById<View>(R.id.decorTry).isShown &&
-                        first.findViewById<StoreDecorationStage>(R.id.decorScene).room?.portrait === dressedIcon &&
-                        !list.isAnimating && !list.hasPendingAdapterUpdates()
+                    val target = first.findViewById<View>(R.id.decorTry)
+                    if (list.isAnimating || list.hasPendingAdapterUpdates() || !target.isShown) return@await false
+                    val visible = android.graphics.Rect()
+                    if (!target.getGlobalVisibleRect(visible) || visible.height() < target.height) {
+                        target.requestRectangleOnScreen(android.graphics.Rect(0, 0, target.width, target.height), true)
+                        return@await false
+                    }
+                    first.findViewById<StoreDecorationStage>(R.id.decorScene).room?.portrait === dressedIcon
                 }
                 onView(allOf(withId(R.id.decorTry), isDisplayed())).perform(click())
                 fun checkDialog(dressed: Boolean) {
@@ -156,12 +205,25 @@ class StoreShowcaseTest {
                     await(screen, "room with pass = $dressed") {
                         val stage = it.findViewById<StoreDecorationStage>(R.id.decorScene)
                         expected = stage?.room?.portrait
-                        expected != null && (expected === dressedIcon) == dressed && stage?.room?.backdrop != null
+                        expected != null && expected === (if (dressed) dressedIcon else original) && stage?.room?.backdrop != null
                     }
                     onView(withId(R.id.decorScene)).inRoot(isDialog()).check { view, _ ->
                         val dialog = view as StoreDecorationStage
                         assertSame(expected, dialog.room?.portrait)
                         assertNotNull(dialog.room?.backdrop)
+                    }
+                    for (id in listOf(android.R.id.button1, android.R.id.button2)) {
+                        onView(withId(id)).inRoot(isDialog()).check(
+                            androidx.test.espresso.assertion.ViewAssertions.matches(
+                                androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed()))
+                    }
+                    val config = context.resources.configuration
+                    if (config.screenHeightDp >= 480 && config.fontScale <= 1f) {
+                        for (id in listOf(R.string.decor_scope_desktop, R.string.home_owned_place_hint)) {
+                            onView(withText(id)).inRoot(isDialog()).check(
+                                androidx.test.espresso.assertion.ViewAssertions.matches(
+                                    androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed()))
+                        }
                     }
                 }
                 checkDialog(true)

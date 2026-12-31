@@ -1,5 +1,11 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.visuals.AtlasOutfit
+
+import com.pixelpals.app.core.visuals.BloopIceCream
+
+import com.pixelpals.app.core.visuals.PatitoRain
+
 import com.pixelpals.app.core.visuals.SailorRegion
 import android.graphics.ColorFilter
 import android.graphics.Canvas
@@ -45,6 +51,9 @@ class SpeciesCareRenderer {
     // Between the two reaching hands in the reviewed care frame 5.
     private val impBalloonGripAnchor: CarePoint = CarePoint(.70f, .654f)
     private var astral = false
+    private var guide = false
+    private var babyGuide = false
+    private var fittedTools = false
     private var gardener = false
     private val pinwheelScale: Float get() = if (gardener) .40f else .28f
     private var ninja = false
@@ -53,7 +62,10 @@ class SpeciesCareRenderer {
     private var stageGround: Float = 0f
     private var illusionist: Boolean = false
     private var adultIllusion: Boolean = false
+    private var iceCream = false
     private var sailor: Boolean = false
+    private var raincoat = false
+    private var rainPeck = CarePoint(0f, 0f)
     private var interactionDirection: Float = 1f
     private var pose: SpeciesCarePose = SpeciesCarePose()
     private var pet: PetType = PetType.DIABLILLO
@@ -65,9 +77,19 @@ class SpeciesCareRenderer {
                         variation: CarePlayVariation, desktopBaselineOffsetY: Float? = null, colorFilter: ColorFilter? = null): Unit {
         illusionist = SailorRegion.isBloop(pack.spec.atlas)
         adultIllusion = illusionist && pack.stage == PetStage.ADULT
+        iceCream = illusionist && BloopIceCream.owns(pack.spec.atlas.atlasPath)
         sailor = SailorRegion.supports(pack.spec.atlas)
+        raincoat = sailor && PatitoRain.owns(pack.spec.atlas.atlasPath)
+        if (raincoat && action == CareSceneAction.FEED) rainPeck = pack.spec.anchors[1].mouth
         val next: PetType = PetType.valueOf(pack.spec.atlas.petId.uppercase(java.util.Locale.ROOT))
         if (pet != next) { pet = next; profile = PetCareProfile.forPet(next) }
+        guide = pet == PetType.YUKI && AtlasOutfit.MOUNTAIN_GUIDE.containsAsset(pack.spec.atlas.atlasPath)
+        babyGuide = guide && pack.stage == PetStage.BABY
+        fittedTools = guide || when (pet) {
+            PetType.MENTA -> AtlasOutfit.SILK_DANCER.containsAsset(pack.spec.atlas.atlasPath)
+            PetType.TELA -> AtlasOutfit.CLOCKMAKER.containsAsset(pack.spec.atlas.atlasPath)
+            else -> false
+        }
         gardener = pet == PetType.TARO && pack.sourceFrames != null
         ninja = pet == PetType.MOKI && pack.sourceFrames != null
         astral = pet == PetType.LUMI && pack.sourceFrames != null
@@ -83,10 +105,14 @@ class SpeciesCareRenderer {
         // body mass abruptly and do not describe contact with a spring.
         if (action == CareSceneAction.PLAY && profile.play == CarePlayStyle.BOUNCE)
             frame = pack.spec.getFrame(action, 0L)
-        if (pet == PetType.DIABLILLO && reduced) frame = ImpCareMotion.getReducedFrame(action,
-            (progress * pack.spec.timings.getValue(action).durationMs).toLong()) ?: frame
-        if (action == CareSceneAction.REST)
-            SpeciesRestRecovery.getFrame(profile.bed, progress, reduced)?.let { frame = it }
+        if (action == CareSceneAction.REST && pack.spec.foldedWings) {
+            if (reduced) frame = if (progress >= 1f) 15 else 19
+        } else {
+            if (pet == PetType.DIABLILLO && reduced) frame = ImpCareMotion.getReducedFrame(action,
+                (progress * pack.spec.timings.getValue(action).durationMs).toLong()) ?: frame
+            if (action == CareSceneAction.REST)
+                SpeciesRestRecovery.getFrame(profile.bed, progress, reduced)?.let { frame = it }
+        }
         if (pet == PetType.YUKI && action == CareSceneAction.PLAY && !reduced)
             frame = YukiCareMotion.playFrame(progress)
         pose = SpeciesCareMotion.sample(profile, action, progress, reduced, variation)
@@ -183,13 +209,15 @@ class SpeciesCareRenderer {
             if (previewBed != null) {
                 // Align with the cushion, not the top of the canopy. The sleeping
                 // adult ghost floats further above its ground anchor than the baby.
-                val drop = if (ninja || gardener) .22f else when (pet) {
+                // Tela rests in the sag of her original hammock, between the posts.
+                val hammock = pet == PetType.TELA && fittedTools && previewBed === preview?.bed
+                val drop = if (hammock) .19f else if (ninja || gardener) .22f else when (pet) {
                     PetType.BLOOP -> if (pack.stage == PetStage.BABY) .29f else if (illusionist) .19f else .10f
                     PetType.ANGEL -> .18f
                     PetType.YUKI, PetType.MENTA -> .25f
                     else -> .42f
                 }
-                val bottom = if (pet == PetType.YUKI || pet == PetType.MENTA || astral || ninja || gardener)
+                val bottom = if (pet == PetType.YUKI || pet == PetType.MENTA || astral || ninja || gardener || hammock)
                     minOf(ground.y + bedSize * drop, canvas.height - bedSize * .015f)
                 else ground.y + bedSize * drop
                 val bedBox = RectF(ground.x - bedSize * .54f, bottom - bedSize, ground.x + bedSize * .54f, bottom)
@@ -225,7 +253,7 @@ class SpeciesCareRenderer {
         paint.isFilterBitmap = if (meltFrame != null) true else atlas.renderHints.filterBitmap
         canvas.save()
         canvas.concat(transform)
-        val isWingRest: Boolean = profile.bed == CareBed.WING_WRAP && action == CareSceneAction.REST &&
+        val isWingRest: Boolean = profile.bed == CareBed.WING_WRAP && !pack.spec.foldedWings && action == CareSceneAction.REST &&
             scene?.hasContact == true && !scene.isCancelled
         val wingCenter: CarePoint = CarePoint(actor.left + anchors.body.x * actor.width(), actor.top + anchors.body.y * actor.height())
         val wingFold: Float = ImpCareMotion.getWingFold(scene?.progress ?: 0f, reduced)
@@ -284,21 +312,25 @@ class SpeciesCareRenderer {
         reduced: Boolean,
     ): Unit {
         val subjectWidth: Float = actor.width()
-        val pos: CarePoint = previewToolPosition(canvas, scene, action, anchors)
+        val pos: CarePoint = previewToolPosition(canvas, scene, action, anchors, reduced)
+        // The hand, sponge and spoon occupy only 27–31% of each transparent source cell.
         val toolWidth: Float = subjectWidth * when (action) {
-            CareSceneAction.PLAY -> .34f
+            CareSceneAction.PLAY -> if (guide) .25f else .34f
+            CareSceneAction.CLEAN, CareSceneAction.PET -> if (fittedTools) .68f else .31f
             CareSceneAction.FEED -> if (illusionist) .265f else .30f
-            CareSceneAction.MEDICINE -> if (illusionist) .38f else .30f
+            CareSceneAction.MEDICINE -> if (fittedTools) .71f else if (illusionist) .38f else .30f
             else -> .31f
         }
-        val fixed: Boolean = (sailor && action == CareSceneAction.FEED) ||
+        val fixed: Boolean = (guide && action == CareSceneAction.PLAY) ||
+            (fittedTools && action == CareSceneAction.MEDICINE) ||
+            (sailor && action == CareSceneAction.FEED) ||
             (illusionist && (action == CareSceneAction.FEED || action == CareSceneAction.MEDICINE))
         val drift: Float = if (reduced || fixed) 0f else sin(elapsed / 1000f * 4.2f) * toolWidth * .04f
         val box = RectF(pos.x - toolWidth / 2f + drift, pos.y - toolWidth / 2f, pos.x + toolWidth / 2f + drift, pos.y + toolWidth / 2f)
-        if (illusionist && scene.hasContact && action == CareSceneAction.MEDICINE) {
+        if ((illusionist || fittedTools) && scene.hasContact && action == CareSceneAction.MEDICINE) {
             val mouth: CarePoint = point(anchors.mouth)
             canvas.save()
-            canvas.rotate(58f, mouth.x, mouth.y)
+            canvas.rotate(if (fittedTools) 62f else 58f, mouth.x, mouth.y)
             PetCare3dPreview.drawFitted(canvas, art.spoon, box, previewPaint)
             canvas.restore()
             return
@@ -335,6 +367,7 @@ class SpeciesCareRenderer {
         scene: CareSceneController,
         action: CareSceneAction,
         anchors: CarePoseAnchors,
+        reduced: Boolean,
     ): CarePoint {
         val size: Float = actor.width()
         val manual: CarePoint? = scene.prop?.takeUnless { scene.hasContact }
@@ -344,6 +377,22 @@ class SpeciesCareRenderer {
                 CareSceneAction.PLAY -> CarePoint(canvas.width * .78f, canvas.height * .64f)
                 else -> CarePoint(canvas.width * .83f, canvas.height * .70f)
             }
+        }
+        if (fittedTools) when (action) {
+            CareSceneAction.PLAY -> if (guide) {
+                // The two hands meet in C5. Keep the release point stable as C6 opens the arms.
+                val grip = point(if (babyGuide) CarePoint(.779f, .621f) else CarePoint(.785f, .551f))
+                val flight = if (reduced) 0f else YukiCareMotion.flightAt(scene.progress)
+                val x = minOf(grip.x + size * .29f, canvas.width - size * .13f)
+                val y = point(anchors.ground).y - size * .114f
+                return CarePoint(grip.x + flight * (x - grip.x), YukiCareMotion.ballHeight(grip.y, y, size, flight))
+            }
+            CareSceneAction.PET -> point(anchors.head).let { return CarePoint(it.x, it.y - size * .047f) }
+            CareSceneAction.MEDICINE -> point(anchors.mouth).let {
+                // The spoon bowl sits at (218, 283) of the 512 px asset, before rotation.
+                return CarePoint(it.x + size * .053f, it.y - size * .037f)
+            }
+            else -> Unit
         }
         return when (action) {
             CareSceneAction.FEED -> point(anchors.mouth).let {
@@ -423,7 +472,16 @@ class SpeciesCareRenderer {
                     (scene.animationMs.toFloat() / ImpCareMotion.EATING_DURATION_MS).coerceIn(0f, 1f) else p
                 amount = if (pet == PetType.DIABLILLO) ImpCareMotion.getFoodAmount(scene.animationMs)
                     else (1f - ((p - .2f) / .65f)).coerceIn(0f, 1f)
-                if (gardener) {
+                if (iceCream) {
+                    val remaining = ((.625f - p) / .4f).coerceIn(0f, 1f)
+                    position = CarePoint(mouth.x + size * .20f * remaining, mouth.y + size * .028f)
+                    amount = remaining
+                } else if (raincoat) {
+                    // Keep the grains still through the peck. Both bills leave the ground at 5/8.
+                    val beak = point(rainPeck)
+                    position = CarePoint(beak.x, ground.y - size * .025f)
+                    amount = ((.625f - p) / .34f).coerceIn(0f, 1f)
+                } else if (gardener) {
                     val distance = (1f - p / .27f).coerceIn(0f, 1f)
                     amount = ((.32f - p) / .17f).coerceIn(0f, 1f)
                     position = CarePoint(mouth.x + size * .32f * distance, mouth.y + size * (.02f + .1f * distance))
@@ -440,6 +498,8 @@ class SpeciesCareRenderer {
             CareSceneAction.PLAY -> {
                 val beat: CarePlayBeat = CarePlayChoreography.sample(if (reduced) 0f else p, scene.playVariation)
                 position = when {
+                    iceCream -> CarePoint(target.x + size * ((if (adultIllusion) .23f else .30f) + .04f * beat.travel),
+                        target.y - size * (.08f + .06f * beat.lift))
                     ninja && bloop3d != null -> CarePoint(stageCenterX - size * (.42f + .025f * beat.travel), stageGround - size * .15f)
                     ninja -> CarePoint(target.x - size * (.34f + .045f * beat.travel), target.y + size * (.055f - .06f * beat.lift))
                     else -> playingPosition(target, size, beat)
@@ -463,15 +523,18 @@ class SpeciesCareRenderer {
                 else CarePoint(target.x + size * .12f * if (reduced) 1f else sin(phase), target.y)
             CareSceneAction.MEDICINE -> {
                 position = if (ninja && bloop3d != null) CarePoint(mouth.x - size * .045f, mouth.y + size * .04f)
-                    else if (gardener) CareSpoonGeometry.originAt(mouth, size * .20f)
+                    else if (iceCream) CareSpoonGeometry.originAt(mouth, size * .16f)
+                    else if (gardener || raincoat) CareSpoonGeometry.originAt(mouth, size * .20f)
                     else CareSpoonGeometry.originAt(mouth, size * if (ninja) .23f else .30f)
                 amount = (1f - p).coerceIn(0f, 1f)
             }
             CareSceneAction.REST -> Unit
         }
         val toolScale: Float = when {
-            gardener && scene.action == CareSceneAction.MEDICINE -> .20f
-            (ninja || gardener) && scene.action == CareSceneAction.FEED -> .22f
+            iceCream && scene.action == CareSceneAction.MEDICINE -> .16f
+            iceCream && scene.action == CareSceneAction.PLAY -> .22f
+            (gardener || raincoat) && scene.action == CareSceneAction.MEDICINE -> .20f
+            (ninja || gardener || iceCream) && scene.action == CareSceneAction.FEED -> .22f
             ninja && scene.action == CareSceneAction.PLAY -> .32f
             ninja && scene.action == CareSceneAction.MEDICINE -> .23f
             scene.action == CareSceneAction.PLAY && profile.play in setOf(CarePlayStyle.PEEK, CarePlayStyle.CLOUD_DRIFT) -> .36f

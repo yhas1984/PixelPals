@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corgi Bombero · Ensayo en OnePlus</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101c32;color:#fff4e1;font:17px/1.5 Lato,system-ui,sans-serif}
+main{width:min(1300px,96%);margin:0 auto;padding:26px 0}
+header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #3e526a;padding-bottom:15px;justify-content:space-between}
+h1{font-size:clamp(23px,4vw,36px);line-height:1.15;margin:6px 0}
+small{font-size:13px;font-weight:bold;letter-spacing:1.6px;color:#ffcc63}
+a{color:#9de8d9;text-underline-offset:4px}p,footer{color:#c3d2e7}
+button,select{font:inherit;border:1px solid #537293;background:#203653;color:inherit;padding:8px 15px;border-radius:20px;cursor:pointer}
+button[aria-pressed=true]{background:#ffd46f;border-color:#ffd46f;color:#14243a}
+button:hover,select:hover{border-color:#ffeec6}nav{padding:9px 0;gap:8px}
+video{width:100%;max-height:68vh;display:block;background:#101c32;margin:10px auto}
+#play{background:#1b3d48}footer{margin-top:20px;border-top:1px solid #3e526a;padding-top:12px;font-size:15px}
+@media(max-width:640px){nav{gap:6px}body{font-size:15px}button{padding:6px 10px}}
+</style>
+<main>
+<header><div><small>PIXELPALS · FASE 3</small><h1>Corgi Bombero</h1></div><a href="../fase-2/index.html">Marcha, giro y descanso</a></header>
+<p>Compara las dos edades en las muestras del OnePlus. Elige un gesto o un cuidado para verlo desde el principio.</p>
+<nav id="grupos" aria-label="Secuencia"></nav>
+<video id="film" playsinline controls muted preload="auto" aria-label="Comparación de Corgi bebé y adulto"></video>
+<nav id="acciones" aria-label="Ver una acción"></nav>
+<nav aria-label="Controles">
+<button id="play">Repetir acción</button>
+<label>Velocidad <select id="vel"><option value="1">1 ×</option><option value="0.5">½ ×</option><option value="0.25">¼ ×</option></select></label>
+<a id="archivo" href="oneplus/rescate.mp4">Abrir vídeo</a>
+</nav>
+<p id="nota"></p>
+<footer>Pruebas de dibujo en Android · OnePlus NE2213
+<a href="oneplus/vinculo-home.png">Vínculo en Inicio</a><a href="oneplus/vinculo-desktop.png">Vínculo en escritorio</a><a href="oneplus/hueso.png">Hueso</a>
+</footer>
+</main>
+<script>
+const groups=[
+  ['Saltos y juego','rescate','El saludo responde a un toque de prueba en la pata. El encuentro del hueso se ejecutó en la vista de Inicio con una segunda pulsación durante la entrega.',
+    [['Ida',0],['Vuelta',2.4],['Rastro',4.8],['Saludo',7.2],['Confianza',9.6],['Hueso',12]]],
+  ['Cuidados','cuidados','Arriba se muestra Inicio y debajo el dibujo del escritorio. La secuencia más corta mantiene la última pose hasta que termina la otra.',
+    [['Comida',0],['Juego',5.6],['Caricia',10.6],['Aseo',13.6],['Descanso',17.6],['Medicina',24.6]]]
+]
+const el=id=>document.getElementById(id)
+const video=el('film')
+let current, active=0
+function button(parent,text,callback) {
+  const b=document.createElement('button')
+  b.textContent=text
+  b.onclick=callback
+  parent.append(b)
+}
+function select(parent,index){
+  Array.from(parent.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+}
+function update(){
+  active=current[3].reduce((n,[,t],i)=>video.currentTime+.001>=t?i:n,0)
+  select(el('acciones'),active)
+}
+function play(i) {
+  video.currentTime=current[3][i][1]
+  video.playbackRate=Number(el('vel').value)
+  video.play()
+}
+function group(i) {
+  video.pause()
+  current=groups[i]
+  select(el('grupos'),i)
+  el('acciones').replaceChildren()
+  current[3].forEach(([name],j)=>button(el('acciones'),name,()=>play(j)))
+  el('nota').textContent=current[2]
+  video.src=el('archivo').href='oneplus/'+current[1]+'.mp4'
+  video.defaultPlaybackRate=Number(el('vel').value)
+  update()
+}
+groups.forEach(([name],i)=>button(el('grupos'),name,()=>group(i)))
+video.ontimeupdate=update
+el('play').onclick=()=>play(active)
+el('vel').onchange=e=>{ video.playbackRate=video.defaultPlaybackRate=Number(e.target.value) }
+group(0)
+</script>
+</html>

@@ -68,20 +68,23 @@ class StoreFragment : Fragment() {
     internal lateinit var rewardAds: RewardAds
         private set
     internal var goal: Pair<PetLook, PetStage>? = null
+    internal val wishes by lazy { ExtraWishes(requireContext().applicationContext) }
+    internal val roomTrial = com.pixelpals.app.feature.home.ThemeTrial()
     internal var itemGoal: CoinItemGoal? = null
         private set
     private var portraitCache: StorePortraits? = null
     internal val portraits: StorePortraits get() = requireNotNull(portraitCache)
     internal var roomResources: StoreRoomResources? = null
         private set
-    private var fittingOpen = false
+    private var fittingLook: PetLook? = null
     private var adView: AdView? = null
     private var tabMediator: TabLayoutMediator? = null
     private val isMobileAdsInitialized = AtomicBoolean(false)
     private var bannerWidthDp: Int? = null
     private var pendingSection: StoreSection? = null
-    internal var videoAvailable = false
-        private set
+    private val videoVisibility = kotlinx.coroutines.flow.MutableStateFlow(false)
+    internal val videoState: kotlinx.coroutines.flow.StateFlow<Boolean> get() = videoVisibility
+    internal val videoAvailable: Boolean get() = videoVisibility.value
     private var showEarnOnEntry = false
     private var trimPages: Job? = null
     // Allow time to read a price between taps. Keep the shorter retention on low-RAM devices.
@@ -130,7 +133,8 @@ class StoreFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val savedLook = PetLook.entries.find { it.product == savedInstanceState?.getString("goalLook") }
+        savedInstanceState?.let(roomTrial::restore)
+        val savedLook = PetLook.byProduct(savedInstanceState?.getString("goalLook"))
         val savedAge = PetStage.entries.find { it.name == savedInstanceState?.getString("goalStage") }
         if (savedLook != null && savedAge != null) goal = savedLook to savedAge
         val itemId = savedInstanceState?.getString("goalItem")
@@ -145,6 +149,7 @@ class StoreFragment : Fragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        roomTrial.save(outState)
         itemGoal?.let {
             outState.putString("goalItem", it.id)
             outState.putString("goalOrigin", it.origin.name)
@@ -174,10 +179,10 @@ class StoreFragment : Fragment() {
         ViewCompat.setAccessibilityHeading(binding.txtStoreTitle, true)
         binding.btnStoreOptions.setOnClickListener { showOptions() }
         binding.storeRoot.findViewById<android.widget.Button>(R.id.coinVideoEntry).apply {
-            text = getString(R.string.video_entry, RewardKind.COINS.amount)
+            CoinVideo.bindEntry(this)
             setOnClickListener { openCoinsTab() }
         }
-        CoinVideo.observe(this, ::setVideoAvailable)
+        CoinVideo.observe(this, ::setVideoAvailable, rewardAds::networkChanged)
         binding.storeWalletCard.setOnClickListener { openCoinsTab() }
         binding.configureStoreHeader()
         configurePager()
@@ -238,8 +243,8 @@ class StoreFragment : Fragment() {
         trimPages = null
         tabPreparation = null
         pendingSection = getCurrentSection()
-        videoAvailable = false
-        fittingOpen = false
+        videoVisibility.value = false
+        fittingLook = null
         rewardAds.discard()
         options?.dismiss()
         options = null
@@ -271,16 +276,22 @@ class StoreFragment : Fragment() {
         section.pageIndex == binding.storePager.currentItem
     } ?: StoreSection.COSMETICS
 
-    internal fun fittingVisibility(opened: Boolean) {
-        fittingOpen = opened
-        if (!opened) rewardAds.discard()
+    internal fun rewardLook(state: StoreUiState): PetLook? =
+        fittingLook?.takeIf { it.pet == state.selectedPet }
+            ?: goal?.first?.takeIf { it.pet == state.selectedPet && it !in state.ownedLooks }
+            ?: PetLook.allFor(state.selectedPet).firstOrNull { it !in state.ownedLooks }
+            ?: PetLook.forPet(state.selectedPet)
+
+    internal fun fittingVisibility(look: PetLook?) {
+        fittingLook = look
+        if (look == null) rewardAds.discard()
         if (bindingReference != null) {
             syncBannerWithConsent()
             rewardAds.refresh()
         }
     }
 
-    internal fun suppressBanner(): Boolean = fittingOpen || bindingReference?.storePager?.currentItem == StoreSection.COINS.pageIndex
+    internal fun suppressBanner(): Boolean = fittingLook != null || bindingReference?.storePager?.currentItem == StoreSection.COINS.pageIndex
 
     internal fun returnToFitting() {
         val (look, stage) = goal ?: return
@@ -292,7 +303,7 @@ class StoreFragment : Fragment() {
     }
 
     internal fun setVideoAvailable(available: Boolean) {
-        videoAvailable = available
+        videoVisibility.value = available
         renderVideoEntry()
     }
 
@@ -304,7 +315,8 @@ class StoreFragment : Fragment() {
     internal fun earningHint(missing: Int): String {
         if (!videoAvailable) return getString(R.string.store_insufficient_coins_detail)
         val amount = RewardKind.COINS.amount
-        return getString(if (missing in 1..amount) R.string.video_afford else R.string.video_progress, amount)
+        return if (missing in 1..amount) getString(R.string.extra_gap_after, amount, amount - missing)
+        else getString(R.string.extra_gap_more, amount, missing - amount)
     }
 
     fun openCoinsTab() {
@@ -321,9 +333,11 @@ class StoreFragment : Fragment() {
         }
     }
 
-    internal fun openCoinsForItem(id: String, origin: StoreSection) {
+    internal fun openCoinsForItem(id: String, origin: StoreSection, position: ExtraPosition? = null) {
         goal = null
-        itemGoal = CoinItemGoal(id, origin, storeViewModel.uiState.value.selectedPet)
+        val selected = storeViewModel.uiState.value.selectedPet
+        itemGoal = CoinItemGoal(id, origin, selected)
+        if (origin == StoreSection.COSMETICS) wishes.rememberReturn(selected, id, position)
         openCoinsTab()
     }
 
@@ -334,10 +348,14 @@ class StoreFragment : Fragment() {
     }
 
     internal fun returnToItem(item: CoinItemGoal) {
-        if (itemGoal != item || item.pet != storeViewModel.uiState.value.selectedPet) return
-        if (item.origin == StoreSection.COINS) return
+        val state = storeViewModel.uiState.value
+        if (item.pet != state.selectedPet || (itemGoal ?: wishes.goal(state)) != item) return
+        if (item.origin == StoreSection.COINS || item.resolve(requireContext(), state) == null) return
         // The target fragment can already be recycled. Deliver once when its new view starts.
-        childFragmentManager.setFragmentResult(item.origin.name, Bundle().apply { putString("item", item.id) })
+        childFragmentManager.setFragmentResult(item.origin.name, Bundle().apply {
+            putString("item", item.id)
+            putString("pet", item.pet.name)
+        })
         selectSection(item.origin)
     }
 
@@ -345,9 +363,9 @@ class StoreFragment : Fragment() {
         val state = storeViewModel.uiState.value
         val pet = if (state.isInitialLoading) SelectedPetStore(requireContext()).load() else state.selectedPet
         val stage = PetStageRegistry.stageOf(pet)
-        val dressed = PetLook.forPet(pet)?.equipped() == true
+        val look = PetLook.allFor(pet).singleOrNull { it.equipped() }
         roomResources?.prepareRoom(pet)
-        viewLifecycleOwner.lifecycleScope.launch { portraits.load(pet, stage, dressed) }
+        viewLifecycleOwner.lifecycleScope.launch { portraits.load(pet, stage, look) }
     }
 
     /** Reuse already visited pages during a burst of taps. Never preload a neighbouring tab. */
@@ -390,7 +408,9 @@ class StoreFragment : Fragment() {
                 storeViewModel.uiState.collect { state ->
                     if (bindingReference == null) return@collect
                     binding.renderWallet(state)
-                    if (!state.isInitialLoading && (state.lookOwned || goal?.first?.pet != state.selectedPet)) goal = null
+                    goal?.first?.let { look ->
+                        if (!state.isInitialLoading && (look in state.ownedLooks || look.pet != state.selectedPet)) goal = null
+                    }
                     if (!state.isInitialLoading && itemGoal?.pet != state.selectedPet) itemGoal = null
                     renderStoreState(state)
                     if (state.activeOperation == null && !state.isRefreshing) rewardAds.refresh()
@@ -523,7 +543,9 @@ class StoreFragment : Fragment() {
         StoreNoticeType.PURCHASE_PENDING -> getString(R.string.store_purchase_pending)
         StoreNoticeType.BILLING_UNAVAILABLE -> getString(R.string.store_billing_unavailable)
         StoreNoticeType.PURCHASE_FAILED -> getString(R.string.store_purchase_failed)
-        StoreNoticeType.STORE_FAILURE -> getString(R.string.store_error)
+        StoreNoticeType.STORE_FAILURE -> getString(
+            if (notice.detail == "pilot_artwork") R.string.store_extra_unavailable else R.string.store_error
+        )
         StoreNoticeType.EQUIP_AFTER_PURCHASE_FAILED -> getString(R.string.store_equip_after_purchase_failed)
         StoreNoticeType.RESTORE_SUCCEEDED -> resources.getQuantityString(
             R.plurals.store_restored_count, notice.count, notice.count,

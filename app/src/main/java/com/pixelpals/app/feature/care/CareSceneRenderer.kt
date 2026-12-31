@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.care
 
+import com.pixelpals.app.core.visuals.BomberoSheets
+
 import com.pixelpals.app.core.motion.CorgiArtworkScale
 import com.pixelpals.app.core.stage.PetStage
 import com.pixelpals.app.core.motion.PetArtworkScale
@@ -98,8 +100,8 @@ class CareSceneRenderer {
         val progress: Float = scene?.progress ?: 0f
         if (scene != null && target != null && action == CareSceneAction.REST) drawProp(canvas, scene, target, reducedMotion, pack.stage)
         val spec: com.pixelpals.app.feature.overlay.behavior.PetAtlasSpec = pack.spec.atlas
-        source.set((frame % spec.columns) * spec.frameWidth, (frame / spec.columns) * spec.frameHeight,
-            (frame % spec.columns + 1) * spec.frameWidth, (frame / spec.columns + 1) * spec.frameHeight)
+        source.set((frame % spec.columns) * spec.frameWidth, (frame / spec.columns - pack.firstRow) * spec.frameHeight,
+            (frame % spec.columns + 1) * spec.frameWidth, (frame / spec.columns - pack.firstRow + 1) * spec.frameHeight)
         paint.alpha = 255
         paint.isFilterBitmap = spec.renderHints.filterBitmap
         canvas.save()
@@ -109,10 +111,20 @@ class CareSceneRenderer {
         if (scene != null && target != null && action == CareSceneAction.CLEAN && scene.hasContact) {
             foam.draw(canvas, CarePoint(target.x * width, target.y * height), rect.width(), CareWashMotion.sample(progress, reducedMotion))
         }
-        if (scene != null && target != null && action != CareSceneAction.REST) drawProp(canvas, scene, target, reducedMotion, pack.stage)
+        if (scene != null && target != null && action != CareSceneAction.REST) {
+            val art = preview3d?.takeIf { BomberoSheets.owns(pack.spec.atlas.atlasPath) }
+            when {
+                art != null && scene.hasContact && action == CareSceneAction.FEED ->
+                    BomberoTools.bowl(canvas, art, paint, rect.left + pack.spec.anchors[0].mouth.x * rect.width(),
+                        rect.top + rect.height() * .93f, rect.width())
+                art != null && scene.hasContact && action == CareSceneAction.MEDICINE ->
+                    BomberoTools.medicine(canvas, art, paint, rect, pack, progress, reducedMotion, false)
+                else -> drawProp(canvas, scene, target, reducedMotion, pack.stage, art != null)
+            }
+        }
     }
 
-    private fun drawProp(canvas: Canvas, scene: CareSceneController, target: CarePoint, reduced: Boolean, stage: PetStage): Unit {
+    private fun drawProp(canvas: Canvas, scene: CareSceneController, target: CarePoint, reduced: Boolean, stage: PetStage, firefighter: Boolean = false): Unit {
         val progress: Float = scene.progress
         val manual: CarePoint? = scene.prop?.takeIf { !scene.hasContact || scene.action == CareSceneAction.PLAY }
         var x: Float = manual?.x ?: target.x
@@ -135,7 +147,25 @@ class CareSceneRenderer {
         }
         val propSize: Float = if (scene.action == CareSceneAction.REST) minOf(canvas.width * .48f, canvas.height * .76f)
             else minOf(canvas.width * .20f, canvas.height * .30f) * if (scene.action == CareSceneAction.PLAY) .6f else 1f
-        val size = propSize * PetArtworkScale.growthScale(PetType.CORGI, stage)
+        val size = when {
+            !firefighter -> propSize * PetArtworkScale.growthScale(PetType.CORGI, stage)
+            scene.action == CareSceneAction.PET -> {
+                y -= actor.height() * .052f / canvas.height
+                actor.width() * .57f
+            }
+            scene.action == CareSceneAction.CLEAN -> {
+                y -= actor.height() * .035f / canvas.height
+                actor.width() * .65f
+            }
+            scene.action == CareSceneAction.PLAY -> {
+                if (scene.hasContact) {
+                    x += (if (x > .5f) 1f else -1f) * .047f * actor.width() / canvas.width
+                    y += .032f * actor.width() / canvas.height
+                }
+                actor.width() * .178f
+            }
+            else -> propSize * PetArtworkScale.growthScale(PetType.CORGI, stage)
+        }
         val origin: CarePoint = if (scene.action == CareSceneAction.MEDICINE && scene.hasContact)
             com.pixelpals.app.core.care.scene.CareSpoonGeometry.originAt(
                 CarePoint(target.x * canvas.width, target.y * canvas.height), size)

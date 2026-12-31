@@ -19,15 +19,18 @@ internal class CorgiBonePlay(
     private val spot: SignatureSpot,
     private val pose: HabitatEncounter,
     amplitude: Float,
+    private val uniform: FirefighterArt? = null,
 ) {
     private val baby = stage == PetStage.BABY
     private val size = CompanionRestPreview.HOME_ACTOR_SIZE * PetArtworkScale.speciesSize(PetType.CORGI, stage)
     private val pixel = size * CorgiArtworkScale.ORIGINAL_CELL / 256f
-    private val reach = if (baby) 34f else 59f
+    internal val firefighter: Boolean get() = uniform != null
+    private val bow = if (firefighter) 2 else CorgiExpression.bowFrame(stage)
+    private val reach = if (firefighter) (if (baby) 50f else 60f) else if (baby) 34f else 59f
     val standDistance = maxOf(reach * pixel, 140f - minOf(spot.x, 1000f - spot.x))
     private val standX = spot.x + spot.direction * standDistance
     val floor = (slotY(spot) + .04f * size + (256f * CorgiArtworkScale.ORIGINAL_GROUND -
-        (if (baby) 244f else 229f)) * pixel).coerceIn(430f, 748f)
+        (uniform?.jaw(NOSE, false)?.y ?: if (baby) 244f else 229f)) * pixel).coerceIn(430f, 748f)
     private val walk = minOf(abs(500f - standX), size * .82f * amplitude, spot.width * 1.18f)
     private val depth = minOf(walk * .31f, (690f - floor).coerceAtLeast(0f))
     private val path = hypot(walk, depth)
@@ -43,18 +46,18 @@ internal class CorgiBonePlay(
     val dogOffset: Float get() = spot.direction * walk * travel
     val depthOffset: Float get() = depth * travel
     val frame: Int get() = when {
-        t < .24f -> CorgiExpression.bowFrame(stage)
+        t < .24f -> bow
         t < 1.42f -> NOSE
-        t < TURN -> CorgiExpression.bowFrame(stage)
+        t < TURN -> bow
         t < WALK -> CorgiTurnMotion.poseAt(t - TURN).frame
         t < PRESENT -> CorgiGait.frameAt(path * travel, size)
         t < OFFER -> CorgiTurnMotion.poseAt(t - PRESENT).frame
         t < LEAVE -> 22
         t < BACK -> CorgiTurnMotion.poseAt(.32f + t - LEAVE).frame
         t < LOWER -> CorgiGait.frameAt(path * (1f - travel), size)
-        t < 6.54f -> CorgiExpression.bowFrame(stage)
+        t < 6.54f -> bow
         t < 7.18f -> NOSE
-        t < 7.39f -> CorgiExpression.bowFrame(stage)
+        t < 7.39f -> bow
         else -> 0
     }
 
@@ -99,7 +102,7 @@ internal class CorgiBonePlay(
     }
 
     // Measured inside the mouth, before camera scaling. Explorer shares the jaw landmarks.
-    fun jaw(frame: Int): Jaw = (if (baby) puppyJaw else adultJaw).getValue(frame)
+    fun jaw(frame: Int): Jaw = uniform?.jaw(frame, facingLeft) ?: (if (baby) puppyJaw else adultJaw).getValue(frame)
     class Jaw(val x: Float, val y: Float)
 
     fun answer(x: Float, y: Float): Boolean {

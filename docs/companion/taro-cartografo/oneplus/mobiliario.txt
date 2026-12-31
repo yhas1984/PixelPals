@@ -1,0 +1,8 @@
+
+com.pixelpals.app.feature.home.TaroPinwheelRenderingTest:.
+
+Time: 4,6
+
+OK (1 test)
+
+

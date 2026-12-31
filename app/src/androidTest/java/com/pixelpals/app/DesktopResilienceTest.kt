@@ -171,7 +171,8 @@ class DesktopResilienceTest {
         val repository = AppServices.repository(app)
         check(store.load() == PetLook.EXPLORER.pet && !store.isPetEnabled())
         for (look in PetLook.entries) {
-            check(look.equipped() && repository.isCosmeticOwned(look.product))
+            check(repository.isCosmeticOwned(look.product))
+            check(look.equipped() == (look == PetLook.allFor(look.pet).first()))
             check(PetGrowthStore(app).stageOf(look.pet) == PetStage.BABY)
         }
         check(repository.getCoinBalance(null) == PetLook.entries.last().price)
@@ -264,6 +265,7 @@ class DesktopResilienceTest {
 
     private suspend fun visit(look: PetLook, stage: PetStage, round: Int, retired: MutableList<WeakReference<View>>) {
         checkLauncher()
+        if (!look.equipped()) AppServices.repository(app).equipLook(look.pet, look, true)
         check(look.equipped() && PetGrowthStore(app).debugSetStage(look.pet, stage))
         store.save(look.pet)
         var roomDraws = 0

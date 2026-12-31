@@ -11,17 +11,18 @@ import java.io.IOException
 /** Decode a bounded care window off the render thread. Never retain the decoder. */
 internal object SailorRegion {
     fun supports(spec: PetAtlasSpec): Boolean = spec.petId == "patito" &&
-        spec.atlasPath.endsWith("/marinero_care_v1.webp") && spec.columns == 4 && spec.rows == 6
+        spec.columns == 4 && spec.rows == 6 &&
+        (spec.atlasPath.endsWith("/marinero_care_v1.webp") || spec.atlasPath.endsWith("/lluvia_care_v1.webp"))
 
     fun isOutfit(spec: PetAtlasSpec): Boolean = AtlasOutfit.owns(spec.atlasPath) &&
         spec.atlasPath.endsWith("/care_v1.webp") && spec.columns == 4 && spec.rows == 6
 
-    fun isBloop(spec: PetAtlasSpec): Boolean = spec.petId == "bloop" && BloopIllusionist.owns(spec.atlasPath) &&
-        spec.atlasPath.endsWith("/ilusionista_care_v1.webp") && spec.columns == 4 && spec.rows == 6
+    fun isBloop(spec: PetAtlasSpec): Boolean = spec.petId == "bloop" && BloopWardrobe.fromPath(spec.atlasPath) != null &&
+        spec.atlasPath.endsWith("_care_v1.webp") && spec.columns == 4 && spec.rows == 6
 
     @Suppress("DEPRECATION")
     fun read(assets: AssetManager, spec: PetAtlasSpec, first: Int, count: Int): Bitmap? {
-        require((supports(spec) || isBloop(spec) || isOutfit(spec)) && first >= 0 && first % spec.columns == 0)
+        require((BomberoSheets.owns(spec.atlasPath) || supports(spec) || isBloop(spec) || isOutfit(spec)) && first >= 0 && first % spec.columns == 0)
         require(count in 1..spec.columns || count % spec.columns == 0 && count > 0)
         require(first + count <= spec.frameCount)
         val top: Int = first / spec.columns * spec.frameHeight

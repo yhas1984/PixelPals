@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="store_equip_after_purchase_failed">This cosmetic is yours, but we couldn’t equip it. Try the Equip button again; you won’t be charged again.</string>
+    <string name="store_equip_after_purchase_failed">It’s yours. Tap Equip to try again at no extra cost.</string>
     <string name="app_name">PixelPals</string>
     <string name="nav_home">Home</string>
     <string name="nav_pets">Pals</string>
@@ -394,7 +394,7 @@
     <string name="store_go_to_pets">Manage pets</string>
     <string name="store_confirm_purchase_title">Confirm purchase</string>
     <string name="store_confirm_pet_purchase">Unlock %1$s for %2$d coins? Your balance will be %3$d coins.</string>
-    <string name="store_confirm_cosmetic_purchase">Buy %1$s for %2$d coins? Your balance will be %3$d coins.</string>
+    <string name="store_confirm_cosmetic_purchase">%1$s · %2$s\nBalance after purchase · %3$s</string>
     <string name="store_purchase_cancelled">Purchase cancelled.</string>
     <string name="store_purchase_pending">Waiting for Google Play to confirm. You can check the status without paying again.</string>
     <string name="store_billing_unavailable">Google Play products are unavailable. Check the Play installation and retry.</string>
