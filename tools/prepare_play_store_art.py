@@ -5,17 +5,16 @@ from __future__ import annotations
 
 import argparse
 import shutil
+import subprocess
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / "play-store"
 SOURCE = STORE / "source"
 CORAL = (239, 102, 88, 255)
-CREAM = (255, 247, 229, 255)
-INK = (76, 43, 56, 255)
 
 
 def cover(image: Image.Image, size: tuple[int, int]) -> Image.Image:
@@ -24,14 +23,6 @@ def cover(image: Image.Image, size: tuple[int, int]) -> Image.Image:
     left = (resized.width - size[0]) // 2
     top = (resized.height - size[1]) // 2
     return resized.crop((left, top, left + size[0], top + size[1]))
-
-
-def fit_font(draw: ImageDraw.ImageDraw, text: str, max_width: int, start: int, path: str) -> ImageFont.FreeTypeFont:
-    for size in range(start, 15, -1):
-        font = ImageFont.truetype(path, size)
-        if draw.textbbox((0, 0), text, font=font)[2] <= max_width:
-            return font
-    return ImageFont.truetype(path, 16)
 
 
 def prepare_icon(source: Image.Image) -> None:
@@ -58,45 +49,11 @@ def prepare_icon(source: Image.Image) -> None:
         resized.save(directory / "ic_launcher_round.png")
 
 
-def draw_feature(source: Image.Image, locale: str) -> None:
-    canvas = cover(source.convert("RGB"), (1024, 500)).convert("RGBA")
-    shade = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    shade_pixels = shade.load()
-    for x in range(590):
-        alpha = round(150 * max(0.0, 1.0 - x / 590) ** 1.35)
-        for y in range(500):
-            shade_pixels[x, y] = (50, 24, 49, alpha)
-    shade = shade.filter(ImageFilter.GaussianBlur(4))
-    canvas.alpha_composite(shade)
-    draw = ImageDraw.Draw(canvas)
-    bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    regular = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-    logo_font = ImageFont.truetype(bold, 66)
-    headline = {
-        "es": ("UN COMPAÑERO", "QUE VIVE CONTIGO"),
-        "en": ("A COMPANION", "THAT LIVES WITH YOU"),
-    }[locale]
-    headline_font = fit_font(draw, max(headline, key=len), 33, 450, bold)
-    support_font = ImageFont.truetype(regular, 21)
-
-    draw.rounded_rectangle((52, 47, 137, 56), radius=5, fill=CORAL)
-    draw.text((48, 78), "PixelPals", font=logo_font, fill=CREAM, stroke_width=2, stroke_fill=INK)
-    y = 177
-    for line in headline:
-        draw.text((52, y), line, font=headline_font, fill=CREAM, stroke_width=1, stroke_fill=INK)
-        y += headline_font.size + 10
-    support = "15 mascotas · hogar · aventuras" if locale == "es" else "15 pets · home · adventures"
-    draw.rounded_rectangle((48, 347, 463, 397), radius=25, fill=(255, 247, 229, 225))
-    draw.text((72, 359), support, font=support_font, fill=INK)
-
-    target = STORE / "assets" / "feature-graphic" / locale / "pixelpals-feature-graphic.png"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    canvas.convert("RGB").save(target, quality=95)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--icon-source", type=Path)
+    icons = parser.add_mutually_exclusive_group()
+    icons.add_argument("--icon-source", type=Path)
+    icons.add_argument("--features-only", action="store_true", help="Leave store and launcher icons untouched")
     parser.add_argument("--feature-source", type=Path)
     args = parser.parse_args()
     SOURCE.mkdir(parents=True, exist_ok=True)
@@ -106,12 +63,13 @@ def main() -> None:
         shutil.copy2(args.icon_source, icon_source)
     if args.feature_source:
         shutil.copy2(args.feature_source, feature_source)
-    if not icon_source.is_file() or not feature_source.is_file():
-        parser.error("Provide both generated source images on the first run")
-    prepare_icon(Image.open(icon_source))
-    feature = Image.open(feature_source)
-    draw_feature(feature, "es")
-    draw_feature(feature, "en")
+    if not feature_source.is_file() or (not args.features_only and not icon_source.is_file()):
+        parser.error("Provide the missing source images on the first run")
+    renderer = ROOT / "screenshots-editor" / "scripts" / "export-feature-graphics.mjs"
+    subprocess.run(["node", str(renderer)], check=True)
+    if not args.features_only:
+        with Image.open(icon_source) as icon:
+            prepare_icon(icon)
 
 
 if __name__ == "__main__":

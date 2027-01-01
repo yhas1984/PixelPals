@@ -1,33 +1,17 @@
-PixelPals turns your phone into the home of a virtual pet with a personality of its own. Meet 12 companions, discover what makes each one unique, care for them at home and, if you choose, bring them with you over other apps.
+Corgi brings you a toy bone and looks up. One more game? In PixelPals, your pet can leave its room, walk across your home screen and keep you company while you use other apps.
 
-A COMPANION THAT FEELS ALIVE
+Tap “Add to home screen” in the Home tab and allow PixelPals to display over other apps. Tap your pet to open the little cloud of care options.
 
-Every pet has its own temperament, pace, favorite toy and way of reacting. Your bond grows through the moments you share and changes their greetings, trust and initiative. Feed, play, clean, help them rest and show affection through care designed for each species.
+Watch your pet grow
+Meet 12 little friends. Feed your pet, play together and let them rest. Daily care helps you bond. Once your pet is ready, you decide when they grow up.
 
-A HOME TO MAKE YOUR OWN
+Each pet has a favorite game
+Watch Ginger climb her cat tree, play fetch with Corgi or light up Lumi’s golden tree. Try the furniture in each room to discover what your pet likes to do.
 
-Create a welcoming space with beds, toys, bowls, plants and displays. Place objects with your finger, save each companion's layout and discover environments built around every companion's nature. Your pet can rest, play and approach favorite objects on its own.
+Dress them up at any age
+Explore 24 outfits, two for each pet. Try an outfit on a baby and see how it looks when they grow up. The same outfit works at both ages.
 
-ADVENTURES, TREASURES AND MEMORIES
+Make their room feel like home
+Choose a bed, move the toys around and add flowers or a moon lamp. Send your pet on a little adventure and see what treasures and decorations they bring back.
 
-Go on expeditions to the meadow, forest or night sky. Return with treasures, decorations and new memories. The journal keeps adoption, care, play, discoveries and bond milestones together. You can also create static postcards and share them from Android.
-
-12 PERSONALITIES TO MEET
-
-From Corgi's loyal energy to Yuki's cheerful chill, Ginger's climbing curiosity, Tela's web or Bloop's ghostly flight, every companion has movement, care, a home and objects that fit its species.
-
-ALWAYS WITH YOU, WHEN YOU WANT
-
-The optional overlay lets your pet walk, rest and react over other apps. PixelPals remains fully usable inside the home without granting this permission. You can control sound, vibration, notifications and reduced motion.
-
-SHOP AND PERSONALIZATION
-
-Preview pets, cosmetics and decorations before choosing. Earn coins by playing and caring for your companion, unlock items through your bond and restore compatible purchases made through Google Play. The app contains ads and offer in-app purchases; there are no subscriptions or expedition speed-ups.
-
-LOCAL AND ACCOUNT-FREE
-
-Your progress, homes, memories and preferences stay on your device. Ads and purchases are handled by Google services as described in the privacy policy. No account or personal analytics is required. Notification access can provide care reminders; usage access lets PixelPals hide the pet when you open other apps (and show it on the launcher); it is optional. PixelPals explains every permission in context, and you can deny or revoke it through Android.
-
-PixelPals is intended for users aged 13 and older.
-
-Choose a companion, prepare a home and let a little personality come alive with you every day.
+Earn coins by caring for your pets. You can also choose to watch ads for rewards or buy coin packs.

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import zipfile
@@ -13,8 +14,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / "play-store"
-FORBIDDEN = ("ocho mascotas", "eight pets", "tamagotchi", "correcto. aquí", "2.5.0")
-EXPECTED_SCREENSHOT_HEADLINES = {
+FORBIDDEN = ("ocho mascotas", "eight pets", "15 mascotas", "15 pets", "tamagotchi", "correcto. aquí", "2.5.0")
+# The retained editor project and tablet exports belong to the 2.7.18 campaign.
+EDITOR_HEADLINES = {
     "es": (
         "Un compañero que se siente vivo",
         "Tu mascota también vive fuera de la app",
@@ -36,8 +38,35 @@ EXPECTED_SCREENSHOT_HEADLINES = {
         "Its well-being, at a glance",
     ),
 }
-EXPECTED_LISTING_LOCALES = {"es-419", "es-ES", "en-US", "ru-RU"}
-EXPECTED_ASSET_LOCALES = {"es", "en", "ru"}
+ASSET_LOCALE = {"es-419": "es", "es-ES": "es", "en-US": "en", "ru-RU": "ru"}
+EXPECTED_LISTING_LOCALES = set(ASSET_LOCALE)
+EXPECTED_ASSET_LOCALES = set(ASSET_LOCALE.values())
+
+
+def verify_phone_artwork(assets: dict, errors: list[str]) -> None:
+    """Catch obsolete editor exports, including valid PNGs in the wrong order."""
+    manifest = STORE / "phone-artwork.sha256"
+    if not manifest.is_file():
+        errors.append("Missing play-store/phone-artwork.sha256")
+        return
+    expected = manifest.read_text(encoding="utf-8").splitlines()
+    files = []
+    for locale in sorted(EXPECTED_ASSET_LOCALES):
+        graphic = STORE / assets["featureGraphics"][locale]
+        directory = STORE / assets["screenshots"][locale]
+        if graphic.parent.name != locale or directory.name != locale:
+            errors.append(f"Phone assets for {locale} must use the matching language directory")
+        files.append(graphic)
+        files.extend(directory / f"{index:02d}.png" for index in range(1, 9))
+    actual = [
+        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(STORE).as_posix()}"
+        for path in files if path.is_file()
+    ]
+    if sorted(actual) != sorted(expected):
+        errors.append(
+            "Phone artwork differs from the submitted set. "
+            "Run 'cd play-store && sha256sum -c phone-artwork.sha256'."
+        )
 
 
 def dimensions(
@@ -80,6 +109,11 @@ def main() -> int:
     locales = metadata.get("locales", {})
     if set(locales) != EXPECTED_LISTING_LOCALES:
         errors.append(f"metadata.json must provide exactly {sorted(EXPECTED_LISTING_LOCALES)}")
+    assets = metadata["assets"]
+    if all(set(assets[key]) == EXPECTED_ASSET_LOCALES for key in ("featureGraphics", "screenshots")):
+        verify_phone_artwork(assets, errors)
+    else:
+        errors.append("Phone screenshots and feature graphics must each cover es, en and ru")
 
     all_copy: list[str] = []
     for locale in sorted(EXPECTED_LISTING_LOCALES):
@@ -101,8 +135,8 @@ def main() -> int:
         if not 1 <= len(release_notes) <= 500:
             errors.append(f"{locale} release notes have {len(release_notes)} characters; limit is 500")
         asset_locale = listing.get("assetLocale", "")
-        if asset_locale not in EXPECTED_ASSET_LOCALES:
-            errors.append(f"{locale} must reference an es, en or ru assetLocale")
+        if asset_locale != ASSET_LOCALE[locale]:
+            errors.append(f"{locale} must reference assetLocale {ASSET_LOCALE[locale]}")
         all_copy.extend((title, short, description, release_notes))
 
         screenshot_dir = STORE / metadata["assets"]["screenshots"].get(asset_locale, "missing")
@@ -120,7 +154,7 @@ def main() -> int:
     dimensions(STORE / metadata["assets"]["icon"], (512, 512), errors)
     dimensions(ROOT / "app" / "src" / "main" / "res" / "mipmap-mdpi" / "ic_launcher.png", (48, 48), errors)
     for locale, asset in metadata["assets"]["featureGraphics"].items():
-        dimensions(STORE / asset, (1024, 500), errors)
+        dimensions(STORE / asset, (1024, 500), errors, require_rgb=True)
 
     tablet_sizes = {"android7": (1200, 1920), "android10": (1600, 2560)}
     for tablet, expected_size in tablet_sizes.items():
@@ -158,7 +192,7 @@ def main() -> int:
         errors.append(f"screenshot editor must define 8 Android phone slides, found {len(slides)}")
     for index, slide in enumerate(slides):
         for locale in ("es", "en"):
-            expected = EXPECTED_SCREENSHOT_HEADLINES[locale][index]
+            expected = EDITOR_HEADLINES[locale][index]
             actual = slide.get("headline", {}).get(locale, "").replace("\n", " ")
             if actual != expected:
                 errors.append(f"slide {index + 1} {locale} headline is {actual!r}, expected {expected!r}")
@@ -171,7 +205,7 @@ def main() -> int:
             if expected_source not in slide.get("screenshot", ""):
                 errors.append(f"{device} slide {index + 1} must use a real {device} capture")
             for locale in ("es", "en"):
-                expected = EXPECTED_SCREENSHOT_HEADLINES[locale][index]
+                expected = EDITOR_HEADLINES[locale][index]
                 actual = slide.get("headline", {}).get(locale, "").replace("\n", " ")
                 if actual != expected:
                     errors.append(f"{device} slide {index + 1} {locale} headline is {actual!r}, expected {expected!r}")
