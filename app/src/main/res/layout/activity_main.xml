@@ -453,6 +453,16 @@
                         android:text="@string/language_spanish"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
+
+                    <RadioButton
+                        android:id="@+id/btnLanguageRussian"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:buttonTint="@color/purple_soft"
+                        android:minHeight="@dimen/touch_min"
+                        android:text="@string/language_russian"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
                 </RadioGroup>
             </LinearLayout>
 

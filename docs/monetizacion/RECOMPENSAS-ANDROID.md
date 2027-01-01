@@ -34,6 +34,32 @@ Room 12 añade la tabla local `reward_record`. El intento reserva el día inicia
 
 La pausa es de 10 minutos entre premios publicitarios. Un pase concreto puede repetirse tras siete días completos. El Pack Giga conserva el SKU y el precio de Play y concede 2.625 monedas por unidad al procesar una compra nueva. Los recibos ya procesados no vuelven a abonarse.
 
+## Diagnóstico privado de vídeos
+
+La versión debug conserva los últimos 100 intentos de vídeo en el almacenamiento privado de la instalación, fuera de la copia de progreso. Se consulta desde el ordenador con ADB autorizado, sin abrir la tienda. La versión de distribución no registra este historial ni incluye el receptor de diagnóstico. Ninguna variante añade controles al juego ni envía este informe a un servidor.
+
+Con el dispositivo conectado, ejecuta desde la raíz del proyecto
+
+```sh
+python3 tools/reward_videos.py --json informe-videos.json
+```
+
+Añade `--qa` para la copia desechable `.backupqarewards`, `-s` para seleccionar un dispositivo o `-P` si usas otro puerto de ADB. Sin `--json` se muestra solo la salida en la terminal. El informe contiene las horas, la versión, el tipo de premio y el origen (Ganar o Probador). Se omiten los identificadores de la reserva, los identificadores publicitarios y los mensajes libres del SDK.
+
+| Señal | Qué mide |
+|---|---|
+| `TAP` | Un toque en un botón de vídeo. Entrar en Ganar, abrir privacidad o compartir no cuenta. |
+| `INITIALIZED` y `REQUEST` | Servicio inicializado y llamada a la carga del SDK. Esta última no garantiza que Google recibiera la petición. |
+| `LOADED`, `RESERVED` y `SHOW` | Anuncio recibido, reserva admitida e intento de presentación. |
+| `SHOWN` e `IMPRESSION` | El SDK confirmó la presentación en pantalla y la impresión, respectivamente. No miden los segundos vistos ni certifican una reproducción completa. |
+| `EARNED`, `CONFIRMED` y `PAID` | Señal de premio del SDK, confirmación persistida y abono o pase aplicado tras la transacción. Los minutos de pase no suman monedas. |
+| `CANCELLED` y `CLOSED` | Se abandonó la oferta antes de mostrarla o se cerró el anuncio. Un cierre posterior al abono conserva el resultado `PAID`. |
+| `INTERRUPTED` | Se abrió otro proceso sin constancia de resultado final ni confirmación en el registro de premios. |
+
+Cada paso se cuenta una vez por intento. Los tiempos se miden en milisegundos desde el toque. Un paso reconstruido a partir del monedero tras reiniciar puede carecer de tiempo. El total de intentos con error incluye los que luego se recuperaron. Las escrituras del diagnóstico se hacen en segundo plano y el último paso puede perderse si el proceso se interrumpe de inmediato.
+
+Para localizar un fallo, comprueba la última etapa y su código. `INIT_TIMEOUT` y `LOAD_TIMEOUT` distinguen la espera del servicio de la espera de un anuncio. `NO_FILL`, `NETWORK` e `INVALID_REQUEST` distinguen falta de inventario, conexión y petición incorrecta. Un código de `SHOW_ERROR` corresponde a la presentación y se interpreta por separado. `SAVE_RETRY` indica un reintento de escritura y `ASSET_PENDING` un pase que espera sus recursos. Ninguna de estas señales por sí sola concede monedas.
+
 ## Pruebas
 
 - Ejecutar las pruebas JVM de las dos variantes y las clases de migración, facturación y `feature.rewards` en Android.

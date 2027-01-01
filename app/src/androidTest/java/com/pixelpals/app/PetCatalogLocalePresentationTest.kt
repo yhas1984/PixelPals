@@ -34,7 +34,7 @@ class PetCatalogLocalePresentationTest {
             state = CatalogItemState.OWNED,
         )
         var callbackItem: PetCatalogItem? = null
-        for (language in listOf("en", "es")) {
+        for (language in listOf("en", "es", "ru")) {
             lateinit var context: Context
             lateinit var parent: RecyclerView
             lateinit var adapter: PetCatalogAdapter

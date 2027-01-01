@@ -26,6 +26,7 @@ import com.pixelpals.app.core.care.scene.CareSceneMode
 import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.services.AppServices
 import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.core.visuals.AtlasOutfit
 import com.pixelpals.app.core.visuals.BloopWardrobe
 import com.pixelpals.app.core.visuals.PatitoSheets
@@ -204,11 +205,9 @@ class AllLooksTest {
         }
     }
 
-    private fun ageLabel(stage: PetStage): Int = when {
-        stage == PetStage.BABY -> R.string.growth_stage_baby
-        pet == PetType.GINGER -> R.string.coquette_adult
-        else -> R.string.growth_stage_adult
-    }
+    private fun ageLabel(stage: PetStage): Int =
+        if (stage == PetStage.ADULT && pet == PetType.GINGER) R.string.coquette_adult
+        else PetStageVisuals.stageLabel(pet, stage)
 
     private fun field(owner: Any, name: String, type: Class<*> = owner.javaClass): Any? =
         type.getDeclaredField(name).apply { isAccessible = true }.get(owner)

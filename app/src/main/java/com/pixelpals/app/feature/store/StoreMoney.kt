@@ -17,6 +17,9 @@ internal fun Context.coinNumber(amount: Int): String =
 internal fun Context.coinQuantity(amount: Int): String =
     resources.getQuantityString(R.plurals.store_coin_quantity, amount, coinNumber(amount))
 
+internal fun Context.coinRewardLabel(amount: Int): String =
+    getString(R.string.reward_coins, coinQuantity(amount))
+
 internal data class ExtraActionText(val label: String, val price: String, val description: String)
 
 /** Keep the next step and spoken price identical on the card and in the fitting room. */

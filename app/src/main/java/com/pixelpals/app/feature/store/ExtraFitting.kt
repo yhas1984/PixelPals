@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.store
 
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
@@ -84,7 +85,7 @@ internal class ExtraFitting(
             addView(controls, -1, -2)
         }
         content.addView(StoreFilters(context).apply {
-            setChoices(listOf(R.string.growth_stage_baby, R.string.growth_stage_adult), stage.ordinal) {
+            setChoices(PetStage.entries.map { PetStageVisuals.stageLabel(pet, it) }, stage.ordinal) {
                 val age = PetStage.entries[it]
                 if (age != stage || !ready) {
                     stage = age
@@ -147,7 +148,7 @@ internal class ExtraFitting(
 
     private fun describeScene() {
         if (!ready) return
-        val age = if (stage == PetStage.BABY) R.string.growth_stage_baby else R.string.growth_stage_adult
+        val age = PetStageVisuals.stageLabel(pet, stage)
         val surface = if (scene.previewDesktop) R.string.extra_desk_preview else R.string.extra_home_preview
         val description = listOf(context.getString(pet.displayNameResId), context.getString(age),
             context.getString(surface), if (tryingOn) item.displayName else comparisonName)

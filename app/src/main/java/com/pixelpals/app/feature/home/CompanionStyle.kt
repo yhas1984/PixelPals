@@ -29,7 +29,7 @@ internal class CompanionStyle(context: Context, private val pet: PetType, privat
     private val ink: Int = ContextCompat.getColor(context, R.color.text_primary)
     private val stroke: Int = ContextCompat.getColor(context, R.color.stroke_soft)
     private val line: Int = HomeUi.dp(context, 1).coerceAtLeast(1)
-    val stageLabel: Int = if (stage == PetStage.BABY) R.string.growth_stage_baby else R.string.growth_stage_adult
+    val stageLabel: Int = PetStageVisuals.stageLabel(pet, stage)
 
     fun bindPortrait(view: ImageView, artwork: android.graphics.Bitmap? = null) {
         val portrait = artwork ?: if (stage == PetStage.ADULT) Other3dArtwork.portrait(view.context, pet) else null

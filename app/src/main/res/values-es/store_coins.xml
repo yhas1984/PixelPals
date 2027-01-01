@@ -55,8 +55,11 @@
     <string name="video_entry">Recompensa · +%1$d monedas</string>
     <string name="video_entry_description">Recompensa de %1$d monedas por ver un vídeo opcional. Abrir Ganar.</string>
     <string name="video_explain">En Monedas → Ganar, cada anuncio opcional que completes te da %1$d monedas. Puedes ganar hasta %2$d recompensas al día entre todas tus mascotas, con 10 minutos de pausa entre premios.</string>
-    <string name="video_remaining">Aún te faltarán %1$d monedas.</string>
-    <string name="video_remaining_one">Aún te faltará 1 moneda.</string>
+    <plurals name="video_remaining">
+        <item quantity="one">Aún te faltará %1$d moneda.</item>
+        <item quantity="many">Aún te faltarán %1$d monedas.</item>
+        <item quantity="other">Aún te faltarán %1$d monedas.</item>
+    </plurals>
     <string name="decor_scope_desktop">Hogar y escritorio · Un objeto de visita por mascota.</string>
     <string name="decor_scope_room_game">Solo en Inicio · No sustituye a «Jugar» en Cuidados.</string>
     <string name="decor_scope_visiting_game">Inicio y escritorio · No sustituye a «Jugar» en Cuidados.</string>

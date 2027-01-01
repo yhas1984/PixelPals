@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="evolution_activity_label">Взросление</string>
+    <string name="evolution_loading">Готовим сцену…</string>
+    <string name="evolution_saving">Сохраняем…</string>
+    <string name="evolution_stage_pill_format">%1$s · %2$s</string>
+    <string name="evolution_stage_baby">Малыш</string>
+    <string name="evolution_stage_adult">Взрослый</string>
+    <string name="evolution_grown_title">%1$s · С началом взрослой жизни!</string>
+    <string name="evolution_grown_subtitle">Детство → Взрослая жизнь</string>
+    <string name="evolution_grown_content_description">%1$s взрослеет!</string>
+    <string name="evolution_unlocked_badge">Новый этап открыт</string>
+    <string name="evolution_content_description">%1$s растёт</string>
+    <string name="evolution_skip">Пропустить</string>
+    <string name="evolution_skip_content_description">Пропустить анимацию</string>
+    <string name="evolution_continue">Дальше</string>
+    <string name="evolution_retry">Повторить</string>
+    <string name="evolution_close">Закрыть</string>
+    <string name="evolution_error_save">Не удалось сохранить изменение. Попробуй ещё раз.</string>
+    <string name="evolution_error_not_ready">Ещё не все условия для взросления выполнены.</string>
+    <string name="evolution_error_unsupported">Этот питомец пока не может вырасти.</string>
+    <string name="evolution_error_load">Не удалось подготовить сцену. Попробуй ещё раз.</string>
+</resources>

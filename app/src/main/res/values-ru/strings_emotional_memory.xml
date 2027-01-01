@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reunion_dog_days">Ты снова здесь!</string>
+    <string name="reunion_cat_days">Мой человек!</string>
+    <string name="reunion_fox_days">Мы снова вместе!</string>
+    <string name="reunion_dog_hours">Гав, это ты!</string>
+    <string name="reunion_cat_hours">Мяу, привет!</string>
+    <string name="reunion_fox_hours">Привет, моё солнышко!</string>
+    <string name="ritual_ball">Наш мячик!</string>
+    <string name="ritual_yarn">Наш клубок!</string>
+    <string name="ritual_star">Наша звезда!</string>
+    <string name="ritual_food">Знакомый запах!</string>
+    <string name="ritual_pet">Наши обнимашки!</string>
+    <string name="memory_ritual_pet">%1$s знает, что пришло время для ласк.</string>
+    <string name="memory_ritual_ball">%1$s помнит, что в это время вы обычно играете в мяч.</string>
+    <string name="memory_ritual_yarn">%1$s уже ждёт, когда вы снова поиграете с клубком.</string>
+    <string name="memory_ritual_star">%1$s знает, что в это время вы обычно ловите звёзды.</string>
+    <string name="memory_ritual_food">%1$s знает, что пора обедать вместе.</string>
+    <string name="memory_recent_pet">%1$s помнит твои ласки. Это было %2$s.</string>
+    <string name="memory_recent_ball">%1$s помнит, как вы играли в мяч %2$s.</string>
+    <string name="memory_recent_yarn">%1$s помнит, как вы играли с клубком %2$s.</string>
+    <string name="memory_recent_star">%1$s помнит, как вы ловили звёзды %2$s.</string>
+    <string name="memory_recent_food">%1$s до сих пор помнит угощение. Это было %2$s.</string>
+    <string name="memory_yesterday">вчера</string>
+    <plurals name="memory_days_ago">
+        <item quantity="one">%1$d день назад</item>
+        <item quantity="few">%1$d дня назад</item>
+        <item quantity="many">%1$d дней назад</item>
+        <item quantity="other">%1$d дня назад</item>
+    </plurals>
+</resources>

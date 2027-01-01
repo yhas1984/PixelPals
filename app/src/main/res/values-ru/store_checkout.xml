@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="checkout_continue">Перейти в Google Play</string>
+    <string name="checkout_pack">%1$s · %2$s</string>
+    <string name="checkout_balance">Сейчас на счету · %1$s\nПосле оплаты · %2$s</string>
+    <string name="checkout_cost">К оплате — %1$s. Это покупка за реальные деньги. Подтверди её в Google Play.</string>
+    <string name="checkout_debug">Пробная оплата на сумму %1$s. Деньги не спишутся.</string>
+    <string name="checkout_simulate">Проверить оплату</string>
+    <string name="checkout_target">Предмет покупается отдельно.</string>
+    <string name="checkout_pending">Ожидаем оплату</string>
+    <string name="checkout_check">Проверить</string>
+    <string name="checkout_received">Оплата подтверждена</string>
+    <string name="checkout_checked">В Google Play больше нет ожидающих платежей. Баланс обновлён.</string>
+    <string name="checkout_retry">Не удалось проверить оплату. Повтори проверку перед покупкой.</string>
+    <string name="checkout_changed">Данные изменились. Проверь предмет и баланс перед подтверждением.</string>
+    <string name="checkout_owned">Получено · %1$s\nБаланс · %2$s</string>
+    <string name="checkout_after">После покупки · %1$s</string>
+    <string name="checkout_extra">Купить и надеть</string>
+    <string name="checkout_return">К предмету</string>
+    <string name="checkout_confirm_item">Купить за %1$s</string>
+    <string name="checkout_previous_item">%1$s · %2$s</string>
+    <string name="checkout_resume">Продолжить</string>
+    <string name="checkout_switch_title">Снова выбрать питомца «%1$s»?</string>
+    <string name="checkout_switch_message">%1$s появится в домике, а если включён показ на главном экране, то и там. Смена питомца бесплатна.</string>
+    <string name="checkout_switch_confirm">Сменить питомца</string>
+    <string name="checkout_forget_return">Убрать напоминание</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.home
 
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -65,7 +66,6 @@ internal class RoomThemeShelf(
     private val status = HomeUi.text(context, "", 15f)
     private val picture = RoomThemePreview(context)
     private val hours = listOf(R.string.room_theme_morning, R.string.room_theme_dusk, R.string.room_theme_night)
-    private val ages = listOf(R.string.growth_stage_baby, R.string.growth_stage_adult)
     private val time = StoreFilters(context)
     private val age = StoreFilters(context)
     private val compare = HomeUi.button(context, "") { trial.compare = !trial.compare; revealTrial() }
@@ -125,6 +125,7 @@ internal class RoomThemeShelf(
         pieces = emptyList()
         picture.visibility = INVISIBLE
         time.setChoices(hours, trial.time) { trial.time = it; revealTrial() }
+        val ages: List<Int> = PetStage.entries.map { PetStageVisuals.stageLabel(scene.pet, it) }
         age.setChoices(ages, (trial.stage ?: scene.stage).ordinal) {
             trial.stage = PetStage.entries[it]
             revealTrial()
@@ -177,7 +178,7 @@ internal class RoomThemeShelf(
         if (show) {
             picture.contentDescription = context.getString(R.string.room_theme_preview,
                 if (trial.compare) name else title, context.getString(room.pet.displayNameResId),
-                context.getString(ages[stage.ordinal]), context.getString(hours[trial.time]))
+                context.getString(PetStageVisuals.stageLabel(room.pet, stage)), context.getString(hours[trial.time]))
             picture.bind(room.copy(stage = stage, portrait = portrait), theme.takeUnless { trial.compare },
                 when (trial.time) { 0 -> 9; 1 -> 18; else -> 22 }, pieces, fixtures)
         }

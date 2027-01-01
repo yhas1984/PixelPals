@@ -128,7 +128,7 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
             pet == PetType.LUMI -> R.string.childhood_star_detail
             else -> R.string.childhood_play_other
         }
-        val heading: Int = if (profile.stage == PetStage.BABY) R.string.growth_stage_baby else R.string.childhood_title
+        val heading: Int = if (profile.stage == PetStage.BABY) PetStageVisuals.stageLabel(pet, profile.stage) else R.string.childhood_title
         childhood.text = context.getString(heading) + "\n" + context.getString(story)
         val side: Int = HomeUi.dp(context, 52)
         val portrait = context.getDrawable(PetStageVisuals.iconRes(pet, PetStage.BABY))
@@ -158,7 +158,9 @@ internal class PersonalityView(context: Context) : LinearLayout(context) {
                     else -> R.string.habit_play
                 }
             }
-            context.getString(R.string.habit_entry, formatter.format(time), context.getString(label), habit.days)
+            resources.getQuantityString(
+                R.plurals.habit_entry, habit.days, formatter.format(time), context.getString(label), habit.days,
+            )
         }
         val explanation = when (history.description(now, preferences.restSchedule)) {
             CompanionRitual.BALL -> R.string.ritual_detail_ball

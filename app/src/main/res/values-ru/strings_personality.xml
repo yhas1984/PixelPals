@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nature_heading">Характер · %1$s</string>
+    <string name="nature_forming">Формируется</string>
+    <string name="nature_play">Любит играть</string>
+    <string name="nature_pet">Ищет ласки</string>
+    <string name="nature_calm">Любит покой</string>
+    <string name="nature_varied">Всего понемногу</string>
+    <string name="nature_show">%1$s. Узнать, как сложился характер</string>
+    <string name="nature_hide">%1$s. Скрыть подробности</string>
+    <string name="nature_learning">Питомец учится у тебя. Игры, ласки и кормление день за днём формируют его характер.\n\nДо первых проявлений характера · Дней заботы — %1$d из %2$d</string>
+    <string name="nature_explanation">%1$s\n\nДни заботы · %2$d из %3$d. Последние пять дней учитываются вдвойне.</string>
+    <string name="nature_corgi_play">Вы много играли. Теперь Корги припадает на передние лапки и зовёт тебя снова поиграть в мяч.</string>
+    <string name="nature_ginger_play">После стольких игр Джинджер машет хвостом и ищет тебя, чтобы поиграть с клубком.</string>
+    <string name="nature_lumi_play">Вы много играли. Теперь Люми чаще колдует и зовёт тебя ловить звёзды.</string>
+    <string name="nature_corgi_pet">После твоих ласк Корги ловит твой взгляд и просит ещё.</string>
+    <string name="nature_ginger_pet">Благодаря твоей ласке Джинджер научилась просить внимания, медленно моргая.</string>
+    <string name="nature_lumi_pet">После твоих ласк Люми подходит со светящимся сердечком и просит обнять его.</string>
+    <string name="nature_corgi_calm">Вы часто едите вместе. Теперь Корги гуляет спокойнее и останавливается, чтобы принюхаться.</string>
+    <string name="nature_ginger_calm">Вы часто едите вместе. Теперь Джинджер неторопливо гуляет и умывает мордочку.</string>
+    <string name="nature_lumi_calm">Вы часто едите вместе. Теперь Люми гуляет не спеша, а в его шаре мерцает золотистый свет.</string>
+    <string name="nature_varied_reason">Вы столько всего перепробовали вместе! Питомец то ластится, то играет, то спокойно отдыхает.</string>
+</resources>

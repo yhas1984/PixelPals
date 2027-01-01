@@ -54,6 +54,10 @@
                 android:value="debug floating Taro sprite trial" />
         </service>
         <receiver
+            android:name=".debug.VideoDiagnosticsReceiver"
+            android:permission="android.permission.DUMP"
+            android:exported="true" />
+        <receiver
             android:name=".debug.CareStateDebugReceiver"
             android:exported="false">
             <intent-filter>

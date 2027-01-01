@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="progress_care_level_format">Уровень заботы %1$d · %2$s · Опыт %3$d</string>
+    <string name="progress_care_stats_format">%1$s · %2$s · %3$s</string>
+    <plurals name="progress_care_interactions">
+        <item quantity="one">%1$d взаимодействие</item>
+        <item quantity="few">%1$d взаимодействия</item>
+        <item quantity="many">%1$d взаимодействий</item>
+        <item quantity="other">%1$d взаимодействия</item>
+    </plurals>
+    <plurals name="progress_care_active_minutes">
+        <item quantity="one">%1$d мин на главном экране</item>
+        <item quantity="few">%1$d мин на главном экране</item>
+        <item quantity="many">%1$d мин на главном экране</item>
+        <item quantity="other">%1$d мин на главном экране</item>
+    </plurals>
+    <plurals name="progress_care_rare_events">
+        <item quantity="one">%1$d редкое событие</item>
+        <item quantity="few">%1$d редких события</item>
+        <item quantity="many">%1$d редких событий</item>
+        <item quantity="other">%1$d редкого события</item>
+    </plurals>
+</resources>

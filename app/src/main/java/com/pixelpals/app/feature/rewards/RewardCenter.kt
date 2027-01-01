@@ -20,6 +20,9 @@ import kotlinx.coroutines.sync.withLock
 internal object RewardCenter {
     private lateinit var app: Context
     private lateinit var ledger: RewardLedger
+    val videos by lazy {
+        VideoHistory(app.noBackupFilesDir.resolve("reward-videos.json"), AppDatabase.getDatabase(app).rewardDao())
+    }
     private val lock = Mutex()
     private var recovered = false
     private var waitingForArt = false
@@ -78,27 +81,28 @@ internal object RewardCenter {
         revision.value++
     }
 
-    suspend fun deliver(token: String, kind: RewardKind): Unit = withContext(Dispatchers.Main.immediate) {
+    suspend fun deliver(token: String, kind: RewardKind, trace: VideoTrace? = null): Unit = withContext(Dispatchers.Main.immediate) {
         deliveries.value++
         try {
-            deliverOnMain(token, kind)
+            deliverOnMain(token, kind, trace)
         } finally {
             deliveries.value--
         }
     }
 
-    private suspend fun deliverOnMain(token: String, kind: RewardKind) {
+    private suspend fun deliverOnMain(token: String, kind: RewardKind, trace: VideoTrace?) {
         var wait = 500L
         while (true) {
             try {
-                earned(token, kind)
+                earned(token, kind, trace)
                 return
             } catch (_: android.database.SQLException) {
+                trace?.mark(VideoStep.SAVE_RETRY)
                 if (wait == 500L) Toast.makeText(app, R.string.reward_saving, Toast.LENGTH_LONG).show()
                 if (wait >= 4_000L) {
                     AppServices.applicationScope.launch {
                         delay(30_000)
-                        deliver(token, kind)
+                        deliver(token, kind, trace)
                     }
                     return
                 }
@@ -108,15 +112,27 @@ internal object RewardCenter {
         }
     }
 
-    private suspend fun earned(token: String, kind: RewardKind) {
+    private suspend fun earned(token: String, kind: RewardKind, trace: VideoTrace?) {
         initialize()
-        if (!ledger.confirm(token, kind)) return
-        val pending = AppDatabase.getDatabase(app).rewardDao().find(token) ?: return
+        if (!ledger.confirm(token, kind)) {
+            trace?.mark(VideoStep.CONFIRM_ERROR)
+            return
+        }
+        trace?.mark(VideoStep.CONFIRMED)
+        val pending = AppDatabase.getDatabase(app).rewardDao().find(token) ?: run {
+            trace?.mark(VideoStep.SETTLE_ERROR)
+            return
+        }
         if (!canRestore(pending)) {
+            trace?.mark(VideoStep.ASSET_PENDING)
             Toast.makeText(app, R.string.explorer_missing, Toast.LENGTH_LONG).show()
             return
         }
-        val paid = ledger.settle(token) ?: return
+        val paid = ledger.settle(token) ?: run {
+            trace?.mark(VideoStep.SETTLE_ERROR)
+            return
+        }
+        trace?.mark(VideoStep.PAID, amount = paid.amount)
         revision.value++
         if (kind.duration > 0) refreshExperience()
         val message = when (kind) {

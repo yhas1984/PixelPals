@@ -1,6 +1,7 @@
 package com.pixelpals.app.feature.home
 
 
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import com.pixelpals.app.feature.rewards.CoinVideo
 import com.pixelpals.app.feature.rewards.previewInvite
 import com.pixelpals.app.core.visuals.PetLook
@@ -732,9 +733,7 @@ open class LivingHomeFragment : Fragment() {
         val pet: PetType = model.pet.value ?: return
         val stage: PetStage = PetStageRegistry.stageOf(pet)
         stageSwitch.isChecked = stage == PetStage.ADULT
-        val stageName: String = getString(
-            if (stage == PetStage.BABY) R.string.growth_stage_baby else R.string.growth_stage_adult,
-        )
+        val stageName: String = getString(PetStageVisuals.stageLabel(pet, stage))
         stageSwitch.text = getString(R.string.debug_stage_switch_format, stageName)
         stageSwitch.isEnabled = GrowthFeature.enabled && GrowthRules.supports(pet)
     }
@@ -818,9 +817,7 @@ open class LivingHomeFragment : Fragment() {
         PetService.requestOverlayReload(requireContext())
         model.refresh()
         renderGrowth()
-        val stageName: String = getString(
-            if (next == PetStage.BABY) R.string.growth_stage_baby else R.string.growth_stage_adult,
-        )
+        val stageName: String = getString(PetStageVisuals.stageLabel(pet, next))
         Toast.makeText(requireContext(), getString(R.string.debug_stage_changed, stageName), Toast.LENGTH_SHORT).show()
     }
 

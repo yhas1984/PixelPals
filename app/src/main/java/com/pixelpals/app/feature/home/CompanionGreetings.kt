@@ -47,7 +47,7 @@ object CompanionGreetings {
             else -> if (ritual) R.string.memory_ritual_pet else R.string.memory_recent_pet
         }
         val whenPlayed = if (memory.daysAgo == 1) context.getString(R.string.memory_yesterday)
-            else context.getString(R.string.memory_days_ago, memory.daysAgo)
+            else context.resources.getQuantityString(R.plurals.memory_days_ago, memory.daysAgo, memory.daysAgo)
         val text = if (ritual) context.getString(resource, petName) else context.getString(resource, petName, whenPlayed)
         return if (userName.isBlank()) text else context.getString(R.string.bond_named_greeting, userName.trim(), text)
     }

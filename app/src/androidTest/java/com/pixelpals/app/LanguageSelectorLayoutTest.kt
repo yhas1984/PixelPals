@@ -23,7 +23,7 @@ class LanguageSelectorLayoutTest {
     fun largeTextKeepsEveryLanguageOptionFullyAccessible() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {
-            for (locale: Locale in listOf(Locale.ENGLISH, Locale.forLanguageTag("es"))) {
+            for (locale: Locale in listOf(Locale.ENGLISH, Locale.forLanguageTag("es"), Locale.forLanguageTag("ru"))) {
                 val base: Context = instrumentation.targetContext
                 val configuration = Configuration(base.resources.configuration).apply {
                     fontScale = 2f
@@ -41,6 +41,7 @@ class LanguageSelectorLayoutTest {
                     root.findViewById(R.id.btnLanguageSystem),
                     root.findViewById(R.id.btnLanguageEnglish),
                     root.findViewById(R.id.btnLanguageSpanish),
+                    root.findViewById(R.id.btnLanguageRussian),
                 )
 
                 measureAndLayout(selector, dp(context, 280))

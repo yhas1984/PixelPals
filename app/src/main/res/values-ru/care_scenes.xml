@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_feed_retry">Попробуй чуть позже</string>
+    <string name="desktop_pet_actions">%1$s. Нажми, чтобы выбрать уход</string>
+    <string name="desktop_pet_rested">Как сладко спалось! 🌙</string>
+    <string name="desktop_pet_petted">Как приятно! 💛</string>
+    <string name="care_scene_open">Уход</string>
+    <string name="care_scene_close">Закрыть меню ухода</string>
+    <string name="care_scene_pet">Погладить</string>
+    <string name="care_scene_loading">Готовим всё для ухода…</string>
+    <string name="care_scene_hint">Нажми на значок ухода или перетащи его к питомцу.</string>
+    <string name="care_scene_fallback_hint">Выбери предмет для ухода.</string>
+    <string name="care_scene_tool_description_fallback">%1$s. Нажми, чтобы завершить уход.</string>
+    <string name="care_scene_tool_description">%1$s. Нажми, чтобы начать автоматический уход, или перетащи предмет к питомцу.</string>
+    <string name="care_scene_pet_description">%1$s. Для ухода без перетаскивания используй кнопки.</string>
+    <string name="care_scene_assets_error">Не удалось загрузить анимации ухода. Попробуй ещё раз.</string>
+    <string name="care_scene_busy">Питомец ещё занят. Подожди немного.</string>
+    <string name="care_scene_saving">Сохраняем этот момент…</string>
+    <string name="care_scene_action_in_progress">%1$s · Время вместе</string>
+    <string name="care_scene_manual_feed">Поднеси угощение ко рту питомца.</string>
+    <string name="care_scene_manual_play">Подвигай игрушку и отпусти её, чтобы начать игру.</string>
+    <string name="care_scene_manual_pet">Плавно проведи ладонью по голове питомца.</string>
+    <string name="care_scene_manual_clean">Мягко потри питомца губкой.</string>
+    <string name="care_scene_manual_rest">Подложи лежанку под питомца.</string>
+    <string name="care_scene_manual_imp_rest">Поднеси крылышки к Чертёнку, чтобы он укутался и отдохнул.</string>
+    <string name="care_scene_manual_medicine">Поднеси ложечку ко рту питомца.</string>
+    <string name="care_scene_medicine_ready">Дать лекарство. Поможет питомцу поправиться.</string>
+    <string name="care_scene_medicine_unavailable">Лекарство можно дать, пока питомец болеет или идёт на поправку. Между приёмами нужно подождать.</string>
+    <string name="care_scene_cancelled">Уход отменён. Ничего не изменилось.</string>
+    <string name="care_scene_awake">Питомец уже проснулся. Можно снова за ним ухаживать.</string>
+    <string name="care_scene_no_changes">Вы побыли вместе. На этот раз показатели не изменились.</string>
+    <string name="care_scene_recovered">Питомец снова здоров. Спасибо за заботу!</string>
+    <string name="care_delta_value">%1$s %2$+d</string>
+    <string name="care_delta_fullness">Сытость</string>
+    <string name="care_delta_energy">Энергия</string>
+    <string name="care_delta_cleanliness">Чистота</string>
+    <string name="care_delta_bond">Дружба</string>
+    <string name="care_delta_coins">Монеты</string>
+    <string name="care_delta_health">Здоровье</string>
+    <string name="care_delta_recovery">Выздоровление</string>
+    <string name="care_scene_played_together">Ещё одна игра вместе.</string>
+    <string name="care_scene_play_effort">Игры отнимают силы и пробуждают аппетит.</string>
+</resources>

@@ -613,4 +613,6 @@
         <item quantity="one">%1$d coins · Need %2$d more</item>
         <item quantity="other">%1$d coins · Need %2$d more</item>
     </plurals>
+    <string name="language_russian">Русский</string>
+    <string name="bubble_bloop_boo">Boo!</string>
 </resources>

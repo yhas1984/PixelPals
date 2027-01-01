@@ -22,5 +22,8 @@
     <string name="memory_recent_star">%1$s remembers catching stars with you %2$s.</string>
     <string name="memory_recent_food">%1$s remembers the meal you shared %2$s.</string>
     <string name="memory_yesterday">yesterday</string>
-    <string name="memory_days_ago">%1$d days ago</string>
+    <plurals name="memory_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
 </resources>

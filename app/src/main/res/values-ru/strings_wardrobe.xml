@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="illusionist_title">Блуп — иллюзионист</string>
+    <string name="illusionist_description">Цилиндр с золотой отделкой, красная бабочка и фиолетовый плащ.</string>
+    <string name="illusionist_look">Иллюзионист</string>
+    <string name="illusionist_both">Блуп · Одна покупка для обоих возрастов.</string>
+    <string name="illusionist_hover">Парить</string>
+    <string name="illusionist_heart">Ласка</string>
+    <string name="illusionist_magic">Магия</string>
+    <string name="illusionist_sleep">Сон</string>
+    <string name="sailor_title">Утёнок — моряк</string>
+    <string name="sailor_description">Матросская шапочка, тельняшка и красная косынка.</string>
+    <string name="sailor_look">Моряк</string>
+    <string name="sailor_both">Утёнок · Одна покупка для обоих возрастов.</string>
+    <string name="sailor_fly">Полёт</string>
+    <string name="sailor_swim">Заплыв</string>
+    <string name="look_return">Вернуться к «%1$s»</string>
+    <string name="explorer_looks">Наряды</string>
+    <string name="explorer_wardrobe">Открыть гардероб</string>
+    <string name="explorer_owned">В гардеробе</string>
+    <string name="explorer_try">Примерить</string>
+    <string name="explorer_plain">Без наряда</string>
+    <string name="explorer_walk">Шаг</string>
+    <string name="explorer_stand">Стоя</string>
+    <string name="explorer_loading">Готовим наряд…</string>
+    <string name="explorer_saving">Обновляем гардероб…</string>
+    <string name="explorer_wardrobe_busy">Секунду…</string>
+    <string name="explorer_error">Не удалось обновить гардероб. Попробуй ещё раз.</string>
+    <string name="explorer_missing">Наряд недоступен. Загрузи его ещё раз.</string>
+    <string name="explorer_hint">Когда на питомце наряд, оттенки и парящие аксессуары скрыты. Ауры остаются видны.</string>
+    <string name="explorer_buy">Купить за %1$d 💰</string>
+    <plurals name="explorer_confirm">
+        <item quantity="one">Купить наряд «%3$s» за %1$d 💰? Останется %2$d монета. Надеть его можно в любой момент.</item>
+        <item quantity="few">Купить наряд «%3$s» за %1$d 💰? Останется %2$d монеты. Надеть его можно в любой момент.</item>
+        <item quantity="many">Купить наряд «%3$s» за %1$d 💰? Останется %2$d монет. Надеть его можно в любой момент.</item>
+        <item quantity="other">Купить наряд «%3$s» за %1$d 💰? Останется %2$d монеты. Надеть его можно в любой момент.</item>
+    </plurals>
+    <plurals name="explorer_balance">
+        <item quantity="one">Баланс · %1$d монета</item>
+        <item quantity="few">Баланс · %1$d монеты</item>
+        <item quantity="many">Баланс · %1$d монет</item>
+        <item quantity="other">Баланс · %1$d монеты</item>
+    </plurals>
+    <plurals name="explorer_short">
+        <item quantity="one">Не хватает %1$d монеты.</item>
+        <item quantity="few">Не хватает %1$d монет.</item>
+        <item quantity="many">Не хватает %1$d монет.</item>
+        <item quantity="other">Не хватает %1$d монеты.</item>
+    </plurals>
+    <string name="explorer_close">Закрыть</string>
+    <string name="explorer_retry">Повторить</string>
+    <string name="explorer_paused">Сохранено · Скрыто, пока надет наряд</string>
+    <string name="explorer_active">Надето в домике и на главном экране</string>
+    <string name="explorer_yes">Подтвердить</string>
+</resources>

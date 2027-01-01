@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reward_title">Награды</string>
+    <string name="reward_summary">Смотреть рекламу необязательно. Каждый день можно получать монеты и выбрать один бонус. Между наградами — 10 минут.</string>
+    <string name="reward_coins">+%1$s</string>
+    <string name="reward_experience">Выбери бонус</string>
+    <string name="reward_duration">Бонус действует с момента получения, даже когда приложение закрыто. Тот же наряд можно выбрать снова через 7 дней.</string>
+    <string name="reward_look">%1$s · 30 мин</string>
+    <string name="reward_aurora">Северное сияние дома · 60 мин</string>
+    <string name="reward_watch">Смотреть видео · %1$s</string>
+    <string name="reward_loading">Открываем видео…</string>
+    <string name="reward_unavailable">Сейчас нет доступных видео. Попытка не засчитана.</string>
+    <string name="reward_cancelled">Видео закрыто без награды. Можно попробовать снова.</string>
+    <string name="reward_saving">Сохраняем награду…</string>
+    <string name="reward_pause">Следующая награда через %1$d мин</string>
+    <string name="reward_collected">Монеты на сегодня получены · Возвращайся завтра</string>
+    <string name="reward_active">%1$s · Осталось %2$d мин</string>
+    <string name="reward_aurora_name">Северное сияние дома</string>
+    <string name="reward_won">Монеты +%1$d · Баланс %2$d</string>
+    <string name="reward_pass_won">Наряд доступен на 30 минут дома и на главном экране.</string>
+    <string name="reward_aurora_won">Любуйся северным сиянием дома целый час.</string>
+    <string name="reward_packs">Купить монеты</string>
+    <string name="reward_gap">«%2$s» · Не хватает монет — %1$d.</string>
+    <string name="reward_goal_ready">Монет на «%1$s» уже хватает.</string>
+    <string name="reward_return">В примерочную</string>
+    <string name="invite_title">Пригласи друга</string>
+    <string name="invite_message">Хочешь завести питомца на главном экране телефона? Давай играть в PixelPals вместе!</string>
+    <string name="invite_preview">Открыть приглашение · +10 монет</string>
+    <string name="invite_choose">Выбрать приложение</string>
+    <string name="invite_condition">Выбери приложение для отправки приглашения и получи 10 монет. Этот бонус выдаётся один раз за установку. Ты решаешь, отправлять ли сообщение. PixelPals не может проверить отправку.</string>
+    <string name="invite_won">За первое приглашение ты получаешь 10 монет.</string>
+    <string name="invite_claimed">Бонус уже получен</string>
+    <string name="invite_again">Открыть приглашение</string>
+    <string name="invite_unavailable">Не удалось открыть приглашение. Попробуй ещё раз.</string>
+    <string name="invite_only_card">Только открытка</string>
+    <string name="invite_with_card">Открытка с приглашением</string>
+    <string name="reward_experience_done">Бонус на сегодня получен · Возвращайся завтра</string>
+    <string name="reward_active_title">Бонус действует</string>
+    <string name="reward_all_done">Все награды на сегодня получены</string>
+</resources>

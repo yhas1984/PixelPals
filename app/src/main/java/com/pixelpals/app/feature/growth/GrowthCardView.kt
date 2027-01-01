@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.growth
 
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import android.content.Context
 import android.graphics.Typeface
 import android.util.AttributeSet
@@ -105,6 +106,7 @@ class GrowthCardView @JvmOverloads constructor(
         val trimmedName: String = petName.trim()
         val name: String = if (trimmedName.isBlank()) context.getString(progress.pet.displayNameResId) else trimmedName
         lastName = name
+        stageChip.setText(PetStageVisuals.stageLabel(progress.pet, progress.stage))
         visibility = View.VISIBLE
         when {
             progress.isAdult -> {
@@ -134,7 +136,6 @@ class GrowthCardView @JvmOverloads constructor(
 
     private fun renderBaby(progress: GrowthProgress, name: String) {
         root.setBackgroundResource(R.drawable.bg_card)
-        stageChip.setText(R.string.growth_stage_baby)
         title.text = context.getString(R.string.growth_title_baby_format, name)
         summary.text = context.getString(R.string.growth_baby_summary)
         summary.setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
@@ -156,7 +157,6 @@ class GrowthCardView @JvmOverloads constructor(
 
     private fun renderReady(progress: GrowthProgress, name: String) {
         root.setBackgroundResource(R.drawable.bg_status_success)
-        stageChip.setText(R.string.growth_stage_baby)
         title.text = context.getString(R.string.growth_ready_title_format, name)
         summary.text = context.getString(R.string.growth_ready_summary)
         summary.setTextColor(ContextCompat.getColor(context, R.color.text_primary))
@@ -175,7 +175,6 @@ class GrowthCardView @JvmOverloads constructor(
 
     private fun renderAdult(name: String) {
         root.setBackgroundResource(R.drawable.bg_card)
-        stageChip.setText(R.string.growth_stage_adult)
         title.text = context.getString(R.string.growth_adult_title_format, name)
         summary.text = context.getString(R.string.growth_adult_summary)
         summary.setTextColor(ContextCompat.getColor(context, R.color.text_secondary))

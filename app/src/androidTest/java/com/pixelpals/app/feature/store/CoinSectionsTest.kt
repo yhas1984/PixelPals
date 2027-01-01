@@ -218,15 +218,18 @@ class CoinSectionsTest {
         await("catalog") { it.store().getStoreViewModel().uiState.value.coinCatalogState is CoinCatalogState.Available }
         capture("buy-goal")
         screen.recreate()
-        await("return goal after recreation") { it.findViewById<View>(R.id.coinList)?.isShown == true &&
-            it.findViewById<TextView>(R.id.coinGoalLabel)?.text?.contains("Corgi") == true }
+        await("return goal after recreation") { activity ->
+            val title: String = activity.getString(PetLook.EXPLORER.title)
+            activity.findViewById<View>(R.id.coinList)?.isShown == true &&
+                activity.findViewById<TextView>(R.id.coinGoalLabel)?.text?.contains(title) == true
+        }
         onView(withId(R.id.earnCoins)).perform(click())
         val status = RewardStatus(false, 0, false, 0, 0, 0, null, false, true)
         val ads = OfferState(status, setOf(RewardKind.COINS, RewardKind.LOOK, RewardKind.AURORA))
         showFixture("earn", ads)
         screen.onActivity {
             val button = it.findViewById<MaterialButton>(R.id.coinRewardAction)
-            val coins = it.getString(R.string.reward_coins, RewardKind.COINS.amount)
+            val coins = it.coinRewardLabel(RewardKind.COINS.amount)
             assertEquals(it.getString(R.string.reward_watch, coins), button.text.toString())
             assertNotNull(button.icon)
             assertTrue(button.isEnabled)
@@ -431,12 +434,13 @@ class CoinSectionsTest {
             checkOffer("offer-$earned", partial,
                 context.getString(R.string.coin_video_label, earned, DAILY_COIN_VIDEOS), true)
         }
-        val total = context.getString(R.string.reward_coins, DAILY_COIN_VIDEOS * RewardKind.COINS.amount)
+        val total = context.coinRewardLabel(DAILY_COIN_VIDEOS * RewardKind.COINS.amount)
         checkOffer("complete", open.copy(coinVideosEarned = DAILY_COIN_VIDEOS, pause = AD_PAUSE),
             context.getString(R.string.coin_video_total, total), false)
     }
 
     @Test fun openingEarnAloneNeverRequestsAVideo() = visit {
+        val before = runBlocking { RewardCenter.videos.snapshot().attempts }
         openSampleOffer()
         screen.onActivity {
             val offers = it.store().rewardAds.offers.value
@@ -444,6 +448,7 @@ class CoinSectionsTest {
             assertFalse(offers.presenting)
             assertFalse(com.pixelpals.app.PetService.isRewardAdActive)
         }
+        assertEquals(before, runBlocking { RewardCenter.videos.snapshot().attempts })
     }
 
     @Test fun switchingToBuyCancelsThePendingVideo() {
@@ -467,6 +472,11 @@ class CoinSectionsTest {
                     it.findViewById<Button>(R.id.coinRewardAction).let { button -> button.isShown && button.isEnabled }
             }
             assertFalse(com.pixelpals.app.PetService.isRewardAdActive)
+            val row = runBlocking { RewardCenter.videos.snapshot().attempts.first() }
+            assertEquals(VideoStep.CANCELLED, row.outcome)
+            assertFalse(VideoStep.SHOWN in row || VideoStep.EARNED in row || VideoStep.PAID in row)
+            assertFalse(row.marks.any { it.step.error })
+            report("cancelled=true requested=${VideoStep.REQUEST in row}")
         }
     }
 
@@ -498,6 +508,25 @@ class CoinSectionsTest {
                     it.findViewById<TextView>(R.id.txtStoreWallet).text.toString() == "200"
             }
             capture("sdk-earned")
+            val stats = runBlocking { RewardCenter.videos.snapshot() }
+            val row = stats.attempts.first()
+            assertEquals(RewardKind.COINS, row.kind)
+            assertFalse(row.fitting)
+            assertEquals(VideoStep.PAID, row.outcome)
+            assertEquals(6, row.amount)
+            for (step in listOf(VideoStep.TAP, VideoStep.REQUEST, VideoStep.LOADED, VideoStep.RESERVED,
+                VideoStep.SHOW, VideoStep.SHOWN, VideoStep.IMPRESSION, VideoStep.EARNED, VideoStep.CONFIRMED,
+                VideoStep.PAID, VideoStep.CLOSED)) {
+                assertEquals(step.name, 1, row.marks.count { it.step == step })
+            }
+            assertFalse(VideoStep.CANCELLED in row)
+            assertFalse(row.marks.any { it.step.error })
+            val json = stats.report()
+            assertFalse(json.contains(requireNotNull(row.receipt)))
+            report("steps=" + row.marks.joinToString { it.step.name })
+            if (InstrumentationRegistry.getArguments().getString("storeScreenshots") == "true") {
+                File(context.getExternalFilesDir(null), "coins/rewards.json").writeText(json)
+            }
         }
     }
 

@@ -159,6 +159,9 @@ class SettingsFragment : Fragment() {
         binding.btnLanguageSpanish.setOnClickListener {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("es"))
         }
+        binding.btnLanguageRussian.setOnClickListener {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ru"))
+        }
     }
 
     private fun configureIdentity() {
@@ -433,6 +436,7 @@ class SettingsFragment : Fragment() {
         binding.btnLanguageSystem.isChecked = language == null
         binding.btnLanguageEnglish.isChecked = language == "en"
         binding.btnLanguageSpanish.isChecked = language == "es"
+        binding.btnLanguageRussian.isChecked = language == "ru"
     }
 
     private fun requestOverlayPermission() {

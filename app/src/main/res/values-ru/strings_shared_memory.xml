@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="memory_ritual_play">%1$s помнит, когда вы играете.</string>
+    <string name="memory_recent_play">%1$s помнит, как весело вы играли %2$s.</string>
+    <string name="nature_other_play">Вы много играли. Теперь, когда хватает сил, питомец чаще сам придумывает занятия.</string>
+    <string name="nature_other_pet">Благодаря твоим ласкам питомец чаще ищет встречи с тобой.</string>
+    <string name="nature_other_calm">Вы часто едите вместе. Теперь питомцу особенно нравятся минуты покоя.</string>
+    <string name="childhood_learning_other">Когда малыш вырастет, он вспомнит, чем вы чаще всего занимались в первые дни.</string>
+    <string name="childhood_pet_other">Помнит твои ласки с детства.</string>
+    <string name="childhood_play_other">С детства помнит ваши игры.</string>
+</resources>

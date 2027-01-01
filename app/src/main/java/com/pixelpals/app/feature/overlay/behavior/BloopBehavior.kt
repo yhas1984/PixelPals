@@ -1,5 +1,6 @@
 package com.pixelpals.app.feature.overlay.behavior
 
+import com.pixelpals.app.R
 import com.pixelpals.app.core.visuals.BloopWardrobe
 import com.pixelpals.app.core.visuals.FlightFrames
 import com.pixelpals.app.core.domain.PetState
@@ -235,7 +236,7 @@ class BloopBehavior(bridge: PetViewBridge, override val random: PetRandom) : Fly
         bridge.animRotation = 0f
         bridge.animOffsetX = 0f
         bridge.animOffsetY = 0f
-        bridge.showBubble("¡Bu!")
+        bridge.showBubble(localizedString(R.string.bubble_bloop_boo, "Boo!"))
     }
 
     private fun startGiggle() {

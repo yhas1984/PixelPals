@@ -45,6 +45,13 @@ internal data class OfferState(
 
 internal enum class VideoFailure { NETWORK, NO_FILL, UNEXPECTED_REWARD, LOAD }
 
+internal fun videoLoadStep(code: Int): VideoStep = when (code) {
+    AdRequest.ERROR_CODE_NETWORK_ERROR -> VideoStep.NETWORK
+    AdRequest.ERROR_CODE_NO_FILL -> VideoStep.NO_FILL
+    AdRequest.ERROR_CODE_INVALID_REQUEST -> VideoStep.INVALID_REQUEST
+    else -> VideoStep.LOAD_ERROR
+}
+
 private val blockedUnits = mutableSetOf<RewardKind>()
 private const val VIDEO_RETRY_MS: Long = 30_000L
 private const val VIDEO_LOAD_TIMEOUT_MS: Long = 20_000L
@@ -67,6 +74,7 @@ internal class RewardAds(private val store: StoreFragment) {
     private val mutable = MutableStateFlow(OfferState())
     val offers = mutable.asStateFlow()
     private var loadJob: Job? = null
+    private var pending: VideoTrace? = null
     private var generation = 0
     private var retryAt = 0L
     private var statusJob: Job? = null
@@ -80,7 +88,7 @@ internal class RewardAds(private val store: StoreFragment) {
         if (connected == online && mutable.value.offline == !online) return
         connected = online
         // Discard a pending load when the route disappears. A presented ad owns its reward callback.
-        if (!online && !mutable.value.presenting) discard()
+        if (!online && !mutable.value.presenting) discard(VideoStep.NETWORK)
         mutable.value = mutable.value.copy(offline = !online)
         val reconnected: Boolean = online && wasOnline
         if (online) wasOnline = true
@@ -118,7 +126,9 @@ internal class RewardAds(private val store: StoreFragment) {
         refresh()
     }
 
-    fun discard() {
+    fun discard(reason: VideoStep = VideoStep.CANCELLED) {
+        pending?.mark(reason)
+        pending = null
         generation++
         loadJob?.cancel()
         loadJob = null
@@ -154,74 +164,104 @@ internal class RewardAds(private val store: StoreFragment) {
         }
     }
 
-    private fun canStart(source: View, kind: RewardKind): Boolean {
+    private fun unavailable(source: View, kind: RewardKind): VideoStep? {
+        if (!connected) return VideoStep.NETWORK
+        if (!kind.configured) return VideoStep.NOT_CONFIGURED
+        if (consent.rewardAccess != ConsentAccess.READY) return VideoStep.ACCESS_CHANGED
         if (!store.isResumed || !store.suppressBanner() || !source.isShown || !source.hasWindowFocus() ||
-            !source.getGlobalVisibleRect(android.graphics.Rect()) || !kind.configured ||
-            PetService.isRewardAdActive || RewardCenter.saving.value > 0 || !permitted()) return false
+            !source.getGlobalVisibleRect(android.graphics.Rect())) return VideoStep.CANCELLED
+        if (PetService.isRewardAdActive || RewardCenter.saving.value > 0 || otherFlow) return VideoStep.BUSY
         val state = store.getStoreViewModel().uiState.value
-        return state.activeOperation == null && !state.isInitialLoading && !state.isRefreshing &&
-            kind in mutable.value.enabled && mutable.value.status?.allows(kind) == true &&
-            look != null && look == store.rewardLook(state)
+        val status = mutable.value.status
+        return when {
+            state.activeOperation != null || state.isInitialLoading || state.isRefreshing -> VideoStep.BUSY
+            look == null || look != store.rewardLook(state) -> VideoStep.CANCELLED
+            kind == RewardKind.COINS && status?.coinLimitReached == true -> VideoStep.DAILY_LIMIT
+            (status?.pause ?: 0) > 0 -> VideoStep.COOLDOWN
+            kind !in mutable.value.enabled || status?.allows(kind) != true -> VideoStep.BLOCKED
+            else -> null
+        }
     }
 
-    fun tap(kind: RewardKind, source: View): Unit {
-        if (!canStart(source, kind) || mutable.value.loading != null || mutable.value.presenting) return
-        if (kind == RewardKind.COINS && CoinVideo.waiting()) return
-        if (mutable.value.failed == kind && SystemClock.elapsedRealtime() < retryAt) return
+    fun tap(kind: RewardKind, source: View, fitting: Boolean = false): Unit {
+        val trace = VideoTrace(if (BuildConfig.DEBUG) RewardCenter.videos else null, kind, fitting)
+        unavailable(source, kind)?.let { return trace.mark(it) }
+        if (mutable.value.loading != null || mutable.value.presenting) return trace.mark(VideoStep.BUSY)
+        if (kind == RewardKind.COINS && CoinVideo.waiting()) return trace.mark(VideoStep.RETRY_LATER)
+        if (mutable.value.failed == kind && SystemClock.elapsedRealtime() < retryAt) return trace.mark(VideoStep.RETRY_LATER)
         val ticket: Int = ++generation
+        pending = trace
         mutable.value = mutable.value.copy(loading = kind, failed = null)
-        AppServices.analytics(app).track("reward_load", mapOf("kind" to kind.name))
         loadJob = store.viewLifecycleOwner.lifecycleScope.launch {
-            val result: VideoResult? = loadVideo(source, kind)
+            val result: VideoResult? = loadVideo(source, kind, trace)
             if (ticket != generation) return@launch
-            if (!canStart(source, kind)) {
-                discard()
+            unavailable(source, kind)?.let { reason ->
+                discard(reason)
                 refresh()
                 return@launch
             }
             when (result) {
-                is VideoResult.Loaded -> present(kind, source, result.ad)
+                is VideoResult.Loaded -> present(kind, source, result.ad, trace)
                 is VideoResult.Failed -> fail(kind, result.reason)
-                null -> fail(kind)
+                null -> {
+                    trace.mark(if (trace.requested) VideoStep.LOAD_TIMEOUT else VideoStep.INIT_TIMEOUT)
+                    fail(kind)
+                }
             }
         }
     }
 
-    private suspend fun loadVideo(source: View, kind: RewardKind): VideoResult? = try {
+    private suspend fun loadVideo(source: View, kind: RewardKind, trace: VideoTrace): VideoResult? = try {
         withTimeoutOrNull(VIDEO_LOAD_TIMEOUT_MS) {
             initializeAds(app)
-            if (canStart(source, kind)) requestVideo(app, kind) else null
+            trace.mark(VideoStep.INITIALIZED)
+            if (unavailable(source, kind) == null) requestVideo(app, kind, trace) else null
         }
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: RuntimeException) {
+        trace.mark(if (trace.requested) VideoStep.LOAD_ERROR else VideoStep.INIT_ERROR)
         VideoResult.Failed(VideoFailure.LOAD)
     }
 
-    private fun present(kind: RewardKind, source: View, loaded: RewardedAd): Unit {
+    private fun present(kind: RewardKind, source: View, loaded: RewardedAd, trace: VideoTrace): Unit {
         val ticket: Int = ++generation
         mutable.value = mutable.value.copy(loading = null, presenting = true)
         val chosen: PetLook? = look
         // A reservation that commits after navigation must be released even if the view is gone.
         AppServices.applicationScope.launch {
+            var reservationFailure = VideoStep.RESERVE_DENIED
             val token: String? = try {
                 RewardCenter.reserve(kind, chosen)
-            } catch (_: android.database.SQLException) { null }
+            } catch (_: android.database.SQLException) {
+                reservationFailure = VideoStep.RESERVE_ERROR
+                null
+            }
+            if (ticket == generation) pending = null
             val activity: Activity? = store.activity
-            if (token == null || ticket != generation || activity == null || activity.isFinishing ||
-                activity.isDestroyed || !canStart(source, kind) || chosen != look) {
-                if (token != null) RewardCenter.cancel(token)
+            val reason = when {
+                ticket != generation -> VideoStep.CANCELLED
+                token == null -> reservationFailure
+                activity == null || activity.isFinishing || activity.isDestroyed || chosen != look -> VideoStep.CANCELLED
+                else -> unavailable(source, kind)
+            }
+            if (reason != null || token == null || activity == null) {
                 if (ticket == generation) {
+                    trace.mark(reason ?: VideoStep.CANCELLED)
                     mutable.value = mutable.value.copy(presenting = false)
                     refresh()
                 }
+                if (token != null) RewardCenter.cancel(token)
                 return@launch
             }
-            AdPresentation(app, kind, token, mutable).show(loaded, activity)
+            // The ad Activity pauses the store. Only the presentation can close this trace now.
+            trace.mark(VideoStep.RESERVED, receipt = token)
+            AdPresentation(app, kind, token, mutable, trace).show(loaded, activity)
         }
     }
 
     private fun fail(kind: RewardKind, reason: VideoFailure = VideoFailure.LOAD) {
+        pending = null
         generation++
         retryAt = SystemClock.elapsedRealtime() + VIDEO_RETRY_MS
         if (reason == VideoFailure.UNEXPECTED_REWARD) rejectUnit(kind)
@@ -241,14 +281,16 @@ private suspend fun initializeAds(app: Context): Unit = suspendCancellableCorout
     MobileAds.initialize(app) { if (continuation.isActive) continuation.resume(Unit) }
 }
 
-private suspend fun requestVideo(app: Context, kind: RewardKind): VideoResult =
+private suspend fun requestVideo(app: Context, kind: RewardKind, trace: VideoTrace): VideoResult =
     suspendCancellableCoroutine { continuation ->
         val callback: RewardedAdLoadCallback = object : RewardedAdLoadCallback() {
             override fun onAdFailedToLoad(error: LoadAdError) {
                 if (!continuation.isActive) return
-                val reason: VideoFailure = when (error.code) {
-                    AdRequest.ERROR_CODE_NETWORK_ERROR -> VideoFailure.NETWORK
-                    AdRequest.ERROR_CODE_NO_FILL -> VideoFailure.NO_FILL
+                val step = videoLoadStep(error.code)
+                trace.mark(step, error.code)
+                val reason: VideoFailure = when (step) {
+                    VideoStep.NETWORK -> VideoFailure.NETWORK
+                    VideoStep.NO_FILL -> VideoFailure.NO_FILL
                     else -> VideoFailure.LOAD
                 }
                 continuation.resume(VideoResult.Failed(reason))
@@ -256,15 +298,20 @@ private suspend fun requestVideo(app: Context, kind: RewardKind): VideoResult =
 
             override fun onAdLoaded(loaded: RewardedAd) {
                 if (!continuation.isActive) return
+                trace.mark(VideoStep.LOADED)
                 val item = loaded.rewardItem
                 // The Google sample uses a fixed reward unrelated to our local test currency.
                 val matches: Boolean = loaded.adUnitId == kind.unitId &&
                     (BuildConfig.DEBUG || item.amount == kind.amount && item.type == kind.currency)
+                if (!matches) trace.mark(VideoStep.MISMATCH)
                 continuation.resume(if (matches) VideoResult.Loaded(loaded)
                     else VideoResult.Failed(VideoFailure.UNEXPECTED_REWARD))
             }
         }
-        RewardedAd.load(app, kind.unitId, AdRequest.Builder().build(), callback)
+        val request = AdRequest.Builder().build()
+        AppServices.analytics(app).track("reward_load", mapOf("kind" to kind.name))
+        trace.mark(VideoStep.REQUEST)
+        RewardedAd.load(app, kind.unitId, request, callback)
     }
 
 /** Google inventory signals earned before dismissed. Never credit a click or a close. */
@@ -273,6 +320,7 @@ private class AdPresentation(
     val kind: RewardKind,
     val token: String,
     val offers: MutableStateFlow<OfferState>,
+    val trace: VideoTrace,
 ) : FullScreenContentCallback() {
     private var earned = false
     private var closed = false
@@ -282,13 +330,16 @@ private class AdPresentation(
         PetService.setRewardAdActive(true)
         ad.fullScreenContentCallback = this
         try {
+            trace.mark(VideoStep.SHOW)
             ad.show(activity) { item ->
                 if (!closed && !earned) {
                     earned = true
+                    trace.mark(VideoStep.EARNED)
                     if (!BuildConfig.DEBUG && (item.amount != kind.amount || item.type != kind.currency)) {
+                        trace.mark(VideoStep.MISMATCH)
                         rejectUnit(kind)
                     }
-                    AppServices.applicationScope.launch { RewardCenter.deliver(token, kind) }
+                    AppServices.applicationScope.launch { RewardCenter.deliver(token, kind, trace) }
                 }
             }
         } catch (_: RuntimeException) {
@@ -296,13 +347,22 @@ private class AdPresentation(
         }
     }
 
-    override fun onAdImpression() = AppServices.analytics(app).track("reward_impression", mapOf("kind" to kind.name))
-    override fun onAdFailedToShowFullScreenContent(error: AdError) = finish(R.string.reward_unavailable)
+    override fun onAdShowedFullScreenContent() {
+        if (!closed) trace.mark(VideoStep.SHOWN)
+    }
+
+    override fun onAdImpression() {
+        if (closed) return
+        trace.mark(VideoStep.IMPRESSION)
+        AppServices.analytics(app).track("reward_impression", mapOf("kind" to kind.name))
+    }
+    override fun onAdFailedToShowFullScreenContent(error: AdError) = finish(R.string.reward_unavailable, error.code)
     override fun onAdDismissedFullScreenContent() = finish(R.string.reward_cancelled)
 
-    private fun finish(message: Int) {
+    private fun finish(message: Int, code: Int? = null) {
         if (closed) return
         closed = true
+        trace.mark(if (message == R.string.reward_cancelled) VideoStep.CLOSED else VideoStep.SHOW_ERROR, code)
         PetService.setRewardAdActive(false)
         // Failed presentations may never pause the host Activity.
         offers.value = offers.value.copy(presenting = false)

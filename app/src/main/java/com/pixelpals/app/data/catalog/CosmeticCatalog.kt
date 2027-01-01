@@ -28,7 +28,11 @@ object CosmeticCatalog {
     }
 
     private fun load(context: Context, language: String): List<Cosmetic> {
-        val asset = if (language == "es") ASSET else "cosmetics_catalog_en.json"
+        val asset = when (language) {
+            "es" -> ASSET
+            "ru" -> "cosmetics_catalog_ru.json"
+            else -> "cosmetics_catalog_en.json"
+        }
         val raw = try {
             context.assets.open(asset).bufferedReader().use { it.readText() }
         } catch (e: IOException) {

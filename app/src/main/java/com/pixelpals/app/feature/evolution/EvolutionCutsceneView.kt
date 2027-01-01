@@ -1,5 +1,7 @@
 package com.pixelpals.app.feature.evolution
 
+import com.pixelpals.app.core.stage.PetStage
+import com.pixelpals.app.core.visuals.PetStageVisuals
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
@@ -16,6 +18,7 @@ import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.View
 import com.pixelpals.app.R
+import com.pixelpals.app.core.domain.PetType
 import com.pixelpals.app.core.evolution.EvolutionTimeline
 import com.pixelpals.app.feature.home.CompanionPreferences
 import java.util.Random
@@ -37,9 +40,13 @@ internal data class EvolutionCopy(
     val grownContentDescription: String,
 ) {
     companion object {
-        fun create(context: Context, petName: String): EvolutionCopy {
-            val babyStage: String = context.getString(R.string.evolution_stage_baby)
-            val adultStage: String = context.getString(R.string.evolution_stage_adult)
+        fun create(context: Context, petName: String, pet: PetType? = null): EvolutionCopy {
+            val babyStage: String = context.getString(
+                pet?.let { PetStageVisuals.stageLabel(it, PetStage.BABY) } ?: R.string.evolution_stage_baby,
+            )
+            val adultStage: String = context.getString(
+                pet?.let { PetStageVisuals.stageLabel(it, PetStage.ADULT) } ?: R.string.evolution_stage_adult,
+            )
             return EvolutionCopy(
                 petName = petName,
                 stageBabyText = context.getString(R.string.evolution_stage_pill_format, petName, babyStage),
