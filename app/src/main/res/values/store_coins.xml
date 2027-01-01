@@ -55,8 +55,10 @@
     <string name="video_entry">Reward · +%1$d coins</string>
     <string name="video_entry_description">Reward of %1$d coins for watching an optional video. Open Earn.</string>
     <string name="video_explain">In Coins → Earn, each optional ad you complete gives you %1$d coins. You can earn up to %2$d rewards a day across all pets, with a 10-minute wait between rewards.</string>
-    <string name="video_remaining">You’ll still need %1$d coins.</string>
-    <string name="video_remaining_one">You’ll still need 1 coin.</string>
+    <plurals name="video_remaining">
+        <item quantity="one">You’ll still need %1$d coin.</item>
+        <item quantity="other">You’ll still need %1$d coins.</item>
+    </plurals>
     <string name="decor_scope_desktop">Home and desktop · One visiting item per pet.</string>
     <string name="decor_scope_room_game">Home only · Does not replace “Play” in care.</string>
     <string name="decor_scope_visiting_game">Home and desktop · Does not replace “Play” in care.</string>

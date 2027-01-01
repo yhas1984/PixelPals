@@ -614,4 +614,6 @@
         <item quantity="many">%1$d monedas · Faltan %2$d</item>
         <item quantity="other">%1$d monedas · Faltan %2$d</item>
     </plurals>
+    <string name="language_russian">Русский</string>
+    <string name="bubble_bloop_boo">¡Bu!</string>
 </resources>

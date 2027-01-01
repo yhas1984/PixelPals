@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="identity_name_title">Как тебя называть?</string>
+    <string name="identity_name_prompt">Укажи имя или прозвище. Оно останется только на этом устройстве.</string>
+    <string name="identity_name_hint">Имя или прозвище</string>
+    <string name="identity_save_name">Сохранить</string>
+    <string name="identity_not_now">Не сейчас</string>
+    <string name="identity_remove_name">Убрать имя</string>
+    <string name="identity_name_error">Введи имя или прозвище.</string>
+    <string name="identity_name_button_format">Твоё имя · %1$s</string>
+    <string name="identity_name_button_empty">Добавить своё имя</string>
+</resources>

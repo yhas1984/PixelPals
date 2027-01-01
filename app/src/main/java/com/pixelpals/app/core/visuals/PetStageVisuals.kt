@@ -15,6 +15,14 @@ import com.pixelpals.app.core.stage.PetStage
  * Gameplay never calls this object; only renderers and visual loaders do.
  */
 object PetStageVisuals {
+    /** Use the companion’s grammatical gender, never infer it from a custom nickname. */
+    @androidx.annotation.StringRes
+    fun stageLabel(pet: PetType, stage: PetStage): Int = when (pet) {
+        PetType.GINGER, PetType.MENTA, PetType.TELA ->
+            if (stage == PetStage.BABY) R.string.growth_stage_female_baby else R.string.growth_stage_female_adult
+        else -> if (stage == PetStage.BABY) R.string.growth_stage_baby else R.string.growth_stage_adult
+    }
+
     /** IO only. A null result keeps the entire stage on its original artwork. */
     internal fun explorer(
         assets: android.content.res.AssetManager, pet: PetType?, stage: PetStage,

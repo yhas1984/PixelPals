@@ -36,8 +36,8 @@ EXPECTED_SCREENSHOT_HEADLINES = {
         "Its well-being, at a glance",
     ),
 }
-EXPECTED_LISTING_LOCALES = {"es-419", "es-ES", "en-US"}
-EXPECTED_ASSET_LOCALES = {"es", "en"}
+EXPECTED_LISTING_LOCALES = {"es-419", "es-ES", "en-US", "ru-RU"}
+EXPECTED_ASSET_LOCALES = {"es", "en", "ru"}
 
 
 def dimensions(
@@ -102,7 +102,7 @@ def main() -> int:
             errors.append(f"{locale} release notes have {len(release_notes)} characters; limit is 500")
         asset_locale = listing.get("assetLocale", "")
         if asset_locale not in EXPECTED_ASSET_LOCALES:
-            errors.append(f"{locale} must reference an es or en assetLocale")
+            errors.append(f"{locale} must reference an es, en or ru assetLocale")
         all_copy.extend((title, short, description, release_notes))
 
         screenshot_dir = STORE / metadata["assets"]["screenshots"].get(asset_locale, "missing")
@@ -239,7 +239,7 @@ def main() -> int:
         for error in errors:
             print(f"- {error}", file=sys.stderr)
         return 1
-    print("Play Store listing and assets are valid for es-419, es-ES and en-US.")
+    print("Play Store listing and assets are valid for es-419, es-ES, en-US and ru-RU.")
     return 0
 
 

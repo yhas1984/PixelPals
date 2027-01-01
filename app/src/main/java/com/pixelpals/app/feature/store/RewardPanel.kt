@@ -42,7 +42,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
             iconTint = ColorStateList.valueOf(context.getColor(R.color.on_brand))
             setPadding(coinDp(10), coinDp(10), coinDp(10), coinDp(10))
-            setOnClickListener { store.rewardAds.tap(kind, it) }
+            setOnClickListener { store.rewardAds.tap(kind, it, compact) }
             this@action.addView(this, LayoutParams(-1, -2).apply { topMargin = coinDp(8) })
         }
 
@@ -52,7 +52,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
         isVisible = !compact
     }
     private val videoCopy = videoRow.group(weight = true)
-    private val coinReward = context.getString(R.string.reward_coins, RewardKind.COINS.amount)
+    private val coinReward = context.coinRewardLabel(RewardKind.COINS.amount)
     private val benefit = videoCopy.label(bold = true, size = 20).apply { text = coinReward }
     private val videoCaption = videoCopy.label()
     private val coin = video.action(RewardKind.COINS, R.id.coinRewardAction)
@@ -132,8 +132,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
             val detail = when {
                 target == null || missing <= 0 -> null
                 after <= 0 -> context.getString(R.string.coin_video_closes_gap, target.first)
-                after == 1 -> context.getString(R.string.video_remaining_one)
-                else -> context.getString(R.string.video_remaining, after)
+                else -> resources.getQuantityString(R.plurals.video_remaining, after, after)
             }
             videoHint.text = listOfNotNull(
                 context.getString(R.string.coin_video_hint), detail, context.getString(R.string.coin_wait_note)
@@ -168,7 +167,7 @@ internal class RewardPanel(private val store: StoreFragment, private val compact
         // Keep the opt-in condition visible even when the fitting room hides the header.
         videoHint.isVisible = coin.isVisible
         benefit.text = if (status.coinLimitReached) {
-            val total = context.getString(R.string.reward_coins, status.coinVideosEarned * RewardKind.COINS.amount)
+            val total = context.coinRewardLabel(status.coinVideosEarned * RewardKind.COINS.amount)
             context.getString(R.string.coin_video_total, total)
         } else coinReward
         benefit.setTextColor(context.getColor(if (status.coinLimitReached) R.color.brand_primary else R.color.price_text))

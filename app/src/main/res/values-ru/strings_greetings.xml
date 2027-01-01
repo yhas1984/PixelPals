@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_greeting_named_new">%1$s, %2$s знакомится с тобой. Попробуй погладить питомца.</string>
+    <string name="home_greeting_named_friend">%1$s, %2$s узнаёт тебя и подходит чуть ближе.</string>
+    <string name="home_greeting_named_close">%1$s, %2$s чувствует себя с тобой как дома.</string>
+    <string name="pet_welcome_named">Привет, %1$s!</string>
+</resources>

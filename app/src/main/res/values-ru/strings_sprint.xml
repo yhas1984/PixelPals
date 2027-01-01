@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_choose_title">Выбери друга</string>
+    <string name="onboarding_adopt">Взять домой · %1$s</string>
+    <string name="backup_export">Сохранить копию прогресса</string>
+    <string name="backup_import">Восстановить из копии</string>
+    <string name="backup_export_done">Копия сохранена. Храни её в надёжном месте. Файл содержит твой дневник и не защищён шифрованием. Монеты, покупки и обстановка домика в копию не входят.</string>
+    <string name="backup_import_invalid">Этот файл не подходит для восстановления данных PixelPals.</string>
+    <string name="backup_import_title">Восстановить из этой копии?</string>
+    <string name="backup_import_message">Копия от %1$s. Питомцев — %2$d. Данные из копии заменят прогресс на этом телефоне. Монеты, покупки и обстановка домика сохранятся. Чтобы восстановить доступ к покупкам за реальные деньги, нажми «Восстановить покупки». Текущий поход будет отменён.</string>
+    <string name="backup_import_confirm">Заменить прогресс</string>
+    <string name="backup_import_done">Прогресс восстановлен. С возвращением!</string>
+    <string name="backup_failed">Что-то пошло не так. Твой прогресс не изменился.</string>
+    <string name="economy_summary">За 5 ежедневных заданий с каждым питомцем можно получить до %1$d монет.\n\n%2$s · %3$d 💰. Не хватает %4$d 💰. С одним питомцем понадобится примерно %5$s.</string>
+    <plurals name="economy_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <string name="economy_summary_affordable">За 5 ежедневных заданий с каждым питомцем можно получить до %1$d монет.\n\nУже хватает на нового друга! %2$s · %3$d 💰.</string>
+    <string name="economy_summary_complete">За 5 ежедневных заданий с каждым питомцем можно получить до %1$d монет.\n\nВсе питомцы уже живут у тебя.</string>
+    <string name="economy_compact">С каждым питомцем — до %1$d монет в день за 5 заданий · Дальше — %2$s (%3$d 💰). Не хватает %4$d 💰. С одним питомцем понадобится примерно %5$s.</string>
+    <string name="economy_compact_affordable">С каждым питомцем — до %1$d монет в день за 5 заданий · Уже хватает! %2$s · %3$d 💰.</string>
+    <string name="economy_compact_complete">С каждым питомцем — до %1$d монет в день за 5 заданий · Все питомцы уже с тобой.</string>
+    <string name="onboarding_adopt_button">Взять домой</string>
+    <string name="onboarding_choose_message">Выбери питомца и заботься о нём в PixelPals. Его можно поселить и на главном экране телефона.</string>
+    <string name="onboarding_carousel_hint">Листай, чтобы выбрать питомца</string>
+    <string name="onboarding_pet_description">%1$s. %2$s Питомец %3$d из %4$d. Листай дальше или нажми «Взять домой», если тебе нравится %1$s.</string>
+    <string name="onboarding_pet_description_last">%1$s. %2$s Питомец %3$d из %4$d. Нажми «Взять домой», если тебе нравится %1$s.</string>
+    <string name="onboarding_personality_bloop">Маленький призрак прячется и тихонько пугает тебя. Бу!</string>
+    <string name="onboarding_personality_corgi">Верный и энергичный корги-исследователь, готовый к любым приключениям.</string>
+    <string name="onboarding_personality_ginger">Любопытная ласковая кошечка. Любит тихий дом и солнечные места.</string>
+    <string name="onboarding_personality_patito">Любопытный утёнок. Кря-кря! Ему всё интересно.</string>
+    <string name="onboarding_personality_moki">Хамелеон лазает по стенам и маскируется в любом уголке.</string>
+    <string name="onboarding_desktop_title">Питомец на главном экране</string>
+    <string name="onboarding_desktop_message">Возьми малыша домой и помоги ему вырасти. Если хочешь, он будет рядом, даже когда ты пользуешься другими приложениями.</string>
+    <string name="onboarding_previous">Предыдущий питомец</string>
+    <string name="onboarding_next">Следующий питомец</string>
+</resources>

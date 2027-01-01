@@ -2,6 +2,7 @@ package com.pixelpals.app.feature.store
 
 import com.pixelpals.app.feature.rewards.CoinVideo
 import com.pixelpals.app.feature.rewards.RewardKind
+import com.pixelpals.app.feature.rewards.VideoStep
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Bundle
@@ -593,7 +594,7 @@ class StoreFragment : Fragment() {
      */
     private fun onConsentStateChanged(canLoadAds: Boolean) {
         if (bindingReference == null) return
-        rewardAds.discard()
+        rewardAds.discard(VideoStep.ACCESS_CHANGED)
         rewardAds.refresh()
         if (!canLoadAds) {
             destroyBanner()

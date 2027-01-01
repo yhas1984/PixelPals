@@ -157,8 +157,9 @@ internal class LookFittingRoom(
         column.setBackgroundColor(context.getColor(R.color.surface_elevated))
         label(look.title, 21f).paint.isFakeBoldText = true
         label(look.coverage, 14f, R.color.text_secondary)
-        val adult = if (look.pet == PetType.GINGER) R.string.coquette_adult else R.string.growth_stage_adult
-        age = options(R.string.growth_stage_baby, adult) {
+        val adult = if (look.pet == PetType.GINGER) R.string.coquette_adult else PetStageVisuals.stageLabel(look.pet, PetStage.ADULT)
+        val baby: Int = PetStageVisuals.stageLabel(look.pet, PetStage.BABY)
+        age = options(baby, adult) {
             if (stage.ordinal == it && !failed) return@options
             if (stage.ordinal != it) {
                 comparison.clear()

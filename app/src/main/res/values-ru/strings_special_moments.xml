@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moment_anniversary">Дней вместе — %1$d!</string>
+    <string name="moment_corgi">Ты моя радость!</string>
+    <string name="moment_ginger">Мур-р… для тебя</string>
+    <string name="moment_lumi">Твой свет и мой</string>
+    <string name="moment_ball">Ещё в мячик?</string>
+    <string name="moment_yarn">Достанем клубок?</string>
+    <string name="moment_star">Ловим звёзды?</string>
+</resources>

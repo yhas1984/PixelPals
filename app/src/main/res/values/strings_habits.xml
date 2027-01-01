@@ -19,7 +19,10 @@
     <string name="ritual_detail_round_trip">Patito remembers your playtime. After a short flight and a quick stop, Patito flies back to your side.</string>
     <string name="habit_learning">Share an activity at a similar time on %1$d different days to see it here. The last two weeks count, both at Home and on the desktop.</string>
     <string name="habit_summary">Approximate times from the past two weeks. They change as your routines change.</string>
-    <string name="habit_entry">%1$s  ·  %2$s  ·  %3$d days</string>
+    <plurals name="habit_entry">
+        <item quantity="one">%1$s · %2$s · %3$d day</item>
+        <item quantity="other">%1$s · %2$s · %3$d days</item>
+    </plurals>
     <string name="habit_ball">Playing ball</string>
     <string name="habit_yarn">Playing with yarn</string>
     <string name="habit_star">Catching stars</string>

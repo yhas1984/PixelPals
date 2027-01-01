@@ -15,6 +15,7 @@ import com.pixelpals.app.data.repository.PixelPalsRepository
 import com.pixelpals.app.database.AppDatabase
 import com.pixelpals.app.database.RewardRecord
 import com.pixelpals.app.status.CareAction
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.*
@@ -163,6 +164,11 @@ class RewardLedgerTest {
     @Test fun transactionRollbackKeepsConfirmedRewardForRetry(): Unit = runBlocking {
         wallet.grantCoins(null, 30)
         val token = requireNotNull(ledger.reserve(RewardKind.COINS))
+        val file = File.createTempFile("video-retry", ".json", context.cacheDir)
+        val history = VideoHistory(file, db.rewardDao())
+        val trace = VideoTrace(history, RewardKind.COINS, false)
+        trace.mark(VideoStep.RESERVED, receipt = token)
+        trace.mark(VideoStep.EARNED)
         assertTrue(ledger.confirm(token, RewardKind.COINS))
         val sql = db.openHelper.writableDatabase
         sql.execSQL("""CREATE TRIGGER rejectCredit BEFORE INSERT ON pet_bond
@@ -173,12 +179,55 @@ class RewardLedgerTest {
         } catch (_: android.database.SQLException) {
             assertEquals(30, wallet.getCoinBalance(null))
             assertEquals("EARNED", db.rewardDao().find(token)?.state)
+            trace.mark(VideoStep.SAVE_RETRY)
+            val stats = history.snapshot()
+            assertEquals(1, stats.pending)
+            assertEquals(0, stats.coins)
+            assertEquals(0, stats.count(VideoStep.PAID))
         } finally {
             sql.execSQL("DROP TRIGGER rejectCredit")
         }
         ledger.recover()
         assertEquals(36, wallet.getCoinBalance(null))
         assertNull(ledger.settle(token))
+        val restored = VideoHistory(file, db.rewardDao()).snapshot()
+        assertEquals(1, restored.count(VideoStep.PAID))
+        assertEquals(6, restored.coins)
+        assertEquals(0, restored.pending)
+        assertEquals(1, restored.errors)
+        assertFalse(restored.report().contains(token))
+        file.delete()
+    }
+
+    @Test fun diagnosticFileIsBoundedAndNeverCreditsAnInterruptedAd(): Unit = runBlocking {
+        val file = File.createTempFile("video-history", ".json", context.cacheDir)
+        file.writeText("interrupted write")
+        val history = VideoHistory(file, db.rewardDao())
+        assertTrue(history.snapshot().attempts.isEmpty())
+        repeat(VIDEO_HISTORY_LIMIT) { VideoTrace(history, RewardKind.COINS, false) }
+        val failure = VideoTrace(history, RewardKind.AURORA, true)
+        failure.mark(VideoStep.REQUEST)
+        failure.mark(VideoStep.NO_FILL, 3)
+        failure.mark(VideoStep.NO_FILL, 3)
+        val interrupted = VideoTrace(history, RewardKind.LOOK, true)
+        interrupted.mark(VideoStep.REQUEST)
+        assertEquals(VIDEO_HISTORY_LIMIT, history.snapshot().attempts.size)
+        val restored = VideoHistory(file, db.rewardDao()).snapshot()
+        assertEquals(VIDEO_HISTORY_LIMIT, restored.attempts.size)
+        assertEquals(VideoStep.INTERRUPTED, restored.attempts.first().outcome)
+        assertEquals(2, restored.count(VideoStep.REQUEST))
+        assertEquals(1, restored.errors)
+        assertEquals(0, restored.coins)
+        val row = restored.attempts[1]
+        assertTrue(row.fitting)
+        assertEquals(1, row.marks.count { it.step == VideoStep.NO_FILL })
+        assertEquals(3, row.marks.last().code)
+        assertTrue(row.marks.zipWithNext().all { (a, b) -> requireNotNull(a.ms) <= requireNotNull(b.ms) })
+        val json = org.json.JSONObject(restored.report())
+        assertFalse(json.toString().contains("receipt"))
+        assertEquals(1, json.getJSONObject("counts").getInt("NO_FILL"))
+        assertEquals(0, wallet.getCoinBalance(null))
+        file.delete()
     }
 
     @Test fun unavailableArtDefersThePassWithoutStartingItsTimer(): Unit = runBlocking {

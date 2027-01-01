@@ -24,17 +24,26 @@
       "fullDescriptionFile": "listing/en-US.md",
       "releaseNotesFile": "release-notes/en-US.txt",
       "assetLocale": "en"
+    },
+    "ru-RU": {
+      "title": "PixelPals: Питомец на экране",
+      "shortDescription": "Виртуальный питомец на рабочем столе. Играй с ним и смотри, как он растёт.",
+      "fullDescriptionFile": "listing/ru-RU.md",
+      "releaseNotesFile": "release-notes/ru-RU.txt",
+      "assetLocale": "ru"
     }
   },
   "assets": {
     "icon": "assets/icon/pixelpals-icon-512.png",
     "featureGraphics": {
       "es": "assets/feature-graphic/es/pixelpals-feature-graphic.png",
-      "en": "assets/feature-graphic/en/pixelpals-feature-graphic.png"
+      "en": "assets/feature-graphic/en/pixelpals-feature-graphic.png",
+      "ru": "assets/feature-graphic/ru/pixelpals-feature-graphic.png"
     },
     "screenshots": {
       "es": "assets/screenshots/es",
-      "en": "assets/screenshots/en"
+      "en": "assets/screenshots/en",
+      "ru": "assets/screenshots/ru"
     },
     "tabletScreenshots": {
       "android7": {

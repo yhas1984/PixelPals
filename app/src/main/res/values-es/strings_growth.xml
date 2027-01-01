@@ -29,4 +29,6 @@
     <string name="growth_adult_summary">Sigue cuidándolo y jugando igual que siempre.</string>
     <string name="growth_confirm_title_format">¿Evolucionar a %1$s?</string>
     <string name="growth_confirm_message">Pasará de Bebé a Adulto. Es la misma mascota y podrás seguir cuidándola y jugando exactamente igual.</string>
+    <string name="growth_stage_female_baby">@string/growth_stage_baby</string>
+    <string name="growth_stage_female_adult">@string/growth_stage_adult</string>
 </resources>

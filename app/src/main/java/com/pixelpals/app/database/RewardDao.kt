@@ -32,6 +32,9 @@ interface RewardDao {
     @Query("SELECT * FROM reward_record WHERE token=:token")
     suspend fun find(token: String): RewardRecord?
 
+    @Query("SELECT * FROM reward_record WHERE token IN (:tokens)")
+    suspend fun byTokens(tokens: List<String>): List<RewardRecord>
+
     @Query("SELECT * FROM reward_record WHERE state='EARNED'")
     suspend fun pending(): List<RewardRecord>
 

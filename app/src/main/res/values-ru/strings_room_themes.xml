@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="room_theme_objects">Предметы</string>
+    <string name="room_theme_themes">Интерьеры</string>
+    <string name="room_theme_morning">Утро</string>
+    <string name="room_theme_dusk">Вечер</string>
+    <string name="room_theme_night">Ночь</string>
+    <string name="room_theme_scope">Только дома · Все 12 питомцев в обоих возрастах</string>
+    <string name="room_theme_compare">Посмотреть «%1$s»</string>
+    <string name="room_theme_back">К интерьеру</string>
+    <string name="room_theme_apply">Выбрать · %1$s</string>
+    <string name="room_theme_remove">Вернуться к «%1$s»</string>
+    <string name="room_theme_active">Выбрано · %1$s</string>
+    <string name="room_theme_preview">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="room_theme_pay">После покупки · %1$s\nДля всех 12 питомцев</string>
+    <string name="room_theme_unavailable">Не удалось загрузить интерьер. Домик и баланс не изменились.</string>
+</resources>

@@ -2,6 +2,15 @@
 
 Todas las versiones notables se documentan aquí. El formato sigue [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
 
+## [2.7.38] — 2027-01-01
+
+### Añadido
+- Ruso en el selector de idioma, los cuidados, las aventuras, las conversaciones y la tienda. La ficha de teléfono incluye ocho capturas en ruso.
+- Diagnóstico local de solicitudes, errores y entregas de recompensas. El registro y la consulta por ADB solo están disponibles en la variante debug.
+
+### Corregido
+- Los nombres y las etiquetas de edad respetan el idioma seleccionado. Las cantidades de monedas y los mensajes de la tienda usan la forma gramatical correspondiente.
+
 ## [2.7.37] — 2027-01-01
 
 ### Changed

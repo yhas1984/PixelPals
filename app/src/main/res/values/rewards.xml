@@ -1,7 +1,7 @@
 <resources>
     <string name="reward_title">Rewards</string>
     <string name="reward_summary">Optional ads · Earn coins and choose one experience each day. Wait 10 minutes between rewards.</string>
-    <string name="reward_coins">+%1$d coins</string>
+    <string name="reward_coins">+%1$s</string>
     <string name="reward_experience">Choose one experience</string>
     <string name="reward_duration">Starts as soon as you earn it. Time continues outside the app. You can try the same look again after 7 days.</string>
     <string name="reward_look">%1$s · 30 min</string>

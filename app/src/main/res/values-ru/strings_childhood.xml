@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="childhood_touch">Первые ласки!</string>
+    <string name="childhood_food">Как вкусно было!</string>
+    <string name="childhood_ball">Мой первый мячик!</string>
+    <string name="childhood_yarn">Мой первый клубок!</string>
+    <string name="childhood_star">Те самые звёзды!</string>
+    <string name="childhood_title">Воспоминания о детстве</string>
+    <string name="childhood_learning">Перед игрой ловит твой взгляд. Со временем начнёт чаще исследовать мир самостоятельно.</string>
+    <string name="childhood_pet_detail">С детства помнит твои ласки. Иногда заглядывает в ваш любимый уголок в надежде встретить тебя.</string>
+    <string name="childhood_meal_detail">С детства помнит ваши обеды. Иногда делает паузу, чтобы спокойно оглядеться.</string>
+    <string name="childhood_ball_detail">Ещё щенком любил играть с тобой в мяч. Теперь и сам зовёт тебя играть.</string>
+    <string name="childhood_yarn_detail">С детства помнит ваши игры с клубком. Теперь и сама тренируется прыгать.</string>
+    <string name="childhood_star_detail">С детства помнит, как вы вместе ловили звёзды. Теперь и сам зажигает искорки.</string>
+</resources>

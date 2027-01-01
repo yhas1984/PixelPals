@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="messenger_title">Ангелочек — небесный почтальон</string>
+    <string name="messenger_look">Почтальон</string>
+    <string name="messenger_description">Голубая куртка с золотой вышивкой и сумка для небесной почты.</string>
+    <string name="messenger_both">Ангелочек · Одна покупка для обоих возрастов.</string>
+    <string name="pirate_title">Чертёнок — огненный пират</string>
+    <string name="pirate_look">Пират</string>
+    <string name="pirate_description">Капитанский костюм с золотой отделкой и кожаными сапогами.</string>
+    <string name="pirate_both">Чертёнок · Одна покупка для обоих возрастов.</string>
+    <string name="aviator_title">Юки — полярный лётчик</string>
+    <string name="aviator_look">Лётчик</string>
+    <string name="aviator_description">Шлем лётчика с латунными очками и бирюзовый шарф.</string>
+    <string name="aviator_both">Юки · Одна покупка для обоих возрастов.</string>
+    <string name="princess_title">Мента — принцесса росы</string>
+    <string name="princess_look">Принцесса</string>
+    <string name="princess_description">Венок из розовых цветов и кулон в виде росинки.</string>
+    <string name="princess_both">Мента · Одна покупка для обоих возрастов.</string>
+    <string name="seamstress_title">Тела — портниха</string>
+    <string name="seamstress_look">Портниха</string>
+    <string name="seamstress_description">Бирюзовый бант с золотой пуговицей и кружевной воротник.</string>
+    <string name="seamstress_both">Тела · Одна покупка для обоих возрастов.</string>
+    <string name="outfit_hover">Парить</string>
+    <string name="outfit_grace">Письмо</string>
+    <string name="outfit_fire">Огонь</string>
+    <string name="outfit_leap">Прыжок</string>
+    <string name="outfit_melt">Таять</string>
+    <string name="outfit_glide">Скользить</string>
+    <string name="outfit_climb">Забраться</string>
+    <string name="outfit_hang">Повиснуть</string>
+    <string name="outfit_smile">Радость</string>
+    <string name="outfit_rest">Сон</string>
+    <string name="outfit_prayer">Молитва</string>
+    <string name="outfit_idle">Покой</string>
+    <string name="outfit_flap">Полёт</string>
+    <string name="outfit_right">Вправо</string>
+    <string name="outfit_left">Влево</string>
+</resources>

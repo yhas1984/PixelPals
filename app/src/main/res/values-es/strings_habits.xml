@@ -19,7 +19,10 @@
     <string name="ritual_detail_round_trip">Patito recuerda vuestra hora de jugar. Despega, aterriza un momento y vuelve volando a tu lado.</string>
     <string name="habit_learning">Si compartís una actividad a una hora parecida en %1$d días distintos, aparecerá aquí. Cuentan las últimas dos semanas en Inicio y en el escritorio.</string>
     <string name="habit_summary">Horarios aproximados de las últimas dos semanas. Se adaptan a vuestro ritmo.</string>
-    <string name="habit_entry">%1$s  ·  %2$s  ·  %3$d días</string>
+    <plurals name="habit_entry">
+        <item quantity="one">%1$s · %2$s · %3$d día</item>
+        <item quantity="other">%1$s · %2$s · %3$d días</item>
+    </plurals>
     <string name="habit_ball">Jugar a la pelota</string>
     <string name="habit_yarn">Jugar con el ovillo</string>
     <string name="habit_star">Atrapar estrellas</string>

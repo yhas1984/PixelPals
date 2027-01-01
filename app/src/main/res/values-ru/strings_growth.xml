@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="growth_stage_baby">Малыш</string>
+    <string name="growth_stage_adult">Взрослый</string>
+    <string name="debug_stage_switch_format">ОТЛАДКА · Возраст — %1$s</string>
+    <string name="debug_stage_changed">Тестовый возраст · %1$s</string>
+    <string name="debug_stage_unavailable">В этой сборке нельзя менять возраст</string>
+    <string name="growth_title_baby_format">%1$s · Взросление</string>
+    <string name="growth_baby_summary">Все занятия уже доступны. Чтобы питомец мог вырасти, проведи с ним неделю, стань его неразлучным другом и попробуй все пять основных видов ухода.</string>
+    <string name="growth_days_progress_format">Дни вместе · %1$d/%2$d</string>
+    <string name="growth_bond_progress_format">Дружба %1$d/%2$d · %3$s</string>
+    <string name="growth_care_progress_format">Основной уход · %1$d/%2$d</string>
+    <string name="growth_care_done_format">✓ %1$s</string>
+    <string name="growth_care_pending_format">○ %1$s</string>
+    <string name="growth_care_done_description">Готово · %1$s</string>
+    <string name="growth_care_pending_description">Осталось · %1$s</string>
+    <string name="growth_ready_title_format">%1$s уже может вырасти!</string>
+    <string name="growth_ready_summary">Вы уже неделю вместе, стали неразлучными друзьями и попробовали все пять основных видов ухода. Теперь ты решаешь, когда питомцу повзрослеть. Изменится только внешность. Все занятия останутся доступны.</string>
+    <plurals name="growth_time_only_remaining">
+        <item quantity="one">Ещё %1$d день вместе, и питомец сможет вырасти. Остальные условия уже выполнены.</item>
+        <item quantity="few">Ещё %1$d дня вместе, и питомец сможет вырасти. Остальные условия уже выполнены.</item>
+        <item quantity="many">Ещё %1$d дней вместе, и питомец сможет вырасти. Остальные условия уже выполнены.</item>
+        <item quantity="other">Ещё %1$d дня вместе, и питомец сможет вырасти. Остальные условия уже выполнены.</item>
+    </plurals>
+    <string name="growth_action_evolve">Вырастить</string>
+    <string name="growth_action_keep_baby">Пока подождать</string>
+    <string name="growth_action_keep_notice">Питомец может вырасти в любой момент.</string>
+    <string name="growth_adult_title_format">%1$s · Взрослая жизнь</string>
+    <string name="growth_adult_summary">Продолжай заботиться о питомце и играть с ним как обычно.</string>
+    <string name="growth_confirm_title_format">%1$s · Пора взрослеть?</string>
+    <string name="growth_confirm_message">Твой питомец станет взрослым. Заботиться о нём и играть с ним можно как и раньше.</string>
+    <string name="growth_stage_female_baby">Малышка</string>
+    <string name="growth_stage_female_adult">Взрослая</string>
+</resources>

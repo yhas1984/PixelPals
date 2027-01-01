@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="habit_invite_ball">Наш мячик?</string>
+    <string name="habit_invite_yarn">Наш клубок?</string>
+    <string name="habit_invite_star">Ещё звезду?</string>
+    <string name="habit_invite_pet">Обнимемся?</string>
+    <string name="habit_title">Наши привычки</string>
+    <string name="habit_show">Показать наши привычки</string>
+    <string name="habit_play">Играть вместе</string>
+    <string name="habit_play_learning">Чтобы открыть особый жест, играй с питомцем примерно в одно и то же время. Достаточно %1$d дней за последние две недели. Играть можно в домике и на главном экране.</string>
+    <string name="ritual_detail_lookout">Моки помнит, когда вы играете. Он следит за насекомым, ждёт его возвращения и ловит языком.</string>
+    <string name="ritual_detail_pinwheel">Когда пора играть, Таро подходит к вертушке, ловит два порыва ветра и возвращается поздороваться.</string>
+    <string name="ritual_detail_heart_bubble">В привычное время Блуп соединяет два пузырька и дарит тебе сердечко.</string>
+    <string name="ritual_detail_star_arch">Ангелочек помнит, когда вы играете. Он зажигает звёздную арку и протягивает тебе одну звезду.</string>
+    <string name="ritual_detail_firework">Когда пора играть, Чертёнок дует на уголёк, и тот разлетается разноцветными искрами.</string>
+    <string name="ritual_detail_snow_friend">Когда приходит время играть, Юки лепит снеговичка, который машет тебе.</string>
+    <string name="ritual_detail_mint_bloom">Когда приходит время играть, Мента покачивается, и на веточке мяты распускаются цветы.</string>
+    <string name="ritual_detail_silk_star">Когда пора играть, Тела плетёт шёлковую звёздочку и раскачивает её для тебя.</string>
+    <string name="ritual_detail_round_trip">Утёнок помнит, когда вы играете. Он взлетает, на миг приземляется и снова летит к тебе.</string>
+    <string name="habit_learning">Повторяй занятие примерно в одно и то же время, и оно появится здесь. Достаточно %1$d дней за последние две недели. Учитываются занятия в домике и на главном экране.</string>
+    <string name="habit_summary">Примерное расписание за последние две недели. Оно меняется вместе с вашими привычками.</string>
+    <plurals name="habit_entry">
+        <item quantity="one">%1$s · %2$s · %3$d день</item>
+        <item quantity="few">%1$s · %2$s · %3$d дня</item>
+        <item quantity="many">%1$s · %2$s · %3$d дней</item>
+        <item quantity="other">%1$s · %2$s · %3$d дня</item>
+    </plurals>
+    <string name="habit_ball">Играть в мяч</string>
+    <string name="habit_yarn">Играть с клубком</string>
+    <string name="habit_star">Ловить звёзды</string>
+    <string name="habit_pet">Ласки</string>
+    <string name="habit_meal">Есть</string>
+    <string name="habit_rest">Отдыхать</string>
+    <string name="habit_rest_greeting">%1$s помнит, что в это время вы обычно отдыхаете вместе.</string>
+    <string name="ritual_detail_ball">Вы часто играете после обеда. Теперь Корги кланяется, приглашая тебя поиграть.</string>
+    <string name="ritual_detail_corner">Джинджер помнит, когда приходит время ласк. Она устраивается в своём уголке и медленно моргает, глядя на тебя.</string>
+    <string name="ritual_detail_goodnight">Люми помнит ваши тихие вечера. Перед сном его шар тускнеет и на миг вспыхивает, словно желая тебе спокойной ночи.</string>
+</resources>

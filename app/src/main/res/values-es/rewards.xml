@@ -1,7 +1,7 @@
 <resources>
     <string name="reward_title">Recompensas</string>
     <string name="reward_summary">Anuncios opcionales · Cada día puedes ganar monedas y elegir una experiencia. Hay 10 minutos de pausa entre premios.</string>
-    <string name="reward_coins">+%1$d monedas</string>
+    <string name="reward_coins">+%1$s</string>
     <string name="reward_experience">Elige una experiencia</string>
     <string name="reward_duration">El tiempo empieza al ganar el premio y sigue fuera de la app. Puedes repetir el mismo look tras 7 días.</string>
     <string name="reward_look">%1$s · 30 min</string>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_title">Проверка приглашений оценить приложение</string>
+    <string name="review_counts">Сеансов — %1$d · Дней — %2$d · Попытки — %3$d/%4$d</string>
+    <string name="review_empty">Нет подходящих событий.</string>
+    <string name="review_pending">Есть новое достижение.</string>
+    <string name="review_check">Последняя проверка · %1$s</string>
+    <string name="review_unchecked">Проверок пока не было.</string>
+    <string name="review_blocked">Ждём свободного экрана или данных питомца.</string>
+    <string name="review_sessions">Нужно 3 сеанса.</string>
+    <string name="review_days">Нужно открыть приложение в два разных дня.</string>
+    <string name="review_bond">Нужно 8 очков дружбы с питомцем.</string>
+    <string name="review_invalid">Некорректное событие или дата.</string>
+    <string name="review_expired">С момента события прошло больше 72 часов.</string>
+    <string name="review_streak">Серия дней ухода прервалась.</string>
+    <string name="review_limit">На этом устройстве исчерпаны все попытки.</string>
+    <string name="review_cooldown">Пауза между попытками.</string>
+    <string name="review_ready">Условия на устройстве выполнены.</string>
+    <string name="review_prior">Предыдущая попытка · %1$s</string>
+    <string name="review_next">Следующая попытка возможна с %1$s.</string>
+    <string name="review_listing_unavailable">Не удалось открыть страницу PixelPals в Google Play.</string>
+    <string name="review_simulated">В режиме отладки приглашение не засчитывается, а выбор не сохраняется.</string>
+    <string name="review_new">С первого запуска должно пройти 24 часа.</string>
+    <string name="review_disclaimer">Отзывы обрабатывает Google Play. PixelPals не видит, оставлен ли отзыв.</string>
+    <string name="review_preview">Показать приглашение</string>
+    <string name="review_stopped">Автоматические приглашения отключены.</string>
+    <string name="review_heading">%1$s благодарит тебя за заботу!</string>
+    <string name="review_message">Расскажи о своих впечатлениях в Google Play. Твоё мнение поможет нам сделать PixelPals лучше.</string>
+    <string name="review_open">Оценить в Google Play</string>
+    <string name="review_later">Может быть, позже</string>
+    <string name="review_never">Больше не показывать</string>
+</resources>

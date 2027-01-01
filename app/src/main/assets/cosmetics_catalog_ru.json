@@ -1,0 +1,289 @@
+{
+  "version": 2,
+  "cosmetics": [
+    {
+      "id": "tint_golden",
+      "displayName": "Золотое сияние",
+      "description": "Тёплый оттенок с золотистыми бликами.",
+      "productId": "cos_tint_golden",
+      "effect": { "type": "tint", "redScale": 1.25, "greenScale": 1.05, "blueScale": 0.65 },
+      "coinPrice": 40
+    },
+    {
+      "id": "tint_rose",
+      "displayName": "Розовый румянец",
+      "description": "Нежно-розовый оттенок для романтиков.",
+      "productId": "cos_tint_rose",
+      "effect": { "type": "tint", "redScale": 1.2, "greenScale": 0.85, "blueScale": 0.95 },
+      "coinPrice": 40
+    },
+    {
+      "id": "tint_emerald",
+      "displayName": "Изумруд",
+      "description": "Таинственный изумрудно-зелёный оттенок.",
+      "productId": "cos_tint_emerald",
+      "effect": { "type": "tint", "redScale": 0.7, "greenScale": 1.2, "blueScale": 0.9 },
+      "coinPrice": 40
+    },
+    {
+      "id": "tint_ghost",
+      "displayName": "Бледный призрак",
+      "description": "Приглушённые краски с призрачным отливом.",
+      "productId": "cos_tint_ghost",
+      "effect": { "type": "tint", "saturation": 0.35 },
+      "coinPrice": 40
+    },
+    {
+      "id": "aura_stars",
+      "displayName": "Звёздная аура",
+      "description": "Крошечные звёзды кружатся вокруг питомца.",
+      "productId": "cos_aura_stars",
+      "effect": { "type": "aura", "emoji": "✨", "count": 6, "radiusRatio": 0.85, "speed": 1.6 },
+      "coinPrice": 60
+    },
+    {
+      "id": "aura_fire",
+      "displayName": "Адское пламя",
+      "description": "Вокруг питомца пляшут язычки пламени.",
+      "productId": "cos_aura_fire",
+      "effect": { "type": "aura", "emoji": "🔥", "count": 5, "radiusRatio": 0.8, "speed": 2.0 },
+      "coinPrice": 80
+    },
+    {
+      "id": "aura_bubbles",
+      "displayName": "Весёлые пузыри",
+      "description": "Воздушные пузырьки весело кружатся вокруг.",
+      "productId": "cos_aura_bubbles",
+      "effect": { "type": "aura", "emoji": "🫧", "count": 7, "radiusRatio": 0.9, "speed": 1.2 },
+      "coinPrice": 60
+    },
+    {
+      "id": "float_crown",
+      "displayName": "Парящая корона",
+      "description": "Над головой парит золотая корона.",
+      "productId": "cos_float_crown",
+      "effect": { "type": "float", "emoji": "👑", "xRatio": 0.0, "yRatio": -0.6, "bobAmplitude": 0.08, "bobSpeed": 2.2 },
+      "coinPrice": 100
+    },
+    {
+      "id": "float_wand",
+      "displayName": "Волшебная палочка",
+      "description": "Палочка покачивается рядом с питомцем.",
+      "productId": "cos_float_wand",
+      "effect": { "type": "float", "emoji": "🪄", "xRatio": 0.6, "yRatio": -0.15, "bobAmplitude": 0.08, "bobSpeed": 1.8 },
+      "coinPrice": 100
+    },
+    {
+      "id": "float_umbrella",
+      "displayName": "Зонтик",
+      "description": "Парящий зонтик для дождливых дней.",
+      "productId": "cos_float_umbrella",
+      "effect": { "type": "float", "emoji": "☂️", "xRatio": 0.55, "yRatio": -0.4, "bobAmplitude": 0.05, "bobSpeed": 1.4 },
+      "coinPrice": 80
+    },
+    {
+      "id": "float_tophat",
+      "displayName": "Цилиндр",
+      "description": "В воздухе изящно парит цилиндр.",
+      "productId": "cos_float_tophat",
+      "effect": { "type": "float", "emoji": "🎩", "xRatio": 0.0, "yRatio": -0.55, "bobAmplitude": 0.06, "bobSpeed": 1.8 },
+      "coinPrice": 100
+    },
+    {
+      "id": "float_bow",
+      "displayName": "Розовый бант",
+      "description": "Над головой плывёт розовый бантик.",
+      "productId": "cos_float_bow",
+      "effect": { "type": "float", "emoji": "🎀", "xRatio": 0.0, "yRatio": -0.6, "bobAmplitude": 0.07, "bobSpeed": 2.0 },
+      "coinPrice": 80
+    },
+    {
+      "id": "float_bone",
+      "displayName": "Косточка на удачу",
+      "description": "Маленькая косточка для хороших друзей.",
+      "productId": "cos_float_bone",
+      "effect": { "type": "float", "emoji": "🦴", "xRatio": 0.62, "yRatio": 0.0, "bobAmplitude": 0.05, "bobSpeed": 1.5 },
+      "coinPrice": 80
+    },
+    {
+      "id": "float_fish",
+      "displayName": "Рыбка",
+      "description": "Рядом с питомцем плывёт маленькая рыбка.",
+      "productId": "cos_float_fish",
+      "effect": { "type": "float", "emoji": "🐟", "xRatio": 0.6, "yRatio": -0.1, "bobAmplitude": 0.15, "bobSpeed": 1.2 },
+      "coinPrice": 80
+    },
+    {
+      "id": "float_cloud",
+      "displayName": "Облачко",
+      "description": "Пушистая тучка с капельками дождя плывёт над головой.",
+      "productId": "cos_float_cloud",
+      "effect": { "type": "float", "emoji": "☁️", "xRatio": 0.0, "yRatio": -0.6, "bobAmplitude": 0.03, "bobSpeed": 1.0 },
+      "coinPrice": 100
+    },
+    {
+      "id": "float_bolt",
+      "displayName": "Озорная молния",
+      "description": "Молния, полная энергии.",
+      "productId": "cos_float_bolt",
+      "effect": { "type": "float", "emoji": "⚡", "xRatio": 0.58, "yRatio": -0.1, "bobAmplitude": 0.08, "bobSpeed": 2.4 },
+      "coinPrice": 80
+    },
+    {
+      "id": "float_cherry",
+      "displayName": "Цветок сакуры",
+      "description": "Рядом с питомцем кружится цветок сакуры.",
+      "productId": "cos_float_cherry",
+      "effect": { "type": "float", "emoji": "🌸", "xRatio": 0.6, "yRatio": -0.05, "bobAmplitude": 0.06, "bobSpeed": 1.6 },
+      "coinPrice": 80
+    },
+    {
+      "id": "float_moon",
+      "displayName": "Полумесяц",
+      "description": "Загадочный лунный серп.",
+      "productId": "cos_float_moon",
+      "effect": { "type": "float", "emoji": "🌙", "xRatio": 0.62, "yRatio": -0.25, "bobAmplitude": 0.07, "bobSpeed": 1.3 },
+      "coinPrice": 100
+    },
+    {
+      "id": "float_balloon",
+      "displayName": "Воздушный шарик",
+      "description": "Над питомцем парит красный шарик.",
+      "productId": "cos_float_balloon",
+      "effect": { "type": "float", "emoji": "🎈", "xRatio": 0.0, "yRatio": -0.55, "bobAmplitude": 0.12, "bobSpeed": 2.0 },
+      "coinPrice": 60
+    },
+    {
+      "id": "aura_butterflies",
+      "displayName": "Бабочки",
+      "description": "Вокруг нежно порхают бабочки.",
+      "productId": "cos_aura_butterflies",
+      "effect": { "type": "aura", "emoji": "🦋", "count": 3, "radiusRatio": 0.95, "speed": 0.8 },
+      "coinPrice": 80
+    },
+    {
+      "id": "aura_hearts",
+      "displayName": "Сердечки",
+      "description": "Сердечки парят в знак любви.",
+      "productId": "cos_aura_hearts",
+      "effect": { "type": "aura", "emoji": "💕", "count": 5, "radiusRatio": 0.75, "speed": 1.4 },
+      "coinPrice": 60
+    },
+    {
+      "id": "aura_leaves",
+      "displayName": "Листопад",
+      "description": "Вокруг питомца кружатся зелёные листочки.",
+      "productId": "cos_aura_leaves",
+      "effect": { "type": "aura", "emoji": "🍃", "count": 5, "radiusRatio": 0.9, "speed": 0.9 },
+      "coinPrice": 60
+    },
+    {
+      "id": "aura_snow",
+      "displayName": "Снежинки",
+      "description": "Нежный снегопад вокруг питомца.",
+      "productId": "cos_aura_snow",
+      "effect": { "type": "aura", "emoji": "❄️", "count": 6, "radiusRatio": 0.85, "speed": 1.0 },
+      "coinPrice": 80
+    },
+    {
+      "id": "tint_sunset",
+      "displayName": "Закат",
+      "description": "Тёплый оранжевый оттенок заката.",
+      "productId": "cos_tint_sunset",
+      "effect": { "type": "tint", "redScale": 1.25, "greenScale": 0.85, "blueScale": 0.6 },
+      "coinPrice": 40
+    },
+    {
+      "id": "tint_mystic",
+      "displayName": "Тайна",
+      "description": "Мягкий загадочный фиолетовый оттенок.",
+      "productId": "cos_tint_mystic",
+      "effect": { "type": "tint", "redScale": 0.85, "greenScale": 0.7, "blueScale": 1.25 },
+      "coinPrice": 40
+    },
+    {
+      "id": "tint_aqua",
+      "displayName": "Аквамарин",
+      "description": "Яркая синева океана.",
+      "productId": "cos_tint_aqua",
+      "effect": { "type": "tint", "redScale": 0.6, "greenScale": 1.05, "blueScale": 1.2 },
+      "coinPrice": 40
+    },
+    {
+      "id": "tint_pearl",
+      "displayName": "Жемчуг",
+      "description": "Изысканный жемчужно-белый оттенок.",
+      "productId": "cos_tint_pearl",
+      "effect": { "type": "tint", "redScale": 1.1, "greenScale": 1.1, "blueScale": 1.15 },
+      "coinPrice": 40
+    },
+    {
+      "id": "touch_bloom",
+      "displayName": "Нежные лепестки",
+      "description": "Погладь питомца, и разлетятся три лепестка сакуры.",
+      "productId": "cos_touch_bloom",
+      "effect": {
+        "type": "touch"
+      },
+      "coinPrice": 60
+    },
+    {
+      "id": "touch_ripple",
+      "displayName": "Круги на воде",
+      "description": "Коснись питомца, и по воде разойдутся два круга.",
+      "productId": "cos_touch_ripple",
+      "effect": {
+        "type": "touch"
+      },
+      "coinPrice": 80
+    },
+    {
+      "id": "trail_honey",
+      "displayName": "Медовые следы",
+      "description": "При движении питомец оставляет медовые следы. У каждого вида они свои.",
+      "productId": "cos_trail_honey",
+      "effect": {
+        "type": "trail"
+      },
+      "coinPrice": 80
+    },
+    {
+      "id": "trail_comet",
+      "displayName": "Хвост кометы",
+      "description": "В движении за питомцем тянется синий след со светящимся кончиком.",
+      "productId": "cos_trail_comet",
+      "effect": {
+        "type": "trail"
+      },
+      "coinPrice": 100
+    },
+    {
+      "id": "aura_lanterns",
+      "displayName": "Бумажные фонарики",
+      "description": "За питомцем покачиваются два бумажных фонарика.",
+      "productId": "cos_aura_lanterns",
+      "effect": {
+        "type": "aura",
+        "count": 2,
+        "radiusRatio": 0.65,
+        "sizeRatio": 0.26,
+        "speed": 1.570796
+      },
+      "coinPrice": 70
+    },
+    {
+      "id": "aura_prism",
+      "displayName": "Свет призмы",
+      "description": "Три призмы вращаются и отражают разноцветный свет.",
+      "productId": "cos_aura_prism",
+      "effect": {
+        "type": "aura",
+        "count": 3,
+        "radiusRatio": 0.65,
+        "sizeRatio": 0.24,
+        "speed": 0.66
+      },
+      "coinPrice": 100
+    }
+  ]
+}

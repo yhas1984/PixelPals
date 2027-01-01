@@ -134,7 +134,7 @@ class EvolutionActivity : AppCompatActivity() {
 
     private fun buildUi(pet: PetType) {
         val speciesName: String = getString(pet.displayNameResId)
-        val initialCopy: EvolutionCopy = EvolutionCopy.create(this, speciesName)
+        val initialCopy: EvolutionCopy = EvolutionCopy.create(this, speciesName, pet)
         boundName = speciesName
         boundCopy = initialCopy
         scene = EvolutionCutsceneView(this, initialCopy).apply {
@@ -329,7 +329,7 @@ class EvolutionActivity : AppCompatActivity() {
     private fun bindCopy(displayName: String, grown: Boolean) {
         val existing: EvolutionCopy? = boundCopy
         val copy: EvolutionCopy = if (existing == null || boundName != displayName) {
-            val created: EvolutionCopy = EvolutionCopy.create(this, displayName)
+            val created: EvolutionCopy = EvolutionCopy.create(this, displayName, currentPet)
             boundCopy = created
             boundName = displayName
             scene.setCopy(created)
