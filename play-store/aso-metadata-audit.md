@@ -1,19 +1,18 @@
 # ASO metadata audit
 
-PixelPals uses three explicit Google Play locales:
+PixelPals 2.7.38 uses four Google Play locales across three languages.
 
 - `es-419`: neutral Latin American Spanish.
 - `es-ES`: Spanish for Spain.
 - `en-US`: American English.
+- `ru-RU`: Russian.
 
-The title leads with the brand and the primary discovery phrase (`mascota
-virtual` / `virtual pet`). The short description uses an action-led adoption
-and care promise, includes the home and on-screen differentiators, and stays
-within Google's 80-character limit. Full descriptions introduce the primary
-phrase naturally in the opening sentence, cover all 15 pets, and retain the
-local-first, permissions, advertising, and purchase disclosures.
+The Spanish and Russian titles highlight the on-screen pet. The English title
+retains “Virtual Pet”. The short descriptions explain how the pet accompanies
+the user on the phone. Each full description covers the overlay permission,
+12 companions, 24 outfits, care, adventures, optional ads and coin packs.
 
-The two Spanish locales currently share the same visual assets. Their text is
-localized independently so screenshots can be split later without blocking
-the metadata correction. No experiment is scheduled until traffic is high
-enough for Play Console's estimator to complete one within six weeks.
+Both Spanish locales use the same text and images. Each language has eight
+phone slides showing the desktop pet, growth, companions, outfits, care,
+individual play, home decoration and adventures, in that order. See
+[`measurement/`](measurement/) for the historical baseline and Russian keywords.

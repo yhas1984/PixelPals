@@ -1,4 +1,8 @@
-# App Store Screenshots skill audit
+# App Store Screenshots skill audit · 2.7.18 archive
+
+For the current phone screenshots and feature graphics, see the
+[listing guide](README.md). The editor and ZIP files below describe the
+earlier campaign. The tablet sets remain in use.
 
 The PixelPals Google Play deck targets **PixelPals 2.7.18 (versionCode 53)**. The
 canonical editor project is `screenshots-editor/app-store-screenshots.json` with
@@ -15,7 +19,7 @@ tablets and 10-inch tablets, and the 1024 × 500 feature graphic.
   `screenshots-editor/public/screenshots/android/{phone,tablet}/{es,en}/01..08.png`:
   1. Corgi home — `Un compañero que se siente vivo` / `A companion that feels alive`
   2. Desktop overlay over a calculator — `Tu mascota también vive fuera de la app` / `Your pet also lives outside the app`
-  3. Companion picker — `15 compañeros distintos` / `15 companions to meet`
+  3. Companion picker — `12 compañeros distintos` / `12 companions to meet`
   4. Care panel — `Seis cuidados para cada día` / `Six ways to care, every day`
   5. Home decoration mode — `Un hogar a tu gusto` / `A home made your way`
   6. Adventures — `Salid juntos de aventura` / `Go on adventures together`
